@@ -7,9 +7,7 @@
 - OneDev 仓库：`https://dev.shenmo.club/ui/selfui.git`
 - 私有 registry：`https://dev.shenmo.club/ui/~npm/`
 
-提取时以当时最新的 `packages/ui` 为准，并排除 `node_modules`、`dist`、`artifacts`、日志和本机环境文件。
-
-Zuo 的 `apps/console/vendor/selfing-ui` 与该基线一致。CUN 和 Hy2-Auth 仍使用 2026-10-07 快照，仅 `account.tsx` 与 `account.test.tsx` 落后；迁移消费仓库时应单独验证。
+提取时以当时最新的 `packages/core` 为准，并排除 `node_modules`、`dist`、`artifacts`、日志和本机环境文件。旧 vendor 快照只作为一次性迁移来源，不构成 SelfUI 对任何消费项目的依赖，也不再是后续维护源。
 
 提取验证基线：
 
@@ -18,6 +16,8 @@ Zuo 的 `apps/console/vendor/selfing-ui` 与该基线一致。CUN 和 Hy2-Auth �
 - Vite 生产构建通过
 - npm tarball 可生成
 
-后续共享 UI 变更只在新仓库维护，再通过 npm 版本发布给消费项目。
-- npm tarball：`selfui-core-0.1.0.tgz`
-- Tarball SHA-256：`28c75dc218e849842e8b485765a5a0b08539a32b58b35fecd8cbe287c594fa07`
+后续共享 UI 变更只在新仓库维护，再通过独立版本化的 npm 包交付；消费项目与 SelfUI 仓库不存在绑定关系。
+
+- 当前版本：`0.1.1`
+- npm tarball：`selfui-core-0.1.1.tgz`
+- Tarball SHA-256：`522c7179c1506fd7c80c4185d3ebc667d605b63fbd993c2206845eb0fe31dd4b`

@@ -1,6 +1,6 @@
 # SelfUI
 
-SelfUI 是 Zuo、CUN、Hy2-Auth、DNSP 等产品共享的 React UI 组件与设计系统。仓库位于 OneDev 项目 `ui` 下，对外发布包名为 `@selfui/core`。
+SelfUI 是独立的 React UI 组件与设计系统，提供可复用的组件、应用外壳、认证与账户页面基础能力。组件包不依赖任何特定产品；消费方通过版本化的 `@selfui/core` npm 包接入。
 
 ## 仓库结构
 
@@ -64,7 +64,7 @@ import "@selfui/core/styles.css";
 
 ## 发布
 
-发布包位于 `packages/core`，版本遵循 SemVer。创建与包版本完全一致的纯数字 tag，例如 `0.1.0`，会触发 OneDev `publish` 任务；带 `v` 前缀的 tag 会被发布任务拒绝。
+发布包位于 `packages/core`，版本遵循 SemVer。创建与包版本完全一致的纯数字 tag，例如 `0.1.1`，会触发 OneDev `publish` 任务；带 `v` 前缀的 tag 会被发布任务拒绝。
 
 OneDev 项目 `ui` 的构建设置中需要配置名为 `access-token` 的 Job Secret，并赋予 package write 权限。
 
@@ -82,4 +82,4 @@ npm pack --workspace @selfui/core --dry-run
 - `@selfui/core` 当前为 React 19 源码分发包，面向使用 Vite/TypeScript 的宿主项目。
 - React、React DOM 由宿主提供；Radix、React Hook Form、Zod 等作为包依赖安装。
 - 正式依赖使用明确的 SemVer 版本，不直接引用 Git 分支。
-- 产品专用 API、权限、品牌适配和业务页面保留在各产品仓库，不进入共享包。
+- 组件包保持产品中立；API、权限、品牌适配和业务页面由宿主实现。`apps/lab` 中的合成场景仅用于交互与测试覆盖，不构成运行时依赖。

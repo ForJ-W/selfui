@@ -1,6 +1,6 @@
 {
   "name": "@selfui/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
@@ -43,5 +43,12 @@
     "registry": "https://dev.shenmo.club/ui/~npm/",
     "access": "restricted"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "description": "Independent React UI components and design-system layer.",
+  "keywords": [
+    "react",
+    "ui",
+    "design-system",
+    "components"
+  ]
 }

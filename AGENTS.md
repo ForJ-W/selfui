@@ -2,7 +2,7 @@
 
 ## Scope
 
-`@selfui/core` is the shared React UI and design-system package for Selfing products. Product-specific API clients, permissions, business pages, and brand-specific behavior stay in their consuming repositories.
+`@selfui/core` is an independent React UI and design-system package. It must remain product-neutral: host-specific API clients, permissions, business pages, and brand behavior stay in consuming repositories.
 
 ## Layout
 
