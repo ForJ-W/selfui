@@ -83,9 +83,9 @@ jobs:
         TAG=$(git describe --tags --exact-match HEAD)
         test "$TAG" = "$PACKAGE_VERSION"
         case "$TAG" in v*) echo "Release tags must not start with v: $TAG"; exit 1 ;; esac
-        npm config set @selfui:registry https://dev.shenmo.club/ui/~npm/
         npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
-        npm publish --workspace @selfui/core
+        cd packages/core
+        npm publish --registry https://dev.shenmo.club/ui/~npm/
     useTTY: false
     condition: SUCCESSFUL
     optional: false
