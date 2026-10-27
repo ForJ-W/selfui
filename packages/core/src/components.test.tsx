@@ -1,0 +1,177 @@
+import { useState } from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Input,
+  CopyValue,
+  PageHeader,
+  EmptyState,
+  ErrorNotice,
+} from "./index";
+describe("shared interactive primitives", () => {
+  it("locks a busy action and exposes its state to assistive technology", async () => {
+    const clicked = vi.fn();
+    render(
+      <Button busy onClick={clicked}>
+        保存
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "保存" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(button);
+    expect(clicked).not.toHaveBeenCalled();
+  });
+  it("supports indeterminate bulk selection", () => {
+    render(<Checkbox label="选择全部" indeterminate />);
+    expect(
+      (screen.getByRole("checkbox", { name: "选择全部" }) as HTMLInputElement)
+        .indeterminate,
+    ).toBe(true);
+  });
+  it("renders field errors with accessible associations", () => {
+    render(
+      <Field label="名称" htmlFor="name" error="请输入名称">
+        <Input id="name" aria-invalid aria-describedby="name-error" />
+      </Field>,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "名称" }),
+    ).toHaveAccessibleDescription("请输入名称");
+    expect(screen.getByRole("alert")).toHaveTextContent("请输入名称");
+  });
+  it("opens with focus inside and restores focus to the opener after Escape", async () => {
+    const user = userEvent.setup();
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>打开</Button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+            title="详情"
+            description="详细说明"
+          >
+            <Input aria-label="输入" />
+          </Dialog>
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "打开" });
+    await user.click(opener);
+    expect(screen.getByRole("dialog", { name: "详情" })).toContainElement(
+      document.activeElement as HTMLElement,
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+  it("keeps failed confirmations open and allows retry", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.fn().mockRejectedValue(new Error("模拟失败"));
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="确认操作"
+        description="不会修改真实记录"
+        onConfirm={confirm}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "确认" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("模拟失败"),
+    );
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "确认" })).toBeEnabled();
+  });
+  it("shows manual-copy guidance when the clipboard is unavailable", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
+      new Error("denied"),
+    );
+    render(<CopyValue value="DEMO_ONLY" />);
+    await user.click(screen.getByRole("button", { name: "复制" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("手动选中");
+  });
+});
+
+describe("concise component copy", () => {
+  it("omits optional page descriptions without leaving an empty paragraph", () => {
+    const { container } = render(<PageHeader title="凭据" />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("凭据");
+    expect(container.querySelector("p")).toBeNull();
+  });
+  it("allows empty states without filler descriptions", () => {
+    const { container } = render(<EmptyState title="暂无凭据" />);
+    expect(screen.getByRole("heading")).toHaveTextContent("暂无凭据");
+    expect(container.querySelector("p")).toBeNull();
+  });
+  it("keeps a title-only dialog accessible without a dangling description reference", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      render(
+        <Dialog title="详情" open onOpenChange={() => {}}>
+          <span>内容</span>
+        </Dialog>,
+      );
+      expect(screen.getByRole("dialog", { name: "详情" })).not.toHaveAttribute(
+        "aria-describedby",
+      );
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe("error notices", () => {
+  it("can render feedback without an empty action area", () => {
+    render(<ErrorNotice message="身份服务暂不可用" />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("身份服务暂不可用");
+    expect(alert.querySelector(".ui-error-action")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+  it("keeps readable feedback and retry in separate layout regions", async () => {
+    const onRetry = vi.fn();
+    render(
+      <ErrorNotice
+        message="单点会话服务暂不可用，请重试或使用本地密码登录"
+        onRetry={onRetry}
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    const content = alert.querySelector(".ui-error-content");
+    const action = alert.querySelector(".ui-error-action");
+    const retry = screen.getByRole("button", { name: "重试" });
+    expect(content).toHaveTextContent("暂时无法加载");
+    expect(content).toHaveTextContent("单点会话服务暂不可用");
+    expect(content).not.toContainElement(retry);
+    expect(action).toContainElement(retry);
+    expect(alert.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(retry).toHaveAttribute("type", "button");
+    await userEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+  it("locks a busy retry without losing the error message", async () => {
+    const onRetry = vi.fn();
+    render(<ErrorNotice message="服务暂不可用" onRetry={onRetry} busy />);
+    const retry = screen.getByRole("button", { name: "重试" });
+    expect(retry).toBeDisabled();
+    expect(retry).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("服务暂不可用");
+    await userEvent.click(retry);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+});

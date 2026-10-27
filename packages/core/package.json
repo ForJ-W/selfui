@@ -1,0 +1,47 @@
+{
+  "name": "@selfui/core",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./styles.css": "./src/styles.css",
+    "./application": "./src/application.tsx",
+    "./application.css": "./src/application.css",
+    "./account": "./src/account.tsx"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@radix-ui/react-alert-dialog": "1.1.23",
+    "@radix-ui/react-dialog": "1.1.23",
+    "@radix-ui/react-dropdown-menu": "2.1.24",
+    "@radix-ui/react-select": "2.3.7",
+    "@radix-ui/react-slot": "1.3.3",
+    "@radix-ui/react-tabs": "1.1.21",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.48.0",
+    "react-hook-form": "7.89.0",
+    "tailwind-merge": "3.7.0",
+    "zod": "3.25.76"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.*"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://dev.shenmo.club/ui/selfui.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "registry": "https://dev.shenmo.club/ui/~npm/",
+    "access": "restricted"
+  },
+  "license": "UNLICENSED"
+}

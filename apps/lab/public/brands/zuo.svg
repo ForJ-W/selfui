@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="zuo-gradient" gradientUnits="userSpaceOnUse" x1="12" y1="14" x2="52" y2="50">
+      <stop offset="0" stop-color="#2865f8"/>
+      <stop offset="0.55" stop-color="#3156f0"/>
+      <stop offset="1" stop-color="#593bdd"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#zuo-gradient)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 15h36L16 49"/>
+    <path d="M33 47h17"/>
+  </g>
+</svg>

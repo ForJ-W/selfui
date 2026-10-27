@@ -1,0 +1,95 @@
+version: 47
+jobs:
+- name: ci
+  jobExecutor: p60-termux
+  steps:
+  - type: CheckoutStep
+    name: 检出代码
+    cloneCredential:
+      type: DefaultCredential
+    withLfs: false
+    withSubmodules: false
+    condition: SUCCESSFUL
+    optional: false
+  - type: SetupCacheStep
+    name: 设置 npm 缓存
+    key: npm-node24
+    checksumFiles: package-lock.json
+    paths:
+    - .npm
+    uploadStrategy: UPLOAD_IF_CHANGED
+    condition: SUCCESSFUL
+    optional: false
+  - type: CommandStep
+    name: 类型检查、测试和构建
+    runInContainer: false
+    interpreter:
+      type: DefaultInterpreter
+      commands: |
+        set -e
+        export TZ=Asia/Shanghai
+        export NODE_OPTIONS=--max-old-space-size=1024
+        npm ci --cache .npm --prefer-offline
+        npm run typecheck
+        npm test
+        npm run build
+    useTTY: false
+    condition: SUCCESSFUL
+    optional: false
+  triggers:
+  - type: BranchUpdateTrigger
+    branches: main
+    userMatch: anyone
+  - type: PullRequestUpdateTrigger
+  retryCondition: never
+  maxRetries: 2
+  retryDelay: 30
+  timeout: 1800
+
+- name: publish
+  jobExecutor: p60-termux
+  steps:
+  - type: CheckoutStep
+    name: 检出代码
+    cloneCredential:
+      type: DefaultCredential
+    withLfs: false
+    withSubmodules: false
+    condition: SUCCESSFUL
+    optional: false
+  - type: SetupCacheStep
+    name: 设置 npm 缓存
+    key: npm-node24
+    checksumFiles: package-lock.json
+    paths:
+    - .npm
+    uploadStrategy: UPLOAD_IF_CHANGED
+    condition: SUCCESSFUL
+    optional: false
+  - type: CommandStep
+    name: 验证并发布 npm 包
+    runInContainer: false
+    interpreter:
+      type: DefaultInterpreter
+      commands: |
+        set -e
+        export TZ=Asia/Shanghai
+        export NODE_OPTIONS=--max-old-space-size=1024
+        npm ci --cache .npm --prefer-offline
+        npm run typecheck
+        npm test
+        npm run build
+        npm config set @selfui:registry https://dev.shenmo.club/ui/~npm/
+        npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
+        npm publish --workspace @selfui/core
+    useTTY: false
+    condition: SUCCESSFUL
+    optional: false
+  triggers:
+  - type: TagCreateTrigger
+    tags: v*
+    branches: main
+  retryCondition: never
+  maxRetries: 1
+  retryDelay: 30
+  timeout: 1800

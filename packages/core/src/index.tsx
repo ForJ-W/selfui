@@ -1,0 +1,657 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { Slot } from "@radix-ui/react-slot";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import * as AlertPrimitive from "@radix-ui/react-alert-dialog";
+import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
+import * as TabsPrimitive from "@radix-ui/react-tabs";
+import { cva, type VariantProps } from "class-variance-authority";
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  Inbox,
+  LoaderCircle,
+  Search,
+  X,
+} from "lucide-react";
+
+export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
+const buttonStyle = cva("ui-button", {
+  variants: {
+    variant: {
+      primary: "ui-button-primary",
+      secondary: "ui-button-secondary",
+      ghost: "ui-button-ghost",
+      danger: "ui-button-danger",
+    },
+    size: { default: "", small: "ui-button-small", icon: "ui-button-icon" },
+  },
+  defaultVariants: { variant: "secondary", size: "default" },
+});
+export function Button({
+  className,
+  variant,
+  size,
+  busy,
+  disabled,
+  asChild,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> &
+  VariantProps<typeof buttonStyle> & { busy?: boolean; asChild?: boolean }) {
+  const Comp = asChild ? Slot : "button";
+  return (
+    <Comp
+      type="button"
+      {...props}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      className={cn(buttonStyle({ variant, size }), className)}
+    >
+      {busy ? (
+        <>
+          <LoaderCircle className="ui-spin" aria-hidden="true" />
+          {children}
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
+  );
+}
+export function Input({
+  className,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={cn("ui-input", className)} />;
+}
+export { Select, type SelectProps } from "./select";
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+  htmlFor,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+  htmlFor: string;
+}) {
+  return (
+    <div className="ui-field">
+      <label htmlFor={htmlFor}>{label}</label>
+      {children}
+      {error ? (
+        <p role="alert" id={`${htmlFor}-error`} className="ui-field-error">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${htmlFor}-hint`} className="ui-field-hint">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  );
+}
+export function Checkbox({
+  label,
+  indeterminate,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+  label: string;
+  indeterminate?: boolean;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = !!indeterminate;
+  }, [indeterminate]);
+  return (
+    <label className="ui-checkbox-target">
+      <input
+        {...props}
+        ref={ref}
+        type="checkbox"
+        aria-label={label}
+        className="ui-checkbox"
+      />
+    </label>
+  );
+}
+export type Tone = "success" | "warning" | "danger" | "neutral" | "info";
+export function Badge({
+  children,
+  tone = "neutral",
+  dot = false,
+}: {
+  children: ReactNode;
+  tone?: Tone;
+  dot?: boolean;
+}) {
+  return (
+    <span className={`ui-badge ui-badge-${tone}`}>
+      {dot && <span className="ui-badge-dot" aria-hidden="true" />}
+      {children}
+    </span>
+  );
+}
+export function SearchField({
+  value,
+  onChange,
+  placeholder = "搜索",
+  label = "搜索",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  label?: string;
+}) {
+  return (
+    <div className="ui-search">
+      <Search aria-hidden="true" />
+      <Input
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {value && (
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={`清空${label}`}
+          onClick={() => onChange("")}
+        >
+          <X />
+        </Button>
+      )}
+    </div>
+  );
+}
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="ui-page-header">
+      <div>
+        {eyebrow && <div className="ui-eyebrow">{eyebrow}</div>}
+        <h1 tabIndex={-1}>{title}</h1>
+        {description && <p>{description}</p>}
+      </div>
+      {actions && <div className="ui-header-actions">{actions}</div>}
+    </header>
+  );
+}
+export function Toolbar({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <div className={cn("ui-toolbar", className)}>{children}</div>;
+}
+export function EmptyState({
+  title,
+  description,
+  action,
+  icon,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  icon?: ReactNode;
+}) {
+  return (
+    <div className="ui-empty">
+      <div className="ui-empty-icon">{icon || <Inbox />}</div>
+      <h3>{title}</h3>
+      {description && <p>{description}</p>}
+      {action}
+    </div>
+  );
+}
+export function LoadingRows({ label = "正在加载" }: { label?: string }) {
+  return (
+    <div className="ui-skeleton-list" role="status" aria-label={label}>
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2, 3].map((n) => (
+        <div className="ui-skeleton-row" key={n}>
+          <div className="ui-skeleton ui-skeleton-icon" />
+          <div className="ui-skeleton-lines">
+            <div className="ui-skeleton" />
+            <div className="ui-skeleton" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+export function ErrorNotice({
+  message,
+  onRetry,
+  busy,
+  action,
+}: {
+  message: string;
+  onRetry?: () => void;
+  busy?: boolean;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="ui-error" role="alert">
+      <AlertCircle aria-hidden="true" />
+      <div className="ui-error-content">
+        <strong>暂时无法加载</strong>
+        <p>{message}</p>
+      </div>
+      {(onRetry || action) && (
+        <div className="ui-error-action">
+          {onRetry && (
+            <Button onClick={onRetry} busy={busy}>
+              重试
+            </Button>
+          )}
+          {action}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A menu item disappears when it opens a dialog. Restore to the persistent
+// menu trigger instead of retaining that soon-to-be-detached menu item.
+function dialogReturnTarget() {
+  const active = document.activeElement as HTMLElement | null;
+  const labelledBy = active
+    ?.closest('[role="menu"]')
+    ?.getAttribute("aria-labelledby");
+  return (labelledBy && document.getElementById(labelledBy)) || active;
+}
+
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  size = "dialog",
+  busy = false,
+  dismissible = true,
+  className,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: "dialog" | "sheet";
+  busy?: boolean;
+  dismissible?: boolean;
+  className?: string;
+}) {
+  const returnFocus = useRef<HTMLElement | null>(null);
+  return (
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(value) => {
+        if (!busy && (value || dismissible)) onOpenChange(value);
+      }}
+    >
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="ui-overlay" />
+        <DialogPrimitive.Content
+          {...(!description ? { "aria-describedby": undefined } : {})}
+          className={cn("ui-dialog", size === "sheet" && "ui-sheet", className)}
+          onOpenAutoFocus={() => {
+            returnFocus.current = dialogReturnTarget();
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const target = returnFocus.current;
+            if (target?.isConnected && target !== document.body) target.focus();
+            else document.querySelector<HTMLElement>("main h1")?.focus();
+          }}
+        >
+          <div className="ui-dialog-heading">
+            <div>
+              <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
+              {description && (
+                <DialogPrimitive.Description>
+                  {description}
+                </DialogPrimitive.Description>
+              )}
+            </div>
+            {dismissible && (
+              <DialogPrimitive.Close asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label="关闭面板"
+                >
+                  <X />
+                </Button>
+              </DialogPrimitive.Close>
+            )}
+          </div>
+          <div className="ui-dialog-body">{children}</div>
+          {footer && <div className="ui-dialog-footer">{footer}</div>}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel = "确认",
+  onConfirm,
+  danger = true,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  onConfirm: () => Promise<void>;
+  danger?: boolean;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const returnFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!open) setError("");
+  }, [open]);
+  return (
+    <AlertPrimitive.Root
+      open={open}
+      onOpenChange={(v) => {
+        if (!busy) onOpenChange(v);
+      }}
+    >
+      <AlertPrimitive.Portal>
+        <AlertPrimitive.Overlay className="ui-overlay" />
+        <AlertPrimitive.Content
+          className="ui-dialog ui-confirm"
+          onOpenAutoFocus={() => {
+            returnFocus.current = dialogReturnTarget();
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            const target = returnFocus.current;
+            if (target?.isConnected && target !== document.body) target.focus();
+            else document.querySelector<HTMLElement>("main h1")?.focus();
+          }}
+        >
+          <div className={cn("ui-confirm-mark", !danger && "info")}>
+            <AlertCircle />
+          </div>
+          <AlertPrimitive.Title>{title}</AlertPrimitive.Title>
+          <AlertPrimitive.Description>{description}</AlertPrimitive.Description>
+          {error && (
+            <p className="ui-field-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="ui-confirm-actions">
+            <AlertPrimitive.Cancel asChild>
+              <Button disabled={busy}>取消</Button>
+            </AlertPrimitive.Cancel>
+            <Button
+              variant={danger ? "danger" : "primary"}
+              busy={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await onConfirm();
+                  onOpenChange(false);
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "操作失败，请重试");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {confirmLabel}
+            </Button>
+          </div>
+        </AlertPrimitive.Content>
+      </AlertPrimitive.Portal>
+    </AlertPrimitive.Root>
+  );
+}
+export function ActionMenu({
+  trigger,
+  label,
+  items,
+}: {
+  trigger: ReactNode;
+  label: string;
+  items: {
+    label: string;
+    icon?: ReactNode;
+    onSelect: () => void;
+    danger?: boolean;
+    disabled?: boolean;
+  }[];
+}) {
+  return (
+    <MenuPrimitive.Root>
+      <MenuPrimitive.Trigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label}>
+          {trigger}
+        </Button>
+      </MenuPrimitive.Trigger>
+      <MenuPrimitive.Portal>
+        <MenuPrimitive.Content
+          className="ui-menu"
+          sideOffset={6}
+          collisionPadding={12}
+          align="end"
+        >
+          {items.map((item) => (
+            <MenuPrimitive.Item
+              className={cn("ui-menu-item", item.danger && "danger")}
+              key={item.label}
+              disabled={item.disabled}
+              onSelect={item.onSelect}
+            >
+              {item.icon}
+              {item.label}
+            </MenuPrimitive.Item>
+          ))}
+        </MenuPrimitive.Content>
+      </MenuPrimitive.Portal>
+    </MenuPrimitive.Root>
+  );
+}
+export function Tabs({
+  value,
+  onValueChange,
+  tabs,
+  children,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  tabs: { value: string; label: string }[];
+  children: ReactNode;
+}) {
+  return (
+    <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
+      <TabsPrimitive.List className="ui-tabs" aria-label="详情分类">
+        {tabs.map((tab) => (
+          <TabsPrimitive.Trigger
+            key={tab.value}
+            value={tab.value}
+            className="ui-tab"
+          >
+            {tab.label}
+          </TabsPrimitive.Trigger>
+        ))}
+      </TabsPrimitive.List>
+      <TabsPrimitive.Content value={value} className="ui-tab-content">
+        {children}
+      </TabsPrimitive.Content>
+    </TabsPrimitive.Root>
+  );
+}
+export function KeyValue({
+  items,
+}: {
+  items: { label: string; value: ReactNode }[];
+}) {
+  return (
+    <dl className="ui-key-values">
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+export function CopyValue({
+  value,
+  label = "复制",
+  secret = false,
+}: {
+  value: string;
+  label?: string;
+  secret?: boolean;
+}) {
+  const [copied, setCopied] = useState(false),
+    [error, setError] = useState(false);
+  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timeout.current), []);
+  useEffect(() => {
+    setCopied(false);
+    setError(false);
+  }, [value]);
+  return (
+    <div className="ui-copy-wrap">
+      <div className={cn("ui-copy", secret && "ui-copy-secret")}>
+        <code>{value}</code>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={copied ? "已复制" : label}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(value);
+              setCopied(true);
+              setError(false);
+              clearTimeout(timeout.current);
+              timeout.current = setTimeout(() => setCopied(false), 2000);
+            } catch {
+              setError(true);
+            }
+          }}
+        >
+          {copied ? <Check /> : <Copy />}
+        </Button>
+      </div>
+      <span className="sr-only" role="status">
+        {copied ? "已复制" : ""}
+      </span>
+      {error && (
+        <p className="ui-field-error" role="alert">
+          浏览器未允许复制，请手动选中上方内容。
+        </p>
+      )}
+    </div>
+  );
+}
+const ToastContext = createContext<(message: string) => void>(() => {});
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <ToastContext.Provider
+      value={(message) => {
+        setToast(message);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => setToast(""), 3800);
+      }}
+    >
+      {children}
+      <div
+        className={cn("ui-toast", !toast && "ui-toast-hidden")}
+        role="status"
+        aria-live="polite"
+      >
+        {toast && (
+          <>
+            <Check />
+            {toast}
+          </>
+        )}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+export function useToast() {
+  return useContext(ToastContext);
+}
+export function useFieldId(prefix: string) {
+  return `${prefix}-${useId().replaceAll(":", "")}`;
+}
+
+export { Avatar, projectAvatarSource } from "./avatar";
+
+export {
+  AutoSignIn,
+  suppressAutoSSO,
+  manualSSO,
+  beginAutoSSO,
+  canContinueSSO,
+  completeSSO,
+  useSessionRevalidation,
+} from "./sso";
+
+export {
+  AuthLayout,
+  AuthDivider,
+  PasswordInput,
+  AuthProgress,
+  AuthError,
+} from "./auth";
+
+export {
+  AuthenticationSettings,
+  type AuthenticationConfig,
+  type AuthenticationSettingsView,
+  type AuthenticationSettingsInput,
+  type AuthenticationProbe,
+  type AuthenticationSettingsActions,
+} from "./authentication";

@@ -1,0 +1,85 @@
+# SelfUI
+
+SelfUI 是 Zuo、CUN、Hy2-Auth、DNSP 等产品共享的 React UI 组件与设计系统。仓库位于 OneDev 项目 `ui` 下，对外发布包名为 `@selfui/core`。
+
+## 仓库结构
+
+```text
+selfui/
+├─ packages/core/     # @selfui/core，npm 发布包
+├─ apps/lab/          # 交互预览与跨组件验收样板
+├─ docs/              # 设计与实现说明
+├─ package.json       # npm workspace
+└─ .onedev-buildspec.yml
+```
+
+## 本地开发
+
+要求 Node.js >= 22.12.0。
+
+```powershell
+npm ci
+npm run dev
+```
+
+预览地址为 `http://127.0.0.1:5186`。
+
+完整验证：
+
+```powershell
+npm run verify
+npm run release:check
+```
+
+`release:check` 会在 `release/` 下生成可检查的 npm tarball。
+
+## 安装
+
+消费项目通过 OneDev 私有 npm registry 安装：
+
+```ini
+# 消费项目的 .npmrc
+@selfui:registry=https://dev.shenmo.club/ui/~npm/
+```
+
+```bash
+npm install @selfui/core
+```
+
+React 和 React DOM 是 peer dependencies，需要由宿主项目提供。
+
+```tsx
+import { Button, Field, Input } from "@selfui/core";
+import { AppShell } from "@selfui/core/application";
+import { AccountSettings } from "@selfui/core/account";
+import "@selfui/core/styles.css";
+```
+
+在 Tailwind CSS 4 宿主中引入时：
+
+```css
+@import "tailwindcss";
+@import "@selfui/core/styles.css";
+```
+
+## 发布
+
+发布包位于 `packages/core`，版本遵循 SemVer。创建与包版本一致的 tag，例如 `v0.1.0`，会触发 OneDev `publish` 任务。
+
+OneDev 项目 `ui` 的构建设置中需要配置名为 `access-token` 的 Job Secret，并赋予 package write 权限。
+
+手工发布前先执行：
+
+```bash
+npm run release:check
+npm pack --workspace @selfui/core --dry-run
+```
+
+发布命令由 OneDev CI 使用 Job Token 执行，不把 npm token 写入仓库。
+
+## 版本与兼容性
+
+- `@selfui/core` 当前为 React 19 源码分发包，面向使用 Vite/TypeScript 的宿主项目。
+- React、React DOM 由宿主提供；Radix、React Hook Form、Zod 等作为包依赖安装。
+- 正式依赖使用明确的 SemVer 版本，不直接引用 Git 分支。
+- 产品专用 API、权限、品牌适配和业务页面保留在各产品仓库，不进入共享包。
