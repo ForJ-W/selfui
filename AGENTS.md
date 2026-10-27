@@ -8,7 +8,7 @@
 
 - `packages/core`: publishable npm package
 - `apps/lab`: local interaction and visual regression host
-- `docs`: design, migration, and validation records
+- `docs`: design and validation documentation
 
 ## Required checks
 
@@ -29,4 +29,4 @@ npm run release:check
 - Keep package and workspace versions in sync.
 - Use SemVer. Publish only from a numeric tag whose value exactly matches `packages/core/package.json`; tags must not use a `v` prefix.
 - Do not commit npm tokens or generated credentials.
-- Do not edit consuming repositories' vendored copies as the canonical source.
+- Never reach into consuming repositories as part of a SelfUI change. Deliver changes through a versioned npm package; consumers may upgrade on their own schedule.

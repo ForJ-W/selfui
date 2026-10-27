@@ -19,8 +19,8 @@ export function ComponentsPage() {
     <>
       <PageHeader
         eyebrow="DESIGN SYSTEM / 0.1"
-        title="同一套组件，三种品牌"
-        description="这里的组件与三个产品页面来自同一个 @selfui/core 包，不是独立的设计稿。"
+        title="同一套组件，可适配不同品牌"
+        description="示例直接使用 @selfui/core 包；品牌色和演示数据只属于本地实验台，不构成组件依赖。"
       />
       <div className="component-grid">
         <section className="surface component-section">
