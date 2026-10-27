@@ -27,6 +27,6 @@ npm run release:check
 - npm package name: `@selfui/core`
 - OneDev registry: `https://dev.shenmo.club/ui/~npm/`
 - Keep package and workspace versions in sync.
-- Use SemVer. Publish only from a `v*` tag whose version matches `packages/core/package.json`.
+- Use SemVer. Publish only from a numeric tag whose value exactly matches `packages/core/package.json`; tags must not use a `v` prefix.
 - Do not commit npm tokens or generated credentials.
 - Do not edit consuming repositories' vendored copies as the canonical source.

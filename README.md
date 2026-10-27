@@ -64,7 +64,7 @@ import "@selfui/core/styles.css";
 
 ## 发布
 
-发布包位于 `packages/core`，版本遵循 SemVer。创建与包版本一致的 tag，例如 `v0.1.0`，会触发 OneDev `publish` 任务。
+发布包位于 `packages/core`，版本遵循 SemVer。创建与包版本完全一致的纯数字 tag，例如 `0.1.0`，会触发 OneDev `publish` 任务；带 `v` 前缀的 tag 会被发布任务拒绝。
 
 OneDev 项目 `ui` 的构建设置中需要配置名为 `access-token` 的 Job Secret，并赋予 package write 权限。
 
