@@ -18,6 +18,6 @@
 
 后续共享 UI 变更只在新仓库维护，再通过独立版本化的 npm 包交付；消费项目与 SelfUI 仓库不存在绑定关系。
 
-- 当前版本：`0.1.1`
-- npm tarball：`selfui-core-0.1.1.tgz`
-- Tarball SHA-256：`522c7179c1506fd7c80c4185d3ebc667d605b63fbd993c2206845eb0fe31dd4b`
+- 当前版本：`0.1.2`
+- npm tarball：`selfui-core-0.1.2.tgz`
+- Tarball SHA-256：`02119953dbc1f1e46d5aa4dcb1a0e25a74270101e04d7981bfa37701426744a6`
