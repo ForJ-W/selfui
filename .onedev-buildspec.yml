@@ -13,7 +13,7 @@ jobs:
     optional: false
   - type: SetupCacheStep
     name: 设置 npm 缓存
-    key: npm-node24
+    key: npm-node26-ci-v1
     checksumFiles: package-lock.json
     paths:
     - .npm
@@ -26,13 +26,21 @@ jobs:
     interpreter:
       type: DefaultInterpreter
       commands: |
-        set -e
+        set -eu
         export TZ=Asia/Shanghai
         export NODE_OPTIONS=--max-old-space-size=1024
+        : "${PREFIX:=/data/data/com.termux/files/usr}"
+        export PATH="$PREFIX/bin:$PATH"
+        TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
+        test -r "$TERMUX_EXEC"
+        export LD_PRELOAD="$TERMUX_EXEC"
+        exec bash <<'P60_CI_COMMANDS'
+        set -eu
         npm ci --cache .npm --prefer-offline
         npm run typecheck
         npm test
         npm run build
+        P60_CI_COMMANDS
     useTTY: false
     condition: SUCCESSFUL
     optional: false
@@ -59,7 +67,7 @@ jobs:
     optional: false
   - type: SetupCacheStep
     name: 设置 npm 缓存
-    key: npm-node24
+    key: npm-node26-publish-v1
     checksumFiles: package-lock.json
     paths:
     - .npm
@@ -72,9 +80,16 @@ jobs:
     interpreter:
       type: DefaultInterpreter
       commands: |
-        set -e
+        set -eu
         export TZ=Asia/Shanghai
         export NODE_OPTIONS=--max-old-space-size=1024
+        : "${PREFIX:=/data/data/com.termux/files/usr}"
+        export PATH="$PREFIX/bin:$PATH"
+        TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
+        test -r "$TERMUX_EXEC"
+        export LD_PRELOAD="$TERMUX_EXEC"
+        exec bash <<'P60_PUBLISH_COMMANDS'
+        set -eu
         npm ci --cache .npm --prefer-offline
         npm run typecheck
         npm test
@@ -86,6 +101,7 @@ jobs:
         npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
         cd packages/core
         npm publish --registry https://dev.shenmo.club/ui/~npm/
+        P60_PUBLISH_COMMANDS
     useTTY: false
     condition: SUCCESSFUL
     optional: false
