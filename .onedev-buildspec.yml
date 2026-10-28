@@ -104,8 +104,9 @@ jobs:
         npm test
         npm run build
         PACKAGE_VERSION=$(node -p "require('./packages/core/package.json').version")
-        TAG=$(git describe --tags --exact-match HEAD)
-        test "$TAG" = "$PACKAGE_VERSION"
+        git fetch --force origin "refs/tags/${PACKAGE_VERSION}:refs/tags/${PACKAGE_VERSION}"
+        test "$(git rev-parse "refs/tags/${PACKAGE_VERSION}^{commit}")" = "$(git rev-parse HEAD)"
+        TAG="$PACKAGE_VERSION"
         case "$TAG" in v*) echo "Release tags must not start with v: $TAG"; exit 1 ;; esac
         npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
         cd packages/core
