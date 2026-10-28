@@ -114,7 +114,7 @@ jobs:
             TAG="$PACKAGE_VERSION"
             case "$TAG" in v*) echo "Release tags must not start with v: $TAG"; exit 1 ;; esac
             npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
-            for PACKAGE in @selfui/utils @selfui/core @selfui/application @selfui/auth @selfui/account; do
+            for PACKAGE in @@selfui/utils @@selfui/core @@selfui/application @@selfui/auth @@selfui/account; do
               npm publish --workspace "$PACKAGE" --registry https://dev.shenmo.club/ui/~npm/
             done
             P60_PUBLISH_COMMANDS
