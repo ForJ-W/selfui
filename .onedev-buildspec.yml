@@ -34,13 +34,18 @@ jobs:
         TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
         test -r "$TERMUX_EXEC"
         export LD_PRELOAD="$TERMUX_EXEC"
-        exec bash <<'P60_CI_COMMANDS'
+        export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+        SCRIPT="$(mktemp "$TMPDIR/selfui-ci.XXXXXX")"
+        trap 'rm -f -- "$SCRIPT"' EXIT
+        cat > "$SCRIPT" <<'P60_CI_COMMANDS'
         set -eu
+        exec </dev/null
         npm ci --cache .npm --prefer-offline
         npm run typecheck
         npm test
         npm run build
         P60_CI_COMMANDS
+        bash "$SCRIPT"
     useTTY: false
     condition: SUCCESSFUL
     optional: false
@@ -88,8 +93,12 @@ jobs:
         TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
         test -r "$TERMUX_EXEC"
         export LD_PRELOAD="$TERMUX_EXEC"
-        exec bash <<'P60_PUBLISH_COMMANDS'
+        export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+        SCRIPT="$(mktemp "$TMPDIR/selfui-publish.XXXXXX")"
+        trap 'rm -f -- "$SCRIPT"' EXIT
+        cat > "$SCRIPT" <<'P60_PUBLISH_COMMANDS'
         set -eu
+        exec </dev/null
         npm ci --cache .npm --prefer-offline
         npm run typecheck
         npm test
@@ -102,6 +111,7 @@ jobs:
         cd packages/core
         npm publish --registry https://dev.shenmo.club/ui/~npm/
         P60_PUBLISH_COMMANDS
+        bash "$SCRIPT"
     useTTY: false
     condition: SUCCESSFUL
     optional: false
