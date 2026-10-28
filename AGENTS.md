@@ -2,13 +2,24 @@
 
 ## Scope
 
-`@selfui/core` is an independent React UI and design-system package. It must remain product-neutral: host-specific API clients, permissions, business pages, and brand behavior stay in consuming repositories.
+SelfUI is a product-neutral React UI library. It is split into independently versioned packages with one-way dependencies. Host applications own product APIs, permissions, routing, authentication runtime, branding and business pages.
 
-## Layout
+## Packages
 
-- `packages/core`: publishable npm package
-- `apps/lab`: local interaction and visual regression host
-- `docs`: design and validation documentation
+- `packages/core`: `@selfui/core` primitives and UI hooks
+- `packages/utils`: `@selfui/utils` framework-neutral utilities
+- `packages/application`: `@selfui/application` application shell and structured dialogs
+- `packages/auth`: `@selfui/auth` presentational authentication and OIDC settings
+- `packages/account`: `@selfui/account` presentational account management
+- `apps/lab`: neutral interaction and visual regression host
+
+## Dependency rules
+
+- `core` and `utils` have no internal dependency.
+- `application` may depend on `core` and `utils`.
+- `auth` and `account` may depend on `core`.
+- Lower layers must never import upper layers.
+- Authentication runtime, session polling, storage keys, OAuth callback handling and product brands do not belong in any package.
 
 ## Required checks
 
@@ -20,13 +31,14 @@ npm run verify
 npm run release:check
 ```
 
-`npm run verify` runs TypeScript, the component test suite, and the production lab build.
+`verify` runs version synchronization, product/layer boundary checks, TypeScript, tests and the production lab build.
 
-## Package rules
+## Release rules
 
-- npm package name: `@selfui/core`
+- npm scope: `@selfui`
 - OneDev registry: `https://dev.shenmo.club/ui/~npm/`
-- Keep package and workspace versions in sync.
-- Use SemVer. Publish only from a numeric tag whose value exactly matches `packages/core/package.json`; tags must not use a `v` prefix.
-- Do not commit npm tokens or generated credentials.
-- Never reach into consuming repositories as part of a SelfUI change. Deliver changes through a versioned npm package; consumers may upgrade on their own schedule.
+- Keep the workspace and every package version in sync.
+- Use SemVer, no `v` prefix, and publish only from a tag matching the workspace version.
+- Publish in `utils`, `core`, `application`, `auth`, `account` order.
+- Never commit npm tokens or generated credentials.
+- Never reach into consuming repositories as part of a SelfUI change.

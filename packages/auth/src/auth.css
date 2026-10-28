@@ -1,0 +1,349 @@
+.sf-login {
+  min-height: 100svh;
+  padding: max(48px, env(safe-area-inset-top)) 24px
+    max(48px, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--canvas);
+}
+.sf-login-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--accent) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 48px 48px;
+}
+.sf-login-art span {
+  position: absolute;
+  display: block;
+  width: min(44vw, 560px);
+  height: min(32vw, 320px);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: 24px;
+  transform: rotate(-12deg);
+  background: color-mix(in srgb, var(--accent) 3%, transparent);
+}
+.sf-login-art span:nth-child(1) {
+  right: calc(50% + 150px);
+  top: 12%;
+}
+.sf-login-art span:nth-child(2) {
+  left: calc(50% + 170px);
+  bottom: 10%;
+  transform: rotate(14deg);
+}
+.sf-login-art span:nth-child(3) {
+  left: calc(50% + 230px);
+  bottom: 16%;
+  width: min(24vw, 300px);
+  transform: rotate(28deg);
+}
+.sf-login-card {
+  width: min(100%, 432px);
+  min-width: 0;
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 12px 40px #20252e08,
+    0 2px 6px #20252e03;
+  animation: sf-login-enter 240ms var(--ease) both;
+}
+.sf-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.sf-login-brand img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.sf-login-brand span {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1;
+}
+.sf-login-card h1 {
+  font-size: 25px;
+  line-height: 1.4;
+  font-weight: 650;
+  margin: 0 0 26px;
+  letter-spacing: -0.5px;
+}
+.sf-login-card form {
+  display: grid;
+  gap: 20px;
+}
+.sf-login-card .ui-input {
+  min-height: 48px;
+  font-size: 16px;
+  border-radius: 10px;
+}
+.sf-login-card .ui-field > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.sf-login-card .ui-button:not(.ui-button-icon) {
+  min-height: 46px;
+  width: 100%;
+  justify-content: center;
+}
+.sf-login-card .ui-button-primary {
+  margin-top: 4px;
+}
+.sf-login-card .ui-field-error {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Generic login notices keep inline actions readable inside narrow cards. */
+.sf-login-card .ui-error {
+  margin: 0;
+  padding: 16px;
+  grid-template-columns: 18px minmax(0, 1fr);
+}
+.sf-login-card .ui-error-action {
+  grid-column: 2;
+  justify-self: start;
+}
+.sf-login-card .ui-error-action > .ui-button:not(.ui-button-icon) {
+  width: auto;
+  margin-top: 0;
+}
+/* Recovery controls belong on the card, not inside the warning surface. */
+.sf-auth-error-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+.sf-login-card .sf-auth-error-actions > .ui-button {
+  min-height: 48px;
+  margin-top: 0;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  transition:
+    background 180ms var(--ease),
+    border-color 180ms var(--ease),
+    color 180ms var(--ease);
+}
+.sf-auth-error-password {
+  position: relative;
+  padding-inline: 44px;
+}
+.sf-auth-error-password > svg {
+  position: absolute;
+  right: 18px;
+  transition: transform 180ms var(--ease);
+}
+.sf-login-card .sf-auth-error-retry.ui-button-ghost {
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sf-auth-error-actions > .ui-button-primary:active:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.sf-auth-error-actions > .ui-button-ghost:active:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sf-auth-error-password:hover:not(:disabled) > svg {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-auth-error-actions > .ui-button,
+  .sf-auth-error-password > svg {
+    transition: none;
+  }
+  .sf-auth-error-password:hover:not(:disabled) > svg {
+    transform: none;
+  }
+}
+.sf-login-card .ui-sso-choice {
+  margin: 0;
+}
+.sf-login-card .ui-sso-choice:empty {
+  display: none;
+}
+.sf-login-card .ui-sso-choice p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+.sf-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 22px 0;
+}
+.sf-login-divider::before,
+.sf-login-divider::after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.sf-login-card form .sf-login-divider {
+  margin: 0;
+}
+.sf-password-input {
+  position: relative;
+}
+.sf-password-input > input {
+  padding-right: 50px;
+  width: 100%;
+}
+.sf-password-input > .ui-button {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 44px;
+  height: calc(100% - 4px);
+  min-height: 40px;
+}
+.sf-password-input > .ui-button svg {
+  width: 18px;
+  height: 18px;
+}
+@keyframes sf-login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 520px) {
+  .sf-login {
+    padding: 24px 16px;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .sf-login-card {
+    padding: 28px 24px;
+  }
+  .sf-login-brand {
+    margin-bottom: 28px;
+  }
+  .sf-login-art {
+    opacity: 0.65;
+  }
+}
+@media (max-width: 360px) {
+  .sf-login-card {
+    padding: 24px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-login-card {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .sf-login-art {
+    display: none;
+  }
+}
+
+.sf-login-card:has(> .sf-auth-progress) {
+  width: min(100%, 320px);
+  padding: 32px 28px 24px;
+  text-align: center;
+}
+.sf-login-card:has(> .sf-auth-progress) .sf-login-brand {
+  justify-content: center;
+  margin-bottom: 18px;
+}
+.sf-login-card:has(> .sf-auth-progress) .sf-login-brand span {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+}
+.sf-login-card:has(> .sf-auth-progress) h1 {
+  margin-bottom: 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.sf-auth-progress {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding-top: 16px;
+}
+.sf-auth-progress-indicator {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  color: var(--accent);
+}
+.sf-auth-progress-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 16px;
+}
+.sf-auth-progress-dots > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: sf-auth-breathe 1.2s ease-in-out infinite;
+}
+.sf-auth-progress-dots > span:nth-child(1) {
+  animation-delay: -0.3s;
+}
+.sf-auth-progress-dots > span:nth-child(2) {
+  animation-delay: -0.15s;
+}
+@keyframes sf-auth-breathe {
+  0%,
+  70%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0) scale(0.8);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-auth-progress-dots > span {
+    animation: none;
+    opacity: 0.7;
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .sf-auth-progress-indicator {
+    color: CanvasText;
+  }
+}

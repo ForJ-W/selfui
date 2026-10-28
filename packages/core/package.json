@@ -1,13 +1,10 @@
 {
   "name": "@selfui/core",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
-    "./styles.css": "./src/styles.css",
-    "./application": "./src/application.tsx",
-    "./application.css": "./src/application.css",
-    "./account": "./src/account.tsx"
+    "./styles.css": "./src/styles.css"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -23,9 +20,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.48.0",
-    "react-hook-form": "7.89.0",
-    "tailwind-merge": "3.7.0",
-    "zod": "3.25.76"
+    "tailwind-merge": "3.7.0"
   },
   "files": [
     "src",
@@ -44,7 +39,7 @@
     "access": "restricted"
   },
   "license": "UNLICENSED",
-  "description": "Independent React UI components and design-system layer.",
+  "description": "Product-neutral React UI primitives and interaction patterns.",
   "keywords": [
     "react",
     "ui",

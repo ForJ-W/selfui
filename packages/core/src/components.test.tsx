@@ -11,6 +11,7 @@ import {
   Input,
   CopyValue,
   PageHeader,
+  Pagination,
   EmptyState,
   ErrorNotice,
 } from "./index";
@@ -173,5 +174,49 @@ describe("error notices", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("服务暂不可用");
     await userEvent.click(retry);
     expect(onRetry).not.toHaveBeenCalled();
+  });
+});
+describe("pagination", () => {
+  it("announces the visible range and navigates by page", async () => {
+    const onPageChange = vi.fn();
+    render(
+      <Pagination
+        page={7}
+        pageCount={14}
+        totalItems={137}
+        pageSize={10}
+        onPageChange={onPageChange}
+      />,
+    );
+    expect(
+      screen.getByRole("navigation", { name: "分页" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("第 61–70 项，共 137 项")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "第 7 页，当前页" }),
+    ).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(8);
+    await userEvent.click(screen.getByRole("button", { name: "第 8 页" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(8);
+  });
+  it("handles empty and single-page states without enabling out-of-range navigation", () => {
+    render(
+      <Pagination
+        page={1}
+        pageCount={1}
+        totalItems={0}
+        pageSize={20}
+        pageSizeOptions={[20, 50]}
+        onPageChange={() => {}}
+        onPageSizeChange={() => {}}
+      />,
+    );
+    expect(screen.getByText("共 0 项")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "上一页" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "下一页" })).toBeDisabled();
+    expect(
+      screen.getByRole("combobox", { name: "每页项数" }),
+    ).toHaveTextContent("20 项");
   });
 });

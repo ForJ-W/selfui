@@ -1,307 +1,129 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Badge, LoadingRows, ToastProvider } from "@selfui/core";
 import {
-  Navigate,
-  NavLink,
-  Route,
-  Routes,
-  useLocation,
-} from "react-router-dom";
-import {
-  ArrowRight,
-  Box,
-  Check,
-  FileBox,
-  HardDrive,
+  Boxes,
   KeyRound,
-  Layers,
-  Link2,
-  LogOut,
-  Menu,
-  Server,
-  Settings2,
+  LayoutPanelLeft,
+  LogIn,
   ShieldCheck,
-  UploadCloud,
-  WifiOff,
+  UserRound,
 } from "lucide-react";
-import {
-  ActionMenu,
-  Badge,
-  Button,
-  Dialog,
-  LoadingRows,
-  ToastProvider,
-} from "@selfui/core";
-import { DemoProvider, useDemo, useTransfers } from "./data/context";
-import type { Product, Scenario } from "./data/types";
-const AppsPage = lazy(() =>
-  import("./features/zuo/Zuo").then((m) => ({ default: m.AppsPage })),
+import { ComponentsPage } from "./features/Components";
+
+const ApplicationPage = lazy(() => import("./features/Application"));
+const AuthPage = lazy(() => import("./features/Auth"));
+const AuthenticationSettingsPage = lazy(
+  () => import("./features/AuthenticationSettings"),
 );
-const SitesPage = lazy(() =>
-  import("./features/zuo/Sites").then((m) => ({ default: m.SitesPage })),
-);
-const FilesPage = lazy(() =>
-  import("./features/cun/Cun").then((m) => ({ default: m.FilesPage })),
-);
-const TransfersPage = lazy(() =>
-  import("./features/cun/Cun").then((m) => ({ default: m.TransfersPage })),
-);
-const NodesPage = lazy(() =>
-  import("./features/cun/Management").then((m) => ({ default: m.NodesPage })),
-);
-const SharesPage = lazy(() =>
-  import("./features/cun/Management").then((m) => ({ default: m.SharesPage })),
-);
-const CredentialsPage = lazy(() =>
-  import("./features/hy2/Hy2").then((m) => ({ default: m.CredentialsPage })),
-);
-const ComponentsPage = lazy(() =>
-  import("./features/Components").then((m) => ({ default: m.ComponentsPage })),
-);
-const products = {
-  zuo: { name: "zuo", logo: "/brands/zuo.svg", home: "/zuo/apps" },
-  cun: { name: "CUN", logo: "/brands/cun.png", home: "/cun/files" },
-  hy2: { name: "Hy2-Auth", logo: "/brands/hy2.svg", home: "/hy2/credentials" },
-};
-const links = {
-  zuo: [
-    { path: "/zuo/apps", label: "应用", icon: Box },
-    { path: "/zuo/sites", label: "站点", icon: Server },
-  ],
-  cun: [
-    { path: "/cun/files", label: "全部文件", icon: FileBox },
-    { path: "/cun/transfers", label: "传输队列", icon: UploadCloud },
-    { path: "/cun/shares", label: "分享管理", icon: Link2 },
-    { path: "/cun/nodes", label: "存储节点", icon: HardDrive },
-  ],
-  hy2: [
-    { path: "/hy2/credentials", label: "站点凭据", icon: ShieldCheck },
-    { path: "/hy2/keys", label: "集成密钥", icon: KeyRound },
-  ],
-};
-const scenarioLabels: Record<Scenario, string> = {
-  normal: "正常数据",
-  slow: "慢速加载",
-  error: "加载失败",
-  empty: "空数据",
-};
-function ProductNavigation({
-  product,
-  onNavigate,
-}: {
-  product: Product;
-  onNavigate: () => void;
-}) {
-  const meta = products[product],
-    { setSession } = useDemo(),
-    transfers = useTransfers();
-  const count = transfers.filter(
-    (t) => t.status === "running" || t.status === "paused",
-  ).length;
-  return (
-    <>
-      <div className="brand-block">
-        <img src={meta.logo} alt="" />
-        <strong>{meta.name}</strong>
-      </div>
-      <nav className="app-nav" aria-label={`${meta.name}导航`}>
-        {links[product].map((link) => (
-          <NavLink key={link.path} to={link.path} onClick={onNavigate}>
-            <link.icon />
-            <span>{link.label}</span>
-            {link.path === "/cun/transfers" && count > 0 && (
-              <span className="nav-count">{count}</span>
-            )}
-          </NavLink>
-        ))}
-      </nav>
-      <div className="sidebar-spacer" />
-      <NavLink className="design-link" to="/components" onClick={onNavigate}>
-        <Layers />
-        组件
-        <ArrowRight />
-      </NavLink>
-      <div className="user-block">
-        <div className="user-avatar">P</div>
-        <div>
-          <strong>preview</strong>
-        </div>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label="模拟退出登录"
-          onClick={() => setSession(false)}
-        >
-          <LogOut />
-        </Button>
-      </div>
-    </>
-  );
-}
-function Shell() {
-  const { pathname } = useLocation();
-  const product: Product = pathname.startsWith("/cun")
-    ? "cun"
-    : pathname.startsWith("/hy2")
-      ? "hy2"
-      : "zuo";
-  const meta = products[product],
-    { scenario, setScenario, session, setSession } = useDemo();
-  const [navOpen, setNavOpen] = useState(false);
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = product;
-    document.title = `${meta.name} · 本地预览`;
-  }, [product, meta.name]);
-  useEffect(() => {
-    setNavOpen(false);
-    document
-      .querySelector<HTMLElement>("main h1")
-      ?.focus({ preventScroll: true });
-  }, [pathname, session]);
-  if (!session)
-    return (
-      <main className="login-preview">
-        <div className="login-card">
-          <img src={meta.logo} alt={meta.name} />
-          <h1>会话已结束</h1>
-          <Badge>本地预览</Badge>
-          <Button variant="primary" onClick={() => setSession(true)}>
-            重新进入预览
-            <ArrowRight />
-          </Button>
-        </div>
-      </main>
-    );
-  return (
-    <>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(e) => {
-          e.preventDefault();
-          document.getElementById("main-content")?.focus();
-        }}
-      >
-        跳到主要内容
-      </a>
-      <div className="app-layout">
-        <aside className="sidebar">
-          <ProductNavigation
-            product={product}
-            onNavigate={() => setNavOpen(false)}
-          />
-        </aside>
-        <div className="app-main">
-          <header className="topbar">
-            <div className="topbar-start">
-              <Button
-                className="mobile-nav-toggle"
-                size="icon"
-                variant="ghost"
-                aria-label="打开导航"
-                aria-expanded={navOpen}
-                onClick={() => setNavOpen(true)}
-              >
-                <Menu />
-              </Button>
-              <span
-                className="preview-label"
-                title="使用示例数据；不连接生产服务，刷新还原"
-              >
-                预览 · 示例数据
-              </span>
-            </div>
-            <nav className="product-switch" aria-label="切换产品">
-              {Object.entries(products).map(([key, value]) => (
-                <NavLink
-                  key={key}
-                  to={value.home}
-                  aria-label={`切换到 ${value.name}`}
-                  className={
-                    product === key && pathname !== "/components"
-                      ? "active"
-                      : ""
-                  }
-                >
-                  <img src={value.logo} alt="" />
-                  <span>{value.name}</span>
-                </NavLink>
-              ))}
-            </nav>
-            <ActionMenu
-              label="演示场景"
-              trigger={<Settings2 />}
-              items={[
-                ...Object.entries(scenarioLabels).map(([value, label]) => ({
-                  label,
-                  icon: scenario === value ? <Check /> : undefined,
-                  onSelect: () => setScenario(value as Scenario),
-                })),
-                {
-                  label: "模拟登录失效",
-                  icon: <WifiOff />,
-                  onSelect: () => setSession(false),
-                },
-              ]}
-            />
-          </header>
-          {scenario !== "normal" && (
-            <div className="scenario-notice">
-              <span>模拟：{scenarioLabels[scenario]}</span>
-              <Button
-                size="small"
-                variant="ghost"
-                onClick={() => setScenario("normal")}
-              >
-                恢复正常
-              </Button>
-            </div>
-          )}
-          <main id="main-content" className="page-content" tabIndex={-1}>
-            <Suspense fallback={<LoadingRows />}>
-              <Routes>
-                <Route path="/" element={<Navigate to="/zuo/apps" replace />} />
-                <Route path="/zuo/apps" element={<AppsPage />} />
-                <Route path="/zuo/sites" element={<SitesPage />} />
-                <Route path="/cun/files" element={<FilesPage />} />
-                <Route path="/cun/transfers" element={<TransfersPage />} />
-                <Route path="/cun/nodes" element={<NodesPage />} />
-                <Route path="/cun/shares" element={<SharesPage />} />
-                <Route
-                  path="/hy2/credentials"
-                  element={<CredentialsPage key="credentials" />}
-                />
-                <Route
-                  path="/hy2/keys"
-                  element={<CredentialsPage key="keys" kind="api-key" />}
-                />
-                <Route path="/components" element={<ComponentsPage />} />
-                <Route path="*" element={<Navigate to="/zuo/apps" replace />} />
-              </Routes>
-            </Suspense>
-          </main>
-        </div>
-      </div>
-      <Dialog
-        open={navOpen}
-        onOpenChange={setNavOpen}
-        title={meta.name}
-        size="sheet"
-        className="navigation-dialog"
-      >
-        <ProductNavigation
-          product={product}
-          onNavigate={() => setNavOpen(false)}
-        />
-      </Dialog>
-    </>
-  );
-}
+const AccountPage = lazy(() => import("./features/Account"));
+
+type Page = "components" | "application" | "auth" | "settings" | "account";
+
+const pages: {
+  id: Page;
+  label: string;
+  description: string;
+  icon: ReactNode;
+}[] = [
+  {
+    id: "components",
+    label: "基础组件",
+    description: "@selfui/core",
+    icon: <Boxes aria-hidden="true" />,
+  },
+  {
+    id: "application",
+    label: "应用模式",
+    description: "@selfui/application",
+    icon: <LayoutPanelLeft aria-hidden="true" />,
+  },
+  {
+    id: "auth",
+    label: "认证展示",
+    description: "@selfui/auth",
+    icon: <LogIn aria-hidden="true" />,
+  },
+  {
+    id: "settings",
+    label: "认证设置",
+    description: "@selfui/auth",
+    icon: <ShieldCheck aria-hidden="true" />,
+  },
+  {
+    id: "account",
+    label: "账户展示",
+    description: "@selfui/account",
+    icon: <UserRound aria-hidden="true" />,
+  },
+];
+
 export default function App() {
   return (
-    <DemoProvider>
-      <ToastProvider>
-        <Shell />
-      </ToastProvider>
-    </DemoProvider>
+    <ToastProvider>
+      <Lab />
+    </ToastProvider>
+  );
+}
+
+function Lab() {
+  const [page, setPage] = useState<Page>("components");
+  return (
+    <div className="lab-shell">
+      <aside className="lab-sidebar">
+        <a className="lab-brand" href="#top" aria-label="SelfUI Lab 首页">
+          <span className="lab-brand-mark">S</span>
+          <span>
+            <strong>SelfUI</strong>
+            <small>Component Lab</small>
+          </span>
+        </a>
+        <nav className="lab-nav" aria-label="组件分类">
+          {pages.map((item) => (
+            <button
+              key={item.id}
+              className={page === item.id ? "active" : undefined}
+              aria-current={page === item.id ? "page" : undefined}
+              onClick={() => setPage(item.id)}
+            >
+              {item.icon}
+              <span>
+                <strong>{item.label}</strong>
+                <small>{item.description}</small>
+              </span>
+            </button>
+          ))}
+        </nav>
+        <div className="lab-boundary">
+          <KeyRound aria-hidden="true" />
+          <p>这里只演示产品中立的组件接口，不连接任何业务 API。</p>
+        </div>
+      </aside>
+      <div className="lab-main">
+        <header className="lab-topbar">
+          <span>5 个独立包</span>
+          <Badge tone="success" dot>
+            0.2.0
+          </Badge>
+        </header>
+        <div className="lab-content" id="top">
+          {page === "components" ? (
+            <ComponentsPage />
+          ) : (
+            <Suspense
+              fallback={
+                <div className="lab-page-loading" role="status">
+                  <LoadingRows label="正在加载组件分类" />
+                </div>
+              }
+            >
+              {page === "application" && <ApplicationPage />}
+              {page === "auth" && <AuthPage />}
+              {page === "settings" && <AuthenticationSettingsPage />}
+              {page === "account" && <AccountPage />}
+            </Suspense>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

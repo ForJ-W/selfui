@@ -20,12 +20,16 @@ import { twMerge } from "tailwind-merge";
 import {
   AlertCircle,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Inbox,
   LoaderCircle,
+  MoreHorizontal,
   Search,
   X,
 } from "lucide-react";
+import { Select } from "./select";
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 const buttonStyle = cva("ui-button", {
@@ -203,6 +207,173 @@ export function PageHeader({
       </div>
       {actions && <div className="ui-header-actions">{actions}</div>}
     </header>
+  );
+}
+type PaginationItem = number | "ellipsis";
+function paginationItems(
+  page: number,
+  pageCount: number,
+  siblingCount: number,
+): PaginationItem[] {
+  const middleCount = siblingCount * 2 + 1;
+  if (pageCount <= middleCount + 4)
+    return Array.from({ length: pageCount }, (_, index) => index + 1);
+  const start = Math.max(
+    2,
+    Math.min(page - siblingCount, pageCount - middleCount),
+  );
+  const end = start + middleCount - 1;
+  return [
+    1,
+    ...(start > 2 ? (["ellipsis"] as const) : []),
+    ...Array.from({ length: end - start + 1 }, (_, index) => start + index),
+    ...(end < pageCount - 1 ? (["ellipsis"] as const) : []),
+    pageCount,
+  ];
+}
+export type PaginationProps = {
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+  totalItems?: number;
+  pageSize?: number;
+  pageSizeOptions?: number[];
+  onPageSizeChange?: (pageSize: number) => void;
+  siblingCount?: number;
+  disabled?: boolean;
+  label?: string;
+};
+export function Pagination({
+  page,
+  pageCount,
+  onPageChange,
+  totalItems,
+  pageSize,
+  pageSizeOptions = [10, 25, 50],
+  onPageSizeChange,
+  siblingCount = 1,
+  disabled = false,
+  label = "分页",
+}: PaginationProps) {
+  const safePageCount = Math.max(1, Math.trunc(pageCount) || 1);
+  const currentPage = Math.min(
+    safePageCount,
+    Math.max(1, Math.trunc(page) || 1),
+  );
+  const safeSiblingCount = Math.max(0, Math.trunc(siblingCount));
+  const items = paginationItems(currentPage, safePageCount, safeSiblingCount);
+  const safeTotal =
+    totalItems === undefined ? undefined : Math.max(0, Math.trunc(totalItems));
+  const safePageSize =
+    pageSize && pageSize > 0 ? Math.trunc(pageSize) : undefined;
+  const start =
+    safeTotal && safePageSize ? (currentPage - 1) * safePageSize + 1 : 0;
+  const end =
+    safeTotal && safePageSize
+      ? Math.min(safeTotal, currentPage * safePageSize)
+      : 0;
+  const summary =
+    safeTotal === undefined
+      ? `第 ${currentPage} / ${safePageCount} 页`
+      : safeTotal === 0
+        ? "共 0 项"
+        : safePageSize
+          ? `第 ${start.toLocaleString("zh-CN")}–${end.toLocaleString("zh-CN")} 项，共 ${safeTotal.toLocaleString("zh-CN")} 项`
+          : `共 ${safeTotal.toLocaleString("zh-CN")} 项`;
+  const go = (nextPage: number) => {
+    if (
+      !disabled &&
+      nextPage !== currentPage &&
+      nextPage >= 1 &&
+      nextPage <= safePageCount
+    )
+      onPageChange(nextPage);
+  };
+  return (
+    <nav className="ui-pagination" aria-label={label}>
+      <span className="ui-pagination-summary" aria-live="polite">
+        {summary}
+      </span>
+      <div className="ui-pagination-controls">
+        {safePageSize && onPageSizeChange && (
+          <div className="ui-pagination-size">
+            <span>每页</span>
+            <Select
+              aria-label="每页项数"
+              value={String(safePageSize)}
+              disabled={disabled}
+              onValueChange={(value) => {
+                const nextSize = Number(value);
+                if (!Number.isInteger(nextSize) || nextSize <= 0) return;
+                onPageSizeChange(nextSize);
+                if (currentPage !== 1) onPageChange(1);
+              }}
+            >
+              {pageSizeOptions.map((size) => (
+                <option key={size} value={size}>
+                  {size} 项
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
+        <div className="ui-pagination-pages">
+          <Button
+            className="ui-pagination-arrow"
+            size="icon"
+            variant="ghost"
+            aria-label="上一页"
+            disabled={disabled || currentPage === 1}
+            onClick={() => go(currentPage - 1)}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <div className="ui-pagination-numbers">
+            {items.map((item, index) =>
+              item === "ellipsis" ? (
+                <span
+                  className="ui-pagination-ellipsis"
+                  aria-hidden="true"
+                  key={`ellipsis-${index}`}
+                >
+                  <MoreHorizontal />
+                </span>
+              ) : (
+                <Button
+                  className="ui-pagination-page"
+                  size="small"
+                  variant={item === currentPage ? "primary" : "ghost"}
+                  aria-label={
+                    item === currentPage
+                      ? `第 ${item} 页，当前页`
+                      : `第 ${item} 页`
+                  }
+                  aria-current={item === currentPage ? "page" : undefined}
+                  disabled={disabled}
+                  onClick={() => go(item)}
+                  key={item}
+                >
+                  {item}
+                </Button>
+              ),
+            )}
+          </div>
+          <span className="ui-pagination-mobile-page">
+            {currentPage} / {safePageCount}
+          </span>
+          <Button
+            className="ui-pagination-arrow"
+            size="icon"
+            variant="ghost"
+            aria-label="下一页"
+            disabled={disabled || currentPage === safePageCount}
+            onClick={() => go(currentPage + 1)}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    </nav>
   );
 }
 export function Toolbar({
@@ -627,31 +798,4 @@ export function useFieldId(prefix: string) {
   return `${prefix}-${useId().replaceAll(":", "")}`;
 }
 
-export { Avatar, projectAvatarSource } from "./avatar";
-
-export {
-  AutoSignIn,
-  suppressAutoSSO,
-  manualSSO,
-  beginAutoSSO,
-  canContinueSSO,
-  completeSSO,
-  useSessionRevalidation,
-} from "./sso";
-
-export {
-  AuthLayout,
-  AuthDivider,
-  PasswordInput,
-  AuthProgress,
-  AuthError,
-} from "./auth";
-
-export {
-  AuthenticationSettings,
-  type AuthenticationConfig,
-  type AuthenticationSettingsView,
-  type AuthenticationSettingsInput,
-  type AuthenticationProbe,
-  type AuthenticationSettingsActions,
-} from "./authentication";
+export { Avatar } from "./avatar";

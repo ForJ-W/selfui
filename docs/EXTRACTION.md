@@ -1,3 +1,5 @@
+> 历史记录：以下是 0.1.3 单包提取时的事实。0.2.0 已将包拆分为 core、utils、application、auth、account，并以本仓库当前包结构为准。
+
 # SelfUI 独立仓库提取记录
 
 - 提取日期：2026-10-27
@@ -18,6 +20,6 @@
 
 后续共享 UI 变更只在新仓库维护，再通过独立版本化的 npm 包交付；消费项目与 SelfUI 仓库不存在绑定关系。
 
-- 当前版本：`0.1.3`
-- npm tarball：`selfui-core-0.1.3.tgz`
+- 提取时版本：`0.1.3`
+- 提取时 npm tarball：`selfui-core-0.1.3.tgz`
 - Tarball SHA-256：`4874700e77fc281f182f2b778715f49d1d0ade8a7bbe26bc7e3477734a7f0b57`

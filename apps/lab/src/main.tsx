@@ -1,13 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { HashRouter } from "react-router-dom";
+import "@selfui/core/styles.css";
+import "@selfui/application/styles.css";
+import "@selfui/auth/styles.css";
+import "@selfui/account/styles.css";
 import App from "./App";
 import "./styles.css";
-import "./preview.css";
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
+    <App />
   </React.StrictMode>,
 );

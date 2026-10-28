@@ -1,126 +1,132 @@
 version: 47
 jobs:
-- name: ci
-  jobExecutor: p60-termux
-  steps:
-  - type: CheckoutStep
-    name: 检出代码
-    cloneCredential:
-      type: DefaultCredential
-    withLfs: false
-    withSubmodules: false
-    condition: SUCCESSFUL
-    optional: false
-  - type: SetupCacheStep
-    name: 设置 npm 缓存
-    key: npm-node26-ci-v1
-    checksumFiles: package-lock.json
-    paths:
-    - .npm
-    uploadStrategy: UPLOAD_IF_CHANGED
-    condition: SUCCESSFUL
-    optional: false
-  - type: CommandStep
-    name: 类型检查、测试和构建
-    runInContainer: false
-    interpreter:
-      type: DefaultInterpreter
-      commands: |
-        set -eu
-        export TZ=Asia/Shanghai
-        export NODE_OPTIONS=--max-old-space-size=1024
-        : "${PREFIX:=/data/data/com.termux/files/usr}"
-        export PATH="$PREFIX/bin:$PATH"
-        TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
-        test -r "$TERMUX_EXEC"
-        export LD_PRELOAD="$TERMUX_EXEC"
-        export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
-        SCRIPT="$(mktemp "$TMPDIR/selfui-ci.XXXXXX")"
-        trap 'rm -f -- "$SCRIPT"' EXIT
-        cat > "$SCRIPT" <<'P60_CI_COMMANDS'
-        set -eu
-        exec </dev/null
-        npm ci --cache .npm --prefer-offline
-        npm run typecheck
-        npm test
-        npm run build
-        P60_CI_COMMANDS
-        bash "$SCRIPT"
-    useTTY: false
-    condition: SUCCESSFUL
-    optional: false
-  triggers:
-  - type: BranchUpdateTrigger
-    branches: main
-    userMatch: anyone
-  - type: PullRequestUpdateTrigger
-  retryCondition: never
-  maxRetries: 2
-  retryDelay: 30
-  timeout: 1800
+  - name: ci
+    jobExecutor: p60-termux
+    steps:
+      - type: CheckoutStep
+        name: 检出代码
+        cloneCredential:
+          type: DefaultCredential
+        withLfs: false
+        withSubmodules: false
+        condition: SUCCESSFUL
+        optional: false
+      - type: SetupCacheStep
+        name: 设置 npm 缓存
+        key: npm-node26-ci-v1
+        checksumFiles: package-lock.json
+        paths:
+          - .npm
+        uploadStrategy: UPLOAD_IF_CHANGED
+        condition: SUCCESSFUL
+        optional: false
+      - type: CommandStep
+        name: 类型检查、测试和构建
+        runInContainer: false
+        interpreter:
+          type: DefaultInterpreter
+          commands: |
+            set -eu
+            export TZ=Asia/Shanghai
+            export NODE_OPTIONS=--max-old-space-size=1024
+            : "${PREFIX:=/data/data/com.termux/files/usr}"
+            export PATH="$PREFIX/bin:$PATH"
+            TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
+            test -r "$TERMUX_EXEC"
+            export LD_PRELOAD="$TERMUX_EXEC"
+            export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+            SCRIPT="$(mktemp "$TMPDIR/selfui-ci.XXXXXX")"
+            trap 'rm -f -- "$SCRIPT"' EXIT
+            cat > "$SCRIPT" <<'P60_CI_COMMANDS'
+            set -eu
+            exec </dev/null
+            npm ci --cache .npm --prefer-offline
+            npm run typecheck
+            npm test
+            npm run build
+            P60_CI_COMMANDS
+            bash "$SCRIPT"
+        useTTY: false
+        condition: SUCCESSFUL
+        optional: false
+    triggers:
+      - type: BranchUpdateTrigger
+        branches: main
+        userMatch: anyone
+      - type: PullRequestUpdateTrigger
+    retryCondition: never
+    maxRetries: 2
+    retryDelay: 30
+    timeout: 1800
 
-- name: publish
-  jobExecutor: p60-termux
-  steps:
-  - type: CheckoutStep
-    name: 检出代码
-    cloneCredential:
-      type: DefaultCredential
-    withLfs: false
-    withSubmodules: false
-    condition: SUCCESSFUL
-    optional: false
-  - type: SetupCacheStep
-    name: 设置 npm 缓存
-    key: npm-node26-publish-v1
-    checksumFiles: package-lock.json
-    paths:
-    - .npm
-    uploadStrategy: UPLOAD_IF_CHANGED
-    condition: SUCCESSFUL
-    optional: false
-  - type: CommandStep
-    name: 验证并发布 npm 包
-    runInContainer: false
-    interpreter:
-      type: DefaultInterpreter
-      commands: |
-        set -eu
-        export TZ=Asia/Shanghai
-        export NODE_OPTIONS=--max-old-space-size=1024
-        : "${PREFIX:=/data/data/com.termux/files/usr}"
-        export PATH="$PREFIX/bin:$PATH"
-        TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
-        test -r "$TERMUX_EXEC"
-        export LD_PRELOAD="$TERMUX_EXEC"
-        export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
-        SCRIPT="$(mktemp "$TMPDIR/selfui-publish.XXXXXX")"
-        trap 'rm -f -- "$SCRIPT"' EXIT
-        cat > "$SCRIPT" <<'P60_PUBLISH_COMMANDS'
-        set -eu
-        exec </dev/null
-        npm ci --cache .npm --prefer-offline
-        npm run typecheck
-        npm test
-        npm run build
-        PACKAGE_VERSION=$(node -p "require('./packages/core/package.json').version")
-        git fetch --force origin "refs/tags/${PACKAGE_VERSION}:refs/tags/${PACKAGE_VERSION}"
-        test "$(git rev-parse "refs/tags/${PACKAGE_VERSION}^{commit}")" = "$(git rev-parse HEAD)"
-        TAG="$PACKAGE_VERSION"
-        case "$TAG" in v*) echo "Release tags must not start with v: $TAG"; exit 1 ;; esac
-        npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
-        cd packages/core
-        npm publish --registry https://dev.shenmo.club/ui/~npm/
-        P60_PUBLISH_COMMANDS
-        bash "$SCRIPT"
-    useTTY: false
-    condition: SUCCESSFUL
-    optional: false
-  triggers:
-  - type: TagCreateTrigger
-    tags: '*'
-    branches: main
-  retryCondition: never
-  maxRetries: 1
-  retryDelay: 30
-  timeout: 1800
+  - name: publish
+    jobExecutor: p60-termux
+    steps:
+      - type: CheckoutStep
+        name: 检出代码
+        cloneCredential:
+          type: DefaultCredential
+        withLfs: false
+        withSubmodules: false
+        condition: SUCCESSFUL
+        optional: false
+      - type: SetupCacheStep
+        name: 设置 npm 缓存
+        key: npm-node26-publish-v2
+        checksumFiles: package-lock.json
+        paths:
+          - .npm
+        uploadStrategy: UPLOAD_IF_CHANGED
+        condition: SUCCESSFUL
+        optional: false
+      - type: CommandStep
+        name: 验证并发布 npm 包
+        runInContainer: false
+        interpreter:
+          type: DefaultInterpreter
+          commands: |
+            set -eu
+            export TZ=Asia/Shanghai
+            export NODE_OPTIONS=--max-old-space-size=1024
+            : "${PREFIX:=/data/data/com.termux/files/usr}"
+            export PATH="$PREFIX/bin:$PATH"
+            TERMUX_EXEC="$PREFIX/lib/libtermux-exec.so"
+            test -r "$TERMUX_EXEC"
+            export LD_PRELOAD="$TERMUX_EXEC"
+            export TMPDIR="${TMPDIR:-$PREFIX/tmp}"
+            SCRIPT="$(mktemp "$TMPDIR/selfui-publish.XXXXXX")"
+            trap 'rm -f -- "$SCRIPT"' EXIT
+            cat > "$SCRIPT" <<'P60_PUBLISH_COMMANDS'
+            set -eu
+            exec </dev/null
+            npm ci --cache .npm --prefer-offline
+            npm run typecheck
+            npm test
+            npm run build
+            PACKAGE_VERSION=$(node -p "require('./package.json').version")
+            for MANIFEST in package.json packages/core/package.json packages/utils/package.json packages/application/package.json packages/auth/package.json packages/account/package.json apps/lab/package.json; do
+              test "$(node -p "require('./$MANIFEST').version")" = "$PACKAGE_VERSION" || {
+                echo "Version mismatch in $MANIFEST"; exit 1;
+              }
+            done
+            git fetch --force origin "refs/tags/${PACKAGE_VERSION}:refs/tags/${PACKAGE_VERSION}"
+            test "$(git rev-parse "refs/tags/${PACKAGE_VERSION}^{commit}")" = "$(git rev-parse HEAD)"
+            TAG="$PACKAGE_VERSION"
+            case "$TAG" in v*) echo "Release tags must not start with v: $TAG"; exit 1 ;; esac
+            npm config set -- '//dev.shenmo.club/ui/~npm/:_authToken' "@job_token@:@secret:access-token@"
+            for PACKAGE in @selfui/utils @selfui/core @selfui/application @selfui/auth @selfui/account; do
+              npm publish --workspace "$PACKAGE" --registry https://dev.shenmo.club/ui/~npm/
+            done
+            P60_PUBLISH_COMMANDS
+            bash "$SCRIPT"
+        useTTY: false
+        condition: SUCCESSFUL
+        optional: false
+    triggers:
+      - type: TagCreateTrigger
+        tags: "*"
+        branches: main
+    retryCondition: never
+    maxRetries: 1
+    retryDelay: 30
+    timeout: 1800

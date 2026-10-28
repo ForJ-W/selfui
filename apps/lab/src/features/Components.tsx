@@ -1,156 +1,274 @@
 import { useState } from "react";
 import {
+  ActionMenu,
+  Avatar,
   Badge,
   Button,
+  Checkbox,
+  ConfirmDialog,
+  CopyValue,
   Dialog,
   EmptyState,
+  ErrorNotice,
   Field,
   Input,
+  KeyValue,
+  LoadingRows,
   PageHeader,
+  Pagination,
+  SearchField,
   Select,
+  Tabs,
+  Toolbar,
   useToast,
 } from "@selfui/core";
-import { ArrowRight, Copy, LoaderCircle, Plus } from "lucide-react";
+import { formatBytes, formatDate, parseHttpUrl } from "@selfui/utils";
+import {
+  Check,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+
 export function ComponentsPage() {
-  const [open, setOpen] = useState(false),
-    [busy, setBusy] = useState(false),
-    toast = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [tab, setTab] = useState("details");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(2);
+  const [pageSize, setPageSize] = useState(10);
+  const toast = useToast();
+  const rows = ["Alpha", "Beta", "Gamma", "Delta"].filter((name) =>
+    name.toLowerCase().includes(query.toLowerCase()),
+  );
+
   return (
     <>
       <PageHeader
-        eyebrow="DESIGN SYSTEM / 0.1"
-        title="同一套组件，可适配不同品牌"
-        description="示例直接使用 @selfui/core 包；品牌色和演示数据只属于本地实验台，不构成组件依赖。"
+        eyebrow="COMPONENTS / 0.2"
+        title="产品中立的基础组件"
+        description="基础包只包含交互原语、可访问性行为和稳定的展示模式，不包含具体产品页面。"
+        actions={
+          <Button variant="primary" onClick={() => setDialogOpen(true)}>
+            <Plus aria-hidden="true" />
+            新面板
+          </Button>
+        }
       />
-      <div className="component-grid">
-        <section className="surface component-section">
-          <h2>操作层级</h2>
-          <p>一个区域一个主操作，危险操作有独立语义。</p>
-          <div className="component-row">
-            <Button
-              variant="primary"
-              onClick={() => toast("主操作反馈保持一致")}
-            >
-              <Plus />
-              主要操作
+
+      <div className="lab-grid">
+        <section className="lab-card">
+          <div className="lab-card-heading">
+            <h2>操作与状态</h2>
+            <Badge tone="success" dot>
+              可用
+            </Badge>
+          </div>
+          <div className="lab-row">
+            <Button variant="primary" onClick={() => toast("操作已完成")}>
+              主操作
             </Button>
-            <Button onClick={() => setOpen(true)}>
-              打开面板
-              <ArrowRight />
-            </Button>
-            <Button variant="ghost" onClick={() => toast("次要操作完成")}>
-              次要操作
-            </Button>
+            <Button>次操作</Button>
+            <Button variant="ghost">幽灵按钮</Button>
+            <Button variant="danger">危险操作</Button>
+            <Button busy>提交中</Button>
             <Button disabled>不可用</Button>
           </div>
-        </section>
-        <section className="surface component-section">
-          <h2>状态不是只有颜色</h2>
-          <p>状态始终附带文字，跨项目语义保持一致。</p>
-          <div className="component-row">
-            <Badge tone="success" dot>
-              运行中
-            </Badge>
+          <div className="lab-row">
+            <Badge tone="neutral">默认</Badge>
             <Badge tone="info" dot>
-              处理中
+              信息
+            </Badge>
+            <Badge tone="success" dot>
+              成功
             </Badge>
             <Badge tone="warning" dot>
-              待确认
+              警告
             </Badge>
             <Badge tone="danger" dot>
               失败
             </Badge>
-            <Badge>已停止</Badge>
           </div>
         </section>
-        <section className="surface component-section">
-          <h2>输入与反馈</h2>
-          <p>同一套字段尺寸、焦点、说明与错误信息。</p>
-          <div className="form-stack">
-            <Field
-              label="名称"
-              htmlFor="example-name"
-              hint="不自动保存，仅展示输入体验。"
-            >
-              <Input id="example-name" placeholder="输入一个名称" />
+
+        <section className="lab-card">
+          <h2>表单控件</h2>
+          <div className="lab-form-grid">
+            <Field label="名称" htmlFor="lab-name" hint="支持说明和错误状态">
+              <Input id="lab-name" placeholder="输入名称" />
             </Field>
-            <Field label="运行方式" htmlFor="example-runtime">
-              <Select id="example-runtime">
-                <option>容器执行</option>
-                <option>主机执行</option>
+            <Field label="运行策略" htmlFor="lab-policy">
+              <Select id="lab-policy" defaultValue="balanced">
+                <option value="balanced">均衡</option>
+                <option value="fast">优先速度</option>
+                <option value="safe">优先安全</option>
               </Select>
             </Field>
-            <Field label="部署目标" htmlFor="example-target">
-              <Select id="example-target" defaultValue="region-1">
-                <option value="">自动分配</option>
-                <optgroup label="运行节点">
-                  {Array.from({ length: 24 }, (_, i) => (
-                    <option
-                      key={i}
-                      value={"region-" + (i + 1)}
-                      disabled={i === 3}
-                    >
-                      {i === 3
-                        ? "维护中节点（不可用）"
-                        : i === 7
-                          ? "香港 · 亚太边缘节点 / 私有应用工作区（长名称展示）"
-                          : "工作节点 " + String(i + 1).padStart(2, "0")}
-                    </option>
-                  ))}
-                </optgroup>
-              </Select>
-            </Field>
-            <Field label="已绑定的运行方式" htmlFor="example-fixed">
-              <Select id="example-fixed" disabled defaultValue="docker">
-                <option value="docker">容器执行</option>
-              </Select>
-            </Field>
+            <label className="lab-check">
+              <Checkbox label="启用通知" defaultChecked />
+              <span>启用通知</span>
+            </label>
           </div>
         </section>
-        <section className="surface component-section">
-          <h2>加载与完成</h2>
-          <p>提交中保留上下文，不用全屏遮罩打断阅读。</p>
-          <div className="component-row">
-            <Button
-              variant="primary"
-              busy={busy}
-              onClick={() => {
-                setBusy(true);
-                setTimeout(() => {
-                  setBusy(false);
-                  toast("模拟保存完成");
-                }, 1600);
-              }}
-            >
-              体验提交状态
+
+        <section className="lab-card lab-span-2">
+          <div className="lab-card-heading">
+            <div>
+              <h2>工具栏与数据行</h2>
+              <p>列表结构由宿主决定，分页、搜索、状态和操作仍使用统一组件。</p>
+            </div>
+            <ActionMenu
+              label="更多操作"
+              trigger={<MoreHorizontal aria-hidden="true" />}
+              items={[
+                {
+                  label: "刷新",
+                  icon: <RefreshCw aria-hidden="true" />,
+                  onSelect: () => toast("已刷新"),
+                },
+                {
+                  label: "删除",
+                  icon: <Trash2 aria-hidden="true" />,
+                  danger: true,
+                  onSelect: () => setConfirmOpen(true),
+                },
+              ]}
+            />
+          </div>
+          <Toolbar className="lab-toolbar">
+            <SearchField
+              label="搜索示例项"
+              value={query}
+              onChange={setQuery}
+              placeholder="搜索示例项"
+            />
+            <span className="lab-spacer" />
+            <Button size="small" onClick={() => toast("筛选器已重置")}>
+              重置
             </Button>
+          </Toolbar>
+          <div className="lab-list" role="list" aria-label="示例数据行">
+            {rows.length ? (
+              rows.map((name, index) => (
+                <div className="lab-list-row" role="listitem" key={name}>
+                  <Avatar name={name} />
+                  <div>
+                    <strong>{name}</strong>
+                    <span>
+                      条目 {page} · 第 {index + 1} 行
+                    </span>
+                  </div>
+                  <Badge tone={index % 2 ? "info" : "success"}>
+                    {index % 2 ? "处理中" : "正常"}
+                  </Badge>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`编辑 ${name}`}
+                    onClick={() => toast(`编辑 ${name}`)}
+                  >
+                    <Pencil aria-hidden="true" />
+                  </Button>
+                </div>
+              ))
+            ) : (
+              <EmptyState
+                title="没有匹配项"
+                description="搜索条件由宿主管理，基础包只提供空状态表达。"
+              />
+            )}
           </div>
-          <div className="token-swatches">
-            {["accent", "surface", "canvas", "ink"].map((color) => (
-              <div key={color}>
-                <span style={{ background: `var(--${color})` }} />
-                <code>{color}</code>
-              </div>
-            ))}
+          <Pagination
+            page={page}
+            pageCount={6}
+            totalItems={58}
+            pageSize={pageSize}
+            pageSizeOptions={[10, 25, 50]}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+        </section>
+
+        <section className="lab-card">
+          <h2>信息与标签页</h2>
+          <Tabs
+            value={tab}
+            onValueChange={setTab}
+            tabs={[
+              { value: "details", label: "详情" },
+              { value: "access", label: "访问" },
+            ]}
+          >
+            {tab === "details" ? (
+              <KeyValue
+                items={[
+                  { label: "标识", value: "resource-01" },
+                  { label: "状态", value: <Badge tone="success">正常</Badge> },
+                  { label: "更新时间", value: "刚刚" },
+                ]}
+              />
+            ) : (
+              <CopyValue value="https://example.com/resource-01" />
+            )}
+          </Tabs>
+        </section>
+
+        <section className="lab-card">
+          <h2>格式化工具</h2>
+          <KeyValue
+            items={[
+              { label: "容量", value: formatBytes(1572864, "zh-CN") },
+              {
+                label: "时间",
+                value: formatDate("2026-10-28T10:30:00Z", {
+                  locale: "zh-CN",
+                  timeZone: "Asia/Shanghai",
+                }),
+              },
+              {
+                label: "HTTP URL",
+                value: parseHttpUrl("https://example.com/docs") ?? "无效",
+              },
+            ]}
+          />
+        </section>
+
+        <section className="lab-card">
+          <h2>反馈状态</h2>
+          <ErrorNotice
+            message="示例请求失败，可由宿主决定重试策略。"
+            onRetry={() => toast("已请求重试")}
+          />
+          <div className="lab-skeleton">
+            <LoadingRows label="正在加载示例内容" />
           </div>
         </section>
       </div>
+
       <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title="统一面板"
-        description="桌面居中、手机自适应，支持 Escape 关闭与键盘焦点管理。"
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        title="通用面板"
+        description="焦点管理、关闭行为与遮罩由基础组件统一处理。"
         footer={
-          <Button variant="primary" onClick={() => setOpen(false)}>
+          <Button variant="primary" onClick={() => setDialogOpen(false)}>
+            <Check aria-hidden="true" />
             完成
           </Button>
         }
       >
-        <p>
-          这个面板与签发凭据、上传文件使用相同的实现。按 Tab
-          检查焦点不会落到遮罩后的页面。
-        </p>
+        <p>宿主只负责内容、数据和行为，不需要重新实现弹层交互。</p>
       </Dialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="删除示例项？"
+        description="这个动作只影响实验台中的本地状态。"
+        confirmLabel="确认删除"
+        onConfirm={async () => toast("示例项已删除")}
+      />
     </>
   );
 }

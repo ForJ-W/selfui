@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Avatar, avatarSource, projectAvatarSource } from "./avatar";
+import { Avatar, avatarSource } from "./avatar";
 
-describe("account avatar", () => {
+describe("avatar", () => {
   it("loads HTTPS pictures without sending the page referrer", () => {
     render(<Avatar name="Feia" src="https://images.example.test/me.png" />);
     expect(screen.getByRole("img", { name: "Feia的头像" })).toHaveAttribute(
@@ -13,19 +13,6 @@ describe("account avatar", () => {
       "referrerpolicy",
       "no-referrer",
     );
-  });
-  it("keeps session cookies for project-owned avatar files", () => {
-    render(
-      <Avatar
-        name="Feia"
-        src="https://api.example.test/auth/avatar/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"
-      />,
-    );
-    expect(screen.getByRole("img")).toHaveAttribute(
-      "src",
-      "https://api.example.test/auth/avatar/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
-    );
-    expect(screen.getByRole("img")).not.toHaveAttribute("crossorigin");
   });
   it("falls back after a broken image and retries a new picture", () => {
     const { rerender } = render(
@@ -65,37 +52,5 @@ describe("account avatar", () => {
   });
   it("allows first-party image paths", () => {
     expect(avatarSource("/assets/avatar.png")).toBe("/assets/avatar.png");
-  });
-});
-
-describe("project avatar origin", () => {
-  it.each(["/auth/avatar/", "/api/auth/avatar/"])(
-    "resolves %s on the API origin instead of the Web origin",
-    (prefix) => {
-      const path = prefix + "a".repeat(64) + ".png";
-      expect(projectAvatarSource(path, "https://api.example.test")).toBe(
-        "https://api.example.test" + path,
-      );
-      expect(
-        projectAvatarSource(path, "https://api.example.test/control/"),
-      ).toBe("https://api.example.test/control" + path);
-      expect(
-        projectAvatarSource(
-          path,
-          "http://" + window.location.hostname + ":9011",
-        ),
-      ).toBe("http://" + window.location.hostname + ":9011" + path);
-    },
-  );
-  it("does not invent a URL or accept an unsafe API origin", () => {
-    expect(
-      projectAvatarSource(undefined, "https://api.example.test"),
-    ).toBeUndefined();
-    expect(
-      projectAvatarSource(
-        "/auth/avatar/" + "a".repeat(64) + ".png",
-        "https://user:secret@api.example.test",
-      ),
-    ).toBeUndefined();
   });
 });
