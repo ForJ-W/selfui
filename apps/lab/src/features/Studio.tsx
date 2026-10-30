@@ -63,11 +63,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
+  ApplicationTemplatePartPreview,
   applicationTemplateCatalog,
   applicationTemplateIdFromKind,
   applicationTemplateKind,
   type ApplicationTemplateId,
   type ApplicationTemplateBlockKind,
+  type ApplicationTemplatePartId,
   type ApplicationTemplateVariant,
 } from "./ApplicationTemplates";
 import { BrandMark, BrandWordmark } from "../components/BrandMark";
@@ -124,6 +126,10 @@ type CanvasRect = {
 type PageBlock = CanvasRect & {
   instanceId: string;
   kind: PrimitiveBlockKind;
+  templatePart?: {
+    source: ApplicationTemplateId;
+    id: ApplicationTemplatePartId;
+  };
   title: string;
   description: string;
   items: string;
@@ -633,324 +639,576 @@ function templateBlock(
   };
 }
 
+function templatePartBlock(
+  source: ApplicationTemplateId,
+  id: ApplicationTemplatePartId,
+  kind: PrimitiveBlockKind,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  patch: Partial<TemplateBlockSpec> = {},
+): TemplateBlockSpec {
+  return templateBlock(kind, x, y, w, h, {
+    ...patch,
+    templatePart: { source, id },
+  });
+}
+
 const templateExpansions: Record<ApplicationTemplateId, TemplateBlockSpec[]> = {
   "app-shell": [
-    templateBlock("top-nav", 0, 0, 100, 104, {
-      title: "Example",
-      description: "概览 · 成员 · 设置",
-      actionLabel: "退出登录",
-      showAction: true,
-    }),
-    templateBlock("side-nav", 0, 112, 23, 520, {
-      title: "Example",
-      description: "概览 · 成员 · 设置 · 账户",
-    }),
-    templateBlock("page-header", 27, 112, 73, 120, {
-      title: "工作区概览",
-      description: "查看团队状态和近期项目进度。",
-      actionLabel: "新建项目",
-      showAction: true,
-    }),
-    templateBlock("card", 27, 244, 21, 150, {
-      title: "活跃成员",
-      description: "本周新增 3 位成员。",
-    }),
-    templateBlock("card", 50.5, 244, 21, 150, {
-      title: "待处理",
-      description: "8 项任务需要跟进。",
-    }),
-    templateBlock("card", 74, 244, 22, 150, {
-      title: "服务状态",
-      description: "99.9% · 运行稳定",
-    }),
-    templateBlock("table", 27, 406, 73, 300, {
+    templatePartBlock(
+      "app-shell",
+      "app-shell-sidebar",
+      "side-nav",
+      0,
+      0,
+      26,
+      390,
+      {
+        title: "Example",
+        description: "概览 · 成员 · 设置 · 账户",
+        items: "当前用户 · 管理员",
+      },
+    ),
+    templatePartBlock(
+      "app-shell",
+      "app-shell-header",
+      "page-header",
+      28,
+      0,
+      72,
+      120,
+      {
+        title: "工作区概览",
+        description: "AppShell 提供导航、账户和主内容区域。",
+        items: "当前用户 · 运行正常",
+        actionLabel: "新建项目",
+        showAction: true,
+        tone: "success",
+      },
+    ),
+    templatePartBlock(
+      "app-shell",
+      "app-shell-metric",
+      "card",
+      28,
+      132,
+      22,
+      92,
+      {
+        title: "活跃成员",
+        description: "24 · 本周 +3",
+      },
+    ),
+    templatePartBlock(
+      "app-shell",
+      "app-shell-metric",
+      "card",
+      51,
+      132,
+      22,
+      92,
+      {
+        title: "待处理",
+        description: "8 · 需要跟进",
+      },
+    ),
+    templatePartBlock(
+      "app-shell",
+      "app-shell-metric",
+      "card",
+      74,
+      132,
+      22,
+      92,
+      {
+        title: "服务状态",
+        description: "99.9% · 运行稳定",
+      },
+    ),
+    templateBlock("table", 28, 236, 72, 278, {
       title: "近期项目",
       description: "项目名称 · 状态 · 负责人",
       items: "Aurora 官网改版 · 移动端重构 · 数据看板上线",
     }),
   ],
   "form-dialog": [
-    templateBlock("heading", 0, 0, 100, 90, {
-      title: "创建资源",
-      description: "填写必要信息后提交。",
-    }),
-    templateBlock("text", 0, 94, 100, 108, {
-      title: "资源信息",
-      description: "所有字段都会进入二次确认，提交前仍可返回修改。",
-    }),
-    templateBlock("input", 0, 210, 46, 96, {
+    templatePartBlock(
+      "form-dialog",
+      "dialog-shell",
+      "section",
+      17,
+      0,
+      66,
+      520,
+      {
+        title: "创建资源",
+        description: "填写必要信息后提交，所有字段都会进入二次确认。",
+      },
+    ),
+    templatePartBlock("form-dialog", "form-field", "input", 23, 116, 25, 72, {
       title: "名称",
       description: "请输入资源名称",
     }),
-    templateBlock("input", 50, 210, 46, 96, {
+    templatePartBlock("form-dialog", "form-field", "input", 50, 116, 27, 72, {
       title: "类型",
       description: "请输入资源类型",
     }),
-    templateBlock("input", 0, 314, 46, 96, {
+    templatePartBlock("form-dialog", "form-field", "input", 23, 202, 25, 72, {
       title: "副本数",
       description: "例如：2",
     }),
-    templateBlock("checkbox", 0, 418, 100, 78, {
-      title: "确认信息无误",
-      description: "创建后仍可在详情页修改。",
+    templatePartBlock("form-dialog", "form-field", "input", 50, 202, 27, 72, {
+      title: "确认创建",
+      description: "请确认以上信息",
     }),
-    templateBlock("button", 68, 510, 28, 96, {
-      title: "创建资源",
-      description: "",
-    }),
+    templatePartBlock(
+      "form-dialog",
+      "dialog-footer",
+      "button",
+      17,
+      422,
+      66,
+      76,
+      {
+        title: "创建资源",
+        description: "取消",
+        actionLabel: "创建资源",
+        showAction: true,
+      },
+    ),
   ],
   "secret-dialog": [
-    templateBlock("heading", 0, 0, 100, 90, {
-      title: "新访问密钥",
-      description: "关闭后无法再次查看。",
-    }),
-    templateBlock("text", 0, 94, 100, 106, {
+    templatePartBlock(
+      "secret-dialog",
+      "dialog-shell",
+      "section",
+      18,
+      0,
+      64,
+      360,
+      {
+        title: "新访问密钥",
+        description: "关闭后无法再次查看，请立即保存到安全位置。",
+      },
+    ),
+    templatePartBlock(
+      "secret-dialog",
+      "secret-value",
+      "key-value",
+      23,
+      116,
+      54,
+      66,
+      {
+        title: "一次性密钥",
+        description: "访问密钥",
+        items: "sk_demo_7J5H3K2M9Q",
+      },
+    ),
+    templatePartBlock("secret-dialog", "info-note", "text", 23, 196, 54, 42, {
       title: "安全提示",
-      description: "请立即保存到安全位置，不要通过聊天或邮件发送密钥。",
+      description: "密钥关闭后将从界面移除。",
     }),
-    templateBlock("key-value", 0, 208, 100, 170, {
-      title: "一次性密钥",
-      description: "访问密钥",
-      items: "sk_demo_7J5H3K2M9Q",
-    }),
-    templateBlock("checkbox", 0, 390, 100, 78, {
-      title: "我已安全保存",
-      description: "关闭弹窗后无法再次查看。",
-    }),
-    templateBlock("button", 62, 482, 34, 96, {
-      title: "完成",
-      description: "",
-    }),
+    templatePartBlock(
+      "secret-dialog",
+      "dialog-footer",
+      "button",
+      18,
+      280,
+      64,
+      66,
+      {
+        title: "完成",
+        description: "取消",
+        actionLabel: "我已安全保存",
+        showAction: true,
+      },
+    ),
   ],
   "load-state": [
-    templateBlock("heading", 0, 0, 100, 96, {
+    templatePartBlock("load-state", "load-surface", "divider", 18, 0, 64, 390, {
+      title: "加载状态",
+      description: "",
+    }),
+    templatePartBlock("load-state", "load-status", "heading", 23, 30, 54, 160, {
       title: "正在加载工作区",
       description: "正在同步权限、成员和应用配置。",
     }),
-    templateBlock("text", 0, 100, 100, 108, {
-      title: "加载进度",
-      description: "连接服务、校验权限并准备数据，请稍候。",
-    }),
-    templateBlock("badge", 0, 216, 30, 80, {
-      title: "进行中",
-      tone: "info",
-    }),
-    templateBlock("key-value", 0, 304, 100, 170, {
-      title: "加载步骤",
-      description: "步骤 · 状态",
-      items: "连接服务 · 校验权限 · 准备数据",
-    }),
-    templateBlock("button", 68, 486, 28, 96, {
+    templatePartBlock(
+      "load-state",
+      "load-steps",
+      "key-value",
+      23,
+      202,
+      54,
+      104,
+      {
+        title: "加载步骤",
+        description: "当前进度",
+        items: "连接服务 · 校验权限 · 准备数据",
+      },
+    ),
+    templateBlock("button", 60, 316, 17, 58, {
       title: "重新加载",
       description: "",
       variant: "secondary",
     }),
   ],
   "error-boundary": [
-    templateBlock("error-notice", 0, 0, 100, 190, {
+    templatePartBlock("error-boundary", "whole", "section", 0, 0, 100, 220, {
       title: "页面暂时无法显示",
       description: "当前区块渲染失败，其他内容仍可继续使用。",
       actionLabel: "重新加载",
       showAction: true,
+      tone: "danger",
     }),
   ],
   "auth-layout": [
-    templateBlock("heading", 0, 0, 100, 92, {
+    templatePartBlock("auth-layout", "auth-art", "section", 0, 0, 42, 500, {
+      title: "登录 Example",
+      description: "Secure by SelfUI",
+    }),
+    templatePartBlock("auth-layout", "auth-card", "card", 42, 0, 58, 500, {
       title: "登录 Example",
       description: "使用你的工作账户继续。",
     }),
-    templateBlock("text", 0, 96, 100, 98, {
-      title: "欢迎回来",
-      description: "登录后可继续访问工作区、成员和账户设置。",
-    }),
-    templateBlock("input", 0, 204, 100, 96, {
+    templatePartBlock("auth-layout", "form-field", "input", 49, 238, 44, 72, {
       title: "工作邮箱",
       description: "name@example.com",
     }),
-    templateBlock("input", 0, 306, 100, 96, {
+    templatePartBlock("auth-layout", "form-field", "input", 49, 318, 44, 72, {
       title: "密码",
       description: "请输入账户密码",
     }),
-    templateBlock("checkbox", 0, 410, 100, 78, {
-      title: "保持登录",
-      description: "仅建议在个人设备上使用。",
-    }),
-    templateBlock("button", 64, 500, 32, 96, {
+    templateBlock("button", 70, 408, 22, 68, {
       title: "登录",
       description: "",
     }),
   ],
   "auth-divider": [
-    templateBlock("divider", 0, 0, 100, 34),
-    templateBlock("text", 0, 38, 100, 112, {
+    templatePartBlock("auth-divider", "whole", "section", 0, 0, 100, 160, {
       title: "或",
-      description: "使用企业单点登录继续。",
-    }),
-    templateBlock("button", 64, 158, 32, 96, {
-      title: "使用 SSO",
-      description: "",
-      variant: "secondary",
+      description: "使用单点登录继续",
+      items: "使用密码登录 · 使用单点登录",
+      actionLabel: "使用 SSO",
+      showAction: true,
     }),
   ],
   "password-input": [
-    templateBlock("input", 0, 0, 68, 104, {
+    templatePartBlock("password-input", "whole", "section", 0, 0, 100, 190, {
       title: "密码",
       description: "输入账户密码",
-    }),
-    templateBlock("button", 72, 0, 28, 104, {
-      title: "显示密码",
-      description: "至少 8 位字符",
-      variant: "secondary",
+      items: "至少 8 位字符",
+      actionLabel: "显示密码",
+      showAction: true,
     }),
   ],
   "auth-progress": [
-    templateBlock("badge", 0, 0, 28, 78, {
-      title: "连接中",
-      tone: "info",
-    }),
-    templateBlock("heading", 0, 86, 100, 96, {
-      title: "正在连接身份服务",
-      description: "正在建立安全会话，请稍候。",
-    }),
-    templateBlock("text", 0, 188, 100, 104, {
-      title: "安全认证",
-      description: "身份服务返回后会自动继续，无需刷新页面。",
-    }),
-    templateBlock("button", 62, 302, 34, 96, {
+    templatePartBlock(
+      "auth-progress",
+      "auth-status",
+      "heading",
+      18,
+      0,
+      64,
+      220,
+      {
+        title: "正在连接身份服务",
+        description: "正在建立安全会话，请稍候。",
+      },
+    ),
+    templateBlock("button", 58, 236, 24, 66, {
       title: "使用密码登录",
       description: "",
       variant: "ghost",
     }),
   ],
   "auth-error": [
-    templateBlock("error-notice", 0, 0, 100, 190, {
+    templatePartBlock("auth-error", "whole", "section", 0, 0, 100, 250, {
       title: "身份服务暂不可用",
       description: "请稍后重试，或改用本地密码登录。",
       actionLabel: "重试",
       showAction: true,
     }),
-    templateBlock("button", 62, 204, 34, 96, {
-      title: "使用密码登录",
-      description: "",
-      variant: "secondary",
-    }),
   ],
   "authentication-settings": [
-    templateBlock("page-header", 0, 0, 100, 120, {
-      title: "认证设置",
-      description: "统一管理登录方式和企业身份服务。",
-      actionLabel: "保存设置",
-      showAction: true,
-    }),
-    templateBlock("badge", 0, 130, 28, 76, {
-      title: "统一认证",
-      tone: "success",
-    }),
-    templateBlock("switch", 0, 216, 100, 76, {
-      title: "启用认证",
-      description: "要求成员通过统一身份验证。",
-    }),
-    templateBlock("switch", 0, 300, 100, 76, {
-      title: "单点登录",
-      description: "允许使用企业身份服务登录。",
-    }),
-    templateBlock("switch", 0, 384, 100, 76, {
-      title: "密码恢复",
-      description: "允许通过已验证邮箱恢复账户。",
+    templatePartBlock(
+      "authentication-settings",
+      "settings-surface",
+      "section",
+      0,
+      0,
+      100,
+      340,
+      {
+        title: "认证设置",
+        description: "统一管理登录方式和企业身份服务。",
+      },
+    ),
+    templatePartBlock(
+      "authentication-settings",
+      "setting-row",
+      "switch",
+      4,
+      96,
+      92,
+      58,
+      {
+        title: "启用认证",
+        description: "要求成员通过统一身份验证。",
+        tone: "success",
+      },
+    ),
+    templatePartBlock(
+      "authentication-settings",
+      "setting-row",
+      "switch",
+      4,
+      160,
+      92,
+      58,
+      {
+        title: "单点登录",
+        description: "允许使用企业身份服务登录。",
+        tone: "success",
+      },
+    ),
+    templatePartBlock(
+      "authentication-settings",
+      "setting-row",
+      "switch",
+      4,
+      224,
+      92,
+      58,
+      {
+        title: "密码恢复",
+        description: "允许通过已验证邮箱恢复账户。",
+        tone: "neutral",
+      },
+    ),
+    templateBlock("button", 72, 278, 24, 52, {
+      title: "保存设置",
+      description: "",
     }),
   ],
   "account-settings": [
-    templateBlock("page-header", 0, 0, 100, 120, {
-      title: "账户设置",
-      description: "管理个人资料、安全与访问方式。",
-      actionLabel: "保存资料",
-      showAction: true,
-    }),
-    templateBlock("avatar", 0, 132, 34, 94, {
-      title: "Example User",
-      description: "产品设计负责人",
-      tone: "success",
-    }),
-    templateBlock("key-value", 38, 132, 62, 150, {
-      title: "账户摘要",
-      description: "邮箱 · 当前访问 · 成员角色",
-      items: "user@example.test · 密码登录 · 管理员",
-    }),
-    templateBlock("input", 0, 294, 46, 96, {
-      title: "显示名称",
-      description: "Example User",
-    }),
-    templateBlock("input", 50, 294, 46, 96, {
-      title: "联系邮箱",
-      description: "user@example.test",
-    }),
-    templateBlock("button", 68, 402, 28, 96, {
-      title: "保存资料",
-      description: "",
-    }),
+    templatePartBlock(
+      "account-settings",
+      "account-surface",
+      "key-value",
+      0,
+      0,
+      100,
+      430,
+      {
+        title: "账户设置",
+        description: "Example User · user@example.test",
+        items: "Example User · 产品设计负责人",
+      },
+    ),
+    templatePartBlock(
+      "account-settings",
+      "account-section",
+      "button",
+      4,
+      108,
+      44,
+      92,
+      {
+        title: "个人资料",
+        description: "维护头像、名称与联系信息。",
+        variant: "primary",
+      },
+    ),
+    templatePartBlock(
+      "account-settings",
+      "account-section",
+      "button",
+      52,
+      108,
+      44,
+      92,
+      {
+        title: "密码安全",
+        description: "更新密码并检查账户安全。",
+        variant: "secondary",
+      },
+    ),
+    templatePartBlock(
+      "account-settings",
+      "account-section",
+      "button",
+      4,
+      208,
+      44,
+      92,
+      {
+        title: "OAuth 绑定",
+        description: "管理关联的身份服务账户。",
+        variant: "ghost",
+      },
+    ),
+    templatePartBlock(
+      "account-settings",
+      "account-section",
+      "button",
+      52,
+      208,
+      44,
+      92,
+      {
+        title: "API 访问",
+        description: "查看和管理 API 访问能力。",
+        variant: "danger",
+      },
+    ),
   ],
   "account-password-dialog": [
-    templateBlock("heading", 0, 0, 100, 90, {
-      title: "修改密码",
-      description: "保护账户安全。",
-    }),
-    templateBlock("text", 0, 94, 100, 104, {
-      title: "密码规则",
-      description: "至少 8 位字符，并同时包含字母和数字。",
-    }),
-    templateBlock("input", 0, 208, 100, 96, {
-      title: "当前密码",
-      description: "请输入当前密码",
-    }),
-    templateBlock("input", 0, 310, 100, 96, {
-      title: "新密码",
-      description: "请输入新密码",
-    }),
-    templateBlock("input", 0, 412, 100, 96, {
-      title: "确认新密码",
-      description: "再次输入新密码",
-    }),
-    templateBlock("button", 68, 520, 28, 96, {
-      title: "更新密码",
-      description: "",
-    }),
+    templatePartBlock(
+      "account-password-dialog",
+      "dialog-shell",
+      "section",
+      18,
+      0,
+      64,
+      500,
+      {
+        title: "修改密码",
+        description: "至少 8 位字符，并包含字母和数字。",
+      },
+    ),
+    templatePartBlock(
+      "account-password-dialog",
+      "form-field",
+      "input",
+      24,
+      110,
+      52,
+      72,
+      {
+        title: "当前密码",
+        description: "请输入当前密码",
+      },
+    ),
+    templatePartBlock(
+      "account-password-dialog",
+      "form-field",
+      "input",
+      24,
+      194,
+      52,
+      72,
+      {
+        title: "新密码",
+        description: "请输入新密码",
+      },
+    ),
+    templatePartBlock(
+      "account-password-dialog",
+      "form-field",
+      "input",
+      24,
+      278,
+      52,
+      72,
+      {
+        title: "确认新密码",
+        description: "再次输入新密码",
+      },
+    ),
+    templatePartBlock(
+      "account-password-dialog",
+      "dialog-footer",
+      "button",
+      18,
+      408,
+      64,
+      66,
+      {
+        title: "更新密码",
+        description: "取消",
+        actionLabel: "更新密码",
+        showAction: true,
+      },
+    ),
   ],
   "account-oauth-dialog": [
-    templateBlock("heading", 0, 0, 100, 92, {
-      title: "绑定 OAuth 账户",
-      description: "连接当前身份服务账户。",
-    }),
-    templateBlock("text", 0, 96, 100, 104, {
-      title: "安全关联",
-      description: "绑定后可使用身份服务提供商登录当前应用。",
-    }),
-    templateBlock("key-value", 0, 210, 100, 174, {
-      title: "绑定对象",
-      description: "账户来源 · 当前应用",
-      items: "Example Identity · Example Workspace",
-    }),
-    templateBlock("button", 62, 398, 34, 96, {
-      title: "继续绑定",
-      description: "",
-    }),
+    templatePartBlock(
+      "account-oauth-dialog",
+      "dialog-shell",
+      "section",
+      17,
+      0,
+      66,
+      440,
+      {
+        title: "绑定 OAuth 账户",
+        description: "将当前身份服务账户与应用账户安全关联。",
+      },
+    ),
+    templatePartBlock(
+      "account-oauth-dialog",
+      "oauth-flow",
+      "key-value",
+      22,
+      110,
+      56,
+      100,
+      {
+        title: "绑定对象",
+        description: "账户来源 · 当前应用",
+        items: "身份服务账户 · 当前应用账户",
+      },
+    ),
+    templatePartBlock(
+      "account-oauth-dialog",
+      "info-note",
+      "text",
+      22,
+      220,
+      56,
+      48,
+      {
+        title: "安全提示",
+        description: "绑定不会读取或复制 OAuth 令牌。",
+      },
+    ),
+    templatePartBlock(
+      "account-oauth-dialog",
+      "dialog-footer",
+      "button",
+      17,
+      354,
+      66,
+      64,
+      {
+        title: "继续绑定",
+        description: "取消",
+        actionLabel: "继续绑定",
+        showAction: true,
+      },
+    ),
   ],
   "account-access-label": [
-    templateBlock("heading", 0, 0, 100, 94, {
-      title: "登录方式",
-      description: "本次访问来自密码登录。",
-    }),
-    templateBlock("key-value", 0, 104, 100, 174, {
-      title: "账户访问摘要",
-      description: "当前方式 · 可用方式",
-      items: "密码登录 · OAuth 登录 · API Key",
-    }),
-    templateBlock("badge", 0, 292, 30, 80, {
-      title: "密码登录",
-      tone: "info",
-    }),
+    templatePartBlock(
+      "account-access-label",
+      "whole",
+      "section",
+      0,
+      0,
+      100,
+      190,
+      {
+        title: "登录方式",
+        description: "本次访问来自密码登录",
+        items: "password · oauth · api_key",
+      },
+    ),
   ],
 };
-
 const applicationDocIdByBlock = Object.fromEntries(
   applicationTemplateCatalog.map((template) => [
     applicationTemplateKind(template.id),
@@ -980,6 +1238,114 @@ const docIdByBlock: Partial<Record<BlockKind, string>> = {
   "side-nav": "app-shell",
   ...applicationDocIdByBlock,
 };
+
+const templatePartDefinitionOverrides: Partial<
+  Record<ApplicationTemplatePartId, Partial<BlockDefinition>>
+> = {
+  "app-shell-sidebar": {
+    label: "侧栏导航",
+    titleLabel: "工作台名称",
+    descriptionLabel: "导航项目（用 · 分隔）",
+    itemsLabel: "账户与状态（用 · 分隔）",
+  },
+  "app-shell-header": {
+    label: "工作区标题",
+    titleLabel: "标题",
+    descriptionLabel: "说明",
+    supportsTone: true,
+  },
+  "app-shell-metric": {
+    label: "指标卡片",
+    titleLabel: "指标名称",
+    descriptionLabel: "数值与说明（用 · 分隔）",
+  },
+  "dialog-shell": {
+    label: "弹窗外壳",
+    titleLabel: "弹窗标题",
+    descriptionLabel: "说明文字",
+  },
+  "dialog-footer": {
+    label: "弹窗操作",
+    titleLabel: "备用操作",
+    descriptionLabel: "次操作",
+    supportsAction: true,
+  },
+  "form-field": {
+    label: "表单字段",
+    titleLabel: "字段标签",
+    descriptionLabel: "占位文字",
+  },
+  "secret-value": {
+    label: "密钥值",
+    titleLabel: "标题",
+    descriptionLabel: "说明",
+    itemsLabel: "一次性值",
+  },
+  "info-note": {
+    label: "安全提示",
+    titleLabel: "提示标题",
+    descriptionLabel: "提示文字",
+  },
+  "load-surface": {
+    label: "加载容器",
+  },
+  "load-status": {
+    label: "加载状态",
+    titleLabel: "加载文案",
+    descriptionLabel: "说明文字",
+  },
+  "load-steps": {
+    label: "加载步骤",
+    titleLabel: "步骤标题",
+    descriptionLabel: "步骤说明",
+    itemsLabel: "步骤（用 · 分隔）",
+  },
+  "auth-art": {
+    label: "品牌插画",
+    titleLabel: "品牌名称",
+    descriptionLabel: "底部文案",
+  },
+  "auth-card": {
+    label: "登录卡片",
+    titleLabel: "登录标题",
+    descriptionLabel: "欢迎说明",
+  },
+  "auth-status": {
+    label: "认证进度",
+    titleLabel: "进度文案",
+    descriptionLabel: "说明文字",
+  },
+  "settings-surface": {
+    label: "认证设置",
+    titleLabel: "设置标题",
+    descriptionLabel: "设置说明",
+  },
+  "setting-row": {
+    label: "认证选项",
+    titleLabel: "选项标题",
+    descriptionLabel: "选项说明",
+    supportsTone: true,
+  },
+  "account-surface": {
+    label: "账户面板",
+    titleLabel: "页面标题",
+    descriptionLabel: "账户信息",
+    itemsLabel: "账户资料（用 · 分隔）",
+  },
+  "account-section": {
+    label: "账户功能",
+    titleLabel: "功能名称",
+    descriptionLabel: "功能说明",
+    supportsVariant: true,
+  },
+  "oauth-flow": {
+    label: "OAuth 绑定流程",
+    titleLabel: "流程标题",
+    descriptionLabel: "绑定对象",
+    itemsLabel: "账户流程（用 · 分隔）",
+  },
+};
+
 function normalizeHex(value: string) {
   const raw = value.replace("#", "").trim();
   if (/^[0-9a-f]{3}$/iu.test(raw)) {
@@ -1026,6 +1392,24 @@ function definitionFor(kind: BlockKind): BlockDefinition {
   const definition = allBlockDefinitions.find((item) => item.kind === kind);
   if (!definition) throw new Error(`Unknown builder block: ${kind}`);
   return definition;
+}
+
+function definitionForBlock(block: PageBlock): BlockDefinition {
+  if (block.templatePart?.id === "whole") {
+    return definitionFor(applicationTemplateKind(block.templatePart.source));
+  }
+  const definition = definitionFor(block.kind);
+  const overrides = block.templatePart
+    ? templatePartDefinitionOverrides[block.templatePart.id]
+    : undefined;
+  return overrides ? { ...definition, ...overrides } : definition;
+}
+
+function docIdForBlock(block: PageBlock) {
+  if (block.templatePart) {
+    return docIdByBlock[applicationTemplateKind(block.templatePart.source)];
+  }
+  return docIdByBlock[block.kind];
 }
 
 function splitItems(value: string) {
@@ -1338,7 +1722,7 @@ export default function Studio({
   const selectedBlock =
     selectedBlockIndex >= 0 ? blocks[selectedBlockIndex] : null;
   const selectedDefinition = selectedBlock
-    ? definitionFor(selectedBlock.kind)
+    ? definitionForBlock(selectedBlock)
     : null;
   const cssSnippet = `:root {\n  --accent: ${theme.accent};\n  --surface: ${theme.surface};\n  --canvas: ${theme.canvas};\n  --radius: ${theme.radius}px;\n  --weight-ui: ${theme.weight};\n}`;
 
@@ -2026,7 +2410,7 @@ export default function Studio({
                     </div>
                   ) : (
                     blocks.map((block, index) => {
-                      const definition = definitionFor(block.kind);
+                      const definition = definitionForBlock(block);
                       return (
                         <article
                           key={block.instanceId}
@@ -2046,6 +2430,7 @@ export default function Studio({
                             .join(" ")}
                           data-canvas-block
                           data-block-kind={block.kind}
+                          data-template-part={block.templatePart?.id}
                           data-x={block.x}
                           data-y={block.y}
                           data-w={block.w}
@@ -2381,13 +2766,13 @@ export default function Studio({
                       删除
                     </Button>
                   </div>
-                  {docIdByBlock[selectedBlock.kind] && (
+                  {docIdForBlock(selectedBlock) && (
                     <Button
                       className="studio-doc-link"
                       variant="ghost"
                       size="small"
                       onClick={() =>
-                        onOpenDoc(docIdByBlock[selectedBlock.kind] as string)
+                        onOpenDoc(docIdForBlock(selectedBlock) as string)
                       }
                     >
                       <ArrowUpRight aria-hidden="true" />
@@ -2408,7 +2793,7 @@ export default function Studio({
                 <div className="studio-layer-list">
                   {blocks
                     .map((item, index) => {
-                      const definition = definitionFor(item.kind);
+                      const definition = definitionForBlock(item);
                       return (
                         <Button
                           key={item.instanceId}
@@ -2602,6 +2987,22 @@ function BuilderBlockContent({
   onToast: (message: string) => void;
 }) {
   const triggerAction = () => onToast(`${block.title || "主操作"}已触发`);
+  if (block.templatePart) {
+    return (
+      <ApplicationTemplatePartPreview
+        id={block.templatePart.source}
+        partId={block.templatePart.id}
+        title={block.title}
+        description={block.description}
+        items={block.items}
+        actionLabel={block.actionLabel}
+        showAction={block.showAction}
+        tone={block.tone}
+        variant={block.variant}
+        onAction={triggerAction}
+      />
+    );
+  }
   const navItems = splitItems(block.description);
   const fields = splitItems(block.description);
 

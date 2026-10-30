@@ -45,6 +45,28 @@ export type ApplicationTemplateId =
 export type ApplicationTemplateVariant =
   "primary" | "secondary" | "ghost" | "danger";
 
+export type ApplicationTemplatePartId =
+  | "whole"
+  | "app-shell-sidebar"
+  | "app-shell-header"
+  | "app-shell-metric"
+  | "dialog-shell"
+  | "dialog-footer"
+  | "form-field"
+  | "secret-value"
+  | "info-note"
+  | "load-surface"
+  | "load-status"
+  | "load-steps"
+  | "auth-art"
+  | "auth-card"
+  | "auth-status"
+  | "settings-surface"
+  | "setting-row"
+  | "account-surface"
+  | "account-section"
+  | "oauth-flow";
+
 export type ApplicationTemplateCatalogItem = {
   id: ApplicationTemplateId;
   docId: string;
@@ -456,6 +478,411 @@ function TemplateField({
       />
     </label>
   );
+}
+
+export function ApplicationTemplatePartPreview({
+  id,
+  partId,
+  title,
+  description,
+  items,
+  actionLabel,
+  showAction,
+  tone,
+  variant,
+  onAction,
+}: {
+  id: ApplicationTemplateId;
+  partId: ApplicationTemplatePartId;
+  title: string;
+  description: string;
+  items: string;
+  actionLabel: string;
+  showAction: boolean;
+  tone: Tone;
+  variant: ApplicationTemplateVariant;
+  onAction: () => void;
+}) {
+  const fieldId = useId().replaceAll(":", "");
+  const values = splitItems(items);
+  const navItems = splitItems(description);
+  const action = (
+    <TemplateAction
+      show={showAction}
+      label={actionLabel}
+      variant={variant}
+      onAction={onAction}
+    />
+  );
+
+  if (partId === "whole") {
+    return (
+      <ApplicationTemplatePreview
+        id={id}
+        title={title}
+        description={description}
+        items={items}
+        actionLabel={actionLabel}
+        showAction={showAction}
+        tone={tone}
+        variant={variant}
+        onAction={onAction}
+      />
+    );
+  }
+
+  if (id === "app-shell") {
+    if (partId === "app-shell-sidebar") {
+      return (
+        <div className="builder-template-part-sidebar">
+          <div className="builder-template-brand">
+            <span aria-hidden="true">{title.trim().slice(0, 1) || "S"}</span>
+            <strong>{title}</strong>
+          </div>
+          <nav aria-label={`${title}模板导航`}>
+            {(navItems.length ? navItems : ["概览"]).map((item, index) => (
+              <Button
+                key={`${item}-${index}`}
+                size="small"
+                variant="ghost"
+                className={index === 0 ? "is-active" : undefined}
+                onClick={onAction}
+              >
+                {item}
+              </Button>
+            ))}
+          </nav>
+          <div className="builder-template-account">
+            <Avatar name={values[0] || "当前用户"} size="small" />
+            <span>
+              <strong>{values[0] || "当前用户"}</strong>
+              <small>{values[1] || "管理员"}</small>
+            </span>
+          </div>
+        </div>
+      );
+    }
+    if (partId === "app-shell-header") {
+      return (
+        <div className="builder-template-part-header">
+          <div className="builder-template-workspace">
+            <header>
+              <div>
+                <Badge tone={tone} dot>
+                  {values[1] || "运行正常"}
+                </Badge>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+              {action}
+            </header>
+          </div>
+        </div>
+      );
+    }
+    if (partId === "app-shell-metric") {
+      const [value, ...metadata] = description
+        .split("·")
+        .map((item) => item.trim())
+        .filter(Boolean);
+      return (
+        <article className="builder-template-part-metric">
+          <span>{title}</span>
+          <strong>{value || "—"}</strong>
+          <small>{metadata.join(" · ")}</small>
+        </article>
+      );
+    }
+  }
+
+  if (id === "form-dialog" && partId === "dialog-shell") {
+    return (
+      <div className="builder-template-dialog builder-template-part-dialog-shell">
+        <header>
+          <div>
+            <span>APP TEMPLATE</span>
+            <h3>{title}</h3>
+            {description && <p>{description}</p>}
+          </div>
+          <span className="builder-template-window-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </header>
+        <div className="builder-template-dialog-body builder-template-dialog-body--empty" />
+        <div
+          className="builder-template-dialog-footer-spacer"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
+  if (id === "secret-dialog" && partId === "dialog-shell") {
+    return (
+      <div className="builder-template-dialog builder-template-part-dialog-shell builder-template-part-dialog-shell--secret">
+        <header>
+          <div>
+            <span>APP TEMPLATE</span>
+            <h3>{title}</h3>
+            {description && <p>{description}</p>}
+          </div>
+        </header>
+        <div className="builder-template-dialog-body builder-template-dialog-body--empty" />
+        <div
+          className="builder-template-dialog-footer-spacer"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
+  if (
+    (id === "account-password-dialog" || id === "account-oauth-dialog") &&
+    partId === "dialog-shell"
+  ) {
+    return (
+      <div className="builder-template-dialog builder-template-part-dialog-shell">
+        <header>
+          <div>
+            <span>ACCOUNT DIALOG</span>
+            <h3>{title}</h3>
+            {description && <p>{description}</p>}
+          </div>
+          <span className="builder-template-window-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </header>
+        <div className="builder-template-dialog-body builder-template-dialog-body--empty" />
+        <div
+          className="builder-template-dialog-footer-spacer"
+          aria-hidden="true"
+        />
+      </div>
+    );
+  }
+
+  if (partId === "dialog-footer") {
+    return (
+      <div className="builder-template-part-dialog-footer">
+        <Button size="small" variant="ghost" onClick={onAction}>
+          {description || "取消"}
+        </Button>
+        {showAction && (
+          <Button size="small" variant={variant} onClick={onAction}>
+            {actionLabel || title}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  if (partId === "form-field") {
+    return (
+      <div className="builder-template-part-field">
+        <TemplateField
+          id={`${fieldId}-${id}-field`}
+          label={title}
+          placeholder={description}
+          type={/密码/u.test(title) ? "password" : "text"}
+        />
+      </div>
+    );
+  }
+
+  if (partId === "secret-value") {
+    return (
+      <div className="builder-template-secret builder-template-part-secret">
+        <KeyRound aria-hidden="true" />
+        <code>{values[0] || "sk_demo_7J5H3K2M9Q"}</code>
+      </div>
+    );
+  }
+
+  if (partId === "info-note") {
+    return (
+      <p className="builder-template-note builder-template-part-note">
+        <ShieldCheck aria-hidden="true" />
+        {description}
+      </p>
+    );
+  }
+
+  if (id === "load-state") {
+    if (partId === "load-surface") {
+      return (
+        <div
+          className="builder-app-template builder-template-part-load-surface"
+          aria-hidden="true"
+        />
+      );
+    }
+    if (partId === "load-status") {
+      return (
+        <div className="builder-template-part-load-status">
+          <div className="builder-template-status-icon is-loading">
+            <LoaderCircle aria-hidden="true" />
+          </div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+          <div className="builder-template-progress" aria-hidden="true">
+            <span />
+          </div>
+        </div>
+      );
+    }
+    if (partId === "load-steps") {
+      return (
+        <div className="builder-template-step-list builder-template-part-load-steps">
+          {(values.length ? values : ["连接服务", "校验权限"]).map(
+            (item, index) => (
+              <span key={`${item}-${index}`}>
+                <i className={index === 0 ? "is-active" : undefined} />
+                {item}
+              </span>
+            ),
+          )}
+        </div>
+      );
+    }
+  }
+
+  if (id === "auth-layout") {
+    if (partId === "auth-art") {
+      return (
+        <div className="builder-template-auth-art builder-template-part-auth-art">
+          <span>{title.trim().slice(0, 1) || "S"}</span>
+          <strong>{description || "Secure by SelfUI"}</strong>
+        </div>
+      );
+    }
+    if (partId === "auth-card") {
+      return (
+        <div className="builder-template-auth-card builder-template-part-auth-card">
+          <div className="builder-template-brand">
+            <span aria-hidden="true">{title.trim().slice(0, 1) || "S"}</span>
+            <strong>{title.replace(/^登录\s*/u, "") || "Example"}</strong>
+          </div>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+      );
+    }
+  }
+
+  if (id === "auth-progress" && partId === "auth-status") {
+    return (
+      <div className="builder-template-auth-progress builder-template-part-auth-status">
+        <span className="builder-template-spinner" aria-hidden="true">
+          <LoaderCircle />
+        </span>
+        <h3>{title}</h3>
+        <p>{description}</p>
+        <div className="builder-template-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+    );
+  }
+
+  if (id === "authentication-settings") {
+    if (partId === "settings-surface") {
+      return (
+        <div className="builder-template-settings builder-template-part-settings-surface">
+          <header>
+            <div>
+              <Badge tone="info" dot>
+                统一认证
+              </Badge>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          </header>
+        </div>
+      );
+    }
+    if (partId === "setting-row") {
+      return (
+        <div className="builder-template-setting-row">
+          <span>
+            <strong>{title}</strong>
+            <small>{description || "由身份服务统一管理和应用。"}</small>
+          </span>
+          <Switch
+            label={`${title}示例`}
+            size="small"
+            defaultChecked={tone !== "neutral"}
+          />
+        </div>
+      );
+    }
+  }
+
+  if (id === "account-settings") {
+    if (partId === "account-surface") {
+      return (
+        <div className="builder-template-account-settings builder-template-part-account-surface">
+          <header>
+            <Avatar name={values[0] || "Example User"} />
+            <div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          </header>
+        </div>
+      );
+    }
+    if (partId === "account-section") {
+      const Icon =
+        variant === "secondary"
+          ? LockKeyhole
+          : variant === "ghost"
+            ? BadgeCheck
+            : variant === "danger"
+              ? KeyRound
+              : UserRound;
+      return (
+        <article
+          className="builder-template-account-section"
+          onClick={onAction}
+        >
+          <Icon aria-hidden="true" />
+          <strong>{title}</strong>
+          <small>{description}</small>
+          <ArrowRight aria-hidden="true" />
+        </article>
+      );
+    }
+  }
+
+  if (id === "account-oauth-dialog" && partId === "oauth-flow") {
+    return (
+      <div className="builder-template-oauth-flow builder-template-part-oauth-flow">
+        {(values.length ? values : ["身份服务账户", "当前应用账户"]).map(
+          (item, index) => (
+            <div key={`${item}-${index}`}>
+              <span>
+                {index === 0 ? (
+                  <ShieldCheck aria-hidden="true" />
+                ) : (
+                  <UserRound aria-hidden="true" />
+                )}
+              </span>
+              <strong>{item}</strong>
+              {index < values.length - 1 && <ArrowRight aria-hidden="true" />}
+            </div>
+          ),
+        )}
+      </div>
+    );
+  }
+
+  return null;
 }
 
 export function ApplicationTemplatePreview({
