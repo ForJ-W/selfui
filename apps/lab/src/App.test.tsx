@@ -9,10 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import {
-  applicationTemplateCatalog,
-  applicationTemplateKind,
-} from "./features/ApplicationTemplates";
+import { applicationTemplateCatalog } from "./features/ApplicationTemplates";
 
 let scrollTo = vi.fn();
 
@@ -42,10 +39,21 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   const user = userEvent.setup();
   const { container } = render(<App />);
 
-  expect(screen.getByRole("heading", { name: "原型画板" })).toBeInTheDocument();
+  expect(screen.queryByText("SELFUI STUDIO")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "原型画板" }),
+  ).not.toBeInTheDocument();
   expect(container.querySelectorAll("[data-canvas-block]")).toHaveLength(0);
   expect(container.querySelector("[data-page-template]")).toBeNull();
-  expect(screen.queryAllByRole("tab")).toHaveLength(0);
+  expect(screen.getAllByRole("tab")).toHaveLength(2);
+  expect(screen.getByRole("tab", { name: "组件" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(screen.getByRole("tab", { name: "模板" })).toHaveAttribute(
+    "aria-selected",
+    "false",
+  );
   expect(screen.queryByText("管理系统")).not.toBeInTheDocument();
   expect(screen.queryByText("个人信息")).not.toBeInTheDocument();
   expect(screen.queryByText("商品详情")).not.toBeInTheDocument();
@@ -245,7 +253,7 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
     within(previewToolbar).getByRole("button", { name: "退出预览" }),
   );
 
-  await user.click(screen.getByRole("button", { name: "清空画布" }));
+  await user.click(screen.getByRole("button", { name: "清空" }));
   expect(container.querySelectorAll("[data-canvas-block]")).toHaveLength(0);
 });
 it("edits real prototype content and selects covered layers", async () => {
@@ -364,44 +372,86 @@ it("searches, configures, and changes canvas size without preset pages", async (
   );
 
   expect(container.querySelector("[data-page-template]")).toBeNull();
-  expect(screen.queryAllByRole("tab")).toHaveLength(0);
+  expect(screen.getAllByRole("tab")).toHaveLength(2);
 });
-it("offers every application capability as a customizable canvas template", async () => {
+it("expands every application template into independently editable canvas blocks", async () => {
   const user = userEvent.setup();
   const { container } = render(<App />);
+
+  expect(
+    screen.queryByRole("button", { name: "使用 账户中心 模板" }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: "模板" }));
 
   for (const template of applicationTemplateCatalog) {
     expect(
       screen.getByRole("button", {
-        name: `添加 ${template.label} 到画布`,
+        name: `使用 ${template.label} 模板`,
       }),
       template.id,
     ).toBeInTheDocument();
   }
 
-  await user.click(
-    screen.getByRole("button", { name: "添加 账户中心 到画布" }),
-  );
-  const block = container.querySelector<HTMLElement>(
-    `[data-block-kind="${applicationTemplateKind("account-settings")}"]`,
-  );
-  expect(block).not.toBeNull();
+  const templateSearch = screen.getByLabelText("搜索模板");
+  fireEvent.change(templateSearch, { target: { value: "OAuth" } });
   expect(
-    within(block!).getByRole("heading", { name: "账户设置" }),
+    screen.getByRole("button", { name: "使用 账户中心 模板" }),
   ).toBeInTheDocument();
   expect(
-    within(block!).getByRole("button", { name: "保存资料" }),
+    screen.getByRole("button", { name: "使用 OAuth 账户绑定 模板" }),
   ).toBeInTheDocument();
-  expect(within(block!).getByText("个人资料")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "使用 应用外壳 模板" }),
+  ).not.toBeInTheDocument();
+  fireEvent.change(templateSearch, { target: { value: "" } });
 
-  const title = screen.getByLabelText("页面标题");
+  await user.click(screen.getByRole("button", { name: "使用 账户中心 模板" }));
+  const expandedBlocks = container.querySelectorAll<HTMLElement>(
+    "[data-canvas-block]",
+  );
+  expect(expandedBlocks.length).toBeGreaterThan(5);
+  expect(
+    container.querySelector('[data-block-kind^="selfui-application:"]'),
+  ).toBeNull();
+  const pageHeaderBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="page-header"]',
+  )!;
+  const avatarBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="avatar"]',
+  )!;
+  const summaryBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="key-value"]',
+  )!;
+  expect(pageHeaderBlock).not.toBeNull();
+  expect(avatarBlock).not.toBeNull();
+  expect(summaryBlock).not.toBeNull();
+  expect(
+    within(pageHeaderBlock).getByRole("heading", { name: "账户设置" }),
+  ).toBeInTheDocument();
+  expect(
+    within(pageHeaderBlock).getByRole("button", { name: "保存资料" }),
+  ).toBeInTheDocument();
+  expect(within(avatarBlock).getByText("Example User")).toBeInTheDocument();
+  expect(within(summaryBlock).getByText("账户摘要")).toBeInTheDocument();
+
+  const title = screen.getByLabelText("标题");
   fireEvent.change(title, { target: { value: "我的账户" } });
   expect(
-    within(block!).getByRole("heading", { name: "我的账户" }),
+    within(pageHeaderBlock).getByRole("heading", { name: "我的账户" }),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "查看对应文档" }),
   ).toBeInTheDocument();
+
+  const layerPanel = screen.getByRole("region", { name: "图层" });
+  await user.click(
+    within(layerPanel).getByRole("button", { name: /Example User/ }),
+  );
+  expect(screen.getByLabelText("用户名称")).toHaveValue("Example User");
+  fireEvent.change(screen.getByLabelText("用户名称"), {
+    target: { value: "自定义成员" },
+  });
+  expect(within(avatarBlock).getByText("自定义成员")).toBeInTheDocument();
 });
 
 it("opens the first component directly from all documentation", async () => {

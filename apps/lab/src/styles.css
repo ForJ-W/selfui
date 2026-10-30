@@ -1835,54 +1835,14 @@ html body[data-scroll-locked] {
 .studio-main {
   width: min(100%, 1720px);
   margin: 0 auto;
-  padding: 15px 21px 20px;
-}
-.studio-titlebar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 69px;
-  margin-bottom: 12px;
-}
-.studio-titlebar > div:first-child {
-  display: grid;
-  gap: 2px;
-}
-.studio-titlebar > div:first-child > span {
-  color: var(--accent-ink);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: var(--weight-strong);
-  letter-spacing: 0.15em;
-}
-.studio-titlebar h1 {
-  font-size: 23px;
-  font-weight: var(--weight-heading);
-  letter-spacing: -0.045em;
-  line-height: 1.35;
-}
-.studio-titlebar p {
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.55;
-}
-.studio-titlebar-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 9px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 8px;
+  padding: 12px 18px 14px;
 }
 .studio-workspace {
   display: grid;
   grid-template-columns: 238px minmax(480px, 1fr) 320px;
   gap: 11px;
-  height: calc(100dvh - 158px);
-  min-height: 690px;
+  height: calc(100dvh - 90px);
+  min-height: 620px;
 }
 .studio-pane {
   min-width: 0;
@@ -1930,8 +1890,36 @@ html body[data-scroll-locked] {
   gap: 10px;
   padding: 0 10px 10px;
 }
-.studio-library > .studio-pane-heading {
+.studio-library-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
   margin: 0 -10px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.studio-library-tabs .ui-button {
+  min-height: 34px;
+  justify-content: space-between;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.studio-library-tabs .ui-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  color: var(--ink);
+}
+.studio-library-tabs .ui-button.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #14213d12;
+}
+.studio-library-tabs .ui-badge {
+  min-width: 20px;
+  padding-inline: 5px;
+  font-size: 7px;
 }
 .studio-library > .ui-search {
   width: 100%;
@@ -2212,9 +2200,9 @@ html body[data-scroll-locked] {
 .studio-bare-artboard {
   position: relative;
   width: 100%;
-  height: 860px;
+  height: 520px;
   min-width: 0;
-  min-height: 860px;
+  min-height: 520px;
   padding: 0;
   overflow: hidden;
   background-color: var(--surface);
@@ -2270,12 +2258,6 @@ html body[data-scroll-locked] {
   color: var(--ink);
   font-size: 13px;
   font-weight: var(--weight-label);
-}
-.studio-builder-empty p {
-  max-width: 390px;
-  margin-top: 5px;
-  font-size: 9px;
-  line-height: 1.7;
 }
 .studio-design-block {
   position: absolute;
@@ -2402,31 +2384,6 @@ body.studio-gesture-active,
 body.studio-gesture-active * {
   cursor: grabbing !important;
   user-select: none !important;
-}
-.studio-canvas-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 42px;
-  padding: 6px 12px;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-.studio-canvas-footer > span {
-  color: var(--muted);
-  font-size: 8px;
-  line-height: 1.5;
-}
-.studio-canvas-footer .ui-button {
-  min-height: 29px;
-  flex: 0 0 auto;
-  padding-inline: 8px;
-  font-size: 8px;
-}
-.studio-canvas-footer .ui-button svg {
-  width: 12px;
-  height: 12px;
 }
 .studio-inspector {
   display: flex;
@@ -2600,62 +2557,6 @@ body.studio-gesture-active * {
 .studio-doc-link.ui-button svg {
   width: 12px;
   height: 12px;
-}
-.studio-inspector-empty {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  padding: 5px 2px 17px;
-}
-.studio-inspector-empty > span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-bottom: 2px;
-  border-radius: 9px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-.studio-inspector-empty > span svg {
-  width: 16px;
-  height: 16px;
-}
-.studio-inspector-empty > strong {
-  font-size: 11px;
-  font-weight: var(--weight-label);
-}
-.studio-inspector-empty > p {
-  color: var(--muted);
-  font-size: 9px;
-  line-height: 1.65;
-}
-.studio-inspector-empty dl {
-  display: grid;
-  gap: 5px;
-  width: 100%;
-  margin: 6px 0 0;
-}
-.studio-inspector-empty dl > div {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 7px;
-  padding: 7px 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface-soft);
-}
-.studio-inspector-empty dt {
-  color: var(--accent-ink);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: var(--weight-strong);
-}
-.studio-inspector-empty dd {
-  margin: 0;
-  color: var(--muted);
-  font-size: 8px;
-  line-height: 1.5;
 }
 .studio-layer-panel {
   display: grid;
@@ -3940,9 +3841,7 @@ body.studio-gesture-active * {
   background: #e8edf4;
 }
 .studio-page.is-previewing .studio-header,
-.studio-page.is-previewing .studio-titlebar,
 .studio-page.is-previewing .studio-canvas-heading,
-.studio-page.is-previewing .studio-canvas-footer,
 .studio-page.is-previewing .studio-library,
 .studio-page.is-previewing .studio-inspector {
   display: none;
@@ -4125,14 +4024,6 @@ body.studio-gesture-active * {
   .studio-main {
     padding: 12px 12px 18px;
   }
-  .studio-titlebar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 7px;
-  }
-  .studio-titlebar-meta {
-    justify-content: flex-start;
-  }
   .studio-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4169,15 +4060,6 @@ body.studio-gesture-active * {
   .studio-main {
     padding-inline: 9px;
   }
-  .studio-titlebar h1 {
-    font-size: 21px;
-  }
-  .studio-titlebar p {
-    max-width: 300px;
-  }
-  .studio-titlebar-meta > span:nth-of-type(2) {
-    display: none;
-  }
   .studio-canvas-heading {
     align-items: flex-start;
     flex-direction: column;
@@ -4194,13 +4076,6 @@ body.studio-gesture-active * {
     padding: 9px;
   }
 
-  .studio-canvas-footer {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .studio-canvas-footer .ui-button {
-    width: 100%;
-  }
   .studio-inspector-scroll {
     padding: 11px;
   }

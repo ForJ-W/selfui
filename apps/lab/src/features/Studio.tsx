@@ -63,10 +63,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
-  ApplicationTemplatePreview,
   applicationTemplateCatalog,
   applicationTemplateIdFromKind,
   applicationTemplateKind,
+  type ApplicationTemplateId,
   type ApplicationTemplateBlockKind,
   type ApplicationTemplateVariant,
 } from "./ApplicationTemplates";
@@ -83,6 +83,7 @@ type StudioTheme = {
 
 type BlockWidth = "full" | "half" | "third";
 type CanvasSize = "desktop" | "tablet" | "mobile";
+type LibraryTab = "components" | "templates";
 type ButtonVariant = ApplicationTemplateVariant;
 
 type PrimitiveBlockKind =
@@ -122,7 +123,7 @@ type CanvasRect = {
 
 type PageBlock = CanvasRect & {
   instanceId: string;
-  kind: BlockKind;
+  kind: PrimitiveBlockKind;
   title: string;
   description: string;
   items: string;
@@ -131,6 +132,16 @@ type PageBlock = CanvasRect & {
   showAction: boolean;
   tone: Tone;
   variant: ButtonVariant;
+};
+
+type TemplateBlockSpec = Omit<
+  PageBlock,
+  "instanceId" | "x" | "y" | "w" | "h"
+> & {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 };
 
 type ResizeHandle = "n" | "e" | "s" | "w" | "ne" | "nw" | "se" | "sw";
@@ -232,10 +243,13 @@ const variantOptions: { value: ButtonVariant; label: string }[] = [
   { value: "danger", label: "危险" },
 ];
 
-const paletteGroups: BlockGroup[] = [
+const templatePaletteGroups: BlockGroup[] = [
   "应用外壳",
   "认证模板",
   "账户模板",
+];
+
+const componentPaletteGroups: BlockGroup[] = [
   "布局结构",
   "内容展示",
   "表单控件",
@@ -588,6 +602,355 @@ const allBlockDefinitions: BlockDefinition[] = [
   ...navigationDefinitions,
 ];
 
+const componentDefinitionCount = allBlockDefinitions.filter(
+  (definition) => !templatePaletteGroups.includes(definition.group),
+).length;
+
+function templateBlock(
+  kind: PrimitiveBlockKind,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  patch: Partial<TemplateBlockSpec> = {},
+): TemplateBlockSpec {
+  const definition = definitionFor(kind);
+  return {
+    kind,
+    x,
+    y,
+    w,
+    h,
+    title: definition.defaultTitle,
+    description: definition.defaultDescription,
+    items: definition.defaultItems ?? "",
+    actionLabel: definition.defaultActionLabel ?? "查看详情",
+    imageUrl: "",
+    showAction: definition.defaultShowAction ?? false,
+    tone: "neutral",
+    variant: "primary",
+    ...patch,
+  };
+}
+
+const templateExpansions: Record<ApplicationTemplateId, TemplateBlockSpec[]> = {
+  "app-shell": [
+    templateBlock("top-nav", 0, 0, 100, 104, {
+      title: "Example",
+      description: "概览 · 成员 · 设置",
+      actionLabel: "退出登录",
+      showAction: true,
+    }),
+    templateBlock("side-nav", 0, 112, 23, 520, {
+      title: "Example",
+      description: "概览 · 成员 · 设置 · 账户",
+    }),
+    templateBlock("page-header", 27, 112, 73, 120, {
+      title: "工作区概览",
+      description: "查看团队状态和近期项目进度。",
+      actionLabel: "新建项目",
+      showAction: true,
+    }),
+    templateBlock("card", 27, 244, 21, 150, {
+      title: "活跃成员",
+      description: "本周新增 3 位成员。",
+    }),
+    templateBlock("card", 50.5, 244, 21, 150, {
+      title: "待处理",
+      description: "8 项任务需要跟进。",
+    }),
+    templateBlock("card", 74, 244, 22, 150, {
+      title: "服务状态",
+      description: "99.9% · 运行稳定",
+    }),
+    templateBlock("table", 27, 406, 73, 300, {
+      title: "近期项目",
+      description: "项目名称 · 状态 · 负责人",
+      items: "Aurora 官网改版 · 移动端重构 · 数据看板上线",
+    }),
+  ],
+  "form-dialog": [
+    templateBlock("heading", 0, 0, 100, 90, {
+      title: "创建资源",
+      description: "填写必要信息后提交。",
+    }),
+    templateBlock("text", 0, 94, 100, 108, {
+      title: "资源信息",
+      description: "所有字段都会进入二次确认，提交前仍可返回修改。",
+    }),
+    templateBlock("input", 0, 210, 46, 96, {
+      title: "名称",
+      description: "请输入资源名称",
+    }),
+    templateBlock("input", 50, 210, 46, 96, {
+      title: "类型",
+      description: "请输入资源类型",
+    }),
+    templateBlock("input", 0, 314, 46, 96, {
+      title: "副本数",
+      description: "例如：2",
+    }),
+    templateBlock("checkbox", 0, 418, 100, 78, {
+      title: "确认信息无误",
+      description: "创建后仍可在详情页修改。",
+    }),
+    templateBlock("button", 68, 510, 28, 96, {
+      title: "创建资源",
+      description: "",
+    }),
+  ],
+  "secret-dialog": [
+    templateBlock("heading", 0, 0, 100, 90, {
+      title: "新访问密钥",
+      description: "关闭后无法再次查看。",
+    }),
+    templateBlock("text", 0, 94, 100, 106, {
+      title: "安全提示",
+      description: "请立即保存到安全位置，不要通过聊天或邮件发送密钥。",
+    }),
+    templateBlock("key-value", 0, 208, 100, 170, {
+      title: "一次性密钥",
+      description: "访问密钥",
+      items: "sk_demo_7J5H3K2M9Q",
+    }),
+    templateBlock("checkbox", 0, 390, 100, 78, {
+      title: "我已安全保存",
+      description: "关闭弹窗后无法再次查看。",
+    }),
+    templateBlock("button", 62, 482, 34, 96, {
+      title: "完成",
+      description: "",
+    }),
+  ],
+  "load-state": [
+    templateBlock("heading", 0, 0, 100, 96, {
+      title: "正在加载工作区",
+      description: "正在同步权限、成员和应用配置。",
+    }),
+    templateBlock("text", 0, 100, 100, 108, {
+      title: "加载进度",
+      description: "连接服务、校验权限并准备数据，请稍候。",
+    }),
+    templateBlock("badge", 0, 216, 30, 80, {
+      title: "进行中",
+      tone: "info",
+    }),
+    templateBlock("key-value", 0, 304, 100, 170, {
+      title: "加载步骤",
+      description: "步骤 · 状态",
+      items: "连接服务 · 校验权限 · 准备数据",
+    }),
+    templateBlock("button", 68, 486, 28, 96, {
+      title: "重新加载",
+      description: "",
+      variant: "secondary",
+    }),
+  ],
+  "error-boundary": [
+    templateBlock("error-notice", 0, 0, 100, 190, {
+      title: "页面暂时无法显示",
+      description: "当前区块渲染失败，其他内容仍可继续使用。",
+      actionLabel: "重新加载",
+      showAction: true,
+    }),
+  ],
+  "auth-layout": [
+    templateBlock("heading", 0, 0, 100, 92, {
+      title: "登录 Example",
+      description: "使用你的工作账户继续。",
+    }),
+    templateBlock("text", 0, 96, 100, 98, {
+      title: "欢迎回来",
+      description: "登录后可继续访问工作区、成员和账户设置。",
+    }),
+    templateBlock("input", 0, 204, 100, 96, {
+      title: "工作邮箱",
+      description: "name@example.com",
+    }),
+    templateBlock("input", 0, 306, 100, 96, {
+      title: "密码",
+      description: "请输入账户密码",
+    }),
+    templateBlock("checkbox", 0, 410, 100, 78, {
+      title: "保持登录",
+      description: "仅建议在个人设备上使用。",
+    }),
+    templateBlock("button", 64, 500, 32, 96, {
+      title: "登录",
+      description: "",
+    }),
+  ],
+  "auth-divider": [
+    templateBlock("divider", 0, 0, 100, 34),
+    templateBlock("text", 0, 38, 100, 112, {
+      title: "或",
+      description: "使用企业单点登录继续。",
+    }),
+    templateBlock("button", 64, 158, 32, 96, {
+      title: "使用 SSO",
+      description: "",
+      variant: "secondary",
+    }),
+  ],
+  "password-input": [
+    templateBlock("input", 0, 0, 68, 104, {
+      title: "密码",
+      description: "输入账户密码",
+    }),
+    templateBlock("button", 72, 0, 28, 104, {
+      title: "显示密码",
+      description: "至少 8 位字符",
+      variant: "secondary",
+    }),
+  ],
+  "auth-progress": [
+    templateBlock("badge", 0, 0, 28, 78, {
+      title: "连接中",
+      tone: "info",
+    }),
+    templateBlock("heading", 0, 86, 100, 96, {
+      title: "正在连接身份服务",
+      description: "正在建立安全会话，请稍候。",
+    }),
+    templateBlock("text", 0, 188, 100, 104, {
+      title: "安全认证",
+      description: "身份服务返回后会自动继续，无需刷新页面。",
+    }),
+    templateBlock("button", 62, 302, 34, 96, {
+      title: "使用密码登录",
+      description: "",
+      variant: "ghost",
+    }),
+  ],
+  "auth-error": [
+    templateBlock("error-notice", 0, 0, 100, 190, {
+      title: "身份服务暂不可用",
+      description: "请稍后重试，或改用本地密码登录。",
+      actionLabel: "重试",
+      showAction: true,
+    }),
+    templateBlock("button", 62, 204, 34, 96, {
+      title: "使用密码登录",
+      description: "",
+      variant: "secondary",
+    }),
+  ],
+  "authentication-settings": [
+    templateBlock("page-header", 0, 0, 100, 120, {
+      title: "认证设置",
+      description: "统一管理登录方式和企业身份服务。",
+      actionLabel: "保存设置",
+      showAction: true,
+    }),
+    templateBlock("badge", 0, 130, 28, 76, {
+      title: "统一认证",
+      tone: "success",
+    }),
+    templateBlock("switch", 0, 216, 100, 76, {
+      title: "启用认证",
+      description: "要求成员通过统一身份验证。",
+    }),
+    templateBlock("switch", 0, 300, 100, 76, {
+      title: "单点登录",
+      description: "允许使用企业身份服务登录。",
+    }),
+    templateBlock("switch", 0, 384, 100, 76, {
+      title: "密码恢复",
+      description: "允许通过已验证邮箱恢复账户。",
+    }),
+  ],
+  "account-settings": [
+    templateBlock("page-header", 0, 0, 100, 120, {
+      title: "账户设置",
+      description: "管理个人资料、安全与访问方式。",
+      actionLabel: "保存资料",
+      showAction: true,
+    }),
+    templateBlock("avatar", 0, 132, 34, 94, {
+      title: "Example User",
+      description: "产品设计负责人",
+      tone: "success",
+    }),
+    templateBlock("key-value", 38, 132, 62, 150, {
+      title: "账户摘要",
+      description: "邮箱 · 当前访问 · 成员角色",
+      items: "user@example.test · 密码登录 · 管理员",
+    }),
+    templateBlock("input", 0, 294, 46, 96, {
+      title: "显示名称",
+      description: "Example User",
+    }),
+    templateBlock("input", 50, 294, 46, 96, {
+      title: "联系邮箱",
+      description: "user@example.test",
+    }),
+    templateBlock("button", 68, 402, 28, 96, {
+      title: "保存资料",
+      description: "",
+    }),
+  ],
+  "account-password-dialog": [
+    templateBlock("heading", 0, 0, 100, 90, {
+      title: "修改密码",
+      description: "保护账户安全。",
+    }),
+    templateBlock("text", 0, 94, 100, 104, {
+      title: "密码规则",
+      description: "至少 8 位字符，并同时包含字母和数字。",
+    }),
+    templateBlock("input", 0, 208, 100, 96, {
+      title: "当前密码",
+      description: "请输入当前密码",
+    }),
+    templateBlock("input", 0, 310, 100, 96, {
+      title: "新密码",
+      description: "请输入新密码",
+    }),
+    templateBlock("input", 0, 412, 100, 96, {
+      title: "确认新密码",
+      description: "再次输入新密码",
+    }),
+    templateBlock("button", 68, 520, 28, 96, {
+      title: "更新密码",
+      description: "",
+    }),
+  ],
+  "account-oauth-dialog": [
+    templateBlock("heading", 0, 0, 100, 92, {
+      title: "绑定 OAuth 账户",
+      description: "连接当前身份服务账户。",
+    }),
+    templateBlock("text", 0, 96, 100, 104, {
+      title: "安全关联",
+      description: "绑定后可使用身份服务提供商登录当前应用。",
+    }),
+    templateBlock("key-value", 0, 210, 100, 174, {
+      title: "绑定对象",
+      description: "账户来源 · 当前应用",
+      items: "Example Identity · Example Workspace",
+    }),
+    templateBlock("button", 62, 398, 34, 96, {
+      title: "继续绑定",
+      description: "",
+    }),
+  ],
+  "account-access-label": [
+    templateBlock("heading", 0, 0, 100, 94, {
+      title: "登录方式",
+      description: "本次访问来自密码登录。",
+    }),
+    templateBlock("key-value", 0, 104, 100, 174, {
+      title: "账户访问摘要",
+      description: "当前方式 · 可用方式",
+      items: "密码登录 · OAuth 登录 · API Key",
+    }),
+    templateBlock("badge", 0, 292, 30, 80, {
+      title: "密码登录",
+      tone: "info",
+    }),
+  ],
+};
+
 const applicationDocIdByBlock = Object.fromEntries(
   applicationTemplateCatalog.map((template) => [
     applicationTemplateKind(template.id),
@@ -682,6 +1045,7 @@ function readTransfer(event: DragEvent<HTMLElement>) {
 }
 
 const CANVAS_HEIGHT = 860;
+const MIN_CANVAS_HEIGHT = 520;
 const CANVAS_EDGE = 16;
 const CANVAS_GAP = 8;
 const MIN_BLOCK_HEIGHT = 64;
@@ -868,6 +1232,7 @@ export default function Studio({
   const artboardRef = useRef<HTMLDivElement>(null);
   const activeGesture = useRef<ActiveGesture | null>(null);
   const [query, setQuery] = useState("");
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>("components");
   const [blocks, setBlocks] = useState<PageBlock[]>([]);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [draggingBlockId, setDraggingBlockId] = useState<string | null>(null);
@@ -883,10 +1248,20 @@ export default function Studio({
     artboardRef.current?.clientWidth || DEFAULT_CANVAS_WIDTH;
   const visibleGroups = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("zh-CN");
-    return paletteGroups
+    const groups =
+      libraryTab === "templates"
+        ? templatePaletteGroups
+        : componentPaletteGroups;
+    const definitions =
+      libraryTab === "templates"
+        ? applicationTemplateDefinitions
+        : allBlockDefinitions.filter(
+            (definition) => !templatePaletteGroups.includes(definition.group),
+          );
+    return groups
       .map((group) => ({
         group,
-        definitions: allBlockDefinitions.filter(
+        definitions: definitions.filter(
           (definition) =>
             definition.group === group &&
             (!needle ||
@@ -896,7 +1271,7 @@ export default function Studio({
         ),
       }))
       .filter((entry) => entry.definitions.length > 0);
-  }, [query]);
+  }, [libraryTab, query]);
 
   useEffect(() => {
     const finishGesture = () => {
@@ -967,8 +1342,90 @@ export default function Studio({
     : null;
   const cssSnippet = `:root {\n  --accent: ${theme.accent};\n  --surface: ${theme.surface};\n  --canvas: ${theme.canvas};\n  --radius: ${theme.radius}px;\n  --weight-ui: ${theme.weight};\n}`;
 
+  const buildCanvasBlock = (
+    spec: TemplateBlockSpec,
+    originX: number,
+    originY: number,
+    groupWidth: number,
+  ): PageBlock => {
+    const w = (spec.w / 100) * groupWidth;
+    const h = Math.min(spec.h, CANVAS_HEIGHT - CANVAS_EDGE);
+    const x = clamp(originX + (spec.x / 100) * groupWidth, 0, 100 - w);
+    const y = clamp(originY + spec.y, 0, CANVAS_HEIGHT - h);
+    const {
+      x: _relativeX,
+      y: _relativeY,
+      w: _relativeWidth,
+      h: _relativeHeight,
+      ...content
+    } = spec;
+    void _relativeX;
+    void _relativeY;
+    void _relativeWidth;
+    void _relativeHeight;
+    nextInstance.current += 1;
+    return {
+      instanceId: `canvas-block-${nextInstance.current}`,
+      x,
+      y,
+      w,
+      h,
+      ...content,
+    };
+  };
+
   const addBlock = (kind: BlockKind, point?: { x: number; y: number }) => {
-    const definition = definitionFor(kind);
+    const templateId = applicationTemplateIdFromKind(kind);
+    if (templateId) {
+      const definition = definitionFor(kind);
+      const specs = templateExpansions[templateId];
+      const groupWidth = 92;
+      const groupHeight = Math.min(
+        CANVAS_HEIGHT - CANVAS_EDGE,
+        Math.max(...specs.map((spec) => spec.y + spec.h)),
+      );
+      const canvasWidth = currentCanvasWidth();
+      const preferred = point
+        ? {
+            x: clamp(
+              (point.x / Math.max(1, canvasWidth)) * 100 - groupWidth / 2,
+              0,
+              100 - groupWidth,
+            ),
+            y: clamp(
+              point.y - groupHeight / 2,
+              CANVAS_EDGE,
+              CANVAS_HEIGHT - groupHeight,
+            ),
+          }
+        : undefined;
+      const placement =
+        findFreeRect(
+          { w: groupWidth, h: groupHeight },
+          blocksRef.current,
+          canvasWidth,
+          preferred,
+        ) ??
+        snapCanvasRect(
+          {
+            x: preferred?.x ?? 2,
+            y: preferred?.y ?? CANVAS_EDGE,
+            w: groupWidth,
+            h: groupHeight,
+          },
+          canvasWidth,
+        );
+      const expanded = specs.map((spec) =>
+        buildCanvasBlock(spec, placement.x, placement.y, groupWidth),
+      );
+      setBlocks((current) => [...current, ...expanded]);
+      setSelectedBlockId(expanded[0]?.instanceId ?? null);
+      toast(`${definition.label}已展开为 ${expanded.length} 个独立组件`);
+      return;
+    }
+
+    const primitiveKind = kind as PrimitiveBlockKind;
+    const definition = definitionFor(primitiveKind);
     const canvasWidth = currentCanvasWidth();
     const size = defaultBlockSize(definition, canvasWidth);
     const preferred = point
@@ -1002,7 +1459,7 @@ export default function Studio({
     nextInstance.current += 1;
     const block: PageBlock = {
       instanceId: `canvas-block-${nextInstance.current}`,
-      kind,
+      kind: primitiveKind,
       ...placement,
       title: definition.defaultTitle,
       description: definition.defaultDescription,
@@ -1271,6 +1728,16 @@ export default function Studio({
   const activeCanvasLabel =
     canvasOptions.find((option) => option.value === canvasSize)?.label ??
     "桌面";
+  const artboardHeight = blocks.length
+    ? Math.min(
+        CANVAS_HEIGHT,
+        Math.max(
+          MIN_CANVAS_HEIGHT,
+          Math.ceil(Math.max(...blocks.map((block) => block.y + block.h))) +
+            CANVAS_EDGE * 2,
+        ),
+      )
+    : MIN_CANVAS_HEIGHT;
 
   return (
     <div
@@ -1351,34 +1818,55 @@ export default function Studio({
       </header>
 
       <main className="studio-main">
-        <div className="studio-titlebar">
-          <div>
-            <span>SELFUI STUDIO</span>
-            <h1>原型画板</h1>
-            <p>自由组合 SelfUI 组件，也可从应用、认证和账户模板开始定制。</p>
-          </div>
-          <div className="studio-titlebar-meta">
-            <Badge tone="info">模板化起步</Badge>
-            <span>{allBlockDefinitions.length} 种组件与模板</span>
-            <span aria-live="polite">{blocks.length} 个画布区块</span>
-          </div>
-        </div>
         <div className={`studio-workspace${previewMode ? " is-preview" : ""}`}>
           <aside className="studio-pane studio-library" aria-label="组件库">
-            <div className="studio-pane-heading">
-              <div>
-                <strong id="studio-library-title">组件与模板</strong>
-                <span>点击或拖入画布</span>
-              </div>
-              <Badge>{allBlockDefinitions.length}</Badge>
+            <div
+              className="studio-library-tabs"
+              role="tablist"
+              aria-label="组件库分类"
+            >
+              <Button
+                role="tab"
+                variant="ghost"
+                className={
+                  libraryTab === "components" ? "is-active" : undefined
+                }
+                aria-selected={libraryTab === "components"}
+                aria-controls="studio-library-panel"
+                aria-label="组件"
+                onClick={() => setLibraryTab("components")}
+              >
+                组件
+                <Badge tone="neutral">{componentDefinitionCount}</Badge>
+              </Button>
+              <Button
+                role="tab"
+                variant="ghost"
+                className={libraryTab === "templates" ? "is-active" : undefined}
+                aria-selected={libraryTab === "templates"}
+                aria-controls="studio-library-panel"
+                aria-label="模板"
+                onClick={() => setLibraryTab("templates")}
+              >
+                模板
+                <Badge tone="neutral">
+                  {applicationTemplateCatalog.length}
+                </Badge>
+              </Button>
             </div>
             <SearchField
-              label="搜索组件"
-              placeholder="搜索组件或应用模板"
+              label={libraryTab === "templates" ? "搜索模板" : "搜索组件"}
+              placeholder={
+                libraryTab === "templates" ? "搜索应用模板" : "搜索组件"
+              }
               value={query}
               onChange={setQuery}
             />
-            <div className="studio-palette-list">
+            <div
+              className="studio-palette-list"
+              id="studio-library-panel"
+              role="tabpanel"
+            >
               {visibleGroups.map(({ group, definitions }) => (
                 <section className="studio-palette-group" key={group}>
                   <h2>
@@ -1394,7 +1882,11 @@ export default function Studio({
                           variant="ghost"
                           className="studio-palette-item"
                           draggable
-                          aria-label={`添加 ${definition.label} 到画布`}
+                          aria-label={
+                            libraryTab === "templates"
+                              ? `使用 ${definition.label} 模板`
+                              : `添加 ${definition.label} 到画布`
+                          }
                           onDragStart={(event) =>
                             startPaletteDrag(event, definition.kind)
                           }
@@ -1422,8 +1914,11 @@ export default function Studio({
               {!visibleGroups.length && (
                 <div className="studio-library-empty">
                   <Search aria-hidden="true" />
-                  <strong>没有匹配的组件</strong>
-                  <p>换一个关键词，或清空搜索查看全部组件。</p>
+                  <strong>
+                    {libraryTab === "templates"
+                      ? "没有匹配的模板"
+                      : "没有匹配的组件"}
+                  </strong>
                 </div>
               )}
             </div>
@@ -1474,6 +1969,15 @@ export default function Studio({
                   <Eye aria-hidden="true" />
                   {previewMode ? "退出预览" : "预览页面"}
                 </Button>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  disabled={!blocks.length || previewMode}
+                  onClick={clearCanvas}
+                >
+                  <RotateCcw aria-hidden="true" />
+                  清空
+                </Button>
               </div>
             </div>
 
@@ -1486,6 +1990,10 @@ export default function Studio({
                   className={`studio-bare-artboard${canvasDragOver ? " is-drag-over" : ""}`}
                   data-canvas-dropzone
                   aria-label="原型设计画板"
+                  style={{
+                    height: `${artboardHeight}px`,
+                    minHeight: `${artboardHeight}px`,
+                  }}
                   onDragOver={(event) => {
                     event.preventDefault();
                     event.dataTransfer.dropEffect = "copy";
@@ -1513,15 +2021,8 @@ export default function Studio({
                         <MousePointerClick aria-hidden="true" />
                       </span>
                       <strong>
-                        {previewMode
-                          ? "画布还是空的"
-                          : "从左侧拖入第一个 SelfUI 组件"}
+                        {previewMode ? "画布为空" : "拖入组件开始设计"}
                       </strong>
-                      <p>
-                        {previewMode
-                          ? "退出预览后添加标题、文本、按钮、表单、数据或导航。"
-                          : "组件会以原型实例出现在画布上；直接拖动、八向缩放，并可用层级和对齐工具自由叠放。"}
-                      </p>
                     </div>
                   ) : (
                     blocks.map((block, index) => {
@@ -1601,20 +2102,6 @@ export default function Studio({
                   )}
                 </div>
               </div>
-            </div>
-            <div className="studio-canvas-footer">
-              <span>
-                直接拖动组件移动，拖动四边或四角缩放。组件可自由叠放，右侧提供对齐与层级控制。
-              </span>
-              <Button
-                variant="ghost"
-                size="small"
-                disabled={!blocks.length}
-                onClick={clearCanvas}
-              >
-                <RotateCcw aria-hidden="true" />
-                清空画布
-              </Button>
             </div>
           </section>
           <aside className="studio-pane studio-inspector" aria-label="属性面板">
@@ -1908,31 +2395,7 @@ export default function Studio({
                     </Button>
                   )}
                 </section>
-              ) : (
-                <div className="studio-inspector-empty">
-                  <span>
-                    <MousePointerClick aria-hidden="true" />
-                  </span>
-                  <strong>选择一个组件</strong>
-                  <p>
-                    选中后可在右侧修改内容；在画布上直接拖动、缩放和微调位置。
-                  </p>
-                  <dl>
-                    <div>
-                      <dt>移动</dt>
-                      <dd>按住组件任意空白位置直接拖动</dd>
-                    </div>
-                    <div>
-                      <dt>缩放</dt>
-                      <dd>拖动四边或四角手柄改变尺寸</dd>
-                    </div>
-                    <div>
-                      <dt>层级</dt>
-                      <dd>组件可自由叠放，通过上移或下移一层调整覆盖关系</dd>
-                    </div>
-                  </dl>
-                </div>
-              )}
+              ) : null}
 
               <section className="studio-layer-panel" aria-label="图层">
                 <div className="studio-layer-panel-heading">
@@ -2141,23 +2604,6 @@ function BuilderBlockContent({
   const triggerAction = () => onToast(`${block.title || "主操作"}已触发`);
   const navItems = splitItems(block.description);
   const fields = splitItems(block.description);
-  const applicationTemplateId = applicationTemplateIdFromKind(block.kind);
-
-  if (applicationTemplateId) {
-    return (
-      <ApplicationTemplatePreview
-        id={applicationTemplateId}
-        title={block.title}
-        description={block.description}
-        items={block.items}
-        actionLabel={block.actionLabel}
-        showAction={block.showAction}
-        tone={block.tone}
-        variant={block.variant}
-        onAction={triggerAction}
-      />
-    );
-  }
 
   switch (block.kind) {
     case "page-header":
