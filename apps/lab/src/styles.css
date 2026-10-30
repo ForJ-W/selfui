@@ -2207,7 +2207,8 @@ body.studio-page-active {
   display: flex;
   width: min(100%, 1120px);
   min-width: 0;
-  height: fit-content;
+  height: auto;
+  min-height: 100%;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -2227,6 +2228,7 @@ body.studio-page-active {
 .studio-bare-artboard {
   position: relative;
   width: 100%;
+  flex: 1 0 auto;
   height: 520px;
   min-width: 0;
   min-height: 520px;
