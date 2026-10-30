@@ -245,10 +245,29 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   const previewToolbar = screen.getByRole("toolbar", {
     name: "页面预览工具",
   });
-  expect(
-    within(previewToolbar).getByRole("button", { name: "退出预览" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  expect(within(previewToolbar).getAllByRole("button")).toHaveLength(1);
+  const previewSizes = within(previewToolbar).getByRole("group", {
+    name: "预览尺寸",
+  });
+  const desktopPreview = within(previewSizes).getByRole("button", {
+    name: "切换到桌面尺寸",
+  });
+  const tabletPreview = within(previewSizes).getByRole("button", {
+    name: "切换到平板尺寸",
+  });
+  const mobilePreview = within(previewSizes).getByRole("button", {
+    name: "切换到手机尺寸",
+  });
+  const previewViewport = container.querySelector(".studio-canvas-viewport")!;
+
+  expect(desktopPreview).toHaveAttribute("aria-pressed", "true");
+  expect(previewViewport).toHaveClass("studio-canvas-device-desktop");
+  await user.click(tabletPreview);
+  expect(previewViewport).toHaveClass("studio-canvas-device-tablet");
+  expect(tabletPreview).toHaveAttribute("aria-pressed", "true");
+  await user.click(mobilePreview);
+  expect(previewViewport).toHaveClass("studio-canvas-device-mobile");
+  expect(mobilePreview).toHaveAttribute("aria-pressed", "true");
+  expect(within(previewToolbar).getAllByRole("button")).toHaveLength(4);
   expect(previewToolbar).not.toHaveTextContent("页面预览 ·");
   expect(container.querySelector(".studio-browser-chrome")).toBeNull();
   await user.click(

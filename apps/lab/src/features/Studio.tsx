@@ -2136,10 +2136,35 @@ export default function Studio({
           role="toolbar"
           aria-label="页面预览工具"
         >
+          <div
+            className="studio-preview-device-switcher"
+            role="group"
+            aria-label="预览尺寸"
+          >
+            {canvasOptions.map((option) => {
+              const Icon = option.icon;
+              return (
+                <Button
+                  key={option.value}
+                  variant="ghost"
+                  size="small"
+                  className={
+                    canvasSize === option.value ? "is-active" : undefined
+                  }
+                  aria-label={`切换到${option.label}尺寸`}
+                  aria-pressed={canvasSize === option.value}
+                  onClick={() => setCanvasSize(option.value)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{option.label}</span>
+                </Button>
+              );
+            })}
+          </div>
           <Button
+            className="studio-preview-exit"
             variant="primary"
             size="small"
-            aria-pressed={previewMode}
             onClick={() => setPreviewMode(false)}
           >
             <Eye aria-hidden="true" />

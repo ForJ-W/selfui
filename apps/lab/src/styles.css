@@ -3856,18 +3856,47 @@ body.studio-gesture-active * {
   z-index: 120;
   display: flex;
   align-items: center;
-  gap: 0;
-  padding: 6px;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.studio-preview-device-switcher {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
   border: 1px solid color-mix(in srgb, var(--line-strong) 70%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: 0 12px 36px #0f172a24;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 10px 32px #0f172a1f;
   backdrop-filter: blur(18px);
 }
-.studio-preview-toolbar .ui-button {
+.studio-preview-device-switcher .ui-button {
+  min-width: 42px;
   min-height: 34px;
-  padding-inline: 12px;
+  gap: 5px;
+  padding-inline: 9px;
+  border-radius: 8px;
+  color: var(--muted);
   font-size: 11px;
+}
+.studio-preview-device-switcher .ui-button svg {
+  width: 14px;
+  height: 14px;
+}
+.studio-preview-device-switcher .ui-button.is-active {
+  background: var(--surface);
+  color: var(--accent-ink);
+  box-shadow: 0 1px 4px #14213d1c;
+}
+.studio-preview-toolbar > .studio-preview-exit.ui-button {
+  min-height: 42px;
+  padding-inline: 16px;
+  border-radius: 11px;
+  font-size: 12px;
+  box-shadow: 0 10px 28px #4b56d53d;
 }
 .studio-page.is-previewing {
   min-height: 100dvh;
