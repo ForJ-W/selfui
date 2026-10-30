@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
+  Badge,
   Button,
   Checkbox,
   ConfirmDialog,
@@ -12,6 +13,8 @@ import {
   CopyValue,
   PageHeader,
   Pagination,
+  Select,
+  Switch,
   EmptyState,
   ErrorNotice,
 } from "./index";
@@ -35,6 +38,57 @@ describe("shared interactive primitives", () => {
       (screen.getByRole("checkbox", { name: "选择全部" }) as HTMLInputElement)
         .indeterminate,
     ).toBe(true);
+  });
+  it("renders an accessible switch and toggles it", async () => {
+    const user = userEvent.setup();
+    render(<Switch label="自动保存" />);
+    const toggle = screen.getByRole("switch", { name: "自动保存" });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+  });
+  it("exposes the shared size token across compact and large controls", () => {
+    const { container } = render(
+      <>
+        <Button size="large">大按钮</Button>
+        <Input aria-label="小输入框" size="small" />
+        <Select aria-label="小选择框" size="small">
+          <option value="one">One</option>
+        </Select>
+        <Badge size="large">在线</Badge>
+        <Switch label="小开关" size="small" />
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "大按钮" })).toHaveAttribute(
+      "data-size",
+      "large",
+    );
+    expect(screen.getByRole("textbox", { name: "小输入框" })).toHaveAttribute(
+      "data-size",
+      "small",
+    );
+    expect(screen.getByRole("combobox", { name: "小选择框" })).toHaveAttribute(
+      "data-size",
+      "small",
+    );
+    expect(screen.getByText("在线")).toHaveAttribute("data-size", "large");
+    expect(container.querySelector(".ui-switch")).toHaveAttribute(
+      "data-size",
+      "small",
+    );
+    expect(screen.getByRole("switch", { name: "小开关" })).toHaveAttribute(
+      "data-size",
+      "small",
+    );
+  });
+  it("keeps a disabled switch announced and locked", async () => {
+    const user = userEvent.setup();
+    render(<Switch label="保持登录" disabled />);
+    const toggle = screen.getByRole("switch", { name: "保持登录" });
+    expect(toggle).toBeDisabled();
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
   });
   it("renders field errors with accessible associations", () => {
     render(

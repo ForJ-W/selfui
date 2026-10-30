@@ -3,7 +3,7 @@
 # SelfUI 独立仓库提取记录
 
 - 提取日期：2026-10-27
-- 来源工作区：`C:\Users\Administrator\Desktop\selfing-net\selfing-ui`
+- 来源工作区：`C:\Users\Administrator\Desktop\selfing-net\selfing-ui`（已于 2026-10-29 按用户指示完整删除，仅保留本历史记录）
 - 来源目录没有 Git 历史，因此本仓库首个提交是独立维护基线。
 - npm 包：`@selfui/core`
 - OneDev 仓库：`https://dev.shenmo.club/ui/selfui.git`

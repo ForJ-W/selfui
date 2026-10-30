@@ -1,0 +1,225 @@
+import { useState } from "react";
+import {
+  ActionMenu,
+  Badge,
+  Button,
+  ConfirmDialog,
+  CopyValue,
+  Dialog,
+  KeyValue,
+  Tabs,
+  useToast,
+  type Tone,
+} from "@selfui/core";
+import { MoreHorizontal } from "lucide-react";
+import {
+  previewBoolean,
+  previewControlSize,
+  previewString,
+  type PreviewValues,
+} from "./playground";
+
+export function CorePreviewB({
+  id,
+  values,
+}: {
+  id: string;
+  values: PreviewValues;
+}) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [tab, setTab] = useState("details");
+  const toast = useToast();
+
+  switch (id) {
+    case "dialog":
+      return (
+        <div className="docs-preview-demo">
+          <Button variant="primary" onClick={() => setDialogOpen(true)}>
+            打开 Dialog
+          </Button>
+          <Dialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            title={previewString(values, "title", "编辑成员")}
+            description="焦点会进入弹层，关闭后返回触发按钮。"
+            size={previewString(values, "size", "dialog") as "dialog" | "sheet"}
+            dismissible={previewBoolean(values, "dismissible", true)}
+            busy={previewBoolean(values, "busy")}
+            footer={
+              <>
+                <Button onClick={() => setDialogOpen(false)}>取消</Button>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setDialogOpen(false);
+                    toast("示例已保存");
+                  }}
+                >
+                  保存
+                </Button>
+              </>
+            }
+          >
+            <p className="docs-preview-copy">
+              Dialog 负责焦点陷阱、Escape、遮罩和 aria
+              标题，内容与行为由宿主提供。
+            </p>
+          </Dialog>
+        </div>
+      );
+    case "confirm-dialog":
+      return (
+        <div className="docs-preview-demo">
+          <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+            打开危险确认
+          </Button>
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title="删除示例成员？"
+            description="这个动作只会修改实验台中的本地状态。"
+            confirmLabel={previewString(values, "confirmLabel", "确认删除")}
+            danger={previewBoolean(values, "danger", true)}
+            onConfirm={async () => {
+              await new Promise((resolve) => setTimeout(resolve, 500));
+              toast("示例成员已删除");
+            }}
+          />
+        </div>
+      );
+    case "action-menu":
+      return (
+        <div className="docs-preview-demo docs-preview-menu">
+          <span>成员列表行</span>
+          <ActionMenu
+            label={previewString(values, "label", "更多操作")}
+            trigger={<MoreHorizontal aria-hidden="true" />}
+            items={[
+              { label: "刷新", onSelect: () => toast("已刷新") },
+              { label: "停用", disabled: true, onSelect: () => {} },
+              {
+                label: "删除",
+                danger: true,
+                disabled: previewBoolean(values, "disableDelete"),
+                onSelect: () => setConfirmOpen(true),
+              },
+            ]}
+          />
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title="从菜单删除？"
+            description="ActionMenu 与 ConfirmDialog 可以安全组合。"
+            onConfirm={async () => toast("已删除")}
+          />
+        </div>
+      );
+    case "tabs": {
+      const showAccess = previewBoolean(values, "showAccess", true);
+      const currentTab = showAccess ? tab : "details";
+      const size = previewControlSize(values);
+      return (
+        <Tabs
+          value={currentTab}
+          onValueChange={setTab}
+          size={size}
+          tabs={[
+            {
+              value: "details",
+              label: previewString(values, "firstLabel", "详情"),
+            },
+            ...(showAccess ? [{ value: "access", label: "访问" }] : []),
+          ]}
+        >
+          {currentTab === "details" ? (
+            <KeyValue
+              size={size}
+              items={[
+                { label: "标识", value: "resource-01" },
+                {
+                  label: "状态",
+                  value: (
+                    <Badge tone="success" size={size}>
+                      正常
+                    </Badge>
+                  ),
+                },
+              ]}
+            />
+          ) : (
+            <CopyValue size={size} value="https://example.com/resource-01" />
+          )}
+        </Tabs>
+      );
+    }
+    case "key-value":
+      return (
+        <KeyValue
+          size={previewControlSize(values)}
+          items={[
+            {
+              label: "名称",
+              value: previewString(values, "firstValue", "Example workspace"),
+            },
+            {
+              label: "状态",
+              value: (
+                <Badge
+                  tone={previewString(values, "status", "success") as Tone}
+                  size={previewControlSize(values)}
+                  dot
+                >
+                  正常
+                </Badge>
+              ),
+            },
+            ...(previewBoolean(values, "showRegion", true)
+              ? [{ label: "区域", value: "Asia / Shanghai" }]
+              : []),
+            { label: "更新时间", value: "刚刚" },
+          ]}
+        />
+      );
+    case "copy-value":
+      return (
+        <div className="docs-preview-stack docs-preview-copy-list">
+          <CopyValue
+            value={previewString(values, "value", "https://example.com/docs")}
+            label={previewString(values, "label", "复制链接")}
+            size={previewControlSize(values)}
+            secret={previewBoolean(values, "secret")}
+          />
+          <CopyValue
+            secret
+            size={previewControlSize(values)}
+            value="ONE_TIME_TOKEN_DEMO_7J5H3K2M"
+          />
+        </div>
+      );
+    case "toast":
+      return (
+        <div className="docs-preview-demo">
+          <Button
+            variant="primary"
+            onClick={() =>
+              toast(
+                previewString(
+                  values,
+                  "message",
+                  "这是一条来自 SelfUI ToastProvider 的消息",
+                ),
+              )
+            }
+          >
+            显示 Toast
+          </Button>
+          <p className="docs-preview-result">
+            当前文档站已由顶层 ToastProvider 提供上下文。
+          </p>
+        </div>
+      );
+    default:
+      return null;
+  }
+}

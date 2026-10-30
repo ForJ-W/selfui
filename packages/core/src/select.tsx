@@ -11,6 +11,7 @@ import {
 } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
+import type { ControlSize } from "./types";
 
 type Option = {
   value: string;
@@ -79,6 +80,7 @@ export type SelectProps = Omit<
   defaultValue?: string | number;
   onValueChange?: (value: string) => void;
   placeholder?: string;
+  size?: ControlSize;
   ref?: Ref<HTMLButtonElement>;
 };
 
@@ -88,6 +90,7 @@ export function Select({
   defaultValue,
   onValueChange,
   placeholder = "请选择",
+  size = "default",
   className,
   disabled,
   name,
@@ -145,7 +148,7 @@ export function Select({
       });
   }
   return (
-    <div className="ui-select-wrap">
+    <div className="ui-select-wrap" data-size={size}>
       <SelectPrimitive.Root
         value={encode(currentValue)}
         open={!!open && !disabled}
@@ -169,6 +172,7 @@ export function Select({
           className={["ui-input ui-select", className]
             .filter(Boolean)
             .join(" ")}
+          data-size={size}
           data-empty={selected ? undefined : ""}
         >
           {/* Radix Value intentionally discards className; the wrapper handles truncation. */}
@@ -184,6 +188,7 @@ export function Select({
         <SelectPrimitive.Portal>
           <SelectPrimitive.Content
             className="ui-select-content"
+            data-size={size}
             position="popper"
             align="start"
             sideOffset={6}

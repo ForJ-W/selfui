@@ -4,6 +4,8 @@ import {
   AuthenticationSettings,
   type AuthenticationSettingsView,
 } from "@selfui/auth";
+import type { DemoPage } from "../navigation";
+import { ApplicationCollectionNav } from "./ApplicationCollectionNav";
 
 const authenticationView: AuthenticationSettingsView = {
   enabled: true,
@@ -27,11 +29,16 @@ const authenticationView: AuthenticationSettingsView = {
   persistent: false,
 };
 
-export default function AuthenticationSettingsPage() {
+export default function AuthenticationSettingsPage({
+  onNavigate,
+}: {
+  onNavigate: (page: DemoPage) => void;
+}) {
   const toast = useToast();
   const [view, setView] = useState(authenticationView);
   return (
     <>
+      <ApplicationCollectionNav current="settings" onNavigate={onNavigate} />
       <PageHeader
         eyebrow="AUTH SETTINGS"
         title="统一认证配置"

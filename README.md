@@ -1,6 +1,12 @@
 # SelfUI
 
+<img src="./apps/lab/public/brand/selfui-logo.svg" alt="SelfUI" width="190" />
+
 SelfUI 是一个产品中立的 React UI 组件库。仓库按组件职责和依赖方向拆成独立 npm 包；宿主项目负责 API、权限、路由、认证运行时和业务页面。
+
+官网与完整文档：[https://selfui.shenmo.club/](https://selfui.shenmo.club/)
+
+图形标识以连续界面路径构成字母 S，两端以组件节点收束，表达自足、可组合和产品中立的界面能力。品牌资产与使用规则见 [`docs/BRAND.md`](docs/BRAND.md)。
 
 ## 包结构
 
@@ -26,7 +32,7 @@ selfui/
 │  ├─ application/
 │  ├─ auth/
 │  └─ account/
-├─ apps/lab/          # 中性组件预览与交互回归
+├─ apps/lab/          # 官网首页、完整文档与交互演示
 ├─ docs/
 ├─ scripts/           # 版本与包边界检查
 └─ .onedev-buildspec.yml
@@ -41,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-预览地址为 `http://127.0.0.1:5186`。
+预览地址为 `http://127.0.0.1:5186`。首页是 SelfUI Studio 空白原型画板：默认空白画布，组件库提供 24 个基础组件和 15 个应用能力模板。应用模板覆盖应用外壳、认证与账户集成，可作为独立区块加入画布继续定制，而不是预置完整业务页面。组件实例可以自由重叠、拖动、八向缩放、对齐画布，并通过上移/下移层级和图层列表管理遮挡关系；内容、操作和模板属性可直接编辑。预览模式会隐藏完整编辑器外壳，只展示实际页面，并提供桌面、平板、手机画布尺寸与全局主题 token 调整。顶部“全部 / 组件 / 应用”直接打开可交互组件文档；文档首屏展示真实组件和动态属性，随后提供预览、代码、安装导入、属性参数与使用注意。页面自身的导航、搜索、反馈与弹层均由 SelfUI 实现。
 
 完整验证：
 
@@ -81,6 +87,12 @@ import "@selfui/account/styles.css";
 ```
 
 `@selfui/utils` 不依赖 React。React 和 React DOM 是其余包的 peer dependencies。
+
+## 字体系统
+
+官网与 Lab 实际加载 `Manrope Variable` 和 `Noto Sans SC Variable`，让拉丁字符与中文都使用连续可变字重。组件中的按钮、标签、徽章和导航默认使用 500 左右的 UI 字重；标题保留更强的层级，不再把普通组件文案渲染成 650–750 的粗体。
+
+`@selfui/core` 暴露 `--font-sans`、`--font-mono`、`--weight-ui`、`--weight-label`、`--weight-strong` 和 `--weight-heading`。宿主可以加载相同字体，也可以覆盖这些 token 接入自己的品牌字体。
 
 ## 版本与发布
 

@@ -30,6 +30,8 @@ import {
   X,
 } from "lucide-react";
 import { Select } from "./select";
+import type { ControlSize } from "./types";
+export type { ControlSize } from "./types";
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 const buttonStyle = cva("ui-button", {
@@ -40,7 +42,12 @@ const buttonStyle = cva("ui-button", {
       ghost: "ui-button-ghost",
       danger: "ui-button-danger",
     },
-    size: { default: "", small: "ui-button-small", icon: "ui-button-icon" },
+    size: {
+      default: "",
+      small: "ui-button-small",
+      large: "ui-button-large",
+      icon: "ui-button-icon",
+    },
   },
   defaultVariants: { variant: "secondary", size: "default" },
 });
@@ -62,6 +69,7 @@ export function Button({
       {...props}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      data-size={size ?? "default"}
       className={cn(buttonStyle({ variant, size }), className)}
     >
       {busy ? (
@@ -75,11 +83,13 @@ export function Button({
     </Comp>
   );
 }
-export function Input({
-  className,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cn("ui-input", className)} />;
+export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+  size?: ControlSize;
+};
+export function Input({ className, size = "default", ...props }: InputProps) {
+  return (
+    <input {...props} data-size={size} className={cn("ui-input", className)} />
+  );
 }
 export { Select, type SelectProps } from "./select";
 export function Field({
@@ -116,24 +126,62 @@ export function Field({
 export function Checkbox({
   label,
   indeterminate,
+  size = "default",
   ...props
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & {
   label: string;
   indeterminate?: boolean;
+  size?: ControlSize;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = !!indeterminate;
   }, [indeterminate]);
   return (
-    <label className="ui-checkbox-target">
+    <label className="ui-checkbox-target" data-size={size}>
       <input
         {...props}
         ref={ref}
         type="checkbox"
         aria-label={label}
+        data-size={size}
         className="ui-checkbox"
       />
+    </label>
+  );
+}
+export function Switch({
+  label,
+  className,
+  disabled,
+  id,
+  size = "default",
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & {
+  label: string;
+  size?: ControlSize;
+}) {
+  const generatedId = useId();
+  const inputId = id ?? `selfui-switch-${generatedId.replaceAll(":", "")}`;
+  return (
+    <label
+      className={cn("ui-switch", className)}
+      data-size={size}
+      htmlFor={inputId}
+    >
+      <input
+        {...props}
+        id={inputId}
+        type="checkbox"
+        role="switch"
+        disabled={disabled}
+        data-size={size}
+        className="ui-switch-input"
+      />
+      <span className="ui-switch-track" aria-hidden="true">
+        <span className="ui-switch-thumb" />
+      </span>
+      <span className="ui-switch-label">{label}</span>
     </label>
   );
 }
@@ -142,13 +190,20 @@ export function Badge({
   children,
   tone = "neutral",
   dot = false,
+  size = "default",
+  className,
 }: {
   children: ReactNode;
   tone?: Tone;
   dot?: boolean;
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
-    <span className={`ui-badge ui-badge-${tone}`}>
+    <span
+      className={cn(`ui-badge ui-badge-${tone}`, className)}
+      data-size={size}
+    >
       {dot && <span className="ui-badge-dot" aria-hidden="true" />}
       {children}
     </span>
@@ -159,20 +214,25 @@ export function SearchField({
   onChange,
   placeholder = "搜索",
   label = "搜索",
+  size = "default",
+  className,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   label?: string;
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
-    <div className="ui-search">
+    <div className={cn("ui-search", className)} data-size={size}>
       <Search aria-hidden="true" />
       <Input
         aria-label={label}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        size={size}
       />
       {value && (
         <Button
@@ -192,14 +252,18 @@ export function PageHeader({
   title,
   description,
   actions,
+  size = "default",
+  className,
 }: {
   eyebrow?: string;
   title: string;
   description?: string;
   actions?: ReactNode;
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
-    <header className="ui-page-header">
+    <header className={cn("ui-page-header", className)} data-size={size}>
       <div>
         {eyebrow && <div className="ui-eyebrow">{eyebrow}</div>}
         <h1 tabIndex={-1}>{title}</h1>
@@ -242,6 +306,8 @@ export type PaginationProps = {
   siblingCount?: number;
   disabled?: boolean;
   label?: string;
+  size?: ControlSize;
+  className?: string;
 };
 export function Pagination({
   page,
@@ -254,6 +320,8 @@ export function Pagination({
   siblingCount = 1,
   disabled = false,
   label = "分页",
+  size = "default",
+  className,
 }: PaginationProps) {
   const safePageCount = Math.max(1, Math.trunc(pageCount) || 1);
   const currentPage = Math.min(
@@ -290,7 +358,11 @@ export function Pagination({
       onPageChange(nextPage);
   };
   return (
-    <nav className="ui-pagination" aria-label={label}>
+    <nav
+      className={cn("ui-pagination", className)}
+      data-size={size}
+      aria-label={label}
+    >
       <span className="ui-pagination-summary" aria-live="polite">
         {summary}
       </span>
@@ -300,6 +372,7 @@ export function Pagination({
             <span>每页</span>
             <Select
               aria-label="每页项数"
+              size={size}
               value={String(safePageSize)}
               disabled={disabled}
               onValueChange={(value) => {
@@ -341,7 +414,7 @@ export function Pagination({
               ) : (
                 <Button
                   className="ui-pagination-page"
-                  size="small"
+                  size={size}
                   variant={item === currentPage ? "primary" : "ghost"}
                   aria-label={
                     item === currentPage
@@ -379,25 +452,35 @@ export function Pagination({
 export function Toolbar({
   children,
   className,
+  size = "default",
 }: {
   children: ReactNode;
   className?: string;
+  size?: ControlSize;
 }) {
-  return <div className={cn("ui-toolbar", className)}>{children}</div>;
+  return (
+    <div className={cn("ui-toolbar", className)} data-size={size}>
+      {children}
+    </div>
+  );
 }
 export function EmptyState({
   title,
   description,
   action,
   icon,
+  size = "default",
+  className,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
   icon?: ReactNode;
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
-    <div className="ui-empty">
+    <div className={cn("ui-empty", className)} data-size={size}>
       <div className="ui-empty-icon">{icon || <Inbox />}</div>
       <h3>{title}</h3>
       {description && <p>{description}</p>}
@@ -405,9 +488,22 @@ export function EmptyState({
     </div>
   );
 }
-export function LoadingRows({ label = "正在加载" }: { label?: string }) {
+export function LoadingRows({
+  label = "正在加载",
+  size = "default",
+  className,
+}: {
+  label?: string;
+  size?: ControlSize;
+  className?: string;
+}) {
   return (
-    <div className="ui-skeleton-list" role="status" aria-label={label}>
+    <div
+      className={cn("ui-skeleton-list", className)}
+      data-size={size}
+      role="status"
+      aria-label={label}
+    >
       <span className="sr-only">{label}</span>
       {[0, 1, 2, 3].map((n) => (
         <div className="ui-skeleton-row" key={n}>
@@ -426,14 +522,18 @@ export function ErrorNotice({
   onRetry,
   busy,
   action,
+  size = "default",
+  className,
 }: {
   message: string;
   onRetry?: () => void;
   busy?: boolean;
   action?: ReactNode;
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
-    <div className="ui-error" role="alert">
+    <div className={cn("ui-error", className)} data-size={size} role="alert">
       <AlertCircle aria-hidden="true" />
       <div className="ui-error-content">
         <strong>暂时无法加载</strong>
@@ -442,7 +542,7 @@ export function ErrorNotice({
       {(onRetry || action) && (
         <div className="ui-error-action">
           {onRetry && (
-            <Button onClick={onRetry} busy={busy}>
+            <Button size={size} onClick={onRetry} busy={busy}>
               重试
             </Button>
           )}
@@ -670,15 +770,23 @@ export function Tabs({
   onValueChange,
   tabs,
   children,
+  size = "default",
+  className,
 }: {
   value: string;
   onValueChange: (value: string) => void;
   tabs: { value: string; label: string }[];
   children: ReactNode;
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
-      <TabsPrimitive.List className="ui-tabs" aria-label="详情分类">
+      <TabsPrimitive.List
+        className={cn("ui-tabs", className)}
+        data-size={size}
+        aria-label="详情分类"
+      >
         {tabs.map((tab) => (
           <TabsPrimitive.Trigger
             key={tab.value}
@@ -697,11 +805,15 @@ export function Tabs({
 }
 export function KeyValue({
   items,
+  size = "default",
+  className,
 }: {
   items: { label: string; value: ReactNode }[];
+  size?: ControlSize;
+  className?: string;
 }) {
   return (
-    <dl className="ui-key-values">
+    <dl className={cn("ui-key-values", className)} data-size={size}>
       {items.map((item) => (
         <div key={item.label}>
           <dt>{item.label}</dt>
@@ -715,10 +827,14 @@ export function CopyValue({
   value,
   label = "复制",
   secret = false,
+  size = "default",
+  className,
 }: {
   value: string;
   label?: string;
   secret?: boolean;
+  size?: ControlSize;
+  className?: string;
 }) {
   const [copied, setCopied] = useState(false),
     [error, setError] = useState(false);
@@ -729,7 +845,7 @@ export function CopyValue({
     setError(false);
   }, [value]);
   return (
-    <div className="ui-copy-wrap">
+    <div className={cn("ui-copy-wrap", className)} data-size={size}>
       <div className={cn("ui-copy", secret && "ui-copy-secret")}>
         <code>{value}</code>
         <Button
@@ -798,4 +914,4 @@ export function useFieldId(prefix: string) {
   return `${prefix}-${useId().replaceAll(":", "")}`;
 }
 
-export { Avatar } from "./avatar";
+export { Avatar, avatarSource } from "./avatar";

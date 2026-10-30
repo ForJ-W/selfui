@@ -1,0 +1,215 @@
+import {
+  Badge,
+  Button,
+  CopyValue,
+  EmptyState,
+  PageHeader,
+  Tabs,
+} from "@selfui/core";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenText,
+  CheckCircle2,
+  Code2,
+} from "lucide-react";
+import { useState } from "react";
+import { categoryById, collectionById, componentDocs, docById } from "../docs";
+import { LivePreview, PreviewControls, usePreviewPlayground } from "./previews";
+
+export default function ComponentDocPage({
+  id,
+  onOpenDoc,
+  onOpenDocs,
+}: {
+  id: string;
+  onOpenDoc: (id: string) => void;
+  onOpenDocs: () => void;
+}) {
+  const doc = docById.get(id);
+  const [view, setView] = useState("preview");
+  const playground = usePreviewPlayground(id);
+  if (!doc) {
+    return (
+      <EmptyState
+        title="文档不存在"
+        description="这个组件文档路径没有对应的公开入口。"
+        action={<Button onClick={onOpenDocs}>返回组件文档</Button>}
+      />
+    );
+  }
+  const category = categoryById(doc.category);
+  const collection = collectionById(category.collection);
+  const categoryDocs = componentDocs.filter(
+    (item) => item.category === doc.category,
+  );
+  const position = categoryDocs.findIndex((item) => item.id === doc.id);
+  const previous = categoryDocs[position - 1];
+  const next = categoryDocs[position + 1];
+
+  return (
+    <article className="docs-detail">
+      <div className="docs-breadcrumb">
+        <Button size="small" variant="ghost" onClick={onOpenDocs}>
+          <ArrowLeft aria-hidden="true" />
+          组件文档
+        </Button>
+        <span>/</span>
+        <span>{collection.label}</span>
+        <span>/</span>
+        <code>{category.packageName}</code>
+        <span>/</span>
+        <span>{doc.name}</span>
+      </div>
+
+      <PageHeader
+        eyebrow={`${category.label} · ${
+          doc.kind === "component"
+            ? "组件"
+            : doc.kind === "hook"
+              ? "Hook"
+              : "函数"
+        }`}
+        title={doc.name}
+        description={doc.description}
+      />
+
+      <section
+        className="docs-section docs-example-section"
+        aria-label="组件预览与代码"
+      >
+        <Tabs
+          value={view}
+          onValueChange={setView}
+          tabs={[
+            { value: "preview", label: "预览" },
+            { value: "code", label: "代码" },
+          ]}
+        >
+          {view === "preview" ? (
+            <div className="docs-preview-surface" data-doc-preview={doc.id}>
+              <div className="docs-preview-output">
+                <LivePreview id={doc.id} values={playground.values} />
+              </div>
+              <PreviewControls
+                id={doc.id}
+                controls={playground.controls}
+                values={playground.values}
+                onChange={playground.setValue}
+                onReset={playground.reset}
+              />
+            </div>
+          ) : (
+            <div className="docs-code-surface">
+              <div className="docs-code-heading">
+                <span>
+                  <Code2 aria-hidden="true" />
+                  代码
+                </span>
+                <Badge tone="neutral">TSX</Badge>
+              </div>
+              <pre>
+                <code>{doc.usage}</code>
+              </pre>
+              <CopyValue value={doc.usage} label="复制代码" />
+            </div>
+          )}
+        </Tabs>
+      </section>
+
+      <section className="docs-section" aria-labelledby="docs-import-title">
+        <div className="docs-section-heading">
+          <h2 id="docs-import-title">安装与导入</h2>
+        </div>
+        <CopyValue
+          value={doc.importStatement}
+          label={`复制 ${doc.name} 导入语句`}
+        />
+      </section>
+
+      <section className="docs-section" aria-labelledby="docs-api-title">
+        <div className="docs-section-heading">
+          <h2 id="docs-api-title">属性与参数</h2>
+        </div>
+        {doc.api.length ? (
+          <div className="docs-api-table-wrap">
+            <table className="docs-api-table">
+              <caption className="sr-only">{doc.name} API 参数</caption>
+              <thead>
+                <tr>
+                  <th scope="col">名称</th>
+                  <th scope="col">类型</th>
+                  <th scope="col">默认值</th>
+                  <th scope="col">说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                {doc.api.map((row) => (
+                  <tr key={row.name}>
+                    <th scope="row">
+                      <code>{row.name}</code>
+                      {row.required && <span>必填</span>}
+                    </th>
+                    <td>
+                      <code>{row.type}</code>
+                    </td>
+                    <td>{row.defaultValue ?? "—"}</td>
+                    <td>{row.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            title="无需配置参数"
+            description="这个公开能力只提供固定的视觉或行为。"
+          />
+        )}
+      </section>
+
+      <section className="docs-section" aria-labelledby="docs-notes-title">
+        <div className="docs-section-heading">
+          <h2 id="docs-notes-title">使用注意</h2>
+        </div>
+        <ul className="docs-notes-list">
+          {doc.notes.map((note) => (
+            <li key={note}>
+              <CheckCircle2 aria-hidden="true" />
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <nav className="docs-pagination" aria-label="同类文档">
+        {previous ? (
+          <Button variant="ghost" onClick={() => onOpenDoc(previous.id)}>
+            <ArrowLeft aria-hidden="true" />
+            <span>
+              <small>上一篇</small>
+              {previous.name}
+            </span>
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button onClick={onOpenDocs}>
+          <BookOpenText aria-hidden="true" />
+          组件文档
+        </Button>
+        {next ? (
+          <Button variant="ghost" onClick={() => onOpenDoc(next.id)}>
+            <span>
+              <small>下一篇</small>
+              {next.name}
+            </span>
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        ) : (
+          <span />
+        )}
+      </nav>
+    </article>
+  );
+}

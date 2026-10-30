@@ -133,7 +133,7 @@
 .ui-settings-tabs a[aria-current="page"] {
   background: var(--accent-soft);
   color: var(--accent-ink);
-  font-weight: 600;
+  font-weight: var(--weight-ui);
 }
 .ui-settings-tabs a:focus-visible {
   outline: 2px solid var(--accent);

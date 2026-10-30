@@ -1,12 +1,6 @@
-import {
-  useEffect,
-  useId,
-  useState,
-  type ComponentPropsWithRef,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowRight, Eye, EyeOff, RefreshCw } from "lucide-react";
-import { Button, cn, ErrorNotice, Input } from "@selfui/core";
+import { Button, cn, ErrorNotice, Input, type InputProps } from "@selfui/core";
 
 /** Shared presentation for a product-neutral authentication screen. */
 export function AuthLayout({
@@ -54,7 +48,7 @@ export function PasswordInput({
   disabled,
   visibilityLabel = "密码",
   ...props
-}: Omit<ComponentPropsWithRef<"input">, "type"> & {
+}: Omit<InputProps, "type"> & {
   visibilityLabel?: string;
 }) {
   const [visible, setVisible] = useState(false);

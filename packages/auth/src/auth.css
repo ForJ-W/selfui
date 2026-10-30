@@ -77,7 +77,7 @@
 }
 .sf-login-brand span {
   font-size: 24px;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: -0.6px;
   line-height: 1;
 }
@@ -99,7 +99,7 @@
 }
 .sf-login-card .ui-field > label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--weight-label);
 }
 .sf-login-card .ui-button:not(.ui-button-icon) {
   min-height: 46px;
@@ -138,7 +138,7 @@
   margin-top: 0;
   border-radius: 12px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--weight-ui);
   line-height: 1.5;
   transition:
     background 180ms var(--ease),

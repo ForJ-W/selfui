@@ -6,11 +6,18 @@ import {
   AuthLayout,
   PasswordInput,
 } from "@selfui/auth";
+import type { DemoPage } from "../navigation";
+import { ApplicationCollectionNav } from "./ApplicationCollectionNav";
 
-export default function AuthPage() {
+export default function AuthPage({
+  onNavigate,
+}: {
+  onNavigate: (page: DemoPage) => void;
+}) {
   const [error, setError] = useState(false);
   return (
     <div className="lab-auth-page">
+      <ApplicationCollectionNav current="auth" onNavigate={onNavigate} />
       <header className="lab-page-intro">
         <div className="ui-eyebrow">AUTH PRESENTATION</div>
         <p>这里没有 OAuth 会话、重定向或本地存储逻辑；宿主负责认证运行时。</p>

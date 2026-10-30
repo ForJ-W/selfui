@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Avatar, avatarSource } from "./avatar";
+import { Avatar, avatarSource } from "./index";
 
 describe("avatar", () => {
   it("loads HTTPS pictures without sending the page referrer", () => {

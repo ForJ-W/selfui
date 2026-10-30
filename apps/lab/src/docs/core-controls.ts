@@ -1,0 +1,268 @@
+import type { ComponentDoc } from "./types";
+
+export const coreControlDocs: ComponentDoc[] = [
+  {
+    id: "checkbox",
+    name: "Checkbox",
+    category: "core",
+    kind: "component",
+    summary: "带统一触点和可访问标签的复选框。",
+    description:
+      "支持 checked、defaultChecked、onChange、disabled 和 indeterminate 状态。",
+    importStatement: 'import { Checkbox } from "@selfui/core";',
+    usage: `<label className="setting-row">
+  <Checkbox label="启用通知" defaultChecked />
+  <span>启用通知</span>
+</label>`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "label",
+        type: "string",
+        required: true,
+        description: "复选框的可访问名称。",
+      },
+      {
+        name: "indeterminate",
+        type: "boolean",
+        defaultValue: "false",
+        description: "批量选择中的半选状态。",
+      },
+      {
+        name: "checked / defaultChecked / onChange",
+        type: "原生属性",
+        description: "受控或非受控选择。",
+      },
+    ],
+    notes: [
+      "桌面视觉控件较小，实际 label 触点保持至少 44px。",
+      "indeterminate 只影响 DOM 属性，不改变 checked 值。",
+    ],
+  },
+  {
+    id: "switch",
+    name: "Switch",
+    category: "core",
+    kind: "component",
+    summary: "用于即时生效设置的二元开关。",
+    description:
+      "基于原生 checkbox 语义，提供 role=switch、可见标签、键盘焦点和禁用状态。",
+    importStatement: 'import { Switch } from "@selfui/core";',
+    usage: `<Switch
+  label="自动保存"
+  defaultChecked
+  onChange={(event) => setAutoSave(event.target.checked)}
+/>`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "label",
+        type: "string",
+        required: true,
+        description: "开关的可见文本和可访问名称。",
+      },
+      {
+        name: "checked / defaultChecked / onChange",
+        type: "原生属性",
+        description: "受控或非受控开关状态。",
+      },
+      {
+        name: "disabled",
+        type: "boolean",
+        defaultValue: "false",
+        description: "禁用切换，同时保留可读标签。",
+      },
+    ],
+    notes: [
+      "设置保存后立即生效时使用 Switch；需要提交表单的独立选择使用 Checkbox。",
+      "开关文案说明当前控制的对象，避免只写“开启”或“关闭”。",
+    ],
+  },
+  {
+    id: "badge",
+    name: "Badge",
+    category: "core",
+    kind: "component",
+    summary: "用语义色和可选圆点表达状态。",
+    description:
+      "适合状态、分类和轻量计数。状态文本仍然保留，颜色不是唯一信息来源。",
+    importStatement: 'import { Badge } from "@selfui/core";',
+    usage: `<Badge tone="success" dot>在线</Badge>
+<Badge tone="warning">待确认</Badge>`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "tone",
+        type: '"neutral" | "info" | "success" | "warning" | "danger"',
+        defaultValue: '"neutral"',
+        description: "语义色。",
+      },
+      {
+        name: "dot",
+        type: "boolean",
+        defaultValue: "false",
+        description: "显示状态圆点。",
+      },
+    ],
+    notes: ["同时提供可读文本，避免把颜色作为唯一状态提示。"],
+  },
+  {
+    id: "search-field",
+    name: "SearchField",
+    category: "core",
+    kind: "component",
+    summary: "带清空操作的受控搜索输入。",
+    description: "封装搜索图标、Input 和清空按钮；输入值完全由宿主控制。",
+    importStatement: 'import { SearchField } from "@selfui/core";',
+    usage: `const [query, setQuery] = useState("");
+<SearchField label="搜索成员" value={query} onChange={setQuery} />`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "value",
+        type: "string",
+        required: true,
+        description: "当前搜索值。",
+      },
+      {
+        name: "onChange",
+        type: "(value: string) => void",
+        required: true,
+        description: "值变化回调。",
+      },
+      {
+        name: "label",
+        type: "string",
+        defaultValue: '"搜索"',
+        description: "搜索框可访问名称。",
+      },
+      {
+        name: "placeholder",
+        type: "string",
+        defaultValue: '"搜索"',
+        description: "占位符。",
+      },
+    ],
+    notes: [
+      "清空按钮使用 SelfUI Button 并带有明确 aria-label。",
+      "搜索过滤逻辑留在宿主，不内置数据请求。",
+    ],
+  },
+  {
+    id: "toolbar",
+    name: "Toolbar",
+    category: "core",
+    kind: "component",
+    summary: "为筛选、搜索和批量操作提供布局容器。",
+    description:
+      "只负责一致的内边距、边框和横向布局；具体控件与行为由宿主提供。",
+    importStatement:
+      'import { Toolbar, SearchField, Button } from "@selfui/core";',
+    usage: `<Toolbar>
+  <SearchField label="搜索" value={query} onChange={setQuery} />
+  <Button>筛选</Button>
+</Toolbar>`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "children",
+        type: "ReactNode",
+        required: true,
+        description: "工具栏内容。",
+      },
+      { name: "className", type: "string", description: "附加布局类名。" },
+    ],
+    notes: ["移动端允许换行，避免横向溢出。", "不包含筛选状态或数据逻辑。"],
+  },
+  {
+    id: "empty-state",
+    name: "EmptyState",
+    category: "core",
+    kind: "component",
+    summary: "在无数据、无搜索结果或未初始化时解释下一步。",
+    description: "提供图标、标题、说明和可选操作，避免只显示空白列表。",
+    importStatement: 'import { EmptyState, Button } from "@selfui/core";',
+    usage: `<EmptyState
+  title="还没有成员"
+  description="邀请成员后，他们会出现在这里。"
+  action={<Button variant="primary">邀请成员</Button>}
+/>`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "title",
+        type: "string",
+        required: true,
+        description: "空状态标题。",
+      },
+      {
+        name: "description",
+        type: "string",
+        description: "解释原因和下一步。",
+      },
+      { name: "action", type: "ReactNode", description: "可选恢复操作。" },
+      {
+        name: "icon",
+        type: "ReactNode",
+        description: "自定义图标；默认 Inbox。",
+      },
+    ],
+    notes: ["空状态应说明为什么为空，以及用户能做什么。"],
+  },
+  {
+    id: "loading-rows",
+    name: "LoadingRows",
+    category: "core",
+    kind: "component",
+    summary: "保持结构稳定的列表骨架屏。",
+    description:
+      "使用四行骨架占位并提供 aria-label 状态，减少加载后的布局跳动。",
+    importStatement: 'import { LoadingRows } from "@selfui/core";',
+    usage: `<LoadingRows label="正在加载成员" />`,
+    api: [
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "label",
+        type: "string",
+        defaultValue: '"正在加载"',
+        description: "屏幕阅读器可读的加载状态。",
+      },
+    ],
+    notes: ["使用 role=status，并向辅助技术隐藏纯视觉骨架。"],
+  },
+];

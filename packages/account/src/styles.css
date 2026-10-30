@@ -91,7 +91,7 @@
 .ui-account-row-copy h3 {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--weight-label);
 }
 .ui-account-row-title {
   display: flex;

@@ -1,0 +1,487 @@
+import {
+  Button,
+  Field,
+  Input,
+  Select,
+  Switch,
+  type ControlSize,
+} from "@selfui/core";
+import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
+
+export type PreviewValue = string | number | boolean;
+export type PreviewValues = Record<string, PreviewValue>;
+
+type BaseControl = {
+  key: string;
+  label: string;
+};
+
+export type PreviewControl =
+  | (BaseControl & {
+      kind: "select";
+      initial: string;
+      options: { value: string; label: string }[];
+    })
+  | (BaseControl & { kind: "toggle"; initial: boolean })
+  | (BaseControl & {
+      kind: "text";
+      initial: string;
+      placeholder?: string;
+    })
+  | (BaseControl & {
+      kind: "number";
+      initial: number;
+      min?: number;
+      max?: number;
+      step?: number;
+    });
+
+const select = (
+  key: string,
+  label: string,
+  initial: string,
+  options: [string, string][],
+): PreviewControl => ({
+  kind: "select",
+  key,
+  label,
+  initial,
+  options: options.map(([value, optionLabel]) => ({
+    value,
+    label: optionLabel,
+  })),
+});
+
+const toggle = (
+  key: string,
+  label: string,
+  initial = false,
+): PreviewControl => ({ kind: "toggle", key, label, initial });
+
+const text = (
+  key: string,
+  label: string,
+  initial: string,
+  placeholder?: string,
+): PreviewControl => ({ kind: "text", key, label, initial, placeholder });
+
+const number = (
+  key: string,
+  label: string,
+  initial: number,
+  min?: number,
+  max?: number,
+  step = 1,
+): PreviewControl => ({ kind: "number", key, label, initial, min, max, step });
+
+const sizeOptions: [string, string][] = [
+  ["small", "小"],
+  ["default", "默认"],
+  ["large", "大"],
+];
+
+const toneOptions: [string, string][] = [
+  ["neutral", "中性"],
+  ["info", "信息"],
+  ["success", "成功"],
+  ["warning", "警告"],
+  ["danger", "危险"],
+];
+
+export const previewControls: Record<string, PreviewControl[]> = {
+  button: [
+    text("label", "按钮文本", "保存更改"),
+    select("variant", "操作层级", "primary", [
+      ["primary", "主要"],
+      ["secondary", "次要"],
+      ["ghost", "幽灵"],
+      ["danger", "危险"],
+    ]),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("busy", "忙碌状态"),
+    toggle("disabled", "禁用状态"),
+  ],
+  input: [
+    select("type", "输入类型", "email", [
+      ["text", "文本"],
+      ["email", "邮箱"],
+      ["password", "密码"],
+    ]),
+    text("placeholder", "占位符", "name@example.com"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("disabled", "禁用状态"),
+    toggle("readOnly", "只读状态"),
+  ],
+  select: [
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("grouped", "分组选项", true),
+    toggle("disabled", "禁用状态"),
+  ],
+  field: [
+    text("label", "标签", "工作区名称"),
+    text("hint", "提示", "支持英文和中文"),
+    toggle("error", "显示错误"),
+  ],
+  checkbox: [
+    text("label", "标签", "启用通知"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("indeterminate", "半选状态"),
+    toggle("disabled", "禁用状态"),
+  ],
+  switch: [
+    text("label", "开关文字", "自动保存"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("disabled", "禁用状态"),
+  ],
+  badge: [
+    text("label", "状态文本", "在线"),
+    select("tone", "语义色", "success", toneOptions),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("dot", "显示圆点", true),
+  ],
+  "search-field": [
+    text("label", "可访问名称", "搜索示例成员"),
+    text("placeholder", "占位符", "搜索成员"),
+    select("size", "尺寸", "default", sizeOptions),
+  ],
+  toolbar: [
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showAdd", "显示添加按钮", true),
+  ],
+  "empty-state": [
+    text("title", "标题", "还没有成员"),
+    text("description", "说明", "邀请第一位成员后，他们会出现在这里。"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showAction", "显示恢复操作", true),
+  ],
+  "loading-rows": [
+    text("label", "加载文案", "正在加载示例成员"),
+    select("size", "尺寸", "default", sizeOptions),
+  ],
+  "page-header": [
+    text("title", "页面标题", "工作区成员"),
+    text("eyebrow", "分类文本", "WORKSPACE"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showAction", "显示页面操作", true),
+  ],
+  pagination: [
+    select("pageSize", "每页项数", "10", [
+      ["5", "5 项"],
+      ["10", "10 项"],
+      ["25", "25 项"],
+    ]),
+    select("siblingCount", "相邻页码", "1", [
+      ["0", "0 个"],
+      ["1", "1 个"],
+      ["2", "2 个"],
+    ]),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("disabled", "禁用分页"),
+  ],
+  "error-notice": [
+    text("message", "错误信息", "示例请求失败，重试不会连接真实服务。"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showRetry", "显示重试", true),
+    toggle("busy", "重试忙碌"),
+  ],
+  dialog: [
+    text("title", "标题", "编辑成员"),
+    select("size", "弹层形态", "dialog", [
+      ["dialog", "居中弹窗"],
+      ["sheet", "侧滑面板"],
+    ]),
+    toggle("dismissible", "允许关闭", true),
+    toggle("busy", "忙碌状态"),
+  ],
+  "confirm-dialog": [
+    text("confirmLabel", "确认文案", "确认删除"),
+    toggle("danger", "危险样式", true),
+  ],
+  "action-menu": [
+    text("label", "菜单名称", "更多操作"),
+    toggle("disableDelete", "禁用删除项"),
+  ],
+  tabs: [
+    text("firstLabel", "首个标签", "详情"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showAccess", "显示访问标签", true),
+  ],
+  "key-value": [
+    text("firstValue", "名称值", "Example workspace"),
+    select("status", "状态", "success", toneOptions),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showRegion", "显示区域", true),
+  ],
+  "copy-value": [
+    text("value", "复制内容", "https://example.com/docs"),
+    text("label", "复制按钮名称", "复制链接"),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("secret", "敏感值样式"),
+  ],
+  avatar: [
+    text("name", "名称", "Example User"),
+    select("source", "图片来源", "none", [
+      ["none", "文字首字母"],
+      ["valid", "有效图片"],
+      ["invalid", "无效图片"],
+    ]),
+    select("size", "尺寸", "default", sizeOptions),
+  ],
+  toast: [
+    text("message", "消息内容", "这是一条来自 SelfUI ToastProvider 的消息"),
+  ],
+  "use-field-id": [text("prefix", "字段前缀", "account-email")],
+  cn: [
+    toggle("active", "条件类名", true),
+    toggle("large", "尺寸类名"),
+    text("custom", "调用方类名", "custom-theme"),
+  ],
+  "app-shell": [
+    text("brand", "品牌", "Example"),
+    text("user", "当前用户", "Example User"),
+    toggle("showAccount", "显示账户入口", true),
+  ],
+  "form-dialog": [
+    text("title", "标题", "创建示例资源"),
+    toggle("includeNumber", "包含数值字段", true),
+    toggle("requireConfirm", "包含确认字段", true),
+    toggle("review", "提交前评审"),
+  ],
+  "secret-dialog": [
+    text("title", "标题", "新访问密钥"),
+    text("value", "一次性值", "DEMO_ONLY_7J5H3K2M9Q"),
+  ],
+  "load-state": [
+    select("mode", "查询状态", "ready", [
+      ["pending", "加载中"],
+      ["error", "失败"],
+      ["ready", "成功"],
+    ]),
+    text("errorMessage", "错误信息", "示例查询失败"),
+  ],
+  "error-boundary": [text("safeContent", "安全内容", "子组件渲染正常")],
+  "auth-layout": [
+    text("name", "品牌名", "Example"),
+    text("title", "页面标题", "登录 Example"),
+    select("logo", "品牌图片", "/favicon.svg", [
+      ["/favicon.svg", "有效图片"],
+      ["/missing-logo.svg", "缺失图片"],
+    ]),
+  ],
+  "auth-divider": [
+    text("passwordLabel", "主登录文案", "使用密码登录"),
+    text("ssoLabel", "联合登录文案", "使用单点登录"),
+  ],
+  "password-input": [
+    text("visibilityLabel", "可见性对象", "密码"),
+    text("placeholder", "占位符", "输入密码"),
+    toggle("disabled", "禁用状态"),
+  ],
+  "auth-progress": [
+    text("label", "状态文案", "正在连接身份服务"),
+    toggle("showLocal", "显示密码回退", true),
+  ],
+  "auth-error": [
+    text("message", "错误信息", "身份服务暂不可用，请重试。"),
+    toggle("showPassword", "显示密码登录", true),
+  ],
+  "authentication-settings": [
+    toggle("enabled", "启用认证", true),
+    toggle("ssoEnabled", "启用 SSO", true),
+    toggle("passwordRecovery", "允许密码恢复", true),
+  ],
+  "account-settings": [
+    text("name", "姓名", "Example User"),
+    text("email", "邮箱", "user@example.test"),
+    toggle("canChangePassword", "允许修改密码", true),
+    toggle("oauthBound", "OAuth 已绑定"),
+  ],
+  "account-password-dialog": [
+    text("hint", "密码提示", "至少 8 位字符"),
+    number("minLength", "最小长度", 8, 4, 32),
+  ],
+  "account-oauth-dialog": [
+    select("kind", "操作类型", "bind", [
+      ["bind", "绑定 OAuth"],
+      ["unbind", "解除绑定"],
+    ]),
+  ],
+  "account-access-label": [
+    select("method", "访问方式", "password", [
+      ["password", "password"],
+      ["oauth", "oauth"],
+      ["api_key", "api_key"],
+      ["unknown", "unknown"],
+    ]),
+  ],
+  "format-bytes": [number("bytes", "字节数", 1572864, 0, 1073741824)],
+  "format-date": [text("date", "日期值", "2026-10-28T10:30:00Z")],
+  "parse-http-url": [text("url", "URL", "https://example.com/docs")],
+  "get-error-message": [
+    select("errorKind", "错误类型", "error", [
+      ["error", "Error 实例"],
+      ["unknown", "未知对象"],
+    ]),
+    text("fallback", "自定义 fallback", "无法完成操作"),
+  ],
+};
+
+export function initialPreviewValues(id: string): PreviewValues {
+  return Object.fromEntries(
+    (previewControls[id] ?? []).map((control) => [
+      control.key,
+      control.initial,
+    ]),
+  );
+}
+
+export function usePreviewPlayground(id: string) {
+  const controls = previewControls[id] ?? [];
+  const [values, setValues] = useState<PreviewValues>(() =>
+    initialPreviewValues(id),
+  );
+
+  useEffect(() => {
+    setValues(initialPreviewValues(id));
+  }, [id]);
+
+  return {
+    controls,
+    values,
+    setValue: (key: string, value: PreviewValue) =>
+      setValues((current) => ({ ...current, [key]: value })),
+    reset: () => setValues(initialPreviewValues(id)),
+  };
+}
+
+export function previewString(
+  values: PreviewValues,
+  key: string,
+  fallback: string,
+) {
+  const value = values[key];
+  return value === undefined ? fallback : String(value);
+}
+
+export function previewNumber(
+  values: PreviewValues,
+  key: string,
+  fallback: number,
+) {
+  const value = Number(values[key]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+export function previewBoolean(
+  values: PreviewValues,
+  key: string,
+  fallback = false,
+) {
+  const value = values[key];
+  return value === undefined ? fallback : Boolean(value);
+}
+
+export function previewControlSize(
+  values: PreviewValues,
+  key = "size",
+  fallback: ControlSize = "default",
+): ControlSize {
+  const value = values[key];
+  return value === "small" || value === "large" ? value : fallback;
+}
+
+export function PreviewControls({
+  id,
+  controls,
+  values,
+  onChange,
+  onReset,
+}: {
+  id: string;
+  controls: PreviewControl[];
+  values: PreviewValues;
+  onChange: (key: string, value: PreviewValue) => void;
+  onReset: () => void;
+}) {
+  if (!controls.length) return null;
+
+  return (
+    <section className="docs-playground" aria-label="动态属性">
+      <div className="docs-playground-heading">
+        <strong>
+          <SlidersHorizontal aria-hidden="true" />
+          动态属性
+        </strong>
+        <Button size="small" variant="ghost" onClick={onReset}>
+          <RotateCcw aria-hidden="true" />
+          重置
+        </Button>
+      </div>
+      <div className="docs-playground-grid">
+        {controls.map((control) => {
+          const value = values[control.key];
+          const inputId = `preview-${id}-${control.key}`;
+          if (control.kind === "toggle") {
+            return (
+              <Field key={control.key} label={control.label} htmlFor={inputId}>
+                <Switch
+                  id={inputId}
+                  className="docs-playground-toggle"
+                  label={control.label}
+                  size="small"
+                  checked={Boolean(value)}
+                  onChange={(event) =>
+                    onChange(control.key, event.target.checked)
+                  }
+                />
+              </Field>
+            );
+          }
+          if (control.kind === "select") {
+            return (
+              <Field key={control.key} label={control.label} htmlFor={inputId}>
+                <Select
+                  id={inputId}
+                  size="small"
+                  value={String(value)}
+                  onValueChange={(next) => onChange(control.key, next)}
+                >
+                  {control.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            );
+          }
+          return (
+            <Field key={control.key} label={control.label} htmlFor={inputId}>
+              <Input
+                id={inputId}
+                size="small"
+                type={control.kind === "number" ? "number" : "text"}
+                value={String(value)}
+                min={control.kind === "number" ? control.min : undefined}
+                max={control.kind === "number" ? control.max : undefined}
+                step={control.kind === "number" ? control.step : undefined}
+                placeholder={
+                  control.kind === "text" ? control.placeholder : undefined
+                }
+                onChange={(event) =>
+                  onChange(
+                    control.key,
+                    control.kind === "number"
+                      ? Number(event.target.value)
+                      : event.target.value,
+                  )
+                }
+              />
+            </Field>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

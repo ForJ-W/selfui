@@ -1,0 +1,83 @@
+import { render } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ToastProvider } from "@selfui/core";
+import { componentDocs } from "../../docs";
+import { LivePreview } from ".";
+import { previewControls } from "./playground";
+
+beforeEach(() => {
+  Object.defineProperty(window, "scrollTo", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: vi.fn().mockReturnValue({
+      matches: false,
+      media: "(min-width: 900px)",
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }),
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+it("renders a non-empty live preview for every documented capability", () => {
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+  for (const doc of componentDocs) {
+    const view = render(
+      <ToastProvider>
+        <LivePreview id={doc.id} />
+      </ToastProvider>,
+    );
+
+    expect(view.container.innerHTML, `${doc.name} preview`).not.toBe("");
+    view.unmount();
+  }
+
+  expect(consoleError).not.toHaveBeenCalled();
+});
+
+it("offers dynamic controls for every documented capability", () => {
+  for (const doc of componentDocs) {
+    expect(
+      previewControls[doc.id]?.length ?? 0,
+      `${doc.name} preview controls`,
+    ).toBeGreaterThan(0);
+  }
+});
+
+it("offers live size adjustment for every visual core control", () => {
+  for (const id of [
+    "button",
+    "input",
+    "select",
+    "checkbox",
+    "switch",
+    "badge",
+    "search-field",
+    "toolbar",
+    "empty-state",
+    "loading-rows",
+    "page-header",
+    "pagination",
+    "error-notice",
+    "tabs",
+    "key-value",
+    "copy-value",
+    "avatar",
+  ]) {
+    expect(
+      previewControls[id]?.some((control) => control.key === "size"),
+      `${id} size control`,
+    ).toBe(true);
+  }
+});

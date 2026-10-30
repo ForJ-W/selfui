@@ -1,6 +1,6 @@
 {
   "name": "@selfui/application",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
@@ -11,8 +11,8 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@selfui/core": "0.2.0",
-    "@selfui/utils": "0.2.0",
+    "@selfui/core": "0.3.0",
+    "@selfui/utils": "0.3.0",
     "lucide-react": "1.48.0",
     "react-hook-form": "7.89.0",
     "zod": "3.25.76"

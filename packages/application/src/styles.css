@@ -229,7 +229,7 @@ textarea {
 .sf-row-main strong {
   display: block;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: var(--weight-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -285,7 +285,7 @@ textarea {
 .sf-filters button[aria-pressed="true"] {
   color: var(--accent-ink);
   border-bottom-color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--weight-ui);
 }
 .sf-toolbar {
   display: flex;

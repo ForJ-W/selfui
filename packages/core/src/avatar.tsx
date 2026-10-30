@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ControlSize } from "./types";
 
 // 仅接受安全的绝对地址、根路径和同主机 HTTP 开发地址。
 export function avatarSource(value?: string): string | undefined {
@@ -42,14 +43,16 @@ export function Avatar({
   src,
   name,
   className = "",
+  size = "default",
 }: {
   src?: string;
   name: string;
+  size?: ControlSize;
   className?: string;
 }) {
   const source = avatarSource(src);
   return (
-    <span className={`ui-avatar ${className}`.trim()}>
+    <span className={`ui-avatar ${className}`.trim()} data-size={size}>
       <AvatarContent key={source || "fallback"} src={source} name={name} />
     </span>
   );

@@ -1,31 +1,727 @@
-import { render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
+import {
+  applicationTemplateCatalog,
+  applicationTemplateKind,
+} from "./features/ApplicationTemplates";
 
-it("navigates between neutral component package demos", async () => {
+let scrollTo = vi.fn();
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "#/home");
+  scrollTo = vi.fn();
+  Object.defineProperty(window, "scrollTo", {
+    configurable: true,
+    value: scrollTo,
+  });
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: vi.fn().mockReturnValue({
+      matches: false,
+      media: "(min-width: 900px)",
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }),
+  });
+});
+
+it("builds a prototype canvas with direct drag, resize, overlap, and layers", async () => {
   const user = userEvent.setup();
+  const { container } = render(<App />);
+
+  expect(screen.getByRole("heading", { name: "原型画板" })).toBeInTheDocument();
+  expect(container.querySelectorAll("[data-canvas-block]")).toHaveLength(0);
+  expect(container.querySelector("[data-page-template]")).toBeNull();
+  expect(screen.queryAllByRole("tab")).toHaveLength(0);
+  expect(screen.queryByText("管理系统")).not.toBeInTheDocument();
+  expect(screen.queryByText("个人信息")).not.toBeInTheDocument();
+  expect(screen.queryByText("商品详情")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "添加 按钮 到画布" }));
+  const buttonBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="button"]',
+  )!;
+  expect(buttonBlock).not.toBeNull();
+  expect(container.querySelector(".studio-block-toolbar")).toBeNull();
+  expect(container.querySelector(".studio-drag-handle")).toBeNull();
+  expect(buttonBlock).toHaveAttribute("data-x");
+  expect(buttonBlock).toHaveAttribute("data-y");
+  expect(buttonBlock).toHaveAttribute("data-w");
+  expect(buttonBlock).toHaveAttribute("data-h");
+  expect(
+    within(buttonBlock).getByRole("button", { name: "主要操作" }),
+  ).toBeInTheDocument();
+
+  const initialRect = {
+    x: Number(buttonBlock.dataset.x),
+    y: Number(buttonBlock.dataset.y),
+    w: Number(buttonBlock.dataset.w),
+    h: Number(buttonBlock.dataset.h),
+  };
+
+  fireEvent.pointerDown(buttonBlock, {
+    button: 0,
+    pointerId: 1,
+    clientX: 120,
+    clientY: 120,
+  });
+  fireEvent.pointerMove(window, {
+    pointerId: 1,
+    clientX: 200,
+    clientY: 180,
+  });
+  fireEvent.pointerUp(window, { pointerId: 1 });
+
+  await waitFor(() => {
+    expect(Number(buttonBlock.dataset.x)).toBeGreaterThan(initialRect.x);
+    expect(Number(buttonBlock.dataset.y)).toBeGreaterThan(initialRect.y);
+  });
+
+  const resizeLabels = [
+    "从上方缩放",
+    "从右侧缩放",
+    "从下方缩放",
+    "从左侧缩放",
+    "从左上角缩放",
+    "从右上角缩放",
+    "从右下角缩放",
+    "从左下角缩放",
+  ];
+  for (const label of resizeLabels) {
+    expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+  }
+
+  const beforeSideResize = {
+    w: Number(buttonBlock.dataset.w),
+    h: Number(buttonBlock.dataset.h),
+  };
+  fireEvent.pointerDown(screen.getByRole("button", { name: "从右侧缩放" }), {
+    button: 0,
+    pointerId: 2,
+    clientX: 200,
+    clientY: 200,
+  });
+  fireEvent.pointerMove(window, {
+    pointerId: 2,
+    clientX: 290,
+    clientY: 200,
+  });
+  fireEvent.pointerUp(window, { pointerId: 2 });
+  await waitFor(() =>
+    expect(Number(buttonBlock.dataset.w)).toBeGreaterThan(beforeSideResize.w),
+  );
+
+  fireEvent.pointerDown(screen.getByRole("button", { name: "从下方缩放" }), {
+    button: 0,
+    pointerId: 3,
+    clientX: 200,
+    clientY: 200,
+  });
+  fireEvent.pointerMove(window, {
+    pointerId: 3,
+    clientX: 200,
+    clientY: 270,
+  });
+  fireEvent.pointerUp(window, { pointerId: 3 });
+  await waitFor(() =>
+    expect(Number(buttonBlock.dataset.h)).toBeGreaterThan(beforeSideResize.h),
+  );
+
+  const buttonLabel = screen.getByLabelText("按钮文字");
+  await user.clear(buttonLabel);
+  await user.type(buttonLabel, "保存更改");
+  expect(
+    within(buttonBlock).getByRole("button", { name: "保存更改" }),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "添加 输入框 到画布" }));
+  const inputBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="input"]',
+  )!;
+  expect(inputBlock).not.toBeNull();
+  const fieldLabel = screen.getByLabelText("字段标签");
+  await user.clear(fieldLabel);
+  await user.type(fieldLabel, "电子邮箱");
+  expect(within(inputBlock).getByLabelText("电子邮箱")).toBeInTheDocument();
+
+  const buttonRect = {
+    x: Number(buttonBlock.dataset.x),
+    y: Number(buttonBlock.dataset.y),
+    w: Number(buttonBlock.dataset.w),
+    h: Number(buttonBlock.dataset.h),
+  };
+  const inputRect = {
+    x: Number(inputBlock.dataset.x),
+    y: Number(inputBlock.dataset.y),
+    w: Number(inputBlock.dataset.w),
+    h: Number(inputBlock.dataset.h),
+  };
+  fireEvent.pointerDown(inputBlock, {
+    button: 0,
+    pointerId: 4,
+    clientX: 240,
+    clientY: 240,
+  });
+  fireEvent.pointerMove(window, {
+    pointerId: 4,
+    clientX: 240 + ((buttonRect.x - inputRect.x) / 100) * 1120,
+    clientY: 240 + buttonRect.y - inputRect.y,
+  });
+  fireEvent.pointerUp(window, { pointerId: 4 });
+
+  await waitFor(() => {
+    const movedButton = {
+      x: Number(buttonBlock.dataset.x),
+      y: Number(buttonBlock.dataset.y),
+      w: Number(buttonBlock.dataset.w),
+      h: Number(buttonBlock.dataset.h),
+    };
+    const movedInput = {
+      x: Number(inputBlock.dataset.x),
+      y: Number(inputBlock.dataset.y),
+      w: Number(inputBlock.dataset.w),
+      h: Number(inputBlock.dataset.h),
+    };
+    const overlaps =
+      movedInput.x < movedButton.x + movedButton.w &&
+      movedInput.x + movedInput.w > movedButton.x &&
+      movedInput.y < movedButton.y + movedButton.h &&
+      movedInput.y + movedInput.h > movedButton.y;
+    expect(overlaps).toBe(true);
+  });
+
+  fireEvent.change(screen.getByLabelText("组件圆角"), {
+    target: { value: "18" },
+  });
+  await waitFor(() =>
+    expect(
+      container
+        .querySelector<HTMLElement>(".studio-page")!
+        .style.getPropertyValue("--radius"),
+    ).toBe("18px"),
+  );
+  fireEvent.change(screen.getByLabelText("主色"), {
+    target: { value: "#2f7d68" },
+  });
+  await waitFor(() =>
+    expect(
+      container
+        .querySelector<HTMLElement>(".studio-page")!
+        .style.getPropertyValue("--accent"),
+    ).toBe("#2f7d68"),
+  );
+
+  await user.click(buttonBlock);
+  await user.click(screen.getByRole("button", { name: "上移一层" }));
+  await waitFor(() =>
+    expect(buttonBlock).toHaveAttribute("data-layer-index", "1"),
+  );
+
+  await user.click(screen.getByRole("button", { name: "预览页面" }));
+  expect(container.querySelector(".studio-page")).toHaveClass("is-previewing");
+  expect(container.querySelector(".studio-workspace")).toHaveClass(
+    "is-preview",
+  );
+  expect(container.querySelectorAll("[data-resize-handle]")).toHaveLength(0);
+  const previewToolbar = screen.getByRole("toolbar", {
+    name: "页面预览工具",
+  });
+  expect(
+    within(previewToolbar).getByRole("button", { name: "退出预览" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(container.querySelector(".studio-browser-chrome")).toBeNull();
+  await user.click(
+    within(previewToolbar).getByRole("button", { name: "退出预览" }),
+  );
+
+  await user.click(screen.getByRole("button", { name: "清空画布" }));
+  expect(container.querySelectorAll("[data-canvas-block]")).toHaveLength(0);
+});
+it("edits real prototype content and selects covered layers", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 图片占位 到画布" }),
+  );
+  const imageBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="image"]',
+  )!;
+  await user.clear(screen.getByLabelText("图片说明"));
+  await user.type(screen.getByLabelText("图片说明"), "Aster 客厅主视觉");
+  await user.type(
+    screen.getByLabelText("图片地址"),
+    "https://example.com/aster-chair.jpg",
+  );
+  expect(
+    within(imageBlock).getByRole("img", { name: "Aster 客厅主视觉" }),
+  ).toHaveAttribute("src", "https://example.com/aster-chair.jpg");
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 数据表格 到画布" }),
+  );
+  const tableBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="table"]',
+  )!;
+  await user.clear(screen.getByLabelText("行名称（用 · 分隔）"));
+  await user.type(
+    screen.getByLabelText("行名称（用 · 分隔）"),
+    "Aurora 官网改版·移动端重构",
+  );
+  expect(within(tableBlock).getByText("Aurora 官网改版")).toBeInTheDocument();
+  expect(within(tableBlock).getByText("移动端重构")).toBeInTheDocument();
+
+  const layerPanel = screen.getByRole("region", { name: "图层" });
+  await user.click(
+    within(layerPanel).getByRole("button", { name: /Aster 客厅主视觉/ }),
+  );
+  expect(screen.getByLabelText("图片地址")).toBeInTheDocument();
+  expect(screen.getByLabelText("水平居中")).toBeInTheDocument();
+});
+it("searches, configures, and changes canvas size without preset pages", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+
+  const search = screen.getByLabelText("搜索组件");
+  await user.type(search, "分页");
+  expect(
+    screen.getByRole("button", { name: "添加 分页 到画布" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "添加 按钮 到画布" }),
+  ).not.toBeInTheDocument();
+  await user.clear(search);
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 顶部导航 到画布" }),
+  );
+  const topNavBlock = container.querySelector<HTMLElement>(
+    '[data-block-kind="top-nav"]',
+  )!;
+  expect(
+    within(topNavBlock).getByRole("navigation", { name: "品牌名称导航" }),
+  ).toBeInTheDocument();
+
+  const brandInput = screen.getByLabelText("品牌名称");
+  await user.clear(brandInput);
+  await user.type(brandInput, "项目空间");
+  expect(
+    within(topNavBlock).getByRole("navigation", { name: "项目空间导航" }),
+  ).toBeInTheDocument();
+  const navDescription = screen.getByLabelText("导航项目（用 · 分隔）");
+  await user.clear(navDescription);
+  await user.type(navDescription, "首页 · 产品 · 文档");
+  expect(
+    within(topNavBlock).getByRole("button", { name: "产品" }),
+  ).toBeInTheDocument();
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 状态标签 到画布" }),
+  );
+  const badgeBlock = container.querySelector<HTMLElement>(
+    '[data-block-kind="badge"]',
+  )!;
+  const badgeLabel = screen.getByLabelText("标签文字");
+  await user.clear(badgeLabel);
+  await user.type(badgeLabel, "等待处理");
+  await user.click(screen.getByRole("combobox", { name: "语义色" }));
+  await user.click(screen.getByRole("option", { name: "危险" }));
+  expect(within(badgeBlock).getByText("等待处理")).toHaveClass(
+    "ui-badge-danger",
+  );
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 信息卡片 到画布" }),
+  );
+  const cardBlock = container.querySelector<HTMLElement>(
+    '[data-block-kind="card"]',
+  )!;
+  await user.click(screen.getByLabelText("显示主操作"));
+  expect(
+    within(cardBlock).getByRole("button", { name: "查看详情" }),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "手机画布" }));
+  expect(screen.getByRole("button", { name: "手机画布" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(container.querySelector(".studio-canvas-viewport")).toHaveClass(
+    "studio-canvas-device-mobile",
+  );
+
+  await user.click(screen.getByRole("button", { name: "平板画布" }));
+  expect(container.querySelector(".studio-canvas-viewport")).toHaveClass(
+    "studio-canvas-device-tablet",
+  );
+
+  expect(container.querySelector("[data-page-template]")).toBeNull();
+  expect(screen.queryAllByRole("tab")).toHaveLength(0);
+});
+it("offers every application capability as a customizable canvas template", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+
+  for (const template of applicationTemplateCatalog) {
+    expect(
+      screen.getByRole("button", {
+        name: `添加 ${template.label} 到画布`,
+      }),
+      template.id,
+    ).toBeInTheDocument();
+  }
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 账户中心 到画布" }),
+  );
+  const block = container.querySelector<HTMLElement>(
+    `[data-block-kind="${applicationTemplateKind("account-settings")}"]`,
+  );
+  expect(block).not.toBeNull();
+  expect(
+    within(block!).getByRole("heading", { name: "账户设置" }),
+  ).toBeInTheDocument();
+  expect(
+    within(block!).getByRole("button", { name: "保存资料" }),
+  ).toBeInTheDocument();
+  expect(within(block!).getByText("个人资料")).toBeInTheDocument();
+
+  const title = screen.getByLabelText("页面标题");
+  await user.clear(title);
+  await user.type(title, "我的账户");
+  expect(
+    within(block!).getByRole("heading", { name: "我的账户" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "查看对应文档" }),
+  ).toBeInTheDocument();
+});
+
+it("opens the first component directly from all documentation", async () => {
+  window.history.replaceState(null, "", "#/docs");
   render(<App />);
+
   expect(
-    screen.getByRole("heading", { name: "产品中立的基础组件" }),
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /应用模式/ }));
   expect(
-    await screen.findByRole("heading", { name: "应用外壳与结构化弹层" }),
+    screen.getByRole("combobox", { name: "快速切换文档" }),
+  ).toHaveTextContent("Button");
+  expect(document.querySelector("[data-library-card]")).toBeNull();
+  expect(
+    within(screen.getByRole("navigation", { name: "主要导航" })).getByRole(
+      "link",
+      { name: /^全部/ },
+    ),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+it("shows one live component document and switches application scope in place", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/components");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /认证展示/ }));
+  expect(screen.getByText("主操作")).toBeInTheDocument();
+  expect(document.querySelector("[data-library-card]")).toBeNull();
+  const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
+  expect(
+    within(primaryNav).getByRole("link", { name: /^组件/ }),
+  ).toHaveAttribute("aria-current", "page");
+
+  await user.click(within(primaryNav).getByRole("link", { name: /^应用/ }));
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "AppShell" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("combobox", { name: "快速切换文档" }),
+  ).toHaveTextContent("AppShell");
+  expect(
+    within(primaryNav).getByRole("link", { name: /^应用/ }),
+  ).toHaveAttribute("aria-current", "page");
+  expect(
+    screen.queryByRole("navigation", { name: "应用集集成示例" }),
+  ).not.toBeInTheDocument();
+});
+
+it("keeps application integration deep links available", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/auth");
+  render(<App />);
+
+  const integrationNav = await screen.findByRole("navigation", {
+    name: "应用集集成示例",
+  });
+
   expect(
     await screen.findByText(
       "这里没有 OAuth 会话、重定向或本地存储逻辑；宿主负责认证运行时。",
     ),
   ).toBeInTheDocument();
-  expect(screen.getByRole("main")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /认证设置/ }));
+
+  await user.click(
+    within(integrationNav).getByRole("link", { name: /认证设置/ }),
+  );
   expect(
     await screen.findByRole("heading", { name: "统一认证配置" }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: /账户展示/ }));
+
+  await user.click(
+    within(integrationNav).getByRole("link", { name: /账户中心/ }),
+  );
   expect(
     await screen.findByRole("heading", { name: "账户" }),
   ).toBeInTheDocument();
+});
+
+it("derives primary navigation totals from the documentation registry", async () => {
+  window.history.replaceState(null, "", "#/docs");
+  render(<App />);
+
+  await screen.findByRole("heading", { level: 1, name: "Button" });
+  const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
+
+  expect(
+    within(primaryNav).getByRole("link", { name: /全部/ }),
+  ).toHaveTextContent("43");
+  expect(
+    within(primaryNav).getByRole("link", { name: /组件/ }),
+  ).toHaveTextContent("28");
+  expect(
+    within(primaryNav).getByRole("link", { name: /应用/ }),
+  ).toHaveTextContent("15");
+});
+
+it("switches documents without returning to an index", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/components");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+  const docNav = screen.getByRole("navigation", { name: "文档导航" });
+  expect(
+    within(docNav).queryByRole("button", { name: /认证流程/ }),
+  ).not.toBeInTheDocument();
+
+  await user.click(within(docNav).getByRole("link", { name: /Input/ }));
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Input" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("combobox", { name: "快速切换文档" }),
+  ).toHaveTextContent("Input");
+});
+
+it("opens a public component document from a hash deep link", async () => {
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("主操作")).toBeInTheDocument();
+  expect(screen.getByText("variant")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "预览" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(screen.getByRole("tab", { name: "代码" })).toBeInTheDocument();
+  expect(document.querySelector(".docs-preview-label")).toBeNull();
+});
+it("keeps Input documentation focused and property fields consistent", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/input");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Input" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("稳定组件")).not.toBeInTheDocument();
+  expect(screen.queryByText("实时预览与使用方式")).not.toBeInTheDocument();
+  expect(screen.queryByText("LIVE + USAGE")).not.toBeInTheDocument();
+  expect(screen.queryByText("能力边界与可访问性")).not.toBeInTheDocument();
+  expect(document.querySelector(".docs-detail-intro")).toBeNull();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "使用注意" }),
+  ).toBeInTheDocument();
+
+  expect(document.querySelector(".docs-preview-label")).toBeNull();
+  expect(
+    screen.queryByText("示例数据，不连接业务 API"),
+  ).not.toBeInTheDocument();
+
+  const playground = screen.getByRole("region", { name: "动态属性" });
+  expect(within(playground).queryByText("PROPS PLAYGROUND")).toBeNull();
+  const fields = playground.querySelectorAll(
+    ".docs-playground-grid > .ui-field",
+  );
+  expect(fields).toHaveLength(5);
+  expect(
+    Array.from(fields, (field) => field.querySelector("label")?.textContent),
+  ).toEqual(["输入类型", "占位符", "尺寸", "禁用状态", "只读状态"]);
+  expect(within(playground).getAllByRole("switch")).toHaveLength(2);
+  expect(within(playground).queryByRole("checkbox")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("tab", { name: "代码" }));
+  expect(screen.getByRole("button", { name: "复制代码" })).toBeInTheDocument();
+});
+
+it("keeps Select property controls in consistently labeled fields", async () => {
+  window.history.replaceState(null, "", "#/docs/select");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Select" }),
+  ).toBeInTheDocument();
+  const preview = document.querySelector<HTMLElement>(
+    '[data-doc-preview="select"]',
+  );
+  const playground = screen.getByRole("region", { name: "动态属性" });
+  const fields = playground.querySelectorAll(
+    ".docs-playground-grid > .ui-field",
+  );
+
+  expect(preview).not.toBeNull();
+  expect(fields).toHaveLength(3);
+  expect(
+    Array.from(fields, (field) => field.querySelector("label")?.textContent),
+  ).toEqual(["尺寸", "分组选项", "禁用状态"]);
+  expect(
+    playground.querySelector(".docs-playground-grid > .ui-switch"),
+  ).toBeNull();
+  expect(within(playground).getAllByRole("switch")).toHaveLength(2);
+});
+
+it("documents Switch with a usable live preview", async () => {
+  window.history.replaceState(null, "", "#/docs/switch");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Switch" }),
+  ).toBeInTheDocument();
+  const preview = document.querySelector<HTMLElement>(
+    '[data-doc-preview="switch"]',
+  );
+  expect(preview).not.toBeNull();
+  expect(
+    within(preview!).getByRole("switch", { name: "自动保存" }),
+  ).toBeChecked();
+  expect(screen.getByRole("region", { name: "动态属性" })).toBeInTheDocument();
+});
+
+it("switches documents from the persistent quick selector", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+  const quickSwitch = screen.getByRole("combobox", {
+    name: "快速切换文档",
+  });
+  expect(quickSwitch).toHaveTextContent("Button");
+
+  await user.click(quickSwitch);
+  await user.click(screen.getByRole("option", { name: "Pagination" }));
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Pagination" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("combobox", { name: "快速切换文档" }),
+  ).toHaveTextContent("Pagination");
+});
+
+it("updates a live preview from its property controls", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/badge");
+  render(<App />);
+
+  const playground = await screen.findByRole("region", {
+    name: "动态属性",
+  });
+  const preview = document.querySelector<HTMLElement>(
+    '[data-doc-preview="badge"]',
+  );
+  expect(preview).not.toBeNull();
+
+  const label = within(playground).getByLabelText("状态文本");
+  await user.clear(label);
+  await user.type(label, "维护中");
+  expect(within(preview!).getByText("维护中")).toBeInTheDocument();
+
+  await user.click(
+    within(playground).getByRole("combobox", { name: "语义色" }),
+  );
+  await user.click(screen.getByRole("option", { name: "危险" }));
+  expect(within(preview!).getByText("维护中").closest(".ui-badge")).toHaveClass(
+    "ui-badge-danger",
+  );
+
+  await user.click(within(playground).getByRole("combobox", { name: "尺寸" }));
+  await user.click(screen.getByRole("option", { name: "大" }));
+  expect(
+    within(preview!).getByText("维护中").closest(".ui-badge"),
+  ).toHaveAttribute("data-size", "large");
+
+  await user.click(within(playground).getByRole("button", { name: "重置" }));
+  expect(within(playground).getByLabelText("状态文本")).toHaveValue("在线");
+});
+
+it("resets the page scroll position when a hash route changes", async () => {
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+  scrollTo.mockClear();
+
+  act(() => {
+    window.history.replaceState(null, "", "#/docs/pagination");
+    window.dispatchEvent(new Event("hashchange"));
+  });
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Pagination" }),
+  ).toBeInTheDocument();
+  expect(scrollTo).toHaveBeenCalledWith({
+    top: 0,
+    left: 0,
+    behavior: "auto",
+  });
+});
+
+it("renders the AppShell preview without duplicate-key warnings", async () => {
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  window.history.replaceState(null, "", "#/docs/app-shell");
+
+  render(<App />);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "AppShell" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("navigation", { name: "主导航" }),
+  ).toBeInTheDocument();
+  expect(consoleError).not.toHaveBeenCalled();
+  consoleError.mockRestore();
 });

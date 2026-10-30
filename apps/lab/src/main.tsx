@@ -1,5 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource-variable/manrope/wght.css";
+import "@fontsource-variable/noto-sans-sc/wght.css";
 import "@selfui/core/styles.css";
 import "@selfui/application/styles.css";
 import "@selfui/auth/styles.css";
