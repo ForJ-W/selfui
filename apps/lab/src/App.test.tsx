@@ -141,8 +141,7 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   );
 
   const buttonLabel = screen.getByLabelText("按钮文字");
-  await user.clear(buttonLabel);
-  await user.type(buttonLabel, "保存更改");
+  fireEvent.change(buttonLabel, { target: { value: "保存更改" } });
   expect(
     within(buttonBlock).getByRole("button", { name: "保存更改" }),
   ).toBeInTheDocument();
@@ -153,8 +152,7 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   )!;
   expect(inputBlock).not.toBeNull();
   const fieldLabel = screen.getByLabelText("字段标签");
-  await user.clear(fieldLabel);
-  await user.type(fieldLabel, "电子邮箱");
+  fireEvent.change(fieldLabel, { target: { value: "电子邮箱" } });
   expect(within(inputBlock).getByLabelText("电子邮箱")).toBeInTheDocument();
 
   const buttonRect = {
@@ -260,12 +258,12 @@ it("edits real prototype content and selects covered layers", async () => {
   const imageBlock = container.querySelector<HTMLElement>(
     '[data-canvas-block][data-block-kind="image"]',
   )!;
-  await user.clear(screen.getByLabelText("图片说明"));
-  await user.type(screen.getByLabelText("图片说明"), "Aster 客厅主视觉");
-  await user.type(
-    screen.getByLabelText("图片地址"),
-    "https://example.com/aster-chair.jpg",
-  );
+  fireEvent.change(screen.getByLabelText("图片说明"), {
+    target: { value: "Aster 客厅主视觉" },
+  });
+  fireEvent.change(screen.getByLabelText("图片地址"), {
+    target: { value: "https://example.com/aster-chair.jpg" },
+  });
   expect(
     within(imageBlock).getByRole("img", { name: "Aster 客厅主视觉" }),
   ).toHaveAttribute("src", "https://example.com/aster-chair.jpg");
@@ -276,11 +274,9 @@ it("edits real prototype content and selects covered layers", async () => {
   const tableBlock = container.querySelector<HTMLElement>(
     '[data-canvas-block][data-block-kind="table"]',
   )!;
-  await user.clear(screen.getByLabelText("行名称（用 · 分隔）"));
-  await user.type(
-    screen.getByLabelText("行名称（用 · 分隔）"),
-    "Aurora 官网改版·移动端重构",
-  );
+  fireEvent.change(screen.getByLabelText("行名称（用 · 分隔）"), {
+    target: { value: "Aurora 官网改版·移动端重构" },
+  });
   expect(within(tableBlock).getByText("Aurora 官网改版")).toBeInTheDocument();
   expect(within(tableBlock).getByText("移动端重构")).toBeInTheDocument();
 
@@ -296,14 +292,14 @@ it("searches, configures, and changes canvas size without preset pages", async (
   const { container } = render(<App />);
 
   const search = screen.getByLabelText("搜索组件");
-  await user.type(search, "分页");
+  fireEvent.change(search, { target: { value: "分页" } });
   expect(
     screen.getByRole("button", { name: "添加 分页 到画布" }),
   ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "添加 按钮 到画布" }),
   ).not.toBeInTheDocument();
-  await user.clear(search);
+  fireEvent.change(search, { target: { value: "" } });
 
   await user.click(
     screen.getByRole("button", { name: "添加 顶部导航 到画布" }),
@@ -316,14 +312,14 @@ it("searches, configures, and changes canvas size without preset pages", async (
   ).toBeInTheDocument();
 
   const brandInput = screen.getByLabelText("品牌名称");
-  await user.clear(brandInput);
-  await user.type(brandInput, "项目空间");
+  fireEvent.change(brandInput, { target: { value: "项目空间" } });
   expect(
     within(topNavBlock).getByRole("navigation", { name: "项目空间导航" }),
   ).toBeInTheDocument();
   const navDescription = screen.getByLabelText("导航项目（用 · 分隔）");
-  await user.clear(navDescription);
-  await user.type(navDescription, "首页 · 产品 · 文档");
+  fireEvent.change(navDescription, {
+    target: { value: "首页 · 产品 · 文档" },
+  });
   expect(
     within(topNavBlock).getByRole("button", { name: "产品" }),
   ).toBeInTheDocument();
@@ -335,8 +331,7 @@ it("searches, configures, and changes canvas size without preset pages", async (
     '[data-block-kind="badge"]',
   )!;
   const badgeLabel = screen.getByLabelText("标签文字");
-  await user.clear(badgeLabel);
-  await user.type(badgeLabel, "等待处理");
+  fireEvent.change(badgeLabel, { target: { value: "等待处理" } });
   await user.click(screen.getByRole("combobox", { name: "语义色" }));
   await user.click(screen.getByRole("option", { name: "危险" }));
   expect(within(badgeBlock).getByText("等待处理")).toHaveClass(
@@ -400,8 +395,7 @@ it("offers every application capability as a customizable canvas template", asyn
   expect(within(block!).getByText("个人资料")).toBeInTheDocument();
 
   const title = screen.getByLabelText("页面标题");
-  await user.clear(title);
-  await user.type(title, "我的账户");
+  fireEvent.change(title, { target: { value: "我的账户" } });
   expect(
     within(block!).getByRole("heading", { name: "我的账户" }),
   ).toBeInTheDocument();
@@ -664,8 +658,7 @@ it("updates a live preview from its property controls", async () => {
   expect(preview).not.toBeNull();
 
   const label = within(playground).getByLabelText("状态文本");
-  await user.clear(label);
-  await user.type(label, "维护中");
+  fireEvent.change(label, { target: { value: "维护中" } });
   expect(within(preview!).getByText("维护中")).toBeInTheDocument();
 
   await user.click(
