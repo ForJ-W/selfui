@@ -8,6 +8,7 @@ import {
   Dialog,
   KeyValue,
   PageTransition,
+  ScrollArea,
   Tabs,
   useToast,
   type Tone,
@@ -184,11 +185,8 @@ export function CorePreviewB({
         />
       );
     case "page-transition": {
-      const direction = previewString(
-        values,
-        "direction",
-        "forward",
-      ) as "forward" | "backward";
+      const direction = previewString(values, "direction", "forward") as
+        "forward" | "backward";
       return (
         <div className="docs-preview-demo">
           <Button
@@ -208,6 +206,38 @@ export function CorePreviewB({
               <span>transitionKey 变化时只重放视觉过渡，不接管路由状态。</span>
             </div>
           </PageTransition>
+        </div>
+      );
+    }
+    case "scroll-area": {
+      const axis = previewString(values, "axis", "vertical") as
+        "vertical" | "horizontal" | "both";
+      const horizontal = axis === "horizontal";
+      return (
+        <div className="docs-preview-stack">
+          <ScrollArea
+            className="docs-preview-scrollarea-stage"
+            axis={axis}
+            aria-label="ScrollArea 示例区域"
+          >
+            <div
+              className={`docs-preview-scrollarea-content${
+                horizontal ? " is-horizontal" : ""
+              }${axis === "both" ? " is-both" : ""}`}
+            >
+              {Array.from({ length: horizontal ? 5 : 8 }, (_, index) => (
+                <div className="docs-preview-scrollarea-item" key={index}>
+                  <strong>区块 {index + 1}</strong>
+                  <span>
+                    {axis === "both" ? "横纵均可滚动" : "原生滚动内容"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+          <p className="docs-preview-copy">
+            无箭头滚动条在指针移入或区域获得焦点时显示，移出并离焦后隐藏。
+          </p>
         </div>
       );
     }

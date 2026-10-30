@@ -10,6 +10,7 @@ import {
   Badge,
   LoadingRows,
   PageTransition,
+  ScrollArea,
   Select,
   ToastProvider,
 } from "@selfui/core";
@@ -153,6 +154,11 @@ function Lab() {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
+    const mainScroll = document.querySelector<HTMLElement>(".lab-main");
+    if (mainScroll) {
+      mainScroll.scrollTop = 0;
+      mainScroll.scrollLeft = 0;
+    }
   }, [route]);
 
   useEffect(() => {
@@ -200,9 +206,15 @@ function Lab() {
 
   if (route.kind === "page" && route.page === "home") {
     return (
-      <PageTransition transitionKey={routeKey} className="studio-route-view">
-        <Studio onNavigate={navigatePage} onOpenDoc={navigateDoc} />
-      </PageTransition>
+      <ScrollArea
+        className="studio-route-view-scroll"
+        axis="both"
+        tabIndex={-1}
+      >
+        <PageTransition transitionKey={routeKey} className="studio-route-view">
+          <Studio onNavigate={navigatePage} onOpenDoc={navigateDoc} />
+        </PageTransition>
+      </ScrollArea>
     );
   }
 
@@ -264,7 +276,13 @@ function Lab() {
             <small>Documentation</small>
           </span>
         </a>
-        <nav className="lab-nav" aria-label="主要导航">
+        <ScrollArea
+          className="lab-nav"
+          role="navigation"
+          aria-label="主要导航"
+          axis="both"
+          tabIndex={-1}
+        >
           <span className="lab-nav-heading">浏览</span>
           {pages.map((item) => {
             const current = primaryActive === item.id;
@@ -282,8 +300,12 @@ function Lab() {
               </a>
             );
           })}
-        </nav>
-        <nav className="lab-doc-tree" aria-label="文档导航">
+        </ScrollArea>
+        <ScrollArea
+          className="lab-doc-tree"
+          role="navigation"
+          aria-label="文档导航"
+        >
           <div className="lab-doc-tree-heading">
             <span>子集</span>
             <small>
@@ -361,80 +383,82 @@ function Lab() {
                 })}
             </section>
           ))}
-        </nav>
+        </ScrollArea>
       </aside>
-      <PageTransition transitionKey={routeKey} className="lab-main">
-        <header className="lab-topbar">
-          <div className="lab-topbar-title">
-            <span>文档中心</span>
-            <small>{activeLabel}</small>
-          </div>
-          {activeDoc && activeDocId && (
-            <div className="lab-doc-switcher">
-              <span className="lab-doc-switcher-label">快速切换</span>
-              <Select
-                aria-label="快速切换文档"
-                value={activeDocId}
-                onValueChange={navigateDoc}
-              >
-                {docCategories.map((category) => {
-                  const collection = collectionById(category.collection);
-                  return (
-                    <optgroup
-                      key={category.id}
-                      label={`${collection.label} · ${category.label}`}
-                    >
-                      {componentDocs
-                        .filter((doc) => doc.category === category.id)
-                        .map((doc) => (
-                          <option key={doc.id} value={doc.id}>
-                            {doc.name}
-                          </option>
-                        ))}
-                    </optgroup>
-                  );
-                })}
-              </Select>
+      <ScrollArea className="lab-main" tabIndex={-1}>
+        <PageTransition transitionKey={routeKey} className="lab-main-page">
+          <header className="lab-topbar">
+            <div className="lab-topbar-title">
+              <span>文档中心</span>
+              <small>{activeLabel}</small>
             </div>
-          )}
-          <Badge tone="neutral">{workspacePackage.version}</Badge>
-        </header>
-        <div className="lab-content" id="top">
-          {activeDocId ? (
-            <Suspense
-              fallback={
-                <div className="lab-page-loading" role="status">
-                  <LoadingRows label="正在加载组件文档" />
-                </div>
-              }
-            >
-              <ComponentDocPage
-                id={activeDocId}
-                onOpenDoc={navigateDoc}
-                onOpenDocs={() => navigatePage("docs")}
-              />
-            </Suspense>
-          ) : (
-            <Suspense
-              fallback={
-                <div className="lab-page-loading" role="status">
-                  <LoadingRows label="正在加载组件分类" />
-                </div>
-              }
-            >
-              {route.kind === "page" && route.page === "auth" && (
-                <AuthPage onNavigate={navigatePage} />
-              )}
-              {route.kind === "page" && route.page === "settings" && (
-                <AuthenticationSettingsPage onNavigate={navigatePage} />
-              )}
-              {route.kind === "page" && route.page === "account" && (
-                <AccountPage onNavigate={navigatePage} />
-              )}
-            </Suspense>
-          )}
-        </div>
-      </PageTransition>
+            {activeDoc && activeDocId && (
+              <div className="lab-doc-switcher">
+                <span className="lab-doc-switcher-label">快速切换</span>
+                <Select
+                  aria-label="快速切换文档"
+                  value={activeDocId}
+                  onValueChange={navigateDoc}
+                >
+                  {docCategories.map((category) => {
+                    const collection = collectionById(category.collection);
+                    return (
+                      <optgroup
+                        key={category.id}
+                        label={`${collection.label} · ${category.label}`}
+                      >
+                        {componentDocs
+                          .filter((doc) => doc.category === category.id)
+                          .map((doc) => (
+                            <option key={doc.id} value={doc.id}>
+                              {doc.name}
+                            </option>
+                          ))}
+                      </optgroup>
+                    );
+                  })}
+                </Select>
+              </div>
+            )}
+            <Badge tone="neutral">{workspacePackage.version}</Badge>
+          </header>
+          <div className="lab-content" id="top">
+            {activeDocId ? (
+              <Suspense
+                fallback={
+                  <div className="lab-page-loading" role="status">
+                    <LoadingRows label="正在加载组件文档" />
+                  </div>
+                }
+              >
+                <ComponentDocPage
+                  id={activeDocId}
+                  onOpenDoc={navigateDoc}
+                  onOpenDocs={() => navigatePage("docs")}
+                />
+              </Suspense>
+            ) : (
+              <Suspense
+                fallback={
+                  <div className="lab-page-loading" role="status">
+                    <LoadingRows label="正在加载组件分类" />
+                  </div>
+                }
+              >
+                {route.kind === "page" && route.page === "auth" && (
+                  <AuthPage onNavigate={navigatePage} />
+                )}
+                {route.kind === "page" && route.page === "settings" && (
+                  <AuthenticationSettingsPage onNavigate={navigatePage} />
+                )}
+                {route.kind === "page" && route.page === "account" && (
+                  <AccountPage onNavigate={navigatePage} />
+                )}
+              </Suspense>
+            )}
+          </div>
+        </PageTransition>
+      </ScrollArea>
     </div>
   );
 }

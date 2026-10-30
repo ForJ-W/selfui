@@ -14,12 +14,13 @@ import {
   SearchField,
   Select,
   Switch,
+  Tag,
   Toolbar,
   cn,
   useFieldId,
   type Tone,
 } from "@selfui/core";
-import { Check, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Check, Plus, RefreshCw, Tag as TagIcon, Trash2 } from "lucide-react";
 import {
   previewBoolean,
   previewControlSize,
@@ -40,6 +41,7 @@ export function CorePreviewA({
   const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState(true);
   const [switchEnabled, setSwitchEnabled] = useState(true);
+  const [removedTags, setRemovedTags] = useState<string[]>([]);
   const [choice, setChoice] = useState("balanced");
   const [error, setError] = useState(false);
   const fieldId = useFieldId("preview-name");
@@ -262,6 +264,95 @@ export function CorePreviewA({
               </Badge>
             ))}
           </div>
+        </div>
+      );
+    }
+    case "tag": {
+      const currentTone = previewString(values, "tone", "info") as Tone;
+      const currentVariant = previewString(values, "variant", "soft") as
+        "soft" | "outline";
+      const label = previewString(values, "label", "设计系统");
+      const size = previewControlSize(values);
+      const removable = previewBoolean(values, "removable", true);
+      const disabled = previewBoolean(values, "disabled");
+      const tones: { tone: Tone; label: string }[] = [
+        { tone: "neutral", label: "默认" },
+        { tone: "info", label: "信息" },
+        { tone: "success", label: "成功" },
+        { tone: "warning", label: "警告" },
+        { tone: "danger", label: "危险" },
+      ];
+      return (
+        <div className="docs-preview-stack">
+          <div className="docs-preview-row">
+            {removedTags.length > 0 && (
+              <Button size="small" onClick={() => setRemovedTags([])}>
+                恢复标签
+              </Button>
+            )}
+            {!removedTags.includes("primary") && (
+              <Tag
+                tone={currentTone}
+                variant={currentVariant}
+                size={size}
+                icon={
+                  previewBoolean(values, "showIcon", true) ? (
+                    <TagIcon />
+                  ) : undefined
+                }
+                onRemove={
+                  removable
+                    ? () =>
+                        setRemovedTags((current) =>
+                          current.includes("primary")
+                            ? current
+                            : [...current, "primary"],
+                        )
+                    : undefined
+                }
+                removeLabel={`移除 ${label}`}
+                disabled={disabled}
+              >
+                {label}
+              </Tag>
+            )}
+            {!removedTags.includes("front") && (
+              <Tag
+                tone="neutral"
+                variant={currentVariant}
+                size={size}
+                onRemove={() =>
+                  setRemovedTags((current) =>
+                    current.includes("front") ? current : [...current, "front"],
+                  )
+                }
+                removeLabel="移除前端"
+                disabled={disabled}
+              >
+                前端
+              </Tag>
+            )}
+            <Tag tone="success" variant={currentVariant} size={size}>
+              可用
+            </Tag>
+          </div>
+          <div className="docs-preview-row">
+            {tones.map((item) => (
+              <Tag
+                key={item.tone}
+                tone={item.tone}
+                variant={currentVariant}
+                size={size}
+              >
+                {item.label}
+              </Tag>
+            ))}
+          </div>
+          <p className="docs-preview-result">
+            {removedTags.length > 0
+              ? "示例标签已移除，可恢复后继续测试。"
+              : "切换样式、尺寸或执行移除操作。"}
+          </p>
         </div>
       );
     }

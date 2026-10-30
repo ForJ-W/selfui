@@ -16,8 +16,6 @@ import * as AlertPrimitive from "@radix-ui/react-alert-dialog";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cva, type VariantProps } from "class-variance-authority";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
 import {
   AlertCircle,
   Check,
@@ -30,11 +28,17 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { cn } from "./cn";
+import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
 import type { ControlSize } from "./types";
+export { cn } from "./cn";
+export {
+  ScrollArea,
+  type ScrollAreaAxis,
+  type ScrollAreaProps,
+} from "./scroll-area";
 export type { ControlSize } from "./types";
-
-export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 const buttonStyle = cva("ui-button", {
   variants: {
     variant: {
@@ -207,6 +211,58 @@ export function Badge({
     >
       {dot && <span className="ui-badge-dot" aria-hidden="true" />}
       {children}
+    </span>
+  );
+}
+export type TagVariant = "soft" | "outline";
+export type TagProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
+  children: ReactNode;
+  tone?: Tone;
+  variant?: TagVariant;
+  size?: ControlSize;
+  icon?: ReactNode;
+  onRemove?: () => void;
+  removeLabel?: string;
+  disabled?: boolean;
+};
+export function Tag({
+  children,
+  tone = "neutral",
+  variant = "soft",
+  size = "default",
+  icon,
+  onRemove,
+  removeLabel = "移除标签",
+  disabled = false,
+  className,
+  ...props
+}: TagProps) {
+  return (
+    <span
+      {...props}
+      className={cn("ui-tag", className)}
+      data-tone={tone}
+      data-variant={variant}
+      data-size={size}
+      data-disabled={disabled || undefined}
+    >
+      {icon && (
+        <span className="ui-tag-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      <span className="ui-tag-label">{children}</span>
+      {onRemove && (
+        <button
+          type="button"
+          className="ui-tag-remove"
+          aria-label={removeLabel}
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          <X aria-hidden="true" />
+        </button>
+      )}
     </span>
   );
 }
@@ -632,7 +688,9 @@ export function Dialog({
               </DialogPrimitive.Close>
             )}
           </div>
-          <div className="ui-dialog-body">{children}</div>
+          <ScrollArea className="ui-dialog-body" tabIndex={-1}>
+            {children}
+          </ScrollArea>
           {footer && <div className="ui-dialog-footer">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
@@ -879,9 +937,15 @@ export function CopyValue({
           secret && "ui-copy-secret",
         )}
       >
-        <div className="ui-copy-scroll">
-          <code>{value}</code>
-        </div>
+        {multiline ? (
+          <ScrollArea className="ui-copy-scroll" axis="both">
+            <code>{value}</code>
+          </ScrollArea>
+        ) : (
+          <div className="ui-copy-scroll">
+            <code>{value}</code>
+          </div>
+        )}
         <Button
           className="ui-copy-action"
           size="icon"

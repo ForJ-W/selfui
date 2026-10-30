@@ -42,6 +42,10 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   expect(container.querySelector(".studio-route-view")).toHaveClass(
     "ui-page-transition",
   );
+  expect(container.querySelector(".studio-route-view-scroll")).toHaveClass(
+    "ui-scroll-area",
+    "ui-scroll-area-both",
+  );
   expect(screen.queryByText("SELFUI STUDIO")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("heading", { name: "原型画板" }),
@@ -381,6 +385,20 @@ it("searches, configures, and changes canvas size without preset pages", async (
   );
 
   await user.click(
+    screen.getByRole("button", { name: "添加 分类标签 到画布" }),
+  );
+  const tagBlock = container.querySelector<HTMLElement>(
+    '[data-block-kind="tag"]',
+  )!;
+  const tagLabel = screen.getByLabelText("标签文字");
+  fireEvent.change(tagLabel, { target: { value: "设计系统" } });
+  await user.click(screen.getByRole("combobox", { name: "语义色" }));
+  await user.click(screen.getByRole("option", { name: "信息" }));
+  const renderedTag = tagBlock.querySelector(".ui-tag");
+  expect(renderedTag).toHaveTextContent("设计系统");
+  expect(renderedTag).toHaveAttribute("data-tone", "info");
+
+  await user.click(
     screen.getByRole("button", { name: "添加 信息卡片 到画布" }),
   );
   const cardBlock = container.querySelector<HTMLElement>(
@@ -638,17 +656,17 @@ it("derives primary navigation totals from the documentation registry", async ()
   render(<App />);
 
   await screen.findByRole("heading", { level: 1, name: "Button" });
-  expect(document.querySelector(".lab-main")).toHaveClass(
-    "ui-page-transition",
-  );
+  expect(
+    document.querySelector(".lab-main .ui-page-transition"),
+  ).toBeInTheDocument();
   const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
 
   expect(
     within(primaryNav).getByRole("link", { name: /全部/ }),
-  ).toHaveTextContent("44");
+  ).toHaveTextContent("46");
   expect(
     within(primaryNav).getByRole("link", { name: /组件/ }),
-  ).toHaveTextContent("29");
+  ).toHaveTextContent("31");
   expect(
     within(primaryNav).getByRole("link", { name: /应用/ }),
   ).toHaveTextContent("15");

@@ -11,9 +11,11 @@ import {
   KeyValue,
   PageHeader,
   Pagination,
+  ScrollArea,
   SearchField,
   Select,
   Switch,
+  Tag,
   useToast,
   type Tone,
 } from "@selfui/core";
@@ -45,6 +47,7 @@ import {
   Smartphone,
   Square,
   Table2,
+  Tag as TagIcon,
   TextCursorInput,
   ToggleRight,
   Trash2,
@@ -98,6 +101,7 @@ type PrimitiveBlockKind =
   | "text"
   | "button"
   | "badge"
+  | "tag"
   | "avatar"
   | "image"
   | "card"
@@ -372,6 +376,19 @@ const contentDefinitions: BlockDefinition[] = [
     icon: BadgeCheck,
     defaultTitle: "已发布",
     defaultDescription: "状态说明",
+    titleLabel: "标签文字",
+    descriptionLabel: "辅助说明",
+    supportsTone: true,
+  },
+  {
+    kind: "tag",
+    label: "分类标签",
+    summary: "可移除的元数据与筛选标签",
+    group: "内容展示",
+    defaultWidth: "third",
+    icon: TagIcon,
+    defaultTitle: "设计系统",
+    defaultDescription: "分类标签",
     titleLabel: "标签文字",
     descriptionLabel: "辅助说明",
     supportsTone: true,
@@ -1222,6 +1239,7 @@ const docIdByBlock: Partial<Record<BlockKind, string>> = {
   text: "page-header",
   button: "button",
   badge: "badge",
+  tag: "tag",
   avatar: "avatar",
   card: "app-shell",
   input: "input",
@@ -1445,6 +1463,7 @@ const defaultHeights: Partial<Record<BlockKind, number>> = {
   text: 150,
   button: 100,
   badge: 88,
+  tag: 88,
   avatar: 104,
   image: 260,
   card: 210,
@@ -2188,7 +2207,13 @@ export default function Studio({
               <small>Studio</small>
             </span>
           </a>
-          <nav className="studio-primary-nav" aria-label="官网导航">
+          <ScrollArea
+            className="studio-primary-nav"
+            role="navigation"
+            aria-label="官网导航"
+            axis="horizontal"
+            tabIndex={-1}
+          >
             <a
               href="#/home"
               aria-current="page"
@@ -2215,7 +2240,7 @@ export default function Studio({
               <PanelTop aria-hidden="true" />
               应用
             </a>
-          </nav>
+          </ScrollArea>
           <div className="studio-header-actions">
             <span className="studio-header-note">
               {applicationTemplateCatalog.length} 个应用模板
@@ -2277,7 +2302,7 @@ export default function Studio({
               value={query}
               onChange={setQuery}
             />
-            <div
+            <ScrollArea
               className="studio-palette-list"
               id="studio-library-panel"
               role="tabpanel"
@@ -2336,7 +2361,7 @@ export default function Studio({
                   </strong>
                 </div>
               )}
-            </div>
+            </ScrollArea>
           </aside>
 
           <section className="studio-pane studio-canvas" aria-label="页面画布">
@@ -2396,8 +2421,9 @@ export default function Studio({
               </div>
             </div>
 
-            <div
+            <ScrollArea
               className={`studio-canvas-viewport studio-canvas-device-${canvasSize}`}
+              axis="both"
             >
               <div className="studio-browser-shell">
                 <div
@@ -2518,7 +2544,7 @@ export default function Studio({
                   )}
                 </div>
               </div>
-            </div>
+            </ScrollArea>
           </section>
           <aside className="studio-pane studio-inspector" aria-label="属性面板">
             <div className="studio-pane-heading">
@@ -2532,7 +2558,7 @@ export default function Studio({
               </div>
               <SlidersHorizontal aria-hidden="true" />
             </div>
-            <div className="studio-inspector-scroll">
+            <ScrollArea className="studio-inspector-scroll">
               {selectedBlock && selectedDefinition ? (
                 <section
                   className="studio-block-settings"
@@ -2823,7 +2849,7 @@ export default function Studio({
                   </div>
                   <Badge tone="neutral">{blocks.length}</Badge>
                 </div>
-                <div className="studio-layer-list">
+                <ScrollArea className="studio-layer-list">
                   {blocks
                     .map((item, index) => {
                       const definition = definitionForBlock(item);
@@ -2849,7 +2875,7 @@ export default function Studio({
                       );
                     })
                     .reverse()}
-                </div>
+                </ScrollArea>
               </section>
 
               <section className="studio-theme-panel" aria-label="全局主题">
@@ -2949,10 +2975,14 @@ export default function Studio({
                     <strong>主题 CSS</strong>
                     <span>复制到宿主项目的全局样式中</span>
                   </div>
-                  <CopyValue multiline value={cssSnippet} label="复制主题 CSS" />
+                  <CopyValue
+                    multiline
+                    value={cssSnippet}
+                    label="复制主题 CSS"
+                  />
                 </div>
               </section>
-            </div>
+            </ScrollArea>
           </aside>
         </div>
       </main>
@@ -3135,6 +3165,13 @@ function BuilderBlockContent({
           {block.description && <small>{block.description}</small>}
         </div>
       );
+    case "tag":
+      return (
+        <div className="builder-badge-block">
+          <Tag tone={block.tone}>{block.title}</Tag>
+          {block.description && <small>{block.description}</small>}
+        </div>
+      );
     case "avatar":
       return (
         <div className="builder-avatar-block">
@@ -3224,7 +3261,7 @@ function BuilderBlockContent({
             </div>
             <Badge tone="neutral">{rowNames.length} 行</Badge>
           </div>
-          <div className="builder-table-scroll">
+          <ScrollArea className="builder-table-scroll" axis="horizontal">
             <table>
               <thead>
                 <tr>
@@ -3258,7 +3295,7 @@ function BuilderBlockContent({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
         </section>
       );
     }
@@ -3317,7 +3354,13 @@ function BuilderBlockContent({
             </span>
             <strong>{block.title}</strong>
           </div>
-          <nav aria-label={`${block.title}导航`}>
+          <ScrollArea
+            className="builder-top-nav-links"
+            role="navigation"
+            aria-label={`${block.title}导航`}
+            axis="horizontal"
+            tabIndex={-1}
+          >
             {(navItems.length ? navItems : ["导航一"]).map((item, index) => (
               <Button
                 key={`${item}-${index}`}
@@ -3329,7 +3372,7 @@ function BuilderBlockContent({
                 {item}
               </Button>
             ))}
-          </nav>
+          </ScrollArea>
           {block.showAction && (
             <div className="builder-nav-account">
               <Avatar name="当前用户" />

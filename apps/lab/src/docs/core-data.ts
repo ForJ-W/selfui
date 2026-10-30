@@ -38,6 +38,49 @@ export const coreDataDocs: ComponentDoc[] = [
     ],
   },
   {
+    id: "scroll-area",
+    name: "ScrollArea",
+    category: "core",
+    kind: "component",
+    summary: "统一的可聚焦滚动容器，使用无箭头、按需显示的滚动条。",
+    description:
+      "封装纵向、横向和双向滚动，保留原生滚轮与键盘行为。滚动条默认透明，指针进入、区域聚焦或内部控件聚焦时显示，离焦移出后隐藏。",
+    importStatement: 'import { ScrollArea } from "@selfui/core";',
+    usage: `<ScrollArea axis="vertical" aria-label="成员列表">
+  <MemberList />
+</ScrollArea>`,
+    api: [
+      {
+        name: "axis",
+        type: '"vertical" | "horizontal" | "both"',
+        defaultValue: '"vertical"',
+        description: "限制滚动方向。",
+      },
+      {
+        name: "tabIndex",
+        type: "number",
+        defaultValue: "0",
+        description: "键盘聚焦顺序；传入 -1 可让内部控件独占焦点。",
+      },
+      {
+        name: "className",
+        type: "string",
+        description: "宿主尺寸、内边距和布局类名。",
+      },
+      {
+        name: "children",
+        type: "ReactNode",
+        required: true,
+        description: "滚动区域内容，原生滚轮与键盘滚动保持不变。",
+      },
+    ],
+    notes: [
+      "桌面精细指针下统一为细窄的无箭头自绘滚动条。",
+      "滚动条默认透明，悬停、聚焦或拖动时显示，并预留稳定槽位避免布局抖动。",
+      "触屏和强制色彩模式保留系统原生滚动行为。",
+    ],
+  },
+  {
     id: "key-value",
     name: "KeyValue",
     category: "core",

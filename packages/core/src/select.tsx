@@ -11,6 +11,7 @@ import {
 } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
+import { useScrollArea } from "./scroll-area";
 import type { ControlSize } from "./types";
 
 type Option = {
@@ -105,6 +106,8 @@ export function Select({
   const [localValue, setLocalValue] = useState(initialValue);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const { areaRef: viewportRef, rail: viewportRail } =
+    useScrollArea("vertical");
   const currentValue = value === undefined ? localValue : String(value);
   const selected = options.find((o) => o.value === currentValue);
   useEffect(() => {
@@ -195,7 +198,13 @@ export function Select({
             collisionPadding={12}
             aria-label={props["aria-label"]}
           >
-            <SelectPrimitive.Viewport className="ui-select-viewport">
+            <SelectPrimitive.Viewport
+              ref={viewportRef}
+              className="ui-select-viewport ui-scroll-area ui-scroll-area-vertical"
+              data-ui-scroll-area=""
+              data-scroll-axis="vertical"
+            >
+              {viewportRail}
               {sections.map((section) =>
                 section.label ? (
                   <SelectPrimitive.Group key={section.key}>

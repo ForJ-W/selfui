@@ -122,6 +122,67 @@ export const coreControlDocs: ComponentDoc[] = [
     notes: ["同时提供可读文本，避免把颜色作为唯一状态提示。"],
   },
   {
+    id: "tag",
+    name: "Tag",
+    category: "core",
+    kind: "component",
+    summary: "用于分类、筛选条件和用户自定义元数据的标签。",
+    description:
+      "支持语义色、柔和或描边样式、可选图标和可访问的移除操作。只读状态使用 Badge，需要增删或表达分类时使用 Tag。",
+    importStatement: 'import { Tag } from "@selfui/core";',
+    usage: `<Tag tone="info" onRemove={() => removeTag("typescript")} removeLabel="移除 TypeScript">
+  TypeScript
+</Tag>
+<Tag variant="outline">设计系统</Tag>`,
+    api: [
+      {
+        name: "tone",
+        type: '"neutral" | "info" | "success" | "warning" | "danger"',
+        defaultValue: '"neutral"',
+        description: "标签的语义色。",
+      },
+      {
+        name: "variant",
+        type: '"soft" | "outline"',
+        defaultValue: '"soft"',
+        description: "柔和底色或透明描边样式。",
+      },
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "组件尺寸。",
+      },
+      {
+        name: "icon",
+        type: "ReactNode",
+        description: "标签前置的装饰图标，自动从可访问树隐藏。",
+      },
+      {
+        name: "onRemove",
+        type: "() => void",
+        description: "提供后显示移除按钮。",
+      },
+      {
+        name: "removeLabel",
+        type: "string",
+        defaultValue: '"移除标签"',
+        description: "移除按钮的可访问名称，应包含标签内容。",
+      },
+      {
+        name: "disabled",
+        type: "boolean",
+        defaultValue: "false",
+        description: "降低视觉强调并禁用移除操作。",
+      },
+    ],
+    notes: [
+      "Badge 用于只读状态；Tag 用于分类、筛选条件和用户维护的标签。",
+      "可移除标签应传入具体 removeLabel，避免多个“移除”按钮难以区分。",
+      "不要仅依赖颜色表达含义，标签文字本身应保持可读。",
+    ],
+  },
+  {
     id: "search-field",
     name: "SearchField",
     category: "core",

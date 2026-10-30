@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { Button, Field, Input, useFieldId, useToast } from "@selfui/core";
+import {
+  Button,
+  Field,
+  Input,
+  ScrollArea,
+  useFieldId,
+  useToast,
+} from "@selfui/core";
 import {
   AuthDivider,
   AuthError,
@@ -156,33 +163,32 @@ export function AuthPreview({
           </Button>
         </div>
       );
-    case "authentication-settings":
-      {
-        const enabled = previewBoolean(values, "enabled", true);
-        const ssoEnabled = previewBoolean(values, "ssoEnabled", true);
-        const passwordRecoveryEnabled = previewBoolean(
-          values,
-          "passwordRecovery",
-          true,
-        );
-        const actions: AuthenticationSettingsActions = {
-          ...authenticationActions,
-          load: async () => ({
-            ...initialAuthentication,
-            enabled,
-            ssoEnabled,
-            passwordRecoveryEnabled,
-          }),
-        };
+    case "authentication-settings": {
+      const enabled = previewBoolean(values, "enabled", true);
+      const ssoEnabled = previewBoolean(values, "ssoEnabled", true);
+      const passwordRecoveryEnabled = previewBoolean(
+        values,
+        "passwordRecovery",
+        true,
+      );
+      const actions: AuthenticationSettingsActions = {
+        ...authenticationActions,
+        load: async () => ({
+          ...initialAuthentication,
+          enabled,
+          ssoEnabled,
+          passwordRecoveryEnabled,
+        }),
+      };
       return (
-        <div className="docs-preview-settings-stage">
+        <ScrollArea className="docs-preview-settings-stage" axis="both">
           <AuthenticationSettings
             key={`${enabled}-${ssoEnabled}-${passwordRecoveryEnabled}`}
             actions={actions}
           />
-        </div>
+        </ScrollArea>
       );
-      }
+    }
     default:
       return null;
   }

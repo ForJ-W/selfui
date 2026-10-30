@@ -6,6 +6,7 @@ import {
   Input,
   KeyValue,
   PageHeader,
+  ScrollArea,
   useToast,
 } from "@selfui/core";
 import {
@@ -34,14 +35,12 @@ export function ApplicationPreview({
   const [crash, setCrash] = useState(false);
   const toast = useToast();
   const loadMode = previewString(values, "mode", "ready") as
-    | "pending"
-    | "error"
-    | "ready";
+    "pending" | "error" | "ready";
 
   switch (id) {
     case "app-shell":
       return (
-        <div className="docs-preview-appshell">
+        <ScrollArea className="docs-preview-appshell" axis="both">
           <AppShell
             brand={previewString(values, "brand", "Example")}
             logo="/favicon.svg"
@@ -96,7 +95,7 @@ export function ApplicationPreview({
               />
             </div>
           </AppShell>
-        </div>
+        </ScrollArea>
       );
     case "form-dialog":
       return (
@@ -166,11 +165,7 @@ export function ApplicationPreview({
           {secretOpen && (
             <SecretDialog
               title={previewString(values, "title", "新访问密钥")}
-              value={previewString(
-                values,
-                "value",
-                "DEMO_ONLY_7J5H3K2M9Q",
-              )}
+              value={previewString(values, "value", "DEMO_ONLY_7J5H3K2M9Q")}
               onClose={() => {
                 setSecretOpen(false);
                 toast("一次性值已从页面移除");

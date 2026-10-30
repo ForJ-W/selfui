@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@selfui/core";
 import { componentDocs } from "../../docs";
@@ -73,6 +74,7 @@ it("offers live size adjustment for every visual core control", () => {
     "tabs",
     "key-value",
     "copy-value",
+    "tag",
     "avatar",
   ]) {
     expect(
@@ -80,4 +82,23 @@ it("offers live size adjustment for every visual core control", () => {
       `${id} size control`,
     ).toBe(true);
   }
+});
+it("removes interactive Tag examples independently and restores them", async () => {
+  const user = userEvent.setup();
+  render(
+    <ToastProvider>
+      <LivePreview id="tag" />
+    </ToastProvider>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "移除 设计系统" }));
+  expect(screen.queryByText("设计系统")).not.toBeInTheDocument();
+  expect(screen.getByText("前端")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "移除前端" }));
+  expect(screen.queryByText("前端")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "恢复标签" }));
+  expect(screen.getByText("设计系统")).toBeInTheDocument();
+  expect(screen.getByText("前端")).toBeInTheDocument();
 });

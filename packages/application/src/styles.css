@@ -1,8 +1,3 @@
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  html {
-    scrollbar-gutter: stable;
-  }
-}
 body {
   overflow-wrap: break-word;
 }
@@ -28,7 +23,6 @@ textarea {
   padding: 30px 16px 16px;
   border-right: 1px solid var(--line);
   background: #f4f5f7;
-  overflow: auto;
 }
 .sf-brand {
   display: flex;

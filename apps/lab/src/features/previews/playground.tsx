@@ -140,6 +140,18 @@ export const previewControls: Record<string, PreviewControl[]> = {
     select("size", "尺寸", "default", sizeOptions),
     toggle("dot", "显示圆点", true),
   ],
+  tag: [
+    text("label", "标签文字", "设计系统"),
+    select("tone", "语义色", "info", toneOptions),
+    select("variant", "样式", "soft", [
+      ["soft", "柔和"],
+      ["outline", "描边"],
+    ]),
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showIcon", "显示图标", true),
+    toggle("removable", "可移除", true),
+    toggle("disabled", "禁用状态"),
+  ],
   "search-field": [
     text("label", "可访问名称", "搜索示例成员"),
     text("placeholder", "占位符", "搜索成员"),
@@ -217,6 +229,13 @@ export const previewControls: Record<string, PreviewControl[]> = {
     select("direction", "动画方向", "forward", [
       ["forward", "前进"],
       ["backward", "返回"],
+    ]),
+  ],
+  "scroll-area": [
+    select("axis", "滚动方向", "vertical", [
+      ["vertical", "纵向"],
+      ["horizontal", "横向"],
+      ["both", "双向"],
     ]),
   ],
   "copy-value": [

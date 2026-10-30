@@ -37,6 +37,13 @@ const labPackage = JSON.parse(
 if (labPackage.version !== rootPackage.version) {
   errors.push(`@selfui/lab: version must be ${rootPackage.version}`);
 }
+for (const [name, range] of Object.entries(labPackage.dependencies ?? {})) {
+  if (name.startsWith("@selfui/") && range !== rootPackage.version) {
+    errors.push(
+      `@selfui/lab: dependency ${name} must be ${rootPackage.version}`,
+    );
+  }
+}
 
 if (errors.length) {
   console.error(errors.join("\n"));

@@ -21,6 +21,7 @@ import {
   CopyValue,
   LoadingRows,
   ErrorNotice,
+  ScrollArea,
 } from "@selfui/core";
 import { getErrorMessage } from "@selfui/utils";
 export type FormValues = Record<string, string | boolean>;
@@ -411,7 +412,13 @@ export function AppShell({
         跳到主要内容
       </a>
       <div className="sf-shell">
-        <aside className="sf-sidebar">
+        <ScrollArea
+          className="sf-sidebar"
+          role="complementary"
+          aria-label="应用侧栏"
+          axis="vertical"
+          tabIndex={-1}
+        >
           <a href={homeHref ?? links[0]?.href ?? "#"} className="sf-brand">
             <img src={logo} alt={brand} />
           </a>
@@ -455,7 +462,7 @@ export function AppShell({
               <LogOut />
             </Button>
           </div>
-        </aside>
+        </ScrollArea>
         <div className="sf-main">
           <header className="sf-topbar">
             <Button

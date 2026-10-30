@@ -4,6 +4,7 @@ import {
   CopyValue,
   EmptyState,
   PageHeader,
+  ScrollArea,
   Tabs,
 } from "@selfui/core";
 import {
@@ -88,9 +89,9 @@ export default function ComponentDocPage({
         >
           {view === "preview" ? (
             <div className="docs-preview-surface" data-doc-preview={doc.id}>
-              <div className="docs-preview-output">
+              <ScrollArea className="docs-preview-output" axis="both">
                 <LivePreview id={doc.id} values={playground.values} />
-              </div>
+              </ScrollArea>
               <PreviewControls
                 id={doc.id}
                 controls={playground.controls}
@@ -108,9 +109,11 @@ export default function ComponentDocPage({
                 </span>
                 <Badge tone="neutral">TSX</Badge>
               </div>
-              <pre>
-                <code>{doc.usage}</code>
-              </pre>
+              <ScrollArea className="docs-code-pre" axis="horizontal">
+                <pre>
+                  <code>{doc.usage}</code>
+                </pre>
+              </ScrollArea>
               <CopyValue value={doc.usage} label="复制代码" />
             </div>
           )}
@@ -132,7 +135,7 @@ export default function ComponentDocPage({
           <h2 id="docs-api-title">属性与参数</h2>
         </div>
         {doc.api.length ? (
-          <div className="docs-api-table-wrap">
+          <ScrollArea className="docs-api-table-wrap" axis="horizontal">
             <table className="docs-api-table">
               <caption className="sr-only">{doc.name} API 参数</caption>
               <thead>
@@ -159,7 +162,7 @@ export default function ComponentDocPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
         ) : (
           <EmptyState
             title="无需配置参数"

@@ -14,8 +14,10 @@ import {
   PageHeader,
   PageTransition,
   Pagination,
+  ScrollArea,
   Select,
   Switch,
+  Tag,
   EmptyState,
   ErrorNotice,
 } from "./index";
@@ -192,6 +194,111 @@ describe("shared interactive primitives", () => {
     render(<CopyValue value="DEMO_ONLY" />);
     await user.click(screen.getByRole("button", { name: "复制" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("手动选中");
+  });
+});
+
+describe("tags", () => {
+  it("renders semantic, outline tags with an accessible optional icon", () => {
+    const { container } = render(
+      <Tag
+        tone="info"
+        variant="outline"
+        size="small"
+        icon={<span data-testid="tag-icon">#</span>}
+      >
+        TypeScript
+      </Tag>,
+    );
+    const tag = container.querySelector(".ui-tag");
+    expect(tag).toHaveAttribute("data-tone", "info");
+    expect(tag).toHaveAttribute("data-variant", "outline");
+    expect(tag).toHaveAttribute("data-size", "small");
+    expect(tag).toHaveTextContent("TypeScript");
+    expect(screen.getByTestId("tag-icon").parentElement).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it("names and invokes the remove action", async () => {
+    const remove = vi.fn();
+    render(
+      <Tag onRemove={remove} removeLabel="移除 TypeScript">
+        TypeScript
+      </Tag>,
+    );
+    const button = screen.getByRole("button", { name: "移除 TypeScript" });
+    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    await userEvent.click(button);
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables removal without hiding the tag label", () => {
+    render(
+      <Tag disabled onRemove={() => {}} removeLabel="移除 TypeScript">
+        TypeScript
+      </Tag>,
+    );
+    expect(screen.getByText("TypeScript")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "移除 TypeScript" }),
+    ).toBeDisabled();
+  });
+});
+
+describe("scroll areas", () => {
+  it("forwards axis and focus semantics while preserving host classes", () => {
+    const { container } = render(
+      <ScrollArea axis="both" className="custom-scroll" aria-label="双向内容">
+        <div>可滚动内容</div>
+      </ScrollArea>,
+    );
+    const area = container.querySelector<HTMLElement>(".ui-scroll-area");
+    expect(area).not.toBeNull();
+    expect(area).toHaveClass(
+      "ui-scroll-area",
+      "ui-scroll-area-both",
+      "custom-scroll",
+    );
+    expect(area).toHaveAttribute("data-scroll-axis", "both");
+    expect(area).toHaveAttribute("tabindex", "0");
+    expect(area).toHaveAccessibleName("双向内容");
+    expect(area?.querySelector(".ui-scroll-area-rail")).toBeInTheDocument();
+    expect(area?.querySelectorAll(".ui-scroll-area-thumb")).toHaveLength(2);
+    area?.focus();
+    expect(area).toHaveFocus();
+  });
+
+  it("allows hosts with inner controls to opt out of an extra tab stop", () => {
+    const { container } = render(
+      <ScrollArea tabIndex={-1}>
+        <button type="button">内部按钮</button>
+      </ScrollArea>,
+    );
+    expect(container.querySelector(".ui-scroll-area")).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
+  });
+
+  it("gives select menus the shared custom scrollbar", async () => {
+    render(
+      <Select aria-label="长选项">
+        <option value="one">第一项</option>
+        <option value="two">第二项</option>
+        <option value="three">第三项</option>
+      </Select>,
+    );
+
+    await userEvent.click(screen.getByRole("combobox", { name: "长选项" }));
+    const listbox = await screen.findByRole("listbox");
+    const viewport = listbox.querySelector(".ui-scroll-area");
+
+    expect(viewport).toHaveAttribute("data-scroll-axis", "vertical");
+    expect(viewport?.querySelector(".ui-scroll-area-rail")).toBeInTheDocument();
+    expect(
+      viewport?.querySelector(".ui-scroll-area-thumb-y"),
+    ).toBeInTheDocument();
   });
 });
 
