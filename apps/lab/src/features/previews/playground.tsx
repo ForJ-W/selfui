@@ -213,11 +213,18 @@ export const previewControls: Record<string, PreviewControl[]> = {
     select("size", "尺寸", "default", sizeOptions),
     toggle("showRegion", "显示区域", true),
   ],
+  "page-transition": [
+    select("direction", "动画方向", "forward", [
+      ["forward", "前进"],
+      ["backward", "返回"],
+    ]),
+  ],
   "copy-value": [
     text("value", "复制内容", "https://example.com/docs"),
     text("label", "复制按钮名称", "复制链接"),
     select("size", "尺寸", "default", sizeOptions),
     toggle("secret", "敏感值样式"),
+    toggle("multiline", "多行代码模式"),
   ],
   avatar: [
     text("name", "名称", "Example User"),

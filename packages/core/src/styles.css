@@ -1350,15 +1350,69 @@ code,
   min-width: 38px;
   min-height: 38px;
 }
-.ui-copy code {
+.ui-copy-scroll {
   min-width: 0;
   flex: 1;
+}
+.ui-copy code {
+  min-width: 0;
   overflow-wrap: anywhere;
   user-select: all;
+}
+.ui-copy-multiline {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+.ui-copy-multiline .ui-copy-scroll {
+  max-height: var(--ui-copy-max-height, 128px);
+  overflow: auto;
+  padding: 10px 44px 10px 12px;
+  scrollbar-gutter: stable;
+}
+.ui-copy-multiline code {
+  display: block;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+.ui-copy-multiline .ui-copy-action {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(8px);
 }
 .ui-copy-secret {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.ui-page-transition {
+  animation: ui-page-transition-in 240ms var(--ease) both;
+}
+.ui-page-transition[data-page-transition="backward"] {
+  animation-name: ui-page-transition-in-backward;
+}
+@keyframes ui-page-transition-in {
+  from {
+    opacity: 0;
+    transform: translate3d(9px, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes ui-page-transition-in-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(-9px, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 .ui-toast {
   position: fixed;

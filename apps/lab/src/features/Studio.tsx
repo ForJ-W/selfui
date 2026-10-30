@@ -2217,9 +2217,6 @@ export default function Studio({
             </a>
           </nav>
           <div className="studio-header-actions">
-            <Badge tone="success" dot>
-              原型设计
-            </Badge>
             <span className="studio-header-note">
               {applicationTemplateCatalog.length} 个应用模板
             </span>
@@ -2952,7 +2949,7 @@ export default function Studio({
                     <strong>主题 CSS</strong>
                     <span>复制到宿主项目的全局样式中</span>
                   </div>
-                  <CopyValue value={cssSnippet} label="复制主题 CSS" />
+                  <CopyValue multiline value={cssSnippet} label="复制主题 CSS" />
                 </div>
               </section>
             </div>

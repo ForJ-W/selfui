@@ -39,6 +39,9 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   const user = userEvent.setup();
   const { container } = render(<App />);
 
+  expect(container.querySelector(".studio-route-view")).toHaveClass(
+    "ui-page-transition",
+  );
   expect(screen.queryByText("SELFUI STUDIO")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("heading", { name: "原型画板" }),
@@ -635,14 +638,17 @@ it("derives primary navigation totals from the documentation registry", async ()
   render(<App />);
 
   await screen.findByRole("heading", { level: 1, name: "Button" });
+  expect(document.querySelector(".lab-main")).toHaveClass(
+    "ui-page-transition",
+  );
   const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
 
   expect(
     within(primaryNav).getByRole("link", { name: /全部/ }),
-  ).toHaveTextContent("43");
+  ).toHaveTextContent("44");
   expect(
     within(primaryNav).getByRole("link", { name: /组件/ }),
-  ).toHaveTextContent("28");
+  ).toHaveTextContent("29");
   expect(
     within(primaryNav).getByRole("link", { name: /应用/ }),
   ).toHaveTextContent("15");

@@ -6,7 +6,13 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Badge, LoadingRows, Select, ToastProvider } from "@selfui/core";
+import {
+  Badge,
+  LoadingRows,
+  PageTransition,
+  Select,
+  ToastProvider,
+} from "@selfui/core";
 import {
   BookOpenText,
   Boxes,
@@ -189,8 +195,15 @@ function Lab() {
     navigatePage(page);
   };
 
+  const routeKey =
+    route.kind === "doc" ? `doc:${route.id}` : `page:${route.page}`;
+
   if (route.kind === "page" && route.page === "home") {
-    return <Studio onNavigate={navigatePage} onOpenDoc={navigateDoc} />;
+    return (
+      <PageTransition transitionKey={routeKey} className="studio-route-view">
+        <Studio onNavigate={navigatePage} onOpenDoc={navigateDoc} />
+      </PageTransition>
+    );
   }
 
   const activePage =
@@ -234,8 +247,6 @@ function Lab() {
             (collection) => collection.id === "applications",
           )
         : docCollections;
-  const routeKey = route.kind === "doc" ? route.id : route.page;
-
   return (
     <div className="lab-shell">
       <aside className="lab-sidebar">
@@ -352,7 +363,7 @@ function Lab() {
           ))}
         </nav>
       </aside>
-      <div className="lab-main">
+      <PageTransition transitionKey={routeKey} className="lab-main">
         <header className="lab-topbar">
           <div className="lab-topbar-title">
             <span>文档中心</span>
@@ -388,7 +399,7 @@ function Lab() {
           )}
           <Badge tone="neutral">{workspacePackage.version}</Badge>
         </header>
-        <div className="lab-content lab-page-enter" id="top" key={routeKey}>
+        <div className="lab-content" id="top">
           {activeDocId ? (
             <Suspense
               fallback={
@@ -423,7 +434,7 @@ function Lab() {
             </Suspense>
           )}
         </div>
-      </div>
+      </PageTransition>
     </div>
   );
 }

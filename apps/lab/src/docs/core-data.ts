@@ -2,6 +2,42 @@ import type { ComponentDoc } from "./types";
 
 export const coreDataDocs: ComponentDoc[] = [
   {
+    id: "page-transition",
+    name: "PageTransition",
+    category: "core",
+    kind: "component",
+    summary: "为页面、路由和步骤切换提供一致的进入动画。",
+    description:
+      "transitionKey 变化时会重新挂载内容并播放入场动画；支持前进与返回方向，并自动尊重系统减少动态效果设置。",
+    importStatement: 'import { PageTransition } from "@selfui/core";',
+    usage: `<PageTransition transitionKey={routeKey} direction="forward">
+  <YourPage />
+</PageTransition>`,
+    api: [
+      {
+        name: "transitionKey",
+        type: "string",
+        required: true,
+        description: "当前页面或步骤的唯一键；变化时播放入场动画。",
+      },
+      {
+        name: "direction",
+        type: '"forward" | "backward"',
+        defaultValue: '"forward"',
+        description: "选择从左向右进入还是从右向左进入。",
+      },
+      {
+        name: "className",
+        type: "string",
+        description: "宿主布局类名，动画类会自动合并。",
+      },
+    ],
+    notes: [
+      "只负责视觉过渡，不改变路由或焦点管理。",
+      "系统启用 prefers-reduced-motion 时会自动关闭动画。",
+    ],
+  },
+  {
     id: "key-value",
     name: "KeyValue",
     category: "core",
@@ -35,10 +71,12 @@ export const coreDataDocs: ComponentDoc[] = [
     category: "core",
     kind: "component",
     summary: "展示可复制值并反馈成功或权限失败。",
-    description: "支持普通值和 secret 强调样式；复制失败时保留手动选择路径。",
+    description:
+      "支持普通值、secret 强调样式和多行代码模式；多行模式下复制按钮固定在内容框内部右上角。",
     importStatement: 'import { CopyValue } from "@selfui/core";',
     usage: `<CopyValue value="https://example.com" label="复制链接" />
-<CopyValue secret value="ONE_TIME_TOKEN" />`,
+<CopyValue secret value="ONE_TIME_TOKEN" />
+<CopyValue multiline value={cssSnippet} label="复制 CSS" />`,
     api: [
       {
         name: "size",
@@ -64,10 +102,17 @@ export const coreDataDocs: ComponentDoc[] = [
         defaultValue: "false",
         description: "使用一次性敏感值强调样式。",
       },
+      {
+        name: "multiline",
+        type: "boolean",
+        defaultValue: "false",
+        description: "启用可滚动多行代码布局，并将复制按钮固定在右上角。",
+      },
     ],
     notes: [
       "依赖 Clipboard API；失败时显示可操作错误。",
       "值使用 user-select: all，便于手动复制。",
+      "多行模式可通过 --ui-copy-max-height 控制滚动区域高度。",
     ],
   },
   {

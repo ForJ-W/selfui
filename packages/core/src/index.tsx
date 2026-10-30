@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
@@ -823,16 +824,41 @@ export function KeyValue({
     </dl>
   );
 }
+export type PageTransitionDirection = "forward" | "backward";
+export function PageTransition({
+  transitionKey,
+  direction = "forward",
+  className,
+  children,
+  ...props
+}: Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
+  transitionKey: string;
+  direction?: PageTransitionDirection;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      {...props}
+      key={transitionKey}
+      className={cn("ui-page-transition", className)}
+      data-page-transition={direction}
+    >
+      {children}
+    </div>
+  );
+}
 export function CopyValue({
   value,
   label = "复制",
   secret = false,
+  multiline = false,
   size = "default",
   className,
 }: {
   value: string;
   label?: string;
   secret?: boolean;
+  multiline?: boolean;
   size?: ControlSize;
   className?: string;
 }) {
@@ -846,9 +872,18 @@ export function CopyValue({
   }, [value]);
   return (
     <div className={cn("ui-copy-wrap", className)} data-size={size}>
-      <div className={cn("ui-copy", secret && "ui-copy-secret")}>
-        <code>{value}</code>
+      <div
+        className={cn(
+          "ui-copy",
+          multiline && "ui-copy-multiline",
+          secret && "ui-copy-secret",
+        )}
+      >
+        <div className="ui-copy-scroll">
+          <code>{value}</code>
+        </div>
         <Button
+          className="ui-copy-action"
           size="icon"
           variant="ghost"
           aria-label={copied ? "已复制" : label}

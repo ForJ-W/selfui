@@ -731,18 +731,8 @@ html body[data-scroll-locked] {
   font-size: 11px;
   font-weight: var(--weight-strong);
 }
-.lab-page-enter {
-  animation: lab-page-in 0.18s var(--ease);
-}
-@keyframes lab-page-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.studio-route-view {
+  min-height: 100dvh;
 }
 
 @media (max-width: 1160px) {
@@ -1537,6 +1527,34 @@ html body[data-scroll-locked] {
 }
 .docs-preview-result {
   margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.docs-preview-transition-stage {
+  min-height: 154px;
+}
+.docs-preview-route-card {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-height: 132px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 100% 0, var(--accent-soft), transparent 46%),
+    var(--surface);
+  box-shadow: 0 12px 30px #14213d0d;
+}
+.docs-preview-route-card > .ui-badge {
+  width: fit-content;
+}
+.docs-preview-route-card strong {
+  font-size: 16px;
+  font-weight: var(--weight-heading);
+}
+.docs-preview-route-card span {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
@@ -2805,15 +2823,13 @@ body.studio-gesture-active * {
   font-size: 8px;
 }
 .studio-theme-export .ui-copy {
+  --ui-copy-max-height: 70px;
   min-height: 34px;
 }
 .studio-theme-export .ui-copy code {
-  max-height: 70px;
-  overflow: auto;
   font-family: var(--font-mono);
   font-size: 8px;
   line-height: 1.45;
-  white-space: pre;
 }
 .studio-block-preview > .ui-page-header {
   align-items: flex-start;

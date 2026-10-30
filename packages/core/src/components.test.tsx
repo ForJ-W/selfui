@@ -12,6 +12,7 @@ import {
   Input,
   CopyValue,
   PageHeader,
+  PageTransition,
   Pagination,
   Select,
   Switch,
@@ -149,6 +150,39 @@ describe("shared interactive primitives", () => {
     );
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "确认" })).toBeEnabled();
+  });
+  it("keeps a multiline copy action inside the bordered surface", () => {
+    const { container } = render(
+      <CopyValue multiline value={"--accent: #4b56d5;\n--surface: #fff;"} />,
+    );
+    const surface = container.querySelector(".ui-copy");
+    const action = screen.getByRole("button", { name: "复制" });
+
+    expect(surface).toHaveClass("ui-copy-multiline");
+    expect(container.querySelector(".ui-copy-scroll")).toHaveTextContent(
+      "--accent: #4b56d5;",
+    );
+    expect(action.parentElement).toBe(surface);
+  });
+  it("replays reusable page motion when the transition key changes", () => {
+    const { container, rerender } = render(
+      <PageTransition transitionKey="first" direction="backward">
+        <span>第一页</span>
+      </PageTransition>,
+    );
+    const firstSurface = container.firstElementChild;
+    expect(firstSurface).toHaveClass("ui-page-transition");
+    expect(firstSurface).toHaveAttribute("data-page-transition", "backward");
+
+    rerender(
+      <PageTransition transitionKey="second">
+        <span>第二页</span>
+      </PageTransition>,
+    );
+    const secondSurface = container.firstElementChild;
+    expect(secondSurface).not.toBe(firstSurface);
+    expect(secondSurface).toHaveAttribute("data-page-transition", "forward");
+    expect(screen.getByText("第二页")).toBeInTheDocument();
   });
   it("shows manual-copy guidance when the clipboard is unavailable", async () => {
     const user = userEvent.setup();

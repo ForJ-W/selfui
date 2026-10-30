@@ -7,6 +7,7 @@ import {
   CopyValue,
   Dialog,
   KeyValue,
+  PageTransition,
   Tabs,
   useToast,
   type Tone,
@@ -29,6 +30,7 @@ export function CorePreviewB({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [tab, setTab] = useState("details");
+  const [transitionStep, setTransitionStep] = useState(0);
   const toast = useToast();
 
   switch (id) {
@@ -181,6 +183,34 @@ export function CorePreviewB({
           ]}
         />
       );
+    case "page-transition": {
+      const direction = previewString(
+        values,
+        "direction",
+        "forward",
+      ) as "forward" | "backward";
+      return (
+        <div className="docs-preview-demo">
+          <Button
+            variant="primary"
+            onClick={() => setTransitionStep((step) => step + 1)}
+          >
+            播放切换动画
+          </Button>
+          <PageTransition
+            transitionKey={`step-${transitionStep}`}
+            direction={direction}
+            className="docs-preview-transition-stage"
+          >
+            <div className="docs-preview-route-card">
+              <Badge tone="info">第 {transitionStep + 1} 次进入</Badge>
+              <strong>页面内容已切换</strong>
+              <span>transitionKey 变化时只重放视觉过渡，不接管路由状态。</span>
+            </div>
+          </PageTransition>
+        </div>
+      );
+    }
     case "copy-value":
       return (
         <div className="docs-preview-stack docs-preview-copy-list">
@@ -189,6 +219,7 @@ export function CorePreviewB({
             label={previewString(values, "label", "复制链接")}
             size={previewControlSize(values)}
             secret={previewBoolean(values, "secret")}
+            multiline={previewBoolean(values, "multiline")}
           />
           <CopyValue
             secret
