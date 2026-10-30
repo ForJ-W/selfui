@@ -248,6 +248,8 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   expect(
     within(previewToolbar).getByRole("button", { name: "退出预览" }),
   ).toHaveAttribute("aria-pressed", "true");
+  expect(within(previewToolbar).getAllByRole("button")).toHaveLength(1);
+  expect(previewToolbar).not.toHaveTextContent("页面预览 ·");
   expect(container.querySelector(".studio-browser-chrome")).toBeNull();
   await user.click(
     within(previewToolbar).getByRole("button", { name: "退出预览" }),
@@ -256,6 +258,16 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   await user.click(screen.getByRole("button", { name: "清空" }));
   expect(container.querySelectorAll("[data-canvas-block]")).toHaveLength(0);
 });
+it("locks page-level scrolling only while the studio is mounted", () => {
+  const { unmount } = render(<App />);
+
+  expect(document.body).toHaveClass("studio-page-active");
+
+  unmount();
+
+  expect(document.body).not.toHaveClass("studio-page-active");
+});
+
 it("edits real prototype content and selects covered layers", async () => {
   const user = userEvent.setup();
   const { container } = render(<App />);

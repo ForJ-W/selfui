@@ -1628,6 +1628,11 @@ export default function Studio({
   const blocksRef = useRef(blocks);
   blocksRef.current = blocks;
 
+  useEffect(() => {
+    document.body.classList.add("studio-page-active");
+    return () => document.body.classList.remove("studio-page-active");
+  }, []);
+
   const currentCanvasWidth = () =>
     artboardRef.current?.clientWidth || DEFAULT_CANVAS_WIDTH;
   const visibleGroups = useMemo(() => {
@@ -2109,9 +2114,6 @@ export default function Studio({
     onNavigate(page);
   };
 
-  const activeCanvasLabel =
-    canvasOptions.find((option) => option.value === canvasSize)?.label ??
-    "桌面";
   const artboardHeight = blocks.length
     ? Math.min(
         CANVAS_HEIGHT,
@@ -2134,7 +2136,6 @@ export default function Studio({
           role="toolbar"
           aria-label="页面预览工具"
         >
-          <span>页面预览 · {activeCanvasLabel}画布</span>
           <Button
             variant="primary"
             size="small"
@@ -2220,8 +2221,13 @@ export default function Studio({
                 aria-label="组件"
                 onClick={() => setLibraryTab("components")}
               >
-                组件
-                <Badge tone="neutral">{componentDefinitionCount}</Badge>
+                <span className="studio-library-tab-label">
+                  <LayoutGrid aria-hidden="true" />
+                  组件
+                </span>
+                <Badge tone={libraryTab === "components" ? "info" : "neutral"}>
+                  {componentDefinitionCount}
+                </Badge>
               </Button>
               <Button
                 role="tab"
@@ -2232,8 +2238,11 @@ export default function Studio({
                 aria-label="模板"
                 onClick={() => setLibraryTab("templates")}
               >
-                模板
-                <Badge tone="neutral">
+                <span className="studio-library-tab-label">
+                  <PanelTop aria-hidden="true" />
+                  模板
+                </span>
+                <Badge tone={libraryTab === "templates" ? "info" : "neutral"}>
                   {applicationTemplateCatalog.length}
                 </Badge>
               </Button>
@@ -2518,7 +2527,9 @@ export default function Studio({
                         {Math.round(selectedBlock.h)}px
                       </small>
                     </div>
-                    <Badge tone="info">已选中</Badge>
+                    <Badge tone="info" className="studio-selection-badge">
+                      已选中
+                    </Badge>
                   </div>
 
                   <div className="studio-layout-controls">
