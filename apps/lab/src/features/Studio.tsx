@@ -2,16 +2,24 @@ import {
   Avatar,
   Badge,
   Button,
-  Checkbox,
+  Card,
+  CheckboxField,
+  CheckboxGroup,
+  CodeBlock,
   CopyValue,
   EmptyState,
   ErrorNotice,
   Field,
   Input,
   KeyValue,
+  Meter,
   PageHeader,
   Pagination,
+  Progress,
+  ResourceList,
   ScrollArea,
+  Statistic,
+  Timeline,
   SearchField,
   Select,
   Switch,
@@ -105,9 +113,16 @@ type PrimitiveBlockKind =
   | "avatar"
   | "image"
   | "card"
+  | "resource-list"
+  | "statistic"
+  | "timeline"
+  | "progress"
+  | "meter"
+  | "code-block"
   | "input"
   | "select"
-  | "checkbox"
+  | "checkbox-field"
+  | "checkbox-group"
   | "switch"
   | "search"
   | "table"
@@ -432,6 +447,19 @@ const contentDefinitions: BlockDefinition[] = [
     supportsAction: true,
     defaultActionLabel: "查看详情",
   },
+  {
+    kind: "statistic",
+    label: "概览统计",
+    summary: "指标值、单位和趋势",
+    group: "内容展示",
+    defaultWidth: "third",
+    icon: BadgeCheck,
+    defaultTitle: "活跃成员",
+    defaultDescription: "24 · 人 · +3 · 较上周",
+    titleLabel: "指标名称",
+    descriptionLabel: "值、单位、趋势与说明（用 · 分隔）",
+    supportsTone: true,
+  },
 ];
 const navigationDefinitions: BlockDefinition[] = [
   {
@@ -487,9 +515,9 @@ const formDefinitions: BlockDefinition[] = [
     descriptionLabel: "占位文字",
   },
   {
-    kind: "checkbox",
-    label: "复选框",
-    summary: "确认项与辅助说明",
+    kind: "checkbox-field",
+    label: "复选框字段",
+    summary: "可见标题、说明和错误提示",
     group: "表单控件",
     defaultWidth: "half",
     icon: CheckSquare,
@@ -497,6 +525,20 @@ const formDefinitions: BlockDefinition[] = [
     defaultDescription: "复选框的详细说明。",
     titleLabel: "复选框文字",
     descriptionLabel: "字段说明",
+  },
+  {
+    kind: "checkbox-group",
+    label: "复选框组",
+    summary: "多选设置、组说明和错误状态",
+    group: "表单控件",
+    defaultWidth: "half",
+    icon: CheckSquare,
+    defaultTitle: "通知方式",
+    defaultDescription: "可以选择多种通知渠道。",
+    itemsLabel: "选项（用 · 分隔）",
+    defaultItems: "邮件 · Webhook · 短信",
+    titleLabel: "组标题",
+    descriptionLabel: "组说明",
   },
   {
     kind: "switch",
@@ -552,6 +594,77 @@ const dataDefinitions: BlockDefinition[] = [
     descriptionLabel: "字段名称（用 · 分隔）",
     itemsLabel: "字段内容（用 · 分隔）",
     defaultItems: "示例内容 1 · 示例内容 2 · 示例内容 3",
+  },
+  {
+    kind: "resource-list",
+    label: "资源列表",
+    summary: "响应式卡片集合与状态操作",
+    group: "数据与反馈",
+    defaultWidth: "full",
+    icon: LayoutGrid,
+    defaultTitle: "服务资源",
+    defaultDescription: "API 网关 · 主数据库 · 对象存储",
+    titleLabel: "列表标题",
+    descriptionLabel: "资源名称（用 · 分隔）",
+    itemsLabel: "资源状态（用 · 分隔）",
+    defaultItems: "运行中 · 维护中 · 同步中",
+    supportsAction: true,
+    defaultActionLabel: "管理",
+  },
+  {
+    kind: "timeline",
+    label: "时间线",
+    summary: "部署步骤和历史状态",
+    group: "数据与反馈",
+    defaultWidth: "half",
+    icon: CheckSquare,
+    defaultTitle: "部署历史",
+    defaultDescription: "构建镜像 · 推送镜像 · 切换流量 · 完成验收",
+    titleLabel: "时间线名称",
+    descriptionLabel: "步骤（用 · 分隔）",
+    itemsLabel: "说明（用 · 分隔）",
+    defaultItems: "10:20 · 10:22 · 10:24 · 等待",
+  },
+  {
+    kind: "progress",
+    label: "进度条",
+    summary: "确定任务的完成进度",
+    group: "数据与反馈",
+    defaultWidth: "half",
+    icon: SlidersHorizontal,
+    defaultTitle: "上传进度",
+    defaultDescription: "72 · 100 · %",
+    titleLabel: "进度名称",
+    descriptionLabel: "当前值 · 最大值 · 值文本",
+    supportsTone: true,
+  },
+  {
+    kind: "meter",
+    label: "容量计",
+    summary: "CPU、内存和存储占用",
+    group: "数据与反馈",
+    defaultWidth: "half",
+    icon: SlidersHorizontal,
+    defaultTitle: "内存",
+    defaultDescription: "6.4 · 16 · GB",
+    titleLabel: "容量名称",
+    descriptionLabel: "已用量 · 总量 · 单位",
+    supportsTone: true,
+  },
+  {
+    kind: "code-block",
+    label: "代码块",
+    summary: "文件名、换行、复制和下载",
+    group: "数据与反馈",
+    defaultWidth: "full",
+    icon: Copy,
+    defaultTitle: "src/Example.tsx",
+    defaultDescription: "tsx",
+    titleLabel: "文件名",
+    descriptionLabel: "语言",
+    itemsLabel: "代码原文",
+    defaultItems:
+      'export function Example() { ·   return <Button variant="primary">保存</Button>; · }',
   },
   {
     kind: "pagination",
@@ -1241,10 +1354,17 @@ const docIdByBlock: Partial<Record<BlockKind, string>> = {
   badge: "badge",
   tag: "tag",
   avatar: "avatar",
-  card: "app-shell",
+  card: "card",
+  "resource-list": "resource-list",
+  statistic: "statistic",
+  timeline: "timeline",
+  progress: "progress",
+  meter: "meter",
+  "code-block": "code-block",
   input: "input",
   select: "select",
-  checkbox: "checkbox",
+  "checkbox-field": "checkbox-field",
+  "checkbox-group": "checkbox-group",
   switch: "switch",
   search: "search-field",
   table: "key-value",
@@ -1467,9 +1587,16 @@ const defaultHeights: Partial<Record<BlockKind, number>> = {
   avatar: 104,
   image: 260,
   card: 210,
+  "resource-list": 300,
+  statistic: 150,
+  timeline: 330,
+  progress: 110,
+  meter: 110,
+  "code-block": 290,
   input: 120,
   select: 120,
-  checkbox: 104,
+  "checkbox-field": 120,
+  "checkbox-group": 220,
   switch: 104,
   search: 104,
   table: 300,
@@ -3204,19 +3331,170 @@ function BuilderBlockContent({
       );
     case "card":
       return (
-        <article className="builder-card">
-          <span className="builder-card-icon">
-            <CreditCard aria-hidden="true" />
-          </span>
-          <h3>{block.title}</h3>
-          <p>{block.description}</p>
-          {block.showAction && (
-            <Button variant="secondary" size="small" onClick={triggerAction}>
-              {block.actionLabel}
-              <ArrowUpRight aria-hidden="true" />
-            </Button>
-          )}
-        </article>
+        <Card
+          title={block.title}
+          description={block.description}
+          status={
+            <Badge tone={block.tone} dot>
+              当前状态
+            </Badge>
+          }
+          tags={
+            <>
+              <Tag size="small">SelfUI</Tag>
+              <Tag size="small" variant="outline">
+                可编辑
+              </Tag>
+            </>
+          }
+          actions={
+            block.showAction ? (
+              <Button variant="secondary" size="small" onClick={triggerAction}>
+                {block.actionLabel}
+                <ArrowUpRight aria-hidden="true" />
+              </Button>
+            ) : undefined
+          }
+          footer="每个区域都可以继续调整内容。"
+        >
+          <p className="builder-card-copy">
+            卡片正文由独立 SelfUI 内容组合而成。
+          </p>
+        </Card>
+      );
+    case "resource-list": {
+      const names = splitItems(block.description);
+      const statuses = splitItems(block.items);
+      const tones: Tone[] = ["success", "warning", "info"];
+      const resourceNames = names.length
+        ? names
+        : ["资源 A", "资源 B", "资源 C"];
+      return (
+        <section className="builder-widget-block">
+          <div className="builder-widget-heading">
+            <div>
+              <h3>{block.title}</h3>
+              <p>响应式资源卡片</p>
+            </div>
+            <Badge tone="neutral">{resourceNames.length} 项</Badge>
+          </div>
+          <ResourceList
+            label={block.title || "资源列表"}
+            columns={3}
+            items={resourceNames.map((name, index) => ({
+              id: `${block.instanceId}-${index}`,
+              title: name,
+              description: "Asia / Shanghai",
+              tags: <Tag size="small">资源</Tag>,
+              status: (
+                <Badge tone={tones[index % tones.length]} size="small" dot>
+                  {statuses[index] ?? "正常"}
+                </Badge>
+              ),
+              actions: block.showAction ? (
+                <Button size="small" onClick={triggerAction}>
+                  {block.actionLabel}
+                </Button>
+              ) : undefined,
+            }))}
+          />
+        </section>
+      );
+    }
+    case "statistic": {
+      const [value = "0", unit = "", trend = "", hint = ""] = splitItems(
+        block.description,
+      );
+      return (
+        <Statistic
+          label={block.title}
+          value={value}
+          unit={unit}
+          trend={trend}
+          trendTone={block.tone}
+          hint={hint}
+        />
+      );
+    }
+    case "timeline": {
+      const steps = splitItems(block.description);
+      const details = splitItems(block.items);
+      const timelineSteps = steps.length
+        ? steps
+        : ["步骤一", "步骤二", "步骤三"];
+      return (
+        <section className="builder-widget-block">
+          <div className="builder-widget-heading">
+            <div>
+              <h3>{block.title}</h3>
+              <p>部署步骤与历史状态</p>
+            </div>
+          </div>
+          <Timeline
+            label={block.title || "时间线"}
+            items={timelineSteps.map((step, index) => ({
+              id: `${block.instanceId}-${index}`,
+              title: step,
+              description:
+                index === timelineSteps.length - 1
+                  ? "正在验证当前步骤。"
+                  : "该步骤已经完成。",
+              time: details[index],
+              state: index < timelineSteps.length - 1 ? "complete" : "active",
+            }))}
+          />
+        </section>
+      );
+    }
+    case "progress": {
+      const parts = splitItems(block.description);
+      const value = Number(parts[0]);
+      const max = Number(parts[1]);
+      const display = parts[2];
+      const safeValue = Number.isFinite(value) ? value : 0;
+      const safeMax = Number.isFinite(max) && max > 0 ? max : 100;
+      return (
+        <Progress
+          label={block.title}
+          value={safeValue}
+          max={safeMax}
+          valueText={
+            display && display !== "%"
+              ? display
+              : `${Math.round((Math.min(Math.max(safeValue, 0), safeMax) / safeMax) * 100)}%`
+          }
+          tone={block.tone}
+        />
+      );
+    }
+    case "meter": {
+      const [usedText, totalText, unitText] = splitItems(block.description);
+      const used = Number(usedText);
+      const total = Number(totalText);
+      return (
+        <Meter
+          label={block.title}
+          used={Number.isFinite(used) ? used : 0}
+          total={Number.isFinite(total) ? total : 0}
+          unit={unitText ? ` ${unitText}` : ""}
+          tone={block.tone}
+        />
+      );
+    }
+    case "code-block":
+      return (
+        <CodeBlock
+          filename={block.title}
+          language={block.description}
+          code={block.items.replaceAll(" · ", "\n").replaceAll("·", "\n")}
+          actions={
+            block.showAction ? (
+              <Button size="small" variant="ghost" onClick={triggerAction}>
+                {block.actionLabel}
+              </Button>
+            ) : undefined
+          }
+        />
       );
     case "input":
       return (
@@ -3229,16 +3507,30 @@ function BuilderBlockContent({
       );
     case "select":
       return <BuilderSelectPreview block={block} />;
-    case "checkbox":
+    case "checkbox-field":
       return (
-        <div className="builder-checkbox-block">
-          <Checkbox label={block.title} />
-          <span>
-            <strong>{block.title}</strong>
-            <small>{block.description}</small>
-          </span>
-        </div>
+        <CheckboxField
+          label={block.title}
+          description={block.description}
+          defaultChecked
+        />
       );
+    case "checkbox-group": {
+      const options = splitItems(block.items);
+      return (
+        <CheckboxGroup
+          label={block.title}
+          description={block.description}
+          options={(options.length ? options : ["选项一", "选项二"]).map(
+            (option, index) => ({
+              value: `${block.instanceId}-${index}`,
+              label: option,
+            }),
+          )}
+          defaultValue={[`${block.instanceId}-0`]}
+        />
+      );
+    }
     case "switch":
       return (
         <div className="builder-switch-block">

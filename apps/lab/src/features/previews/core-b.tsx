@@ -127,6 +127,7 @@ export function CorePreviewB({
           value={currentTab}
           onValueChange={setTab}
           size={size}
+          aria-label={previewString(values, "aria-label", "资源视图")}
           tabs={[
             {
               value: "details",

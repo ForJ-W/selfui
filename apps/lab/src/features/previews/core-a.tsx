@@ -3,18 +3,27 @@ import {
   Avatar,
   Badge,
   Button,
+  Card,
   Checkbox,
+  CheckboxField,
+  CheckboxGroup,
+  CodeBlock,
   EmptyState,
   ErrorNotice,
   Field,
   Input,
   LoadingRows,
+  Meter,
   PageHeader,
   Pagination,
+  Progress,
+  ResourceList,
+  Statistic,
   SearchField,
   Select,
   Switch,
   Tag,
+  Timeline,
   Toolbar,
   cn,
   useFieldId,
@@ -40,6 +49,8 @@ export function CorePreviewA({
   const [page, setPage] = useState(2);
   const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState(true);
+  const [checkboxFieldChecked, setCheckboxFieldChecked] = useState(true);
+  const [checkboxGroupValue, setCheckboxGroupValue] = useState(["email"]);
   const [switchEnabled, setSwitchEnabled] = useState(true);
   const [removedTags, setRemovedTags] = useState<string[]>([]);
   const [choice, setChoice] = useState("balanced");
@@ -354,6 +365,320 @@ export function CorePreviewA({
               : "切换样式、尺寸或执行移除操作。"}
           </p>
         </div>
+      );
+    }
+    case "card": {
+      const size = previewControlSize(values);
+      return (
+        <div className="docs-preview-stack">
+          <Card
+            title={previewString(values, "title", "生产环境")}
+            description={previewString(
+              values,
+              "description",
+              "Asia / Shanghai · 最近更新于 2 分钟前",
+            )}
+            size={size}
+            status={
+              previewBoolean(values, "showStatus", true) ? (
+                <Badge tone="success" size={size} dot>
+                  运行中
+                </Badge>
+              ) : undefined
+            }
+            tags={
+              previewBoolean(values, "showTags", true) ? (
+                <>
+                  <Tag size={size} tone="info">
+                    API
+                  </Tag>
+                  <Tag size={size} variant="outline">
+                    v2
+                  </Tag>
+                </>
+              ) : undefined
+            }
+            actions={
+              previewBoolean(values, "showAction", true) ? (
+                <Button size="small">查看</Button>
+              ) : undefined
+            }
+            footer="过去 24 小时可用性 99.99%"
+          >
+            <p className="docs-preview-copy">
+              卡片正文可组合任意 SelfUI 内容，状态、标签和操作分别保持独立语义。
+            </p>
+          </Card>
+        </div>
+      );
+    }
+    case "resource-list": {
+      const layout = previewString(values, "layout", "grid") as "grid" | "list";
+      const columns = previewNumber(values, "columns", 3);
+      const columnCount = columns >= 3 ? 3 : columns >= 2 ? 2 : 1;
+      return (
+        <ResourceList
+          label="服务资源"
+          layout={layout}
+          columns={columnCount}
+          size={previewControlSize(values)}
+          items={[
+            {
+              id: "api",
+              title: "API 网关",
+              description: "ap-southeast-1",
+              tags: <Tag size="small">公开入口</Tag>,
+              status: (
+                <Badge tone="success" size="small" dot>
+                  运行中
+                </Badge>
+              ),
+              actions: <Button size="small">管理</Button>,
+            },
+            {
+              id: "database",
+              title: "主数据库",
+              description: "8 vCPU · 32 GB",
+              tags: <Tag size="small">内部</Tag>,
+              status: (
+                <Badge tone="warning" size="small" dot>
+                  维护中
+                </Badge>
+              ),
+              actions: <Button size="small">查看</Button>,
+            },
+            {
+              id: "storage",
+              title: "对象存储",
+              description: "1.8 TB / 5 TB",
+              tags: <Tag size="small">归档</Tag>,
+              status: (
+                <Badge tone="info" size="small" dot>
+                  同步中
+                </Badge>
+              ),
+              actions: <Button size="small">详情</Button>,
+            },
+          ]}
+        />
+      );
+    }
+    case "statistic": {
+      const size = previewControlSize(values);
+      const trendTone = previewString(values, "tone", "success") as Tone;
+      return (
+        <div className="docs-preview-stat-grid">
+          <Statistic
+            label={previewString(values, "label", "活跃成员")}
+            value={previewNumber(values, "value", 24)}
+            unit={previewString(values, "unit", "人")}
+            trend={previewString(values, "trend", "+3")}
+            trendTone={trendTone}
+            hint="较上周"
+            size={size}
+          />
+          <Statistic
+            label="部署成功率"
+            value="99.8"
+            unit="%"
+            trend="+0.4%"
+            trendTone="success"
+            hint="最近 30 天"
+            size={size}
+          />
+          <Statistic
+            label="待处理告警"
+            value="2"
+            trend="需关注"
+            trendTone="warning"
+            hint="过去 24 小时"
+            size={size}
+          />
+        </div>
+      );
+    }
+    case "timeline": {
+      const size = previewControlSize(values);
+      return (
+        <Timeline
+          label={previewString(values, "label", "部署步骤")}
+          size={size}
+          items={[
+            {
+              id: "build",
+              title: "构建镜像",
+              description: "commit 82ad37c · linux/amd64",
+              time: "10:20",
+              state: "complete",
+            },
+            {
+              id: "upload",
+              title: "推送镜像",
+              description: "镜像已推送到私有注册表。",
+              time: "10:22",
+              state: "complete",
+            },
+            {
+              id: "deploy",
+              title: "切换生产流量",
+              description: "正在验证健康检查和真实请求。",
+              time: "10:24",
+              state: previewBoolean(values, "showError") ? "error" : "active",
+              actions: (
+                <Button size="small" variant="ghost">
+                  查看日志
+                </Button>
+              ),
+            },
+            { id: "verify", title: "完成验收", state: "pending" },
+          ]}
+        />
+      );
+    }
+    case "progress": {
+      const value = previewNumber(values, "value", 72);
+      const max = previewNumber(values, "max", 100);
+      const size = previewControlSize(values);
+      return (
+        <div className="docs-preview-stack">
+          <Progress
+            label={previewString(values, "label", "上传进度")}
+            value={value}
+            max={max}
+            tone={previewString(values, "tone", "success") as Tone}
+            showValue={previewBoolean(values, "showValue", true)}
+            size={size}
+          />
+          <Progress
+            label="数据迁移"
+            value={2}
+            max={5}
+            valueText="2 / 5 项"
+            tone="info"
+            size={size}
+          />
+          <Progress label="等待处理" value={0} tone="neutral" size={size} />
+        </div>
+      );
+    }
+    case "meter": {
+      const size = previewControlSize(values);
+      return (
+        <div className="docs-preview-stack">
+          <Meter
+            label={previewString(values, "label", "内存")}
+            used={previewNumber(values, "used", 6.4)}
+            total={previewNumber(values, "total", 16)}
+            unit={previewString(values, "unit", " GB")}
+            tone={previewString(values, "tone", "warning") as Tone}
+            showValue={previewBoolean(values, "showValue", true)}
+            formatValue={(amount) => amount.toFixed(1)}
+            size={size}
+          />
+          <Meter
+            label="CPU"
+            used={38}
+            total={100}
+            unit="%"
+            tone="success"
+            size={size}
+          />
+          <Meter
+            label="存储"
+            used={1.8}
+            total={5}
+            unit=" TB"
+            tone="info"
+            formatValue={(amount) => amount.toFixed(1)}
+            size={size}
+          />
+        </div>
+      );
+    }
+    case "code-block": {
+      const code = previewString(
+        values,
+        "code",
+        'export function Example() {\n  return <Button variant="primary">保存</Button>;\n}',
+      );
+      return (
+        <CodeBlock
+          filename={previewString(values, "filename", "src/Example.tsx")}
+          language={previewString(values, "language", "tsx")}
+          wrap={previewBoolean(values, "wrap")}
+          size={previewControlSize(values)}
+          code={code}
+          actions={
+            previewBoolean(values, "showCustomAction", true) ? (
+              <Button size="small" variant="ghost">
+                在编辑器中打开
+              </Button>
+            ) : undefined
+          }
+        />
+      );
+    }
+    case "checkbox-field": {
+      return (
+        <CheckboxField
+          label={previewString(values, "label", "启用通知")}
+          description={previewString(
+            values,
+            "description",
+            "只在安全事件发生时发送邮件。",
+          )}
+          error={
+            previewBoolean(values, "showError")
+              ? previewString(values, "error", "请确认通知地址")
+              : undefined
+          }
+          size={previewControlSize(values)}
+          checked={checkboxFieldChecked}
+          disabled={previewBoolean(values, "disabled")}
+          onChange={(event) => setCheckboxFieldChecked(event.target.checked)}
+        />
+      );
+    }
+    case "checkbox-group": {
+      return (
+        <CheckboxGroup
+          label={previewString(values, "label", "通知方式")}
+          description={previewString(
+            values,
+            "description",
+            "可以选择多种渠道。",
+          )}
+          error={
+            previewBoolean(values, "showError")
+              ? previewString(values, "error", "至少选择一种通知方式")
+              : undefined
+          }
+          orientation={
+            previewString(values, "orientation", "vertical") as
+              "vertical" | "horizontal"
+          }
+          size={previewControlSize(values)}
+          required
+          value={checkboxGroupValue}
+          onChange={setCheckboxGroupValue}
+          options={[
+            {
+              value: "email",
+              label: "邮件",
+              description: "发送到账户当前邮箱。",
+            },
+            {
+              value: "webhook",
+              label: "Webhook",
+              description: "推送到自定义 HTTPS 地址。",
+            },
+            {
+              value: "sms",
+              label: "短信",
+              disabled: true,
+            },
+          ]}
+        />
       );
     }
     case "search-field":

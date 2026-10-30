@@ -1557,6 +1557,12 @@ html body[data-scroll-locked] {
 .docs-preview-form {
   width: min(100%, 280px);
 }
+.docs-preview-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  width: 100%;
+}
 .docs-preview-row {
   display: flex;
   flex-wrap: wrap;
@@ -5345,4 +5351,81 @@ body.studio-gesture-active * {
 .docs-preview-scrollarea-item strong {
   color: var(--ink);
   font-weight: var(--weight-label);
+}
+
+/* Structural components inside the prototype canvas */
+.studio-block-preview > .ui-card,
+.studio-block-preview > .ui-statistic {
+  height: 100%;
+}
+.studio-block-preview > .ui-card {
+  overflow: hidden;
+}
+.studio-block-preview > .ui-statistic {
+  align-content: center;
+}
+.builder-card-copy {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.builder-widget-block {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.builder-widget-block .builder-widget-heading {
+  margin-bottom: 0;
+}
+.builder-widget-block .ui-resource-list {
+  gap: 8px;
+}
+.builder-widget-block .ui-card-header {
+  padding: 11px 12px 8px;
+}
+.builder-widget-block .ui-card-body,
+.builder-widget-block .ui-card-tags {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+.builder-widget-block .ui-card-body {
+  padding-bottom: 11px;
+}
+.builder-widget-block .ui-timeline {
+  min-height: 0;
+}
+.builder-widget-block .ui-timeline-item {
+  padding-bottom: 13px;
+}
+.builder-widget-block .ui-timeline-marker::after {
+  height: calc(100% + 13px);
+}
+.studio-block-preview > .ui-checkbox-field {
+  height: 100%;
+  align-content: center;
+  padding: 14px 16px;
+  background: var(--surface);
+}
+.studio-block-preview > .ui-checkbox-group {
+  height: 100%;
+  align-content: start;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--surface);
+}
+.studio-block-preview > .ui-progress,
+.studio-block-preview > .ui-meter {
+  height: 100%;
+  align-content: center;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--surface);
+}
+.studio-block-preview > .ui-code-block {
+  height: 100%;
 }

@@ -1,25 +1,35 @@
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   Badge,
   Button,
+  Card,
   Checkbox,
+  CheckboxField,
+  CheckboxGroup,
+  CodeBlock,
   ConfirmDialog,
+  CopyValue,
   Dialog,
+  EmptyState,
+  ErrorNotice,
   Field,
   Input,
-  CopyValue,
+  Meter,
   PageHeader,
   PageTransition,
   Pagination,
+  Progress,
+  ResourceList,
   ScrollArea,
   Select,
+  Statistic,
   Switch,
+  Tabs,
   Tag,
-  EmptyState,
-  ErrorNotice,
+  Timeline,
 } from "./index";
 describe("shared interactive primitives", () => {
   it("locks a busy action and exposes its state to assistive technology", async () => {
@@ -428,5 +438,315 @@ describe("pagination", () => {
     expect(
       screen.getByRole("combobox", { name: "每页项数" }),
     ).toHaveTextContent("20 项");
+  });
+});
+
+describe("structured content components", () => {
+  it("renders a card with distinct title, status, tags, actions and footer regions", () => {
+    const { container } = render(
+      <Card
+        title="生产环境"
+        description="Asia / Shanghai"
+        status={<Badge tone="success">运行中</Badge>}
+        tags={
+          <>
+            <Tag>API</Tag>
+            <Tag variant="outline">v2</Tag>
+          </>
+        }
+        actions={<Button size="small">管理</Button>}
+        footer="最近更新于 2 分钟前"
+      >
+        <p>资源摘要</p>
+      </Card>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "生产环境" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("运行中")).toBeInTheDocument();
+    expect(screen.getByText("API")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "管理" })).toBeInTheDocument();
+    expect(screen.getByText("最近更新于 2 分钟前")).toBeInTheDocument();
+    expect(container.querySelector(".ui-card-footer")).not.toBeNull();
+  });
+
+  it("renders resource cards in a labelled responsive list", () => {
+    const { container } = render(
+      <ResourceList
+        label="服务资源"
+        layout="grid"
+        columns={2}
+        items={[
+          {
+            id: "api",
+            title: "API 网关",
+            status: <Badge tone="success">运行中</Badge>,
+            actions: <Button size="small">管理</Button>,
+          },
+          { id: "db", title: "主数据库" },
+        ]}
+      />,
+    );
+
+    const list = screen.getByRole("list", { name: "服务资源" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(container.querySelector(".ui-resource-list")).toHaveAttribute(
+      "data-layout",
+      "grid",
+    );
+    expect(container.querySelector(".ui-resource-list")).toHaveAttribute(
+      "data-columns",
+      "2",
+    );
+  });
+
+  it("presents statistic values with their unit and trend", () => {
+    render(
+      <Statistic
+        label="活跃成员"
+        value="24"
+        unit="人"
+        trend="+3"
+        trendTone="success"
+        hint="较上周"
+      />,
+    );
+
+    const statistic = screen.getByRole("region", { name: "活跃成员" });
+    expect(statistic).toHaveTextContent("24");
+    expect(statistic).toHaveTextContent("人");
+    expect(statistic).toHaveTextContent("+3");
+    expect(statistic).toHaveTextContent("较上周");
+  });
+
+  it("announces timeline state text instead of relying on marker colour", () => {
+    render(
+      <Timeline
+        label="部署步骤"
+        items={[
+          { id: "build", title: "构建镜像", state: "complete" },
+          { id: "deploy", title: "切换流量", state: "active" },
+        ]}
+      />,
+    );
+
+    const timeline = screen.getByRole("list", { name: "部署步骤" });
+    expect(within(timeline).getByText("已完成")).toHaveClass("sr-only");
+    expect(within(timeline).getByText("进行中")).toHaveClass("sr-only");
+  });
+
+  it("exposes progress and meter values through ARIA", () => {
+    render(
+      <>
+        <Progress label="上传进度" value={2} max={5} valueText="2 / 5 项" />
+        <Meter
+          label="内存"
+          used={6.4}
+          total={16}
+          unit=" GB"
+          formatValue={(value) => value.toFixed(1)}
+        />
+      </>,
+    );
+
+    const progress = screen.getByRole("progressbar", { name: "上传进度" });
+    expect(progress).toHaveAttribute("aria-valuemin", "0");
+    expect(progress).toHaveAttribute("aria-valuemax", "5");
+    expect(progress).toHaveAttribute("aria-valuenow", "2");
+    expect(progress).toHaveAttribute("aria-valuetext", "2 / 5 项");
+
+    const meter = screen.getByRole("meter", { name: "内存" });
+    expect(meter).toHaveAttribute("aria-valuemin", "0");
+    expect(meter).toHaveAttribute("aria-valuemax", "16");
+    expect(meter).toHaveAttribute("aria-valuenow", "6.4");
+    expect(meter).toHaveAttribute("aria-valuetext", "6.4 GB / 16.0 GB");
+  });
+});
+
+describe("checkbox fields and groups", () => {
+  it("associates a visible label, description and error with one checkbox", () => {
+    render(
+      <CheckboxField
+        label="启用通知"
+        description="只在安全事件发生时发送邮件。"
+        error="请确认通知地址"
+      />,
+    );
+
+    const checkbox = screen.getByRole("checkbox", { name: "启用通知" });
+    expect(checkbox).toHaveAccessibleDescription(
+      "只在安全事件发生时发送邮件。 请确认通知地址",
+    );
+    expect(checkbox).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent("请确认通知地址");
+  });
+
+  it("returns the complete selected set from an uncontrolled group", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <CheckboxGroup
+        label="通知方式"
+        defaultValue={["email"]}
+        onChange={onChange}
+        options={[
+          { value: "email", label: "邮件" },
+          { value: "webhook", label: "Webhook" },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: "通知方式" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "邮件" })).toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "Webhook" }));
+    expect(onChange).toHaveBeenLastCalledWith(["email", "webhook"]);
+    expect(screen.getByRole("checkbox", { name: "Webhook" })).toBeChecked();
+  });
+
+  it("marks a group with an error as invalid without changing its group name", () => {
+    render(
+      <CheckboxGroup
+        label="通知方式"
+        error="至少选择一种通知方式"
+        options={[{ value: "email", label: "邮件" }]}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: "通知方式" })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+});
+
+describe("code and tabs accessibility", () => {
+  it("uses a neutral fallback tab list name when none is provided", () => {
+    render(
+      <Tabs
+        value="details"
+        onValueChange={() => {}}
+        tabs={[{ value: "details", label: "详情" }]}
+      >
+        详情内容
+      </Tabs>,
+    );
+
+    expect(screen.getByRole("tablist", { name: "标签页" })).toBeInTheDocument();
+  });
+
+  it("uses the caller-provided tab list name", () => {
+    render(
+      <Tabs
+        value="details"
+        onValueChange={() => {}}
+        aria-label="资源视图"
+        tabs={[
+          { value: "details", label: "详情" },
+          { value: "access", label: "访问" },
+        ]}
+      >
+        详情内容
+      </Tabs>,
+    );
+
+    expect(
+      screen.getByRole("tablist", { name: "资源视图" }),
+    ).toBeInTheDocument();
+  });
+
+  it("toggles wrapping without changing copy or download source", async () => {
+    const user = userEvent.setup();
+    const code = 'const message = "保留完整原文";\nconsole.log(message);\n';
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue(undefined);
+    const createObjectURL = vi.fn().mockReturnValue("blob:selfui-test");
+    const revokeObjectURL = vi.fn();
+    const originalCreate = Object.getOwnPropertyDescriptor(
+      URL,
+      "createObjectURL",
+    );
+    const originalRevoke = Object.getOwnPropertyDescriptor(
+      URL,
+      "revokeObjectURL",
+    );
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: createObjectURL,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+
+    try {
+      const { container } = render(
+        <CodeBlock
+          filename="src/example.ts"
+          language="ts"
+          code={code}
+          downloadFilename="example.ts"
+          actions={<Button size="small">自定义操作</Button>}
+        />,
+      );
+
+      expect(screen.getByText("src/example.ts")).toBeInTheDocument();
+      expect(screen.getByText("ts")).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "自定义操作" }),
+      ).toBeInTheDocument();
+      expect(container.querySelector(".ui-code-block-pre")).toHaveAttribute(
+        "data-wrap",
+        "false",
+      );
+
+      await user.click(screen.getByRole("button", { name: "开启自动换行" }));
+      expect(container.querySelector(".ui-code-block-pre")).toHaveAttribute(
+        "data-wrap",
+        "true",
+      );
+
+      await user.click(screen.getByRole("button", { name: "复制代码" }));
+      expect(writeText).toHaveBeenCalledWith(code);
+
+      await user.click(screen.getByRole("button", { name: "下载 example.ts" }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const blob = createObjectURL.mock.calls[0][0] as Blob;
+      await expect(blob.text()).resolves.toBe(code);
+      expect(click).toHaveBeenCalledTimes(1);
+    } finally {
+      if (originalCreate) {
+        Object.defineProperty(URL, "createObjectURL", originalCreate);
+      } else {
+        Reflect.deleteProperty(URL, "createObjectURL");
+      }
+      if (originalRevoke) {
+        Object.defineProperty(URL, "revokeObjectURL", originalRevoke);
+      } else {
+        Reflect.deleteProperty(URL, "revokeObjectURL");
+      }
+      click.mockRestore();
+    }
+  });
+
+  it("clears a previous copied state when the next copy fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("denied"));
+    render(<CopyValue value="SELFUI_COPY_STATE" />);
+
+    await user.click(screen.getByRole("button", { name: "复制" }));
+    const copiedButton = await screen.findByRole("button", { name: "已复制" });
+    await user.click(copiedButton);
+
+    expect(
+      await screen.findByRole("button", { name: "复制" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("手动选中");
   });
 });

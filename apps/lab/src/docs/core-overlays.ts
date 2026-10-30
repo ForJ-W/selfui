@@ -197,6 +197,7 @@ export const coreOverlayDocs: ComponentDoc[] = [
 <Tabs
   value={tab}
   onValueChange={setTab}
+  aria-label="资源视图"
   tabs={[
     { value: "details", label: "详情" },
     { value: "access", label: "访问" },
@@ -235,9 +236,15 @@ export const coreOverlayDocs: ComponentDoc[] = [
         required: true,
         description: "当前标签内容。",
       },
+      {
+        name: "aria-label",
+        type: "string",
+        description: "标签栏的可访问名称；由调用方按页面语境提供。",
+      },
     ],
     notes: [
       "方向键、Home 和 End 由 Radix 处理。",
+      "aria-label 不再硬编码为“详情分类”，应说明这组标签控制的内容。",
       "标签是非路由状态；页面切换应使用路由。",
     ],
   },

@@ -666,16 +666,25 @@ it("derives primary navigation totals from the documentation registry", async ()
     document.querySelector(".lab-main .ui-page-transition"),
   ).toBeInTheDocument();
   const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
+  const componentCount = componentDocs.filter(
+    (doc) => doc.category === "core" || doc.category === "utils",
+  ).length;
+  const applicationCount = componentDocs.filter(
+    (doc) =>
+      doc.category === "application" ||
+      doc.category === "auth" ||
+      doc.category === "account",
+  ).length;
 
   expect(
     within(primaryNav).getByRole("link", { name: /全部/ }),
-  ).toHaveTextContent("46");
+  ).toHaveTextContent(String(componentDocs.length));
   expect(
     within(primaryNav).getByRole("link", { name: /组件/ }),
-  ).toHaveTextContent("31");
+  ).toHaveTextContent(String(componentCount));
   expect(
     within(primaryNav).getByRole("link", { name: /应用/ }),
-  ).toHaveTextContent("15");
+  ).toHaveTextContent(String(applicationCount));
 });
 
 it("switches documents directly from the sidebar without returning to the index", async () => {
@@ -883,4 +892,53 @@ it("renders the AppShell preview without duplicate-key warnings", async () => {
   ).toBeInTheDocument();
   expect(consoleError).not.toHaveBeenCalled();
   consoleError.mockRestore();
+});
+
+it("adds the new structural components as independently editable canvas blocks", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 资源列表 到画布" }),
+  );
+  const resourceBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="resource-list"]',
+  )!;
+  expect(resourceBlock).not.toBeNull();
+  expect(
+    within(resourceBlock).getByRole("list", { name: "服务资源" }),
+  ).toBeInTheDocument();
+  expect(within(resourceBlock).getAllByRole("listitem")).toHaveLength(3);
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 概览统计 到画布" }),
+  );
+  const statisticBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="statistic"]',
+  )!;
+  expect(
+    within(statisticBlock).getByRole("region", { name: "活跃成员" }),
+  ).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "添加 代码块 到画布" }));
+  const codeBlock = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="code-block"]',
+  )!;
+  expect(codeBlock.querySelector(".ui-code-block")).not.toBeNull();
+  expect(
+    within(codeBlock).getByRole("button", { name: "复制代码" }),
+  ).toBeInTheDocument();
+
+  await user.click(
+    screen.getByRole("button", { name: "添加 复选框组 到画布" }),
+  );
+  const checkboxGroup = container.querySelector<HTMLElement>(
+    '[data-canvas-block][data-block-kind="checkbox-group"]',
+  )!;
+  expect(
+    within(checkboxGroup).getByRole("group", { name: "通知方式" }),
+  ).toBeInTheDocument();
+  expect(
+    within(checkboxGroup).getByRole("checkbox", { name: "邮件" }),
+  ).toBeChecked();
 });

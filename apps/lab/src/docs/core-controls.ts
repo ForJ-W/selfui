@@ -45,6 +45,149 @@ export const coreControlDocs: ComponentDoc[] = [
     ],
   },
   {
+    id: "checkbox-field",
+    name: "CheckboxField",
+    category: "core",
+    kind: "component",
+    summary: "把复选框、可见标题、说明和错误提示封装成可访问字段。",
+    description:
+      "可见 label 与原生 checkbox 保持关联，description 和 error 自动进入 aria-describedby；错误状态同时设置 aria-invalid。",
+    importStatement: 'import { CheckboxField } from "@selfui/core";',
+    usage: `<CheckboxField
+  label="启用通知"
+  description="只在安全事件发生时发送邮件。"
+  error={error}
+  checked={enabled}
+  onChange={(event) => setEnabled(event.target.checked)}
+/>`,
+    api: [
+      {
+        name: "label",
+        type: "string",
+        required: true,
+        description: "可见标题和可访问名称。",
+      },
+      {
+        name: "description",
+        type: "ReactNode",
+        description: "字段说明，自动关联到复选框。",
+      },
+      {
+        name: "error",
+        type: "ReactNode",
+        description: "错误提示，自动关联并设置 aria-invalid。",
+      },
+      {
+        name: "indeterminate",
+        type: "boolean",
+        defaultValue: "false",
+        description: "批量选择中的半选状态。",
+      },
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "复选框触点和文字尺寸。",
+      },
+      {
+        name: "checked / defaultChecked / onChange",
+        type: "原生属性",
+        description: "受控或非受控选择。",
+      },
+    ],
+    notes: [
+      "不要再用外层 label 包住 CheckboxField，组件内部已经包含点击标签。",
+      "description 和 error 同时存在时都会提供给辅助技术。",
+    ],
+  },
+  {
+    id: "checkbox-group",
+    name: "CheckboxGroup",
+    category: "core",
+    kind: "component",
+    summary: "用 fieldset 和 legend 封装多选选项、说明与错误。",
+    description:
+      "支持受控和非受控值、横向或纵向布局、统一禁用、必填标记以及每项独立说明和禁用状态。",
+    importStatement: 'import { CheckboxGroup } from "@selfui/core";',
+    usage: `<CheckboxGroup
+  label="通知方式"
+  description="可以选择多种渠道。"
+  value={channels}
+  onChange={setChannels}
+  options={[
+    { value: "email", label: "邮件" },
+    { value: "webhook", label: "Webhook", description: "推送到自定义地址" },
+  ]}
+/>`,
+    api: [
+      {
+        name: "label",
+        type: "string",
+        required: true,
+        description: "fieldset 的 legend 内容。",
+      },
+      {
+        name: "options",
+        type: "CheckboxGroupOption[]",
+        required: true,
+        description: "value、label、description 和 disabled。",
+      },
+      {
+        name: "description",
+        type: "ReactNode",
+        description: "组的补充说明。",
+      },
+      {
+        name: "error",
+        type: "ReactNode",
+        description: "组级错误提示，并设置 aria-invalid。",
+      },
+      {
+        name: "value",
+        type: "string[]",
+        description: "受控选中值。",
+      },
+      {
+        name: "defaultValue",
+        type: "string[]",
+        defaultValue: "[]",
+        description: "非受控初始值。",
+      },
+      {
+        name: "onChange",
+        type: "(value: string[]) => void",
+        description: "选中值变化回调。",
+      },
+      {
+        name: "name",
+        type: "string",
+        description: "原生表单字段名称；缺省时使用组 ID。",
+      },
+      {
+        name: "orientation",
+        type: '"vertical" | "horizontal"',
+        defaultValue: '"vertical"',
+        description: "选项排列方向。",
+      },
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "全部选项的尺寸。",
+      },
+      {
+        name: "disabled / required",
+        type: "boolean",
+        defaultValue: "false",
+        description: "统一禁用或标记必填。",
+      },
+    ],
+    notes: [
+      "组名使用 fieldset/legend，不把一组复选框伪装成单个 label。",
+      "选项的 checked 由组值派生，调用方不要另外维护不一致的每项状态。",
+    ],
+  },
+  {
     id: "switch",
     name: "Switch",
     category: "core",

@@ -76,6 +76,15 @@ it("offers live size adjustment for every visual core control", () => {
     "copy-value",
     "tag",
     "avatar",
+    "card",
+    "resource-list",
+    "statistic",
+    "timeline",
+    "progress",
+    "meter",
+    "code-block",
+    "checkbox-field",
+    "checkbox-group",
   ]) {
     expect(
       previewControls[id]?.some((control) => control.key === "size"),

@@ -72,6 +72,7 @@ export default function ComponentDocPage({
         <Tabs
           value={view}
           onValueChange={setView}
+          aria-label="文档视图切换"
           tabs={[
             { value: "preview", label: "预览" },
             { value: "code", label: "代码" },

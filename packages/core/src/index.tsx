@@ -22,10 +22,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   Inbox,
   LoaderCircle,
   MoreHorizontal,
   Search,
+  WrapText,
   X,
 } from "lucide-react";
 import { cn } from "./cn";
@@ -155,6 +157,165 @@ export function Checkbox({
     </label>
   );
 }
+export type CheckboxFieldProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type" | "size"
+> & {
+  label: string;
+  description?: ReactNode;
+  error?: ReactNode;
+  indeterminate?: boolean;
+  size?: ControlSize;
+  className?: string;
+};
+export function CheckboxField({
+  label,
+  description,
+  error,
+  indeterminate,
+  size = "default",
+  className,
+  id,
+  "aria-describedby": ariaDescribedBy,
+  ...props
+}: CheckboxFieldProps) {
+  const generatedId = useId();
+  const inputId = id ?? `selfui-checkbox-${generatedId.replaceAll(":", "")}`;
+  const titleId = `${inputId}-title`;
+  const descriptionId = `${inputId}-description`;
+  const errorId = `${inputId}-error`;
+  const describedBy =
+    [ariaDescribedBy, description && descriptionId, error && errorId]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  return (
+    <div
+      className={cn("ui-checkbox-field", className)}
+      data-size={size}
+      data-invalid={error ? true : undefined}
+    >
+      <Checkbox
+        {...props}
+        id={inputId}
+        label={label}
+        aria-labelledby={titleId}
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
+        indeterminate={indeterminate}
+        size={size}
+      />
+      <span className="ui-checkbox-field-copy">
+        <label id={titleId} htmlFor={inputId}>
+          {label}
+        </label>
+        {description && (
+          <span id={descriptionId} className="ui-checkbox-field-description">
+            {description}
+          </span>
+        )}
+        {error && (
+          <span id={errorId} className="ui-field-error" role="alert">
+            {error}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+export type CheckboxGroupOption = {
+  value: string;
+  label: string;
+  description?: ReactNode;
+  disabled?: boolean;
+};
+export function CheckboxGroup({
+  label,
+  description,
+  error,
+  options,
+  value,
+  defaultValue = [],
+  onChange,
+  name,
+  orientation = "vertical",
+  size = "default",
+  disabled = false,
+  required = false,
+  className,
+}: {
+  label: string;
+  description?: ReactNode;
+  error?: ReactNode;
+  options: CheckboxGroupOption[];
+  value?: string[];
+  defaultValue?: string[];
+  onChange?: (value: string[]) => void;
+  name?: string;
+  orientation?: "vertical" | "horizontal";
+  size?: ControlSize;
+  disabled?: boolean;
+  required?: boolean;
+  className?: string;
+}) {
+  const generatedId = useId();
+  const [internalValue, setInternalValue] = useState(defaultValue);
+  const selected = value ?? internalValue;
+  const groupId = `selfui-checkbox-group-${generatedId.replaceAll(":", "")}`;
+  const descriptionId = `${groupId}-description`;
+  const errorId = `${groupId}-error`;
+  const describedBy =
+    [description && descriptionId, error && errorId]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const update = (next: string[]) => {
+    if (value === undefined) setInternalValue(next);
+    onChange?.(next);
+  };
+  return (
+    <fieldset
+      className={cn("ui-checkbox-group", className)}
+      data-size={size}
+      data-orientation={orientation}
+      data-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      aria-invalid={error ? true : undefined}
+      aria-required={required || undefined}
+      disabled={disabled}
+    >
+      <legend>{label}</legend>
+      {description && (
+        <p id={descriptionId} className="ui-checkbox-group-description">
+          {description}
+        </p>
+      )}
+      <div className="ui-checkbox-group-options">
+        {options.map((option) => (
+          <CheckboxField
+            key={option.value}
+            name={name ?? groupId}
+            value={option.value}
+            label={option.label}
+            description={option.description}
+            checked={selected.includes(option.value)}
+            disabled={disabled || option.disabled}
+            size={size}
+            onChange={(event) => {
+              const next = event.currentTarget.checked
+                ? [...selected, option.value]
+                : selected.filter((item) => item !== option.value);
+              update(next);
+            }}
+          />
+        ))}
+      </div>
+      {error && (
+        <p id={errorId} className="ui-field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
 export function Switch({
   label,
   className,
@@ -264,6 +425,470 @@ export function Tag({
         </button>
       )}
     </span>
+  );
+}
+export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
+  title: ReactNode;
+  description?: ReactNode;
+  tags?: ReactNode;
+  status?: ReactNode;
+  actions?: ReactNode;
+  footer?: ReactNode;
+  size?: ControlSize;
+  children?: ReactNode;
+};
+export function Card({
+  title,
+  description,
+  tags,
+  status,
+  actions,
+  footer,
+  size = "default",
+  className,
+  children,
+  ...props
+}: CardProps) {
+  return (
+    <article {...props} className={cn("ui-card", className)} data-size={size}>
+      <header className="ui-card-header">
+        <div className="ui-card-heading">
+          <div className="ui-card-title-row">
+            <h3>{title}</h3>
+            {status && <span className="ui-card-status">{status}</span>}
+          </div>
+          {description && <p>{description}</p>}
+        </div>
+        {actions && <div className="ui-card-actions">{actions}</div>}
+      </header>
+      {tags && <div className="ui-card-tags">{tags}</div>}
+      {children && <div className="ui-card-body">{children}</div>}
+      {footer && <footer className="ui-card-footer">{footer}</footer>}
+    </article>
+  );
+}
+export type ResourceListItem = {
+  id?: string;
+  title: ReactNode;
+  description?: ReactNode;
+  tags?: ReactNode;
+  status?: ReactNode;
+  actions?: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
+};
+export function ResourceList({
+  items,
+  layout = "grid",
+  columns = 3,
+  size = "default",
+  label = "资源列表",
+  empty,
+  className,
+}: {
+  items: ResourceListItem[];
+  layout?: "grid" | "list";
+  columns?: 1 | 2 | 3;
+  size?: ControlSize;
+  label?: string;
+  empty?: ReactNode;
+  className?: string;
+}) {
+  if (!items.length) return <>{empty}</>;
+  return (
+    <div className={cn("ui-resource-list-shell", className)}>
+      <ul
+        className="ui-resource-list"
+        data-layout={layout}
+        data-columns={columns}
+        data-size={size}
+        aria-label={label}
+      >
+        {items.map((item, index) => (
+          <li key={item.id ?? index}>
+            <Card
+              title={item.title}
+              description={item.description}
+              tags={item.tags}
+              status={item.status}
+              actions={item.actions}
+              footer={item.footer}
+              size={size}
+            >
+              {item.children}
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+export function Statistic({
+  label,
+  value,
+  unit,
+  hint,
+  trend,
+  trendTone = "neutral",
+  icon,
+  size = "default",
+  className,
+}: {
+  label: string;
+  value: ReactNode;
+  unit?: string;
+  hint?: ReactNode;
+  trend?: ReactNode;
+  trendTone?: Tone;
+  icon?: ReactNode;
+  size?: ControlSize;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cn("ui-statistic", className)}
+      data-size={size}
+      aria-label={label}
+    >
+      <div className="ui-statistic-heading">
+        <span>{label}</span>
+        {icon && (
+          <span className="ui-statistic-icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
+      </div>
+      <div className="ui-statistic-value">
+        <strong>{value}</strong>
+        {unit && <span>{unit}</span>}
+      </div>
+      {(trend || hint) && (
+        <div className="ui-statistic-footer">
+          {trend && (
+            <span className="ui-statistic-trend" data-tone={trendTone}>
+              {trend}
+            </span>
+          )}
+          {hint && <span>{hint}</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+export type TimelineItem = {
+  id?: string;
+  title: ReactNode;
+  description?: ReactNode;
+  time?: ReactNode;
+  state?: "complete" | "active" | "pending" | "error";
+  icon?: ReactNode;
+  actions?: ReactNode;
+};
+const timelineStateLabels = {
+  complete: "已完成",
+  active: "进行中",
+  pending: "待处理",
+  error: "失败",
+} as const;
+export function Timeline({
+  items,
+  label = "时间线",
+  size = "default",
+  className,
+}: {
+  items: TimelineItem[];
+  label?: string;
+  size?: ControlSize;
+  className?: string;
+}) {
+  return (
+    <ol
+      className={cn("ui-timeline", className)}
+      data-size={size}
+      aria-label={label}
+    >
+      {items.map((item, index) => {
+        const state = item.state ?? "pending";
+        return (
+          <li
+            key={item.id ?? index}
+            data-state={state}
+            className="ui-timeline-item"
+          >
+            <span className="ui-timeline-marker" aria-hidden="true">
+              {item.icon ?? <span />}
+            </span>
+            <div className="ui-timeline-content">
+              <div className="ui-timeline-heading">
+                <h3>{item.title}</h3>
+                {item.time && <span>{item.time}</span>}
+              </div>
+              <span className="sr-only">{timelineStateLabels[state]}</span>
+              {item.description && <p>{item.description}</p>}
+              {item.actions && (
+                <div className="ui-timeline-actions">{item.actions}</div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+export function Progress({
+  label,
+  value,
+  max = 100,
+  valueText,
+  tone = "info",
+  showValue = true,
+  size = "default",
+  className,
+}: {
+  label: string;
+  value: number;
+  max?: number;
+  valueText?: string;
+  tone?: Tone;
+  showValue?: boolean;
+  size?: ControlSize;
+  className?: string;
+}) {
+  const numericMax = Number.isFinite(max) ? max : 100;
+  const safeMax = numericMax > 0 ? numericMax : 100;
+  const numericValue = Number.isFinite(value) ? value : 0;
+  const safeValue = Math.min(Math.max(numericValue, 0), safeMax);
+  const percentage = Math.round((safeValue / safeMax) * 100);
+  return (
+    <div
+      className={cn("ui-progress", className)}
+      data-size={size}
+      data-tone={tone}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={safeMax}
+      aria-valuenow={safeValue}
+      aria-valuetext={valueText ?? `${percentage}%`}
+    >
+      <div className="ui-progress-heading">
+        <span>{label}</span>
+        {showValue && <strong>{valueText ?? `${percentage}%`}</strong>}
+      </div>
+      <div className="ui-progress-track" aria-hidden="true">
+        <span style={{ width: `${percentage}%` }} />
+      </div>
+    </div>
+  );
+}
+export function Meter({
+  label,
+  used,
+  total,
+  unit = "",
+  tone = "info",
+  showValue = true,
+  formatValue = (value) => String(value),
+  size = "default",
+  className,
+}: {
+  label: string;
+  used: number;
+  total: number;
+  unit?: string;
+  tone?: Tone;
+  showValue?: boolean;
+  formatValue?: (value: number) => string;
+  size?: ControlSize;
+  className?: string;
+}) {
+  const safeTotal = Number.isFinite(total) ? Math.max(total, 0) : 0;
+  const numericUsed = Number.isFinite(used) ? used : 0;
+  const safeUsed =
+    safeTotal > 0 ? Math.min(Math.max(numericUsed, 0), safeTotal) : 0;
+  const percentage =
+    safeTotal > 0 ? Math.round((safeUsed / safeTotal) * 100) : 0;
+  const displayValue = `${formatValue(safeUsed)}${unit} / ${formatValue(safeTotal)}${unit}`;
+  return (
+    <div
+      className={cn("ui-meter", className)}
+      data-size={size}
+      data-tone={tone}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={safeTotal}
+      aria-valuenow={safeUsed}
+      aria-valuetext={displayValue}
+    >
+      <div className="ui-meter-heading">
+        <span>{label}</span>
+        {showValue && <strong>{displayValue}</strong>}
+      </div>
+      <div className="ui-meter-track" aria-hidden="true">
+        <span style={{ width: `${percentage}%` }} />
+      </div>
+    </div>
+  );
+}
+function useCopyFeedback(value: string) {
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState(false);
+  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timeout.current), []);
+  useEffect(() => {
+    clearTimeout(timeout.current);
+    setCopied(false);
+    setError(false);
+  }, [value]);
+  const copy = async () => {
+    clearTimeout(timeout.current);
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API is unavailable");
+      }
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setError(false);
+      timeout.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      clearTimeout(timeout.current);
+      setCopied(false);
+      setError(true);
+    }
+  };
+  return { copied, error, copy };
+}
+function downloadFilenameFor(
+  filename: string | undefined,
+  language: string | undefined,
+) {
+  const basename = filename?.split(/[\\/]/).filter(Boolean).at(-1);
+  if (basename) return basename;
+  const extension = language?.trim().toLowerCase();
+  return `snippet.${extension && /^[a-z0-9]+$/u.test(extension) ? extension : "txt"}`;
+}
+export type CodeBlockProps = {
+  code: string;
+  filename?: string;
+  language?: string;
+  wrap?: boolean;
+  actions?: ReactNode;
+  downloadFilename?: string;
+  size?: ControlSize;
+  className?: string;
+};
+export function CodeBlock({
+  code,
+  filename,
+  language,
+  wrap = false,
+  actions,
+  downloadFilename,
+  size = "default",
+  className,
+}: CodeBlockProps) {
+  const [wrapped, setWrapped] = useState(wrap);
+  const [downloadError, setDownloadError] = useState(false);
+  const { copied, error, copy } = useCopyFeedback(code);
+  const downloadName = downloadFilenameFor(
+    downloadFilename ?? filename,
+    language,
+  );
+  useEffect(() => setWrapped(wrap), [wrap]);
+  useEffect(() => setDownloadError(false), [code, downloadName]);
+  const download = () => {
+    try {
+      setDownloadError(false);
+      const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = downloadName;
+      link.hidden = true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // The download has already started; cleanup failure is non-fatal.
+        }
+      }, 0);
+    } catch {
+      setDownloadError(true);
+    }
+  };
+  return (
+    <section
+      className={cn("ui-code-block", className)}
+      data-size={size}
+      aria-label={filename ? `${filename} 代码块` : "代码块"}
+    >
+      <header className="ui-code-block-header">
+        <div className="ui-code-block-identity">
+          {filename && (
+            <span className="ui-code-block-filename">{filename}</span>
+          )}
+          {language && (
+            <Badge size={size} tone="neutral">
+              {language}
+            </Badge>
+          )}
+        </div>
+        <div className="ui-code-block-actions">
+          {actions}
+          <Button
+            className="ui-code-block-tool"
+            size="icon"
+            variant="ghost"
+            aria-label={wrapped ? "关闭自动换行" : "开启自动换行"}
+            aria-pressed={wrapped}
+            onClick={() => setWrapped((current) => !current)}
+          >
+            <WrapText aria-hidden="true" />
+          </Button>
+          <Button
+            className="ui-code-block-tool"
+            size="icon"
+            variant="ghost"
+            aria-label={copied ? "代码已复制" : "复制代码"}
+            onClick={copy}
+          >
+            {copied ? (
+              <Check aria-hidden="true" />
+            ) : (
+              <Copy aria-hidden="true" />
+            )}
+          </Button>
+          <Button
+            className="ui-code-block-tool"
+            size="icon"
+            variant="ghost"
+            aria-label={`下载 ${downloadName}`}
+            onClick={download}
+          >
+            <Download aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+      <ScrollArea className="ui-code-block-scroll" axis="both" tabIndex={-1}>
+        <pre className="ui-code-block-pre" data-wrap={wrapped}>
+          <code>{code}</code>
+        </pre>
+      </ScrollArea>
+      <span className="sr-only" role="status" aria-live="polite">
+        {copied ? "代码已复制" : ""}
+      </span>
+      {(error || downloadError) && (
+        <p className="ui-code-block-error" role="alert">
+          {error
+            ? "浏览器未允许复制，请手动选中代码。"
+            : "浏览器未能创建下载文件。"}
+        </p>
+      )}
+    </section>
   );
 }
 export function SearchField({
@@ -831,6 +1456,7 @@ export function Tabs({
   children,
   size = "default",
   className,
+  "aria-label": ariaLabel,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -838,13 +1464,14 @@ export function Tabs({
   children: ReactNode;
   size?: ControlSize;
   className?: string;
+  "aria-label"?: string;
 }) {
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
       <TabsPrimitive.List
         className={cn("ui-tabs", className)}
         data-size={size}
-        aria-label="详情分类"
+        aria-label={ariaLabel ?? "标签页"}
       >
         {tabs.map((tab) => (
           <TabsPrimitive.Trigger
@@ -922,31 +1549,14 @@ export function CopyValue({
   display?: "field" | "action";
   className?: string;
 }) {
-  const [copied, setCopied] = useState(false),
-    [error, setError] = useState(false);
-  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timeout.current), []);
-  useEffect(() => {
-    setCopied(false);
-    setError(false);
-  }, [value]);
+  const { copied, error, copy } = useCopyFeedback(value);
   const action = (
     <Button
       className="ui-copy-action"
       size="icon"
       variant="ghost"
       aria-label={copied ? "已复制" : label}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-          setError(false);
-          clearTimeout(timeout.current);
-          timeout.current = setTimeout(() => setCopied(false), 2000);
-        } catch {
-          setError(true);
-        }
-      }}
+      onClick={copy}
     >
       {copied ? <Check /> : <Copy />}
     </Button>
