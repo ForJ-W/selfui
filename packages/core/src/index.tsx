@@ -911,6 +911,7 @@ export function CopyValue({
   secret = false,
   multiline = false,
   size = "default",
+  display = "field",
   className,
 }: {
   value: string;
@@ -918,6 +919,7 @@ export function CopyValue({
   secret?: boolean;
   multiline?: boolean;
   size?: ControlSize;
+  display?: "field" | "action";
   className?: string;
 }) {
   const [copied, setCopied] = useState(false),
@@ -928,8 +930,57 @@ export function CopyValue({
     setCopied(false);
     setError(false);
   }, [value]);
+  const action = (
+    <Button
+      className="ui-copy-action"
+      size="icon"
+      variant="ghost"
+      aria-label={copied ? "已复制" : label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setCopied(true);
+          setError(false);
+          clearTimeout(timeout.current);
+          timeout.current = setTimeout(() => setCopied(false), 2000);
+        } catch {
+          setError(true);
+        }
+      }}
+    >
+      {copied ? <Check /> : <Copy />}
+    </Button>
+  );
+  const status = (
+    <>
+      <span className="sr-only" role="status">
+        {copied ? "已复制" : ""}
+      </span>
+      {error && (
+        <p className="ui-field-error" role="alert">
+          浏览器未允许复制，请手动选中上方内容。
+        </p>
+      )}
+    </>
+  );
+  if (display === "action") {
+    return (
+      <div
+        className={cn("ui-copy-wrap", "ui-copy-wrap-action", className)}
+        data-size={size}
+        data-display="action"
+      >
+        {action}
+        {status}
+      </div>
+    );
+  }
   return (
-    <div className={cn("ui-copy-wrap", className)} data-size={size}>
+    <div
+      className={cn("ui-copy-wrap", className)}
+      data-size={size}
+      data-display="field"
+    >
       <div
         className={cn(
           "ui-copy",
@@ -946,34 +997,9 @@ export function CopyValue({
             <code>{value}</code>
           </div>
         )}
-        <Button
-          className="ui-copy-action"
-          size="icon"
-          variant="ghost"
-          aria-label={copied ? "已复制" : label}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(value);
-              setCopied(true);
-              setError(false);
-              clearTimeout(timeout.current);
-              timeout.current = setTimeout(() => setCopied(false), 2000);
-            } catch {
-              setError(true);
-            }
-          }}
-        >
-          {copied ? <Check /> : <Copy />}
-        </Button>
+        {action}
       </div>
-      <span className="sr-only" role="status">
-        {copied ? "已复制" : ""}
-      </span>
-      {error && (
-        <p className="ui-field-error" role="alert">
-          浏览器未允许复制，请手动选中上方内容。
-        </p>
-      )}
+      {status}
     </div>
   );
 }

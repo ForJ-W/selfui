@@ -115,11 +115,12 @@ export const coreDataDocs: ComponentDoc[] = [
     kind: "component",
     summary: "展示可复制值并反馈成功或权限失败。",
     description:
-      "支持普通值、secret 强调样式和多行代码模式；多行模式下复制按钮固定在内容框内部右上角。",
+      "支持完整可复制值、secret 强调样式、多行代码和独立复制按钮；独立按钮适合放在自定义代码标题栏中。",
     importStatement: 'import { CopyValue } from "@selfui/core";',
     usage: `<CopyValue value="https://example.com" label="复制链接" />
 <CopyValue secret value="ONE_TIME_TOKEN" />
-<CopyValue multiline value={cssSnippet} label="复制 CSS" />`,
+<CopyValue multiline value={cssSnippet} label="复制 CSS" />
+<CopyValue display="action" value={tsxSnippet} label="复制代码" />`,
     api: [
       {
         name: "size",
@@ -150,6 +151,12 @@ export const coreDataDocs: ComponentDoc[] = [
         type: "boolean",
         defaultValue: "false",
         description: "启用可滚动多行代码布局，并将复制按钮固定在右上角。",
+      },
+      {
+        name: "display",
+        type: '"field" | "action"',
+        defaultValue: '"field"',
+        description: "完整值模式或只显示复制按钮。",
       },
     ],
     notes: [

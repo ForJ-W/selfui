@@ -11,7 +11,6 @@ import {
   LoadingRows,
   PageTransition,
   ScrollArea,
-  Select,
   ToastProvider,
 } from "@selfui/core";
 import {
@@ -23,7 +22,6 @@ import {
 } from "lucide-react";
 import {
   categoryById,
-  collectionById,
   docById,
   docCategories,
   docCollections,
@@ -43,6 +41,7 @@ import {
 } from "./navigation";
 
 const ComponentDocPage = lazy(() => import("./features/ComponentDocPage"));
+const DocsIndexPage = lazy(() => import("./features/DocsIndexPage"));
 
 const AuthPage = lazy(() => import("./features/Auth"));
 const AuthenticationSettingsPage = lazy(
@@ -97,15 +96,7 @@ const integrationLabels: Partial<Record<DemoPage, string>> = {
   account: "账户中心",
 };
 
-const defaultDocByPage: Partial<Record<DemoPage, string>> = {
-  docs: "button",
-  components: "button",
-  application: "app-shell",
-};
-
 const pageCategory: Partial<Record<DemoPage, DocCategory>> = {
-  components: "core",
-  application: "application",
   auth: "auth",
   settings: "auth",
   account: "account",
@@ -126,14 +117,8 @@ function Lab() {
   const [expandedCategory, setExpandedCategory] = useState<DocCategory | null>(
     () => {
       const page = route.kind === "page" ? route.page : null;
-      const docId =
-        route.kind === "doc"
-          ? route.id
-          : page
-            ? defaultDocByPage[page]
-            : undefined;
       return (
-        (docId ? docById.get(docId)?.category : undefined) ??
+        (route.kind === "doc" ? docById.get(route.id)?.category : undefined) ??
         (page ? pageCategory[page] : undefined) ??
         null
       );
@@ -163,17 +148,12 @@ function Lab() {
 
   useEffect(() => {
     const page = route.kind === "page" ? route.page : null;
-    const activeId =
+    const category =
       route.kind === "doc"
-        ? route.id
+        ? docById.get(route.id)?.category
         : page
-          ? defaultDocByPage[page]
+          ? pageCategory[page]
           : undefined;
-    const category = activeId
-      ? docById.get(activeId)?.category
-      : page
-        ? pageCategory[page]
-        : undefined;
     if (category) setExpandedCategory(category);
   }, [route]);
 
@@ -226,14 +206,13 @@ function Lab() {
             (item.id === "application" && applicationDemos.has(route.page)),
         )
       : undefined;
-  const activeDocId =
-    route.kind === "doc" ? route.id : defaultDocByPage[route.page];
+  const activeDocId = route.kind === "doc" ? route.id : undefined;
   const activeDoc = activeDocId ? docById.get(activeDocId) : undefined;
   const activeDocCategory = activeDoc
     ? categoryById(activeDoc.category)
     : undefined;
   const activeLabel = activeDocCategory
-    ? `${collectionById(activeDocCategory.collection).label} · ${activeDoc?.name}`
+    ? `${activeDocCategory.collection === "components" ? "组件" : "应用"} · ${activeDoc?.name}`
     : route.kind === "doc"
       ? "文档不存在"
       : route.kind === "page" && route.page !== activePage?.id
@@ -306,22 +285,14 @@ function Lab() {
           role="navigation"
           aria-label="文档导航"
         >
-          <div className="lab-doc-tree-heading">
-            <span>子集</span>
-            <small>
-              {primaryActive === "components"
-                ? "组件"
-                : primaryActive === "application"
-                  ? "应用"
-                  : "全部"}
-            </small>
-          </div>
           {visibleCollections.map((collection) => (
             <section className="lab-doc-collection" key={collection.id}>
-              <div className="lab-doc-collection-heading">
-                <strong>{collection.label}</strong>
-                <small>{collection.description}</small>
-              </div>
+              {visibleCollections.length > 1 && (
+                <div className="lab-doc-collection-heading">
+                  <strong>{collection.label}</strong>
+                  <small>{collection.description}</small>
+                </div>
+              )}
               {docCategories
                 .filter((category) => category.collection === collection.id)
                 .map((category) => {
@@ -392,34 +363,7 @@ function Lab() {
               <span>文档中心</span>
               <small>{activeLabel}</small>
             </div>
-            {activeDoc && activeDocId && (
-              <div className="lab-doc-switcher">
-                <span className="lab-doc-switcher-label">快速切换</span>
-                <Select
-                  aria-label="快速切换文档"
-                  value={activeDocId}
-                  onValueChange={navigateDoc}
-                >
-                  {docCategories.map((category) => {
-                    const collection = collectionById(category.collection);
-                    return (
-                      <optgroup
-                        key={category.id}
-                        label={`${collection.label} · ${category.label}`}
-                      >
-                        {componentDocs
-                          .filter((doc) => doc.category === category.id)
-                          .map((doc) => (
-                            <option key={doc.id} value={doc.id}>
-                              {doc.name}
-                            </option>
-                          ))}
-                      </optgroup>
-                    );
-                  })}
-                </Select>
-              </div>
-            )}
+
             <Badge tone="neutral">{workspacePackage.version}</Badge>
           </header>
           <div className="lab-content" id="top">
@@ -435,16 +379,38 @@ function Lab() {
                   id={activeDocId}
                   onOpenDoc={navigateDoc}
                   onOpenDocs={() => navigatePage("docs")}
+                  onOpenCollection={() =>
+                    navigatePage(
+                      activeDocCategory?.collection === "applications"
+                        ? "application"
+                        : "components",
+                    )
+                  }
                 />
               </Suspense>
             ) : (
               <Suspense
                 fallback={
                   <div className="lab-page-loading" role="status">
-                    <LoadingRows label="正在加载组件分类" />
+                    <LoadingRows label="正在加载文档目录" />
                   </div>
                 }
               >
+                {route.kind === "page" &&
+                  (route.page === "docs" ||
+                    route.page === "components" ||
+                    route.page === "application") && (
+                    <DocsIndexPage
+                      scope={
+                        route.page === "docs"
+                          ? "all"
+                          : route.page === "components"
+                            ? "components"
+                            : "applications"
+                      }
+                      onOpenDoc={navigateDoc}
+                    />
+                  )}
                 {route.kind === "page" && route.page === "auth" && (
                   <AuthPage onNavigate={navigatePage} />
                 )}

@@ -1,15 +1,15 @@
 :root {
-  --canvas: #f7f8fa;
+  --canvas: #f7f9fb;
   --surface: #fff;
-  --surface-soft: #f4f5f7;
-  --ink: #20252e;
-  --muted: #667080;
-  --line: #e5e7eb;
-  --line-strong: #d1d5de;
-  --accent: #4b56d5;
-  --accent-hover: #3c46ba;
-  --accent-soft: #eeefff;
-  --accent-ink: #3c46ba;
+  --surface-soft: #f3f5f7;
+  --ink: #202124;
+  --muted: #6b7280;
+  --line: #e3e6e9;
+  --line-strong: #cbd1d8;
+  --accent: #20252b;
+  --accent-hover: #111418;
+  --accent-soft: #eef2f5;
+  --accent-ink: #303842;
   --on-accent: #fff;
   --success: #237052;
   --success-soft: #edf7f1;
@@ -19,10 +19,10 @@
   --warning-soft: #fff7e6;
   --radius: 10px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --shadow: 0 16px 60px #14213d20;
-  --scrollbar-thumb: #8f98a5;
-  --scrollbar-thumb-hover: #697587;
-  --scrollbar-thumb-active: #4e5a6c;
+  --shadow: 0 18px 52px #11182716;
+  --scrollbar-thumb: #a0a7b0;
+  --scrollbar-thumb-hover: #737b85;
+  --scrollbar-thumb-active: #4f5761;
   --font-sans:
     "Manrope Variable", "Noto Sans SC Variable", "Noto Sans SC",
     "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", -apple-system,
@@ -1476,6 +1476,25 @@ code,
 }
 .ui-copy-wrap {
   min-width: 0;
+}
+.ui-copy-wrap[data-display="action"] {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.ui-copy-wrap[data-display="action"] .ui-copy-action {
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  color: var(--muted);
+}
+.ui-copy-wrap[data-display="action"] .ui-field-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  max-width: 260px;
 }
 .ui-copy {
   display: flex;

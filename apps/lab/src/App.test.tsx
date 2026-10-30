@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
+import { componentDocs } from "./docs";
 import { applicationTemplateCatalog } from "./features/ApplicationTemplates";
 
 let scrollTo = vi.fn();
@@ -572,17 +573,18 @@ it("renders every application template with its dedicated visual composition", a
   }
 });
 
-it("opens the first component directly from all documentation", async () => {
+it("shows every public document as a card index", async () => {
   window.history.replaceState(null, "", "#/docs");
-  render(<App />);
+  const { container } = render(<App />);
 
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("combobox", { name: "快速切换文档" }),
-  ).toHaveTextContent("Button");
-  expect(document.querySelector("[data-library-card]")).toBeNull();
+  expect(await screen.findByText("全部能力")).toBeInTheDocument();
+  expect(container.querySelectorAll(".docs-index-card")).toHaveLength(
+    componentDocs.length,
+  );
+  expect(screen.getByRole("link", { name: /Button/ })).toHaveAttribute(
+    "href",
+    "#/docs/button",
+  );
   expect(
     within(screen.getByRole("navigation", { name: "主要导航" })).getByRole(
       "link",
@@ -591,28 +593,32 @@ it("opens the first component directly from all documentation", async () => {
   ).toHaveAttribute("aria-current", "page");
 });
 
-it("shows one live component document and switches application scope in place", async () => {
+it("switches component and application indexes before opening a document", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/components");
-  render(<App />);
+  const { container } = render(<App />);
 
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
-  ).toBeInTheDocument();
-  expect(screen.getByText("主操作")).toBeInTheDocument();
-  expect(document.querySelector("[data-library-card]")).toBeNull();
+  expect(await screen.findByText("交互组件与工具函数")).toBeInTheDocument();
+  expect(container.querySelectorAll(".docs-index-card").length).toBeGreaterThan(
+    0,
+  );
   const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
   expect(
     within(primaryNav).getByRole("link", { name: /^组件/ }),
   ).toHaveAttribute("aria-current", "page");
 
+  await user.click(screen.getByRole("link", { name: /Button/ }));
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+  const breadcrumb = container.querySelector(".docs-breadcrumb");
+  expect(breadcrumb).toHaveTextContent(/组件\s*\/\s*基础组件\s*\/\s*Button/);
+  expect(screen.queryByRole("combobox", { name: "快速切换文档" })).toBeNull();
+
   await user.click(within(primaryNav).getByRole("link", { name: /^应用/ }));
   expect(
-    await screen.findByRole("heading", { level: 1, name: "AppShell" }),
+    await screen.findByText("应用外壳、认证与账户能力"),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("combobox", { name: "快速切换文档" }),
-  ).toHaveTextContent("AppShell");
   expect(
     within(primaryNav).getByRole("link", { name: /^应用/ }),
   ).toHaveAttribute("aria-current", "page");
@@ -655,7 +661,7 @@ it("derives primary navigation totals from the documentation registry", async ()
   window.history.replaceState(null, "", "#/docs");
   render(<App />);
 
-  await screen.findByRole("heading", { level: 1, name: "Button" });
+  await screen.findByText("全部能力");
   expect(
     document.querySelector(".lab-main .ui-page-transition"),
   ).toBeInTheDocument();
@@ -672,14 +678,12 @@ it("derives primary navigation totals from the documentation registry", async ()
   ).toHaveTextContent("15");
 });
 
-it("switches documents without returning to an index", async () => {
+it("switches documents directly from the sidebar without returning to the index", async () => {
   const user = userEvent.setup();
-  window.history.replaceState(null, "", "#/components");
+  window.history.replaceState(null, "", "#/docs/button");
   render(<App />);
 
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
-  ).toBeInTheDocument();
+  await screen.findByRole("heading", { level: 1, name: "Button" });
   const docNav = screen.getByRole("navigation", { name: "文档导航" });
   expect(
     within(docNav).queryByRole("button", { name: /认证流程/ }),
@@ -689,9 +693,7 @@ it("switches documents without returning to an index", async () => {
   expect(
     await screen.findByRole("heading", { level: 1, name: "Input" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByRole("combobox", { name: "快速切换文档" }),
-  ).toHaveTextContent("Input");
+  expect(screen.queryByRole("combobox", { name: "快速切换文档" })).toBeNull();
 });
 
 it("opens a public component document from a hash deep link", async () => {
@@ -791,28 +793,21 @@ it("documents Switch with a usable live preview", async () => {
   expect(screen.getByRole("region", { name: "动态属性" })).toBeInTheDocument();
 });
 
-it("switches documents from the persistent quick selector", async () => {
+it("keeps code copy in the heading without repeating the snippet", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/docs/button");
   render(<App />);
 
+  await user.click(await screen.findByRole("tab", { name: "代码" }));
+  const codeHeading = document.querySelector(".docs-code-heading");
+  expect(codeHeading).not.toBeNull();
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
+    within(codeHeading as HTMLElement).getByRole("button", {
+      name: "复制代码",
+    }),
   ).toBeInTheDocument();
-  const quickSwitch = screen.getByRole("combobox", {
-    name: "快速切换文档",
-  });
-  expect(quickSwitch).toHaveTextContent("Button");
-
-  await user.click(quickSwitch);
-  await user.click(screen.getByRole("option", { name: "Pagination" }));
-
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Pagination" }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("combobox", { name: "快速切换文档" }),
-  ).toHaveTextContent("Pagination");
+  expect(document.querySelectorAll(".docs-code-surface pre")).toHaveLength(1);
+  expect(screen.queryByRole("combobox", { name: "快速切换文档" })).toBeNull();
 });
 
 it("updates a live preview from its property controls", async () => {

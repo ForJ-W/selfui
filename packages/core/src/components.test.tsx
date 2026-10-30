@@ -155,16 +155,31 @@ describe("shared interactive primitives", () => {
   });
   it("keeps a multiline copy action inside the bordered surface", () => {
     const { container } = render(
-      <CopyValue multiline value={"--accent: #4b56d5;\n--surface: #fff;"} />,
+      <CopyValue multiline value={"--accent: #20252b;\n--surface: #fff;"} />,
     );
     const surface = container.querySelector(".ui-copy");
     const action = screen.getByRole("button", { name: "复制" });
 
     expect(surface).toHaveClass("ui-copy-multiline");
     expect(container.querySelector(".ui-copy-scroll")).toHaveTextContent(
-      "--accent: #4b56d5;",
+      "--accent: #20252b;",
     );
     expect(action.parentElement).toBe(surface);
+  });
+  it("renders a standalone copy action without repeating the value surface", () => {
+    const { container } = render(
+      <CopyValue
+        display="action"
+        value="<Button>保存</Button>"
+        label="复制代码"
+      />,
+    );
+
+    expect(container.querySelector(".ui-copy")).toBeNull();
+    expect(container.querySelector(".ui-copy-wrap-action")).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "复制代码" }),
+    ).toBeInTheDocument();
   });
   it("replays reusable page motion when the transition key changes", () => {
     const { container, rerender } = render(

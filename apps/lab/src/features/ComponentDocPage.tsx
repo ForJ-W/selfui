@@ -22,10 +22,12 @@ export default function ComponentDocPage({
   id,
   onOpenDoc,
   onOpenDocs,
+  onOpenCollection,
 }: {
   id: string;
   onOpenDoc: (id: string) => void;
   onOpenDocs: () => void;
+  onOpenCollection: () => void;
 }) {
   const doc = docById.get(id);
   const [view, setView] = useState("preview");
@@ -51,29 +53,17 @@ export default function ComponentDocPage({
   return (
     <article className="docs-detail">
       <div className="docs-breadcrumb">
-        <Button size="small" variant="ghost" onClick={onOpenDocs}>
+        <Button size="small" variant="ghost" onClick={onOpenCollection}>
           <ArrowLeft aria-hidden="true" />
-          组件文档
+          {collection.id === "components" ? "组件" : "应用"}
         </Button>
         <span>/</span>
-        <span>{collection.label}</span>
+        <span>{category.label}</span>
         <span>/</span>
-        <code>{category.packageName}</code>
-        <span>/</span>
-        <span>{doc.name}</span>
+        <span aria-current="page">{doc.name}</span>
       </div>
 
-      <PageHeader
-        eyebrow={`${category.label} · ${
-          doc.kind === "component"
-            ? "组件"
-            : doc.kind === "hook"
-              ? "Hook"
-              : "函数"
-        }`}
-        title={doc.name}
-        description={doc.description}
-      />
+      <PageHeader title={doc.name} description={doc.description} />
 
       <section
         className="docs-section docs-example-section"
@@ -107,14 +97,20 @@ export default function ComponentDocPage({
                   <Code2 aria-hidden="true" />
                   代码
                 </span>
-                <Badge tone="neutral">TSX</Badge>
+                <div className="docs-code-heading-actions">
+                  <Badge tone="neutral">TSX</Badge>
+                  <CopyValue
+                    value={doc.usage}
+                    label="复制代码"
+                    display="action"
+                  />
+                </div>
               </div>
               <ScrollArea className="docs-code-pre" axis="horizontal">
                 <pre>
                   <code>{doc.usage}</code>
                 </pre>
               </ScrollArea>
-              <CopyValue value={doc.usage} label="复制代码" />
             </div>
           )}
         </Tabs>
@@ -197,9 +193,9 @@ export default function ComponentDocPage({
         ) : (
           <span />
         )}
-        <Button onClick={onOpenDocs}>
+        <Button onClick={onOpenCollection}>
           <BookOpenText aria-hidden="true" />
-          组件文档
+          {collection.id === "components" ? "组件目录" : "应用目录"}
         </Button>
         {next ? (
           <Button variant="ghost" onClick={() => onOpenDoc(next.id)}>

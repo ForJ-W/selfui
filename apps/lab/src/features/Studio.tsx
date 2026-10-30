@@ -213,9 +213,9 @@ type ThemeTokenStyle = CSSProperties & Record<`--${string}`, string>;
 const COMPONENT_MIME = "application/x-selfui-builder-block";
 
 const defaultTheme: StudioTheme = {
-  accent: "#4b56d5",
+  accent: "#20252b",
   surface: "#ffffff",
-  canvas: "#f4f6f8",
+  canvas: "#f5f7f9",
   radius: 10,
   weight: 500,
 };
