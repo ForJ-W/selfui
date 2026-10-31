@@ -1653,6 +1653,12 @@ export function useFieldId(prefix: string) {
 }
 
 export { Avatar, avatarSource } from "./avatar";
+export {
+  DateField,
+  parseDay,
+  type DateFieldLabels,
+  type DateFieldProps,
+} from "./date-field";
 
 export {
   Textarea, type TextareaProps,

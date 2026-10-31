@@ -356,6 +356,184 @@ code,
 .ui-input[aria-invalid="true"] {
   border-color: var(--danger);
 }
+/* Date field: a plain input plus a calendar the library draws itself. */
+.ui-date-field {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.ui-date-input-shell {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.ui-date-input {
+  padding-right: 38px;
+  font-variant-numeric: tabular-nums;
+}
+.ui-date-field[data-size="small"] .ui-date-input {
+  padding-right: 32px;
+}
+.ui-date-trigger {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 140ms var(--ease),
+    color 140ms var(--ease);
+}
+.ui-date-field[data-size="small"] .ui-date-trigger {
+  width: 24px;
+  height: 24px;
+}
+.ui-date-trigger:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.ui-date-trigger:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 1px;
+}
+.ui-date-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.ui-date-trigger svg {
+  width: 15px;
+  height: 15px;
+}
+.ui-date-popover {
+  position: fixed;
+  z-index: 120;
+  width: 272px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 18px 48px #14213d26,
+    0 2px 8px #14213d0f;
+}
+.ui-date-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.ui-date-title {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: var(--weight-strong);
+}
+.ui-date-nav {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ui-date-nav:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.ui-date-nav svg {
+  width: 15px;
+  height: 15px;
+}
+.ui-date-weekdays,
+.ui-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.ui-date-weekdays {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.ui-date-weekdays span {
+  padding: 4px 0;
+}
+.ui-date-grid {
+  gap: 2px;
+}
+.ui-date-day {
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.ui-date-day:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.ui-date-day[data-outside] {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.ui-date-day[data-today] {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.ui-date-day[data-selected] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.ui-date-day:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+.ui-date-day:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: -2px;
+}
+.ui-date-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.ui-date-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ui-date-link:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.ui-date-link svg {
+  width: 12px;
+  height: 12px;
+}
 .ui-select-wrap {
   position: relative;
   min-width: 0;

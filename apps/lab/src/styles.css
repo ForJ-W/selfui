@@ -1250,12 +1250,10 @@ html body[data-scroll-locked] {
 }
 /* A panel shown in place of itself rather than behind a trigger. The form is
    taller than any card should be, so it scrolls inside its specimen instead of
-   stretching the wall. */
+   stretching the wall. ScrollArea draws the bar, so no native scrollbar shows. */
 .catalog-settings {
   width: 100%;
   max-height: 520px;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 .catalog-note {
   margin: 0;

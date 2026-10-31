@@ -122,6 +122,15 @@ export const previewControls: Record<string, PreviewControl[]> = {
     toggle("grouped", "分组选项", true),
     toggle("disabled", "禁用状态"),
   ],
+  "date-field": [
+    select("size", "尺寸", "default", sizeOptions),
+    select("weekStartsOn", "每周起始日", "1", [
+      ["1", "周一"],
+      ["0", "周日"],
+    ]),
+    toggle("clearable", "允许清除", true),
+    toggle("disabled", "禁用状态"),
+  ],
   field: [
     text("label", "标签", "工作区名称"),
     text("hint", "提示", "支持英文和中文"),

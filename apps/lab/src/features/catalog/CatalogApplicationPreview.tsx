@@ -6,6 +6,7 @@ import {
   Dialog,
   Field,
   Input,
+  ScrollArea,
   useFieldId,
   useToast,
 } from "@selfui/core";
@@ -280,9 +281,9 @@ export function CatalogApplicationPreview({ id }: { id: string }) {
       );
     case "authentication-settings":
       return (
-        <div className="catalog-settings">
+        <ScrollArea className="catalog-settings" aria-label="统一认证设置">
           <AuthenticationSettings actions={authenticationActions} />
-        </div>
+        </ScrollArea>
       );
     case "account-settings":
       return (

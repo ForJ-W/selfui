@@ -12,6 +12,7 @@ import {
   CodeBlock,
   ConfirmDialog,
   CopyValue,
+  DateField,
   Dialog,
   EmptyState,
   ErrorNotice,
@@ -55,6 +56,7 @@ export function CatalogCorePreview({ id }: { id: string }) {
   const [fieldValue, setFieldValue] = useState("workspace");
   const [checked, setChecked] = useState(true);
   const [selection, setSelection] = useState("balanced");
+  const [day, setDay] = useState<Date | null>(new Date(2026, 9, 15));
   const [items, setItems] = useState(["email"]);
   const [page, setPage] = useState(1);
   const [tab, setTab] = useState("overview");
@@ -83,6 +85,21 @@ export function CatalogCorePreview({ id }: { id: string }) {
           <option value="fast">快速模式</option>
           <option value="eco">节能模式</option>
         </Select>
+      );
+    case "date-field":
+      return (
+        <div className="catalog-stack">
+          <Field label="开始日期" htmlFor={`${fieldId}-date`}>
+            <DateField
+              id={`${fieldId}-date`}
+              value={day}
+              onValueChange={setDay}
+            />
+          </Field>
+          <output className="catalog-result" aria-live="polite">
+            {day ? `${day.getMonth() + 1} 月 ${day.getDate()} 日` : "未选择"}
+          </output>
+        </div>
       );
     case "field":
       return (

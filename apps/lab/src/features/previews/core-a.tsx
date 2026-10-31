@@ -8,6 +8,7 @@ import {
   CheckboxField,
   CheckboxGroup,
   CodeBlock,
+  DateField,
   EmptyState,
   ErrorNotice,
   Field,
@@ -54,6 +55,7 @@ export function CorePreviewA({
   const [switchEnabled, setSwitchEnabled] = useState(true);
   const [removedTags, setRemovedTags] = useState<string[]>([]);
   const [choice, setChoice] = useState("balanced");
+  const [startDate, setStartDate] = useState<Date | null>(new Date(2026, 9, 15));
   const [error, setError] = useState(false);
   const fieldId = useFieldId("preview-name");
   const searchId = useFieldId("preview-search");
@@ -169,6 +171,29 @@ export function CorePreviewA({
             </Select>
           </Field>
           <p className="docs-preview-result">当前值：{choice}</p>
+        </div>
+      );
+    }
+    case "date-field": {
+      const dateId = `${fieldId}-date`;
+      return (
+        <div className="docs-preview-form">
+          <Field label="开始日期" htmlFor={dateId} hint="点日历图标或直接键入">
+            <DateField
+              id={dateId}
+              size={previewControlSize(values)}
+              weekStartsOn={Number(previewString(values, "weekStartsOn", "1"))}
+              clearable={previewBoolean(values, "clearable", true)}
+              disabled={previewBoolean(values, "disabled")}
+              value={startDate}
+              onValueChange={setStartDate}
+            />
+          </Field>
+          <p className="docs-preview-result" aria-live="polite">
+            {startDate
+              ? `已选择 ${startDate.getFullYear()} 年 ${startDate.getMonth() + 1} 月 ${startDate.getDate()} 日`
+              : "尚未选择日期"}
+          </p>
         </div>
       );
     }

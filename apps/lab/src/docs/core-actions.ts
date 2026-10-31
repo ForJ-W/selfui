@@ -138,6 +138,72 @@ export const coreActionDocs: ComponentDoc[] = [
     ],
   },
   {
+    id: "date-field",
+    name: "DateField",
+    category: "core",
+    kind: "component",
+    summary: "用组件库自己的日历选择日期，而不是浏览器原生日期控件。",
+    description:
+      "文本输入与日历弹层组合：可直接键入 YYYY-MM-DD，也可以从日历选择；日历由库渲染，外观与键盘模型在所有平台一致，支持 min/max、周起始日和清除。",
+    importStatement: 'import { DateField } from "@selfui/core";',
+    usage: `<DateField
+  aria-label="开始日期"
+  value={startDate}
+  onValueChange={setStartDate}
+  min={new Date(2026, 9, 1)}
+/>`,
+    api: [
+      {
+        name: "value / defaultValue",
+        type: "Date | null",
+        description: "受控或非受控的日历日；比较只取年月日。",
+      },
+      {
+        name: "onValueChange",
+        type: "(value: Date | null) => void",
+        description: "选择、键入或清除后的回调。",
+      },
+      {
+        name: "min / max",
+        type: "Date",
+        description: "可选的日期边界，越界的日子禁用。",
+      },
+      {
+        name: "size",
+        type: '"small" | "default" | "large"',
+        defaultValue: '"default"',
+        description: "输入框与触发器尺寸。",
+      },
+      {
+        name: "weekStartsOn",
+        type: "number",
+        defaultValue: "1",
+        description: "每周起始日，0 为周日。",
+      },
+      {
+        name: "clearable",
+        type: "boolean",
+        defaultValue: "true",
+        description: "是否在弹层中提供清除操作。",
+      },
+      {
+        name: "locale / labels",
+        type: "Intl.LocalesArgument / Partial<DateFieldLabels>",
+        description: "月份与星期名语言，以及今天、清除等按钮文案。",
+      },
+      {
+        name: "name / id / ref / disabled",
+        type: "原生属性",
+        description: "可与 Field 或原生表单组合，隐藏字段同步 YYYY-MM-DD。",
+      },
+    ],
+    notes: [
+      "弹层使用 portal 定位，不会被卡片裁切。",
+      "方向键逐日、PageUp/PageDown 换月、Enter 选择、Escape 关闭并回到输入框。",
+      "键入的日期在失焦或回车时提交，避免半天半码时被当成合法日期。",
+    ],
+  },
+  {
     id: "field",
     name: "Field",
     category: "core",

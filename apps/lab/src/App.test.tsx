@@ -723,7 +723,7 @@ it("makes the category breadcrumb return to its filtered index", async () => {
     "基础组件",
   );
   expect(document.querySelector(".docs-index-summary small")).toHaveTextContent(
-    "40 项",
+    "41 项",
   );
   expect(screen.getByRole("link", { name: "Button" })).toBeInTheDocument();
 });
@@ -965,3 +965,4 @@ it("adds the new structural components as independently editable canvas blocks",
     within(checkboxGroup).getByRole("checkbox", { name: "邮件" }),
   ).toBeChecked();
 });
+
