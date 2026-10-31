@@ -60,6 +60,7 @@ export function CatalogCorePreview({ id }: { id: string }) {
   const [day, setDay] = useState<Date | null>(new Date(2026, 9, 15));
   const [items, setItems] = useState(["email"]);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [tab, setTab] = useState("overview");
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(64);
@@ -337,10 +338,13 @@ export function CatalogCorePreview({ id }: { id: string }) {
     case "pagination":
       return (
         <Pagination
-          size="small"
           page={page}
-          pageCount={3}
+          pageCount={12}
+          totalItems={118}
+          pageSize={pageSize}
+          pageSizeOptions={[10, 25, 50]}
           onPageChange={setPage}
+          onPageSizeChange={setPageSize}
           label="示例分页"
         />
       );

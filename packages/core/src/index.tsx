@@ -1016,6 +1016,15 @@ export function Pagination({
   );
   const safeSiblingCount = Math.max(0, Math.trunc(siblingCount));
   const items = paginationItems(currentPage, safePageCount, safeSiblingCount);
+  // One highlight glides between the page numbers instead of the dark chip
+  // blinking from one button to the next.
+  const { ref: numbersRef, box: currentBox } =
+    useSlidingHighlight<HTMLDivElement>(
+      currentPage,
+      '[aria-current="page"]',
+    );
+  /** How far an ellipsis jumps, so the gap is skippable in one click. */
+  const jumpStep = 5;
   const safeTotal =
     totalItems === undefined ? undefined : Math.max(0, Math.trunc(totalItems));
   const safePageSize =
@@ -1058,7 +1067,9 @@ export function Pagination({
             <span>每页</span>
             <Select
               aria-label="每页项数"
-              size={size}
+              // The size picker is a secondary control: it should not out-shout
+              // the page numbers beside it.
+              size={size === "large" ? "default" : "small"}
               value={String(safePageSize)}
               disabled={disabled}
               onValueChange={(value) => {
@@ -1087,16 +1098,44 @@ export function Pagination({
           >
             <ChevronLeft aria-hidden="true" />
           </Button>
-          <div className="ui-pagination-numbers">
+          <div
+            ref={numbersRef}
+            className="ui-pagination-numbers"
+            data-sliding={currentBox ? "" : undefined}
+          >
+            {currentBox && (
+              <span
+                aria-hidden="true"
+                className="ui-pagination-thumb"
+                style={{
+                  transform: `translateX(${currentBox.left}px)`,
+                  width: currentBox.width,
+                  top: currentBox.top,
+                  height: currentBox.height,
+                  opacity: 1,
+                }}
+              />
+            )}
             {items.map((item, index) =>
               item === "ellipsis" ? (
-                <span
+                <button
+                  // The first gap sits right after page 1, so it steps back.
+                  type="button"
                   className="ui-pagination-ellipsis"
-                  aria-hidden="true"
+                  aria-label={
+                    index === 1
+                      ? `向前跳 ${jumpStep} 页`
+                      : `向后跳 ${jumpStep} 页`
+                  }
+                  title={index === 1 ? `向前跳 ${jumpStep} 页` : `向后跳 ${jumpStep} 页`}
+                  disabled={disabled}
+                  onClick={() =>
+                    go(currentPage + (index === 1 ? -jumpStep : jumpStep))
+                  }
                   key={`ellipsis-${index}`}
                 >
-                  <MoreHorizontal />
-                </span>
+                  <MoreHorizontal aria-hidden="true" />
+                </button>
               ) : (
                 <Button
                   className="ui-pagination-page"

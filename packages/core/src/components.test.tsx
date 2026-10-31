@@ -441,6 +441,31 @@ describe("pagination", () => {
       screen.getByRole("combobox", { name: "每页项数" }),
     ).toHaveTextContent("20 项");
   });
+  it("jumps across a gap from the ellipsis and keeps one sliding chip", async () => {
+    const user = userEvent.setup();
+    const onPageChange = vi.fn();
+    const view = render(
+      <Pagination
+        page={7}
+        pageCount={14}
+        totalItems={137}
+        pageSize={10}
+        onPageChange={onPageChange}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "向后跳 5 页" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(12);
+    await user.click(screen.getByRole("button", { name: "向前跳 5 页" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(2);
+
+    expect(view.container.querySelectorAll(".ui-pagination-thumb")).toHaveLength(
+      1,
+    );
+    expect(view.container.querySelector(".ui-pagination-numbers")).toHaveAttribute(
+      "data-sliding",
+    );
+  });
 });
 
 describe("structured content components", () => {
