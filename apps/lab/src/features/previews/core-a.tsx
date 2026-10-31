@@ -738,12 +738,14 @@ export function CorePreviewA({
           }
         />
       );
-    case "pagination":
+    case "pagination": {
+      // 118 items: the page count has to follow the page size control.
+      const pageCount = Math.max(1, Math.ceil(118 / pageSize));
       return (
         <Pagination
           size={previewControlSize(values)}
           page={page}
-          pageCount={12}
+          pageCount={pageCount}
           totalItems={118}
           pageSize={pageSize}
           pageSizeOptions={[10, 25, 50]}

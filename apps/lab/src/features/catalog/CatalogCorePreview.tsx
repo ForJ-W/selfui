@@ -335,11 +335,14 @@ export function CatalogCorePreview({ id }: { id: string }) {
           }
         />
       );
-    case "pagination":
+    case "pagination": {
+      // The page count follows the chosen page size, otherwise picking 50 per
+      // page would still claim twelve pages for 118 items.
+      const pageCount = Math.max(1, Math.ceil(118 / pageSize));
       return (
         <Pagination
           page={page}
-          pageCount={12}
+          pageCount={pageCount}
           totalItems={118}
           pageSize={pageSize}
           pageSizeOptions={[10, 25, 50]}
