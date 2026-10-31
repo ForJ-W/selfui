@@ -228,8 +228,8 @@ html body[data-scroll-locked] {
   color: var(--muted);
   font-size: 11px;
   transition:
-    color 0.16s var(--ease),
-    background 0.16s var(--ease);
+    color var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease);
 }
 .lab-doc-links a::before {
   width: 3px;
@@ -599,8 +599,8 @@ html body[data-scroll-locked] {
   border-radius: 8px;
   color: var(--muted);
   transition:
-    background 0.16s var(--ease),
-    color 0.16s var(--ease);
+    background var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease);
 }
 .lab-integration-nav a:hover {
   background: var(--surface-soft);
@@ -659,8 +659,8 @@ html body[data-scroll-locked] {
   font-size: 11px;
   font-weight: var(--weight-ui);
   transition:
-    border-color 0.16s,
-    color 0.16s;
+    border-color var(--motion-fast),
+    color var(--motion-fast);
 }
 .lab-topbar-home:hover {
   border-color: var(--line-strong);
@@ -978,12 +978,29 @@ html body[data-scroll-locked] {
 }
 .docs-index-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px 20px;
   margin: 0 2px 16px;
   color: var(--muted);
   font-size: 11px;
+}
+/* The top row of every index page: title on the left, search and count on the
+   right, so the wall below is never pushed down by a second toolbar. */
+.docs-index-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.docs-index-search {
+  flex: 0 1 260px;
+  width: min(100%, 260px);
+  max-width: 260px;
+}
+.docs-index-empty {
+  margin: 6px 2px 48px;
 }
 .docs-index-summary > div {
   display: flex;
@@ -1041,10 +1058,10 @@ html body[data-scroll-locked] {
      demo inside the card on every frame, which reads as the preview being
      squashed while the wall re-packs. */
   transition:
-    top 260ms var(--ease),
-    left 260ms var(--ease),
-    border-color 180ms var(--ease),
-    box-shadow 180ms var(--ease);
+    top var(--motion-base) var(--ease),
+    left var(--motion-base) var(--ease),
+    border-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
 }
 /* Dragging the window must track the pointer, so the wall is re-packed without
    the transition while the resize is in flight. */
@@ -1445,12 +1462,12 @@ html body[data-scroll-locked] {
 .docs-tab-content-transition {
   min-width: 0;
   overflow: hidden;
-  transition: height 260ms var(--ease);
+  transition: height var(--motion-base) var(--ease);
   will-change: height;
 }
 .docs-tab-content-transition-inner {
   min-width: 0;
-  animation: docs-tab-content-in 220ms var(--ease);
+  animation: docs-tab-content-in var(--motion-base) var(--ease-out);
 }
 @keyframes docs-tab-content-in {
   from {
@@ -1750,7 +1767,16 @@ html body[data-scroll-locked] {
     flex-direction: column;
   }
   .docs-index-summary {
-    gap: 3px;
+    gap: 10px;
+  }
+  .docs-index-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .docs-index-search {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
   }
   .docs-section {
     padding: 18px;
@@ -2126,8 +2152,8 @@ body.studio-page-active {
   font-weight: var(--weight-ui);
   white-space: nowrap;
   transition:
-    color 0.16s var(--ease),
-    background 0.16s var(--ease);
+    color var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease);
 }
 .studio-primary-nav a svg {
   width: 14px;
@@ -2342,7 +2368,7 @@ body.studio-page-active {
   height: 10px;
   color: var(--line-strong);
   opacity: 0;
-  transition: opacity 0.14s;
+  transition: opacity var(--motion-fast);
 }
 .studio-palette-item:hover .studio-palette-grip {
   opacity: 1;
@@ -2530,7 +2556,7 @@ body.studio-page-active {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--surface) 60%, transparent),
     0 24px 64px #14213d1c;
-  transition: width 0.22s var(--ease);
+  transition: width var(--motion-fast) var(--ease);
 }
 .studio-canvas-device-tablet .studio-browser-shell {
   width: min(100%, 780px);
@@ -2563,8 +2589,8 @@ body.studio-page-active {
   touch-action: none;
   user-select: none;
   transition:
-    background-color 0.16s,
-    box-shadow 0.16s;
+    background-color var(--motion-fast),
+    box-shadow var(--motion-fast);
 }
 .studio-bare-artboard.is-drag-over {
   background-color: color-mix(in srgb, var(--accent-soft) 44%, var(--surface));
@@ -2613,9 +2639,9 @@ body.studio-page-active {
   cursor: grab;
   touch-action: none;
   transition:
-    border-color 0.15s var(--ease),
-    background 0.15s var(--ease),
-    box-shadow 0.15s var(--ease);
+    border-color var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
 }
 .studio-design-block:hover {
   border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
@@ -5445,8 +5471,8 @@ body.studio-gesture-active * {
   background: color-mix(in srgb, var(--surface-soft) 78%, var(--surface));
   cursor: pointer;
   transition:
-    border-color 0.16s var(--ease),
-    background 0.16s var(--ease);
+    border-color var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease);
 }
 .builder-template-account-section:hover {
   border-color: color-mix(in srgb, var(--accent) 36%, var(--line));

@@ -30,6 +30,8 @@ import {
   Tabs,
   Tag,
   Timeline,
+  ToastProvider,
+  useToast,
 } from "./index";
 describe("shared interactive primitives", () => {
   it("locks a busy action and exposes its state to assistive technology", async () => {
@@ -633,6 +635,11 @@ describe("code and tabs accessibility", () => {
     );
 
     expect(screen.getByRole("tablist", { name: "标签页" })).toBeInTheDocument();
+    // The underline is one trailing element rather than a border on every tab.
+    expect(
+      document.querySelector(".ui-tabs .ui-tabs-indicator"),
+    ).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector(".ui-tabs")).toHaveAttribute("data-sliding");
   });
 
   it("uses the caller-provided tab list name", () => {
@@ -748,5 +755,41 @@ describe("code and tabs accessibility", () => {
       await screen.findByRole("button", { name: "复制" }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent("手动选中");
+  });
+});
+
+describe("toasts", () => {
+  function Trigger() {
+    const toast = useToast();
+    return <Button onClick={() => toast("已保存")}>保存</Button>;
+  }
+  it("lands at the top of the page by default and can be moved down", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <ToastProvider>
+        <Trigger />
+      </ToastProvider>,
+    );
+    expect(view.container.querySelector(".ui-toast")).toHaveAttribute(
+      "data-position",
+      "top",
+    );
+    expect(view.container.querySelector(".ui-toast")).toHaveClass(
+      "ui-toast-hidden",
+    );
+    await user.click(screen.getByRole("button", { name: "保存" }));
+    const toast = screen.getByRole("status");
+    expect(toast).toHaveTextContent("已保存");
+    expect(toast).not.toHaveClass("ui-toast-hidden");
+    view.unmount();
+    const bottom = render(
+      <ToastProvider position="bottom">
+        <Trigger />
+      </ToastProvider>,
+    );
+    expect(bottom.container.querySelector(".ui-toast")).toHaveAttribute(
+      "data-position",
+      "bottom",
+    );
   });
 });

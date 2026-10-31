@@ -176,4 +176,32 @@ describe("interactive catalog examples", () => {
       screen.getByRole("status", { name: "字节数处理结果" }),
     ).toHaveTextContent("1 MiB");
   });
+
+  it("filters the wall from the search field at the top of the page", async () => {
+    const user = userEvent.setup();
+    const { container } = gallery();
+    const search = screen.getByRole("textbox", { name: "搜索组件" });
+    const cardIds = () =>
+      [...container.querySelectorAll(".docs-index-card")].map((card) =>
+        card.getAttribute("data-doc-id"),
+      );
+
+    await user.type(search, "date");
+    expect(cardIds().length).toBeGreaterThan(0);
+    expect(cardIds().length).toBeLessThan(componentDocs.length);
+    expect(cardIds()).toContain("date-field");
+    expect(container.querySelector(".docs-index-summary small")).toHaveTextContent(
+      `${cardIds().length} 项`,
+    );
+
+    await user.clear(search);
+    expect(cardIds()).toHaveLength(componentDocs.length);
+
+    await user.type(search, "zzz-not-a-document");
+    expect(screen.getByText("没有匹配的组件")).toBeInTheDocument();
+    expect(container.querySelector(".docs-index-grid")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "清除搜索" }));
+    expect(cardIds()).toHaveLength(componentDocs.length);
+  });
 });

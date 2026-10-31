@@ -1,10 +1,11 @@
 import {
   useLayoutEffect,
   useRef,
+  useState,
   type MouseEvent,
   type RefObject,
 } from "react";
-import { Button } from "@selfui/core";
+import { Button, EmptyState, SearchField } from "@selfui/core";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
   categoryById,
@@ -341,16 +342,34 @@ export default function DocsIndexPage({
   onOpenDoc: (id: string) => void;
   onOpenPage: (page: DemoPage) => void;
 }) {
+  const [query, setQuery] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
-  useMasonryLayout(gridRef, `${scope}:${category ?? "all"}`);
+  const needle = query.trim().toLowerCase();
+  // A query is part of the layout identity: the filtered set is a different
+  // wall, so the packer has to re-read the cards instead of repositioning the
+  // ones it remembered.
+  useMasonryLayout(gridRef, `${scope}:${category ?? "all"}:${needle}`);
 
-  const docs = category
+  const allDocs = category
     ? componentDocs.filter((doc) => doc.category === category)
     : scope === "all"
       ? componentDocs
       : componentDocs.filter(
           (doc) => categoryById(doc.category).collection === scope,
         );
+  const docs = needle
+    ? allDocs.filter((doc) => {
+        const docCategory = categoryById(doc.category);
+        return [
+          doc.name,
+          doc.summary,
+          doc.description,
+          doc.id,
+          docCategory.label,
+          docCategory.packageName,
+        ].some((field) => field.toLowerCase().includes(needle));
+      })
+    : allDocs;
   const categoryCopy = category ? categoryById(category) : undefined;
   const copy = categoryCopy
     ? { title: categoryCopy.label, hint: categoryCopy.description }
@@ -392,9 +411,19 @@ export default function DocsIndexPage({
           <strong>{copy.title}</strong>
           <span>{copy.hint}</span>
         </div>
-        <small>{docs.length} 项</small>
+        <div className="docs-index-actions">
+          <SearchField
+            className="docs-index-search"
+            label="搜索组件"
+            placeholder={categoryCopy ? "在此分类中搜索" : "搜索名称、说明或分类"}
+            value={query}
+            onChange={setQuery}
+          />
+          <small>{docs.length} 项</small>
+        </div>
       </div>
-      <div className="docs-index-grid" ref={gridRef}>
+      {docs.length ? (
+        <div className="docs-index-grid" ref={gridRef}>
         {docs.map((doc) => {
           const docCategory = categoryById(doc.category);
 
@@ -451,7 +480,15 @@ export default function DocsIndexPage({
             </article>
           );
         })}
-      </div>
+        </div>
+      ) : (
+        <EmptyState
+          className="docs-index-empty"
+          title="没有匹配的组件"
+          description={`“${query.trim()}” 没有匹配的名称、说明或分类。`}
+          action={<Button onClick={() => setQuery("")}>清除搜索</Button>}
+        />
+      )}
     </section>
   );
 }

@@ -34,6 +34,7 @@ import {
 import { cn } from "./cn";
 import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
+import { useSlidingHighlight } from "./sliding-highlight";
 import type { ControlSize } from "./types";
 export { cn } from "./cn";
 export {
@@ -1469,13 +1470,28 @@ export function Tabs({
   className?: string;
   "aria-label"?: string;
 }) {
+  const { ref: listRef, box } = useSlidingHighlight<HTMLDivElement>(
+    value,
+    '[data-state="active"]',
+  );
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
       <TabsPrimitive.List
+        ref={listRef}
         className={cn("ui-tabs", className)}
         data-size={size}
+        data-sliding={box ? "" : undefined}
         aria-label={ariaLabel ?? "标签页"}
       >
+        <span
+          aria-hidden="true"
+          className="ui-tabs-indicator"
+          style={
+            box
+              ? { transform: `translateX(${box.left}px)`, width: box.width, opacity: 1 }
+              : { opacity: 0 }
+          }
+        />
         {tabs.map((tab) => (
           <TabsPrimitive.Trigger
             key={tab.value}
@@ -1617,7 +1633,13 @@ export function CopyValue({
   );
 }
 const ToastContext = createContext<(message: string) => void>(() => {});
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({
+  children,
+  position = "top",
+}: {
+  children: ReactNode;
+  position?: "top" | "bottom";
+}) {
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -1634,6 +1656,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className={cn("ui-toast", !toast && "ui-toast-hidden")}
         role="status"
         aria-live="polite"
+        data-position={position}
       >
         {toast && (
           <>
@@ -1653,6 +1676,7 @@ export function useFieldId(prefix: string) {
 }
 
 export { Avatar, avatarSource } from "./avatar";
+export { useSlidingHighlight, type SlidingBox } from "./sliding-highlight";
 export {
   NavGroup,
   type NavGroupProps,

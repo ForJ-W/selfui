@@ -72,7 +72,7 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     scrollingTimer.current = setTimeout(() => {
       delete area.dataset.scrolling;
       updateScrollbarVisibility();
-    }, 700);
+    }, 1200);
   };
   useEffect(() => {
     const area = areaRef.current;

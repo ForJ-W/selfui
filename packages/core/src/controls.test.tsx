@@ -51,6 +51,26 @@ describe("shared host controls", () => {
     render(<SegmentedControl label="Busy" value="all" onValueChange={vi.fn()} disabled options={[{value:"all",label:"All"}]} />);
     expect(screen.getByRole("button", {name:"All"})).toBeDisabled();
   });
+  it("draws the selection as one highlight that follows the pressed option", async () => {
+    const user = userEvent.setup();
+    function Filters() {
+      const [value, setValue] = useState("all");
+      return <SegmentedControl label="Status" value={value} onValueChange={setValue}
+        options={[{value:"all",label:"All"},{value:"active",label:"Active"}]} />;
+    }
+    const view = render(<Filters />);
+    const group = view.container.querySelector(".ui-segmented") as HTMLElement;
+    const thumb = group.querySelector(".ui-segmented-thumb") as HTMLElement;
+
+    expect(thumb).toHaveAttribute("aria-hidden", "true");
+    expect(group).toHaveAttribute("data-sliding");
+    expect(thumb.style.opacity).toBe("1");
+
+    // The highlight, not the button, carries the selected surface.
+    await user.click(screen.getByRole("button", { name: "Active" }));
+    expect(screen.getByRole("button", { name: "Active" })).toHaveAttribute("aria-pressed", "true");
+    expect(group.querySelectorAll(".ui-segmented-thumb")).toHaveLength(1);
+  });
   it("marks the current breadcrumb and delegates navigation to the host", async () => {
     const onSelect = vi.fn();
     render(<Breadcrumbs label="Path" items={[{id:"root",label:"Root",onSelect},{id:"leaf",label:"Leaf"}]} />);

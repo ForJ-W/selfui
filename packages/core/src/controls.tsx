@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Button } from "./index";
 import { cn } from "./cn";
+import { useSlidingHighlight } from "./sliding-highlight";
 import type { ControlSize } from "./types";
 
 export type TextareaProps = ComponentProps<"textarea"> & {
@@ -23,7 +24,13 @@ export function SegmentedControl({ value, onValueChange, options, label, size = 
   disabled?: boolean;
   className?: string;
 }) {
-  return <div role="group" aria-label={label} className={cn("ui-segmented", className)} data-size={size}>
+  const { ref, box } = useSlidingHighlight<HTMLDivElement>(value);
+  return <div ref={ref} role="group" aria-label={label} className={cn("ui-segmented", className)} data-size={size}
+    data-sliding={box ? "" : undefined}>
+    <span aria-hidden="true" className="ui-segmented-thumb"
+      style={box
+        ? { transform: `translateX(${box.left}px)`, width: box.width, top: box.top, height: box.height, bottom: "auto", opacity: 1 }
+        : { opacity: 0 }} />
     {options.map(option => <Button key={option.value} variant="ghost" size={size}
       disabled={disabled || option.disabled} aria-pressed={value === option.value}
       onClick={() => onValueChange(option.value)}>{option.label}</Button>)}

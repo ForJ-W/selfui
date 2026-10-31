@@ -19,6 +19,13 @@
   --warning-soft: #fff7e6;
   --radius: 10px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* One dial for every transition in the library. Component styles never write
+     a duration of their own; a host sets data-motion on <html> to slow the
+     whole UI down, speed it up, or remove it: "calm" | "snappy" | "off". */
+  --motion-fast: 200ms;
+  --motion-base: 340ms;
+  --motion-slow: 520ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --shadow: 0 18px 52px #11182716;
   --scrollbar-thumb: #a0a7b0;
   --scrollbar-thumb-hover: #737b85;
@@ -38,6 +45,21 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+:root[data-motion="snappy"] {
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 300ms;
+}
+:root[data-motion="calm"] {
+  --motion-fast: 260ms;
+  --motion-base: 460ms;
+  --motion-slow: 680ms;
+}
+:root[data-motion="off"] {
+  --motion-fast: 1ms;
+  --motion-base: 1ms;
+  --motion-slow: 1ms;
 }
 * {
   box-sizing: border-box;
@@ -86,7 +108,9 @@
   background: var(--scrollbar-thumb);
   opacity: 0;
   pointer-events: auto;
-  transition: background-color 140ms var(--ease);
+  transition:
+    opacity var(--motion-base) var(--ease),
+    background-color var(--motion-fast) var(--ease);
 }
 .ui-scroll-area[data-overflow-y]
   > .ui-scroll-area-rail
@@ -251,9 +275,9 @@ code,
   font-weight: var(--weight-ui);
   white-space: nowrap;
   transition:
-    background 0.16s,
-    border-color 0.16s,
-    box-shadow 0.16s;
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
   vertical-align: middle;
 }
 .ui-button svg {
@@ -328,8 +352,8 @@ code,
   font-size: 13px;
   line-height: 1.5;
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
   min-width: 0;
 }
 .ui-input[data-size="small"] {
@@ -389,8 +413,8 @@ code,
   color: var(--muted);
   cursor: pointer;
   transition:
-    background 140ms var(--ease),
-    color 140ms var(--ease);
+    background var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease);
 }
 .ui-date-field[data-size="small"] .ui-date-trigger {
   width: 24px;
@@ -412,6 +436,16 @@ code,
   width: 15px;
   height: 15px;
 }
+@keyframes ui-date-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .ui-date-popover {
   position: fixed;
   z-index: 120;
@@ -424,6 +458,8 @@ code,
   box-shadow:
     0 18px 48px #14213d26,
     0 2px 8px #14213d0f;
+  transform-origin: top center;
+  animation: ui-date-popover-in var(--motion-base) var(--ease-out);
 }
 .ui-date-head {
   display: flex;
@@ -438,6 +474,9 @@ code,
   font-weight: var(--weight-strong);
 }
 .ui-date-nav {
+  transition:
+    background-color var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease);
   display: grid;
   place-items: center;
   width: 28px;
@@ -474,6 +513,10 @@ code,
   gap: 2px;
 }
 .ui-date-day {
+  transition:
+    background-color var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
   height: 32px;
   border: 0;
   border-radius: 8px;
@@ -515,6 +558,7 @@ code,
   border-top: 1px solid var(--line);
 }
 .ui-date-link {
+  transition: background-color var(--motion-fast) var(--ease);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -574,7 +618,7 @@ code,
   display: flex;
   flex: none;
   color: var(--muted);
-  transition: transform 160ms var(--ease);
+  transition: transform var(--motion-fast) var(--ease);
 }
 .ui-select-chevron svg {
   width: 16px;
@@ -600,10 +644,10 @@ code,
   transform-origin: var(--radix-select-content-transform-origin);
 }
 .ui-select-content[data-state="open"] {
-  animation: select-in 150ms var(--ease);
+  animation: select-in var(--motion-base) var(--ease-out);
 }
 .ui-select-content[data-state="closed"] {
-  animation: select-out 100ms ease-in;
+  animation: select-out var(--motion-fast) ease-in;
 }
 .ui-select-viewport {
   padding: 5px;
@@ -808,8 +852,8 @@ code,
   background: #c9d0da;
   box-shadow: inset 0 0 0 1px #1f29371a;
   transition:
-    background-color 160ms var(--ease),
-    box-shadow 160ms var(--ease);
+    background-color var(--motion-fast) var(--ease),
+    box-shadow var(--motion-fast) var(--ease);
 }
 .ui-switch-thumb {
   position: absolute;
@@ -820,7 +864,7 @@ code,
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px #1f293740;
-  transition: transform 180ms var(--ease);
+  transition: transform var(--motion-base) var(--ease);
 }
 .ui-switch-label {
   min-width: 0;
@@ -1027,8 +1071,8 @@ code,
   color: inherit;
   opacity: 0.62;
   transition:
-    opacity 140ms var(--ease),
-    background-color 140ms var(--ease);
+    opacity var(--motion-base) var(--ease),
+    background-color var(--motion-fast) var(--ease);
 }
 .ui-tag[data-size="small"] .ui-tag-remove {
   width: 16px;
@@ -1434,7 +1478,7 @@ code,
   background: #14203050;
   backdrop-filter: blur(2px);
   z-index: 60;
-  animation: fade-in 0.16s var(--ease);
+  animation: fade-in var(--motion-base) var(--ease-out);
 }
 .ui-dialog {
   position: fixed;
@@ -1451,7 +1495,7 @@ code,
   border-radius: 16px;
   box-shadow: var(--shadow);
   outline: none;
-  animation: dialog-in 0.18s var(--ease);
+  animation: dialog-in var(--motion-base) var(--ease-out);
   overflow: hidden;
 }
 .ui-dialog-heading {
@@ -1500,7 +1544,7 @@ code,
   width: min(540px, 100vw);
   max-height: 100dvh;
   border-radius: 16px 0 0 16px;
-  animation: sheet-in 0.2s var(--ease);
+  animation: sheet-in var(--motion-base) var(--ease-out);
 }
 .ui-sheet .ui-dialog-body {
   flex: 1;
@@ -1545,7 +1589,7 @@ code,
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 8px 30px #14213d18;
-  animation: fade-in 0.12s;
+  animation: fade-in var(--motion-fast) var(--ease-out);
 }
 .ui-menu-item {
   display: flex;
@@ -1573,10 +1617,29 @@ code,
   pointer-events: none;
 }
 .ui-tabs {
+  position: relative;
   display: flex;
   gap: 20px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 22px;
+}
+/* The underline is one element that glides to the active tab, so a switch reads
+   as movement rather than two separate borders blinking. */
+.ui-tabs-indicator {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  pointer-events: none;
+  transition:
+    transform var(--motion-base) var(--ease),
+    width var(--motion-base) var(--ease),
+    opacity var(--motion-fast) var(--ease);
+}
+.ui-tabs[data-sliding] .ui-tab[data-state="active"] {
+  border-bottom-color: transparent;
 }
 .ui-tabs[data-size="small"] {
   gap: 16px;
@@ -1587,6 +1650,9 @@ code,
   margin-bottom: 28px;
 }
 .ui-tab {
+  transition:
+    color var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
@@ -1747,7 +1813,7 @@ code,
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
 }
 .ui-page-transition {
-  animation: ui-page-transition-in 240ms var(--ease) both;
+  animation: ui-page-transition-in var(--motion-slow) var(--ease-out) both;
 }
 .ui-page-transition[data-page-transition="backward"] {
   animation-name: ui-page-transition-in-backward;
@@ -1755,7 +1821,7 @@ code,
 @keyframes ui-page-transition-in {
   from {
     opacity: 0;
-    transform: translate3d(9px, 6px, 0);
+    transform: translate3d(8px, 4px, 0);
   }
   to {
     opacity: 1;
@@ -1765,7 +1831,7 @@ code,
 @keyframes ui-page-transition-in-backward {
   from {
     opacity: 0;
-    transform: translate3d(-9px, 6px, 0);
+    transform: translate3d(-8px, 4px, 0);
   }
   to {
     opacity: 1;
@@ -1775,7 +1841,10 @@ code,
 .ui-toast {
   position: fixed;
   z-index: 100;
-  bottom: max(24px, env(safe-area-inset-bottom));
+  /* Toasts land at the top by default: that is where the page starts, so a
+     confirmation does not pull the eye back down over content just read. */
+  top: max(24px, env(safe-area-inset-top));
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1790,6 +1859,32 @@ code,
   box-shadow: 0 4px 25px #14213d20;
   font-size: 13px;
   pointer-events: none;
+  animation: ui-toast-in var(--motion-base) var(--ease-out);
+}
+.ui-toast[data-position="bottom"] {
+  top: auto;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  animation-name: ui-toast-in-bottom;
+}
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@keyframes ui-toast-in-bottom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 .ui-toast svg {
   color: #a1e4be;
@@ -1957,8 +2052,12 @@ code,
     justify-self: start;
   }
   .ui-toast {
-    bottom: max(20px, env(safe-area-inset-bottom));
+    top: max(16px, env(safe-area-inset-top));
     font-size: 12px;
+  }
+  .ui-toast[data-position="bottom"] {
+    top: auto;
+    bottom: max(20px, env(safe-area-inset-bottom));
   }
   .ui-tabs {
     gap: 24px;
@@ -2522,7 +2621,7 @@ code,
   height: 100%;
   border-radius: inherit;
   background: var(--ui-meter-color);
-  transition: width 240ms var(--ease);
+  transition: width var(--motion-slow) var(--ease);
 }
 .ui-progress[data-size="small"] .ui-progress-track,
 .ui-meter[data-size="small"] .ui-meter-track {
@@ -2731,9 +2830,25 @@ code,
 .ui-textarea.ui-input[data-size="small"] { height: auto; min-height: 80px; }
 .ui-textarea.ui-input[data-size="large"] { height: auto; min-height: 144px; }
 .ui-textarea:disabled { opacity: .6; cursor: not-allowed; }
-.ui-segmented { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
-.ui-segmented .ui-button { color: var(--muted); }
+.ui-segmented { position: relative; display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+/* Same idea as the tab underline: the selected surface slides between options. */
+.ui-segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px #10182812;
+  pointer-events: none;
+  transition:
+    transform var(--motion-base) var(--ease),
+    width var(--motion-base) var(--ease),
+    opacity var(--motion-fast) var(--ease);
+}
+.ui-segmented .ui-button { position: relative; z-index: 1; color: var(--muted); transition: color var(--motion-fast) var(--ease), background var(--motion-fast) var(--ease), box-shadow var(--motion-fast) var(--ease); }
 .ui-segmented .ui-button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px #10182812; }
+.ui-segmented[data-sliding] .ui-button[aria-pressed="true"] { background: transparent; box-shadow: none; }
 .ui-breadcrumbs { min-width: 0; }
 .ui-breadcrumbs ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; }
 .ui-breadcrumbs li, .ui-breadcrumbs li > span { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 4px; }
@@ -2756,14 +2871,14 @@ a.ui-nav-group-label:hover { color: var(--ink); }
 .ui-nav-group-toggle { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
 .ui-nav-group-toggle:hover { background: var(--accent-soft); color: var(--ink); }
 .ui-nav-group-toggle:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
-.ui-nav-group-toggle svg { width: 14px; height: 14px; transition: transform 180ms var(--ease); }
+.ui-nav-group-toggle svg { width: 14px; height: 14px; transition: transform var(--motion-fast) var(--ease); }
 .ui-nav-group[data-expanded] .ui-nav-group-toggle svg { transform: rotate(180deg); }
 /* The panel animates between 0fr and 1fr, so no height measurement is needed.
    `visibility` keeps the collapsed links out of the tab order and the
    accessibility tree even while they are still painted at zero height. */
-.ui-nav-group-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 220ms var(--ease), opacity 160ms var(--ease), visibility 0s linear 220ms; }
+.ui-nav-group-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows var(--motion-base) var(--ease), opacity var(--motion-fast) var(--ease), visibility 0s linear var(--motion-base); }
 .ui-nav-group-inner { min-height: 0; overflow: hidden; }
-.ui-nav-group[data-expanded] .ui-nav-group-panel { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows 220ms var(--ease), opacity 160ms var(--ease) 40ms, visibility 0s; }
+.ui-nav-group[data-expanded] .ui-nav-group-panel { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows var(--motion-base) var(--ease), opacity var(--motion-fast) var(--ease) 40ms, visibility 0s; }
 @media (prefers-reduced-motion: reduce) {
   .ui-nav-group-panel,
   .ui-nav-group[data-expanded] .ui-nav-group-panel { transition: none; }
