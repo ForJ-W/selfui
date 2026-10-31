@@ -1244,6 +1244,19 @@ html body[data-scroll-locked] {
 .catalog-stack > :where(.ui-badge, .ui-tag) {
   justify-self: start;
 }
+/* Two equal choices separated by a divider, the way a login screen uses it. */
+.catalog-stack--wide > .ui-button {
+  justify-self: stretch;
+}
+/* A panel shown in place of itself rather than behind a trigger. The form is
+   taller than any card should be, so it scrolls inside its specimen instead of
+   stretching the wall. */
+.catalog-settings {
+  width: 100%;
+  max-height: 520px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
 .catalog-note {
   margin: 0;
   color: var(--muted);

@@ -240,7 +240,7 @@ export function CatalogApplicationPreview({ id }: { id: string }) {
       );
     case "auth-divider":
       return (
-        <div className="catalog-stack">
+        <div className="catalog-stack catalog-stack--wide">
           <Button onClick={() => toast("已选择密码登录")}>密码登录</Button>
           <AuthDivider />
           <Button onClick={() => toast("已选择单点登录")}>单点登录</Button>
@@ -280,23 +280,9 @@ export function CatalogApplicationPreview({ id }: { id: string }) {
       );
     case "authentication-settings":
       return (
-        <>
-          <Card
-            title="单点登录"
-            description="OpenID Connect"
-            status={<Badge tone="success">已启用</Badge>}
-            footer={<Button onClick={() => setOpen(true)}>配置身份服务</Button>}
-          />
-          <Dialog
-            open={open}
-            onOpenChange={setOpen}
-            title="认证设置示例"
-            description="所有保存和连接验证都只在本地模拟。"
-            className="catalog-settings-dialog"
-          >
-            {open && <AuthenticationSettings actions={authenticationActions} />}
-          </Dialog>
-        </>
+        <div className="catalog-settings">
+          <AuthenticationSettings actions={authenticationActions} />
+        </div>
       );
     case "account-settings":
       return (
@@ -357,10 +343,11 @@ export function CatalogApplicationPreview({ id }: { id: string }) {
     case "account-access-label":
       return (
         <div className="catalog-stack">
-          <Button onClick={() => setDone(!done)}>切换登录方式</Button>
-          <output className="catalog-note">
-            {accountAccessLabel(done ? "oauth" : "password")}
-          </output>
+          {(["password", "oauth", "api_key"] as const).map((method) => (
+            <output key={method} className="catalog-note">
+              {accountAccessLabel(method)}
+            </output>
+          ))}
         </div>
       );
     default:

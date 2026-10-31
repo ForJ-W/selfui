@@ -168,9 +168,11 @@ function useMasonryLayout(
         spans.push(span);
         widths.push(span * track + (span - 1) * gaps.x);
       }
-      for (let index = 0; index < cards.length; index += 1) {
-        cards[index].style.width = `${widths[index]}px`;
-      }
+      const applyWidths = () => {
+        for (let index = 0; index < cards.length; index += 1) {
+          cards[index].style.width = `${widths[index]}px`;
+        }
+      };
 
       // Reads. Every card is released to its natural height first and then
       // read in one pass, so the browser resolves layout once for the whole
@@ -178,10 +180,32 @@ function useMasonryLayout(
       // feed yesterday's height into today's measurement: a card that had been
       // set a little too short would report an even shorter one, until its
       // content spilled over the card below.
-      for (const card of cards) card.style.height = "auto";
-      const heights = cards.map((card) => Math.round(card.offsetHeight));
+      const measureHeights = () => {
+        for (const card of cards) card.style.height = "auto";
+        const measured = cards.map((card) => Math.round(card.offsetHeight));
+        for (let index = 0; index < cards.length; index += 1) {
+          cards[index].style.height = `${measured[index]}px`;
+        }
+        return measured;
+      };
+
+      applyWidths();
+      let heights = measureHeights();
+
+      // A demo whose card ends up more than twice as tall as it is wide is
+      // being squeezed, not shown: a settings form stacked into one column is
+      // the usual case. Give it one more column and measure again.
+      let widened = false;
       for (let index = 0; index < cards.length; index += 1) {
-        cards[index].style.height = `${heights[index]}px`;
+        if (spans[index] >= columns) continue;
+        if (heights[index] <= widths[index] * 2) continue;
+        spans[index] += 1;
+        widths[index] = spans[index] * track + (spans[index] - 1) * gaps.x;
+        widened = true;
+      }
+      if (widened) {
+        applyWidths();
+        heights = measureHeights();
       }
 
       // Nothing below the demos changed size, so nothing has to move. This is

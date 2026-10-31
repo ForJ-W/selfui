@@ -12,7 +12,7 @@ export function CatalogUtilityPreview({ id }: { id: string }) {
     id === "format-bytes"
       ? "1572864"
       : id === "format-date"
-        ? "2026-10-01"
+        ? "2026-10-01T18:30"
         : id === "parse-http-url"
           ? "https://example.test"
           : "网络连接超时",
@@ -22,7 +22,7 @@ export function CatalogUtilityPreview({ id }: { id: string }) {
     id === "format-bytes"
       ? "字节数"
       : id === "format-date"
-        ? "日期"
+        ? "日期时间"
         : id === "parse-http-url"
           ? "网址"
           : "错误消息";
@@ -40,13 +40,9 @@ export function CatalogUtilityPreview({ id }: { id: string }) {
       <Field label={label} htmlFor={fieldId}>
         <Input
           id={fieldId}
-          type={
-            id === "format-bytes"
-              ? "number"
-              : id === "format-date"
-                ? "date"
-                : "text"
-          }
+          // A native date field would open a browser popover over the card;
+          // this demo is about formatting, not about picking a day.
+          type={id === "format-bytes" ? "number" : "text"}
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
