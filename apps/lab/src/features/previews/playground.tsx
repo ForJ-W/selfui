@@ -159,6 +159,7 @@ export const previewControls: Record<string, PreviewControl[]> = {
     select("size", "尺寸", "default", sizeOptions),
     toggle("dot", "显示圆点", true),
   ],
+  "capability-status-list": [toggle("showUnavailable", "显示不可用项", true)],
   tag: [
     text("label", "标签文字", "设计系统"),
     select("tone", "语义色", "info", toneOptions),

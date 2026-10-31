@@ -105,6 +105,26 @@ describe("DateField", () => {
     expect(input).toHaveValue("2027-01-09");
   });
 
+  it("rejects typed dates outside min/max and disables today when it is out of range", async () => {
+    const user = userEvent.setup();
+    render(
+      <Harness
+        defaultValue={new Date(2026, 9, 15)}
+        min={new Date(2026, 9, 10)}
+        max={new Date(2026, 9, 20)}
+      />,
+    );
+    const input = screen.getByRole("combobox", { name: "开始日期" });
+
+    await user.clear(input);
+    await user.type(input, "2026-10-21");
+    await user.tab();
+    expect(input).toHaveValue("2026-10-15");
+    expect(screen.getByLabelText("当前值")).toHaveTextContent("2026-10-15");
+
+    await user.click(screen.getByRole("button", { name: "选择日期" }));
+    expect(screen.getByRole("button", { name: "今天" })).toBeDisabled();
+  });
   it("closes on Escape, returns focus to the field and respects min/max", async () => {
     const user = userEvent.setup();
     render(

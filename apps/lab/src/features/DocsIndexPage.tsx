@@ -12,7 +12,8 @@ import {
   componentDocs,
   type DocCategory,
   type DocCollection,
-} from "../docs";import { docHref, pageForCategory, type DemoPage } from "../navigation";
+} from "../docs";
+import { docHref, pageForCategory, type DemoPage } from "../navigation";
 import { CatalogPreview } from "./catalog/CatalogPreview";
 
 type DocsScope = "all" | DocCollection;
@@ -492,4 +493,3 @@ export default function DocsIndexPage({
     </section>
   );
 }
-

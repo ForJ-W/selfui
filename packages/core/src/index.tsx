@@ -379,6 +379,81 @@ export function Badge({
     </span>
   );
 }
+export type CapabilityStatus = "OK" | "DEGRADED" | "UNAVAILABLE";
+export type CapabilityStatusItem = {
+  name: string;
+  status: string;
+  detail?: ReactNode;
+};
+export type CapabilityStatusListProps = {
+  items: readonly CapabilityStatusItem[];
+  label?: string;
+  empty?: ReactNode;
+  statusLabels?: Partial<Record<CapabilityStatus, string>>;
+  className?: string;
+};
+const capabilityStatusPresentation: Record<
+  CapabilityStatus,
+  { label: string; tone: Tone }
+> = {
+  OK: { label: "正常", tone: "success" },
+  DEGRADED: { label: "降级", tone: "warning" },
+  UNAVAILABLE: { label: "不可用", tone: "danger" },
+};
+export function CapabilityStatusList({
+  items,
+  label = "能力状态",
+  empty = "暂无能力信息",
+  statusLabels,
+  className,
+}: CapabilityStatusListProps) {
+  return (
+    <div className={cn("ui-capability-status-list", className)}>
+      {items.length === 0 ? (
+        <p className="ui-capability-status-empty" role="status">
+          {empty}
+        </p>
+      ) : (
+        <ul aria-label={label}>
+          {items.map((item, index) => {
+            const knownStatus = Object.prototype.hasOwnProperty.call(
+              capabilityStatusPresentation,
+              item.status,
+            )
+              ? capabilityStatusPresentation[item.status as CapabilityStatus]
+              : undefined;
+            const presentation = knownStatus ?? {
+              label: item.status || "未知",
+              tone: "neutral" as const,
+            };
+            const customLabel =
+              statusLabels &&
+              Object.prototype.hasOwnProperty.call(statusLabels, item.status)
+                ? statusLabels[item.status as CapabilityStatus]
+                : undefined;
+            const statusLabel = customLabel ?? presentation.label;
+
+            return (
+              <li key={`${item.name}-${index}`} data-status={item.status}>
+                <div className="ui-capability-status-row">
+                  <code className="ui-capability-status-name">{item.name}</code>
+                  <Badge tone={presentation.tone} size="small" dot>
+                    {statusLabel}
+                  </Badge>
+                </div>
+                {item.detail !== undefined &&
+                item.detail !== null &&
+                item.detail !== "" ? (
+                  <p className="ui-capability-status-detail">{item.detail}</p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 export type TagVariant = "soft" | "outline";
 export type TagProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
   children: ReactNode;

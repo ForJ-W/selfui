@@ -299,6 +299,59 @@ export const coreDataDocs: ComponentDoc[] = [
     ],
   },
   {
+    id: "capability-status-list",
+    name: "CapabilityStatusList",
+    category: "core",
+    kind: "component",
+    summary: "用紧凑列表展示多项能力的可用状态与探测说明。",
+    description:
+      "状态映射为正常、降级或不可用，并通过语义 Badge 与文字共同表达；未知状态保留原值，中性显示。",
+    importStatement: 'import { CapabilityStatusList } from "@selfui/core";',
+    usage: `<CapabilityStatusList
+  label="运行能力"
+  items={[
+    { name: "runtime:docker", status: "OK" },
+    { name: "network:bridge", status: "DEGRADED", detail: "已回退到默认网络。" },
+    { name: "transport:secure-tunnel", status: "UNAVAILABLE" },
+  ]}
+/>`,
+    api: [
+      {
+        name: "items",
+        type: "readonly CapabilityStatusItem[]",
+        required: true,
+        description:
+          "按需传入能力名称、状态和可选详情；支持 OK、DEGRADED、UNAVAILABLE 及未知状态。",
+      },
+      {
+        name: "label",
+        type: "string",
+        defaultValue: '"能力状态"',
+        description: "能力列表的可访问名称。",
+      },
+      {
+        name: "statusLabels",
+        type: "Partial<Record<CapabilityStatus, string>>",
+        description: "覆盖已知状态的显示文字，不改变对应语义色。",
+      },
+      {
+        name: "empty",
+        type: "ReactNode",
+        defaultValue: '"暂无能力信息"',
+        description: "能力列表为空时显示的状态内容。",
+      },
+      {
+        name: "className",
+        type: "string",
+        description: "附加到列表容器的样式类。",
+      },
+    ],
+    notes: [
+      "状态始终显示文字，不依赖颜色单独传达含义。",
+      "detail 作为次级文本显示，不使用警告框样式。",
+    ],
+  },
+  {
     id: "statistic",
     name: "Statistic",
     category: "core",

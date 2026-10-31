@@ -6,6 +6,7 @@ import {
   Breadcrumbs,
   Button,
   Card,
+  CapabilityStatusList,
   Checkbox,
   CheckboxField,
   CheckboxGroup,
@@ -267,6 +268,25 @@ export function CatalogCorePreview({ id }: { id: string }) {
           运行正常
         </Badge>
       );
+    case "capability-status-list":
+      return (
+        <CapabilityStatusList
+          label="运行能力"
+          items={[
+            { name: "runtime:docker", status: "OK" },
+            {
+              name: "network:bridge",
+              status: "DEGRADED",
+              detail: "桥接网络不可用，已回退到默认网络。",
+            },
+            {
+              name: "transport:secure-tunnel",
+              status: "UNAVAILABLE",
+              detail: "未安装传输组件。",
+            },
+          ]}
+        />
+      );
     case "tag":
       return checked ? (
         <Tag onRemove={() => setChecked(false)} removeLabel="移除设计系统标签">
@@ -351,6 +371,7 @@ export function CatalogCorePreview({ id }: { id: string }) {
           label="示例分页"
         />
       );
+    }
     case "error-notice":
       return checked ? (
         <ErrorNotice

@@ -149,7 +149,7 @@ export function DateField({
   // half-typed day such as "2027-02-3" is already a valid date.
   const commitDraft = () => {
     const parsed = parseDay(draft);
-    if (parsed) commit(parsed);
+    if (parsed && inRange(parsed, min, max)) commit(parsed);
     else if (draft.trim()) commit(selected);
     else commit(null);
   };
@@ -440,6 +440,7 @@ export function DateField({
               <button
                 type="button"
                 className="ui-date-link"
+                disabled={!inRange(today, min, max)}
                 onClick={() => choose(today)}
               >
                 {words.today}

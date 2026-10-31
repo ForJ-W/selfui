@@ -570,9 +570,13 @@ code,
   font-size: 12px;
   cursor: pointer;
 }
-.ui-date-link:hover {
+.ui-date-link:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--ink);
+}
+.ui-date-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 .ui-date-link svg {
   width: 12px;
@@ -985,6 +989,53 @@ code,
 .ui-badge-info {
   background: var(--accent-soft);
   color: var(--accent-ink);
+}
+.ui-capability-status-list {
+  min-width: 0;
+}
+.ui-capability-status-list > ul {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-capability-status-list > ul > li {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ui-capability-status-list > ul > li:last-child {
+  border-bottom: 0;
+}
+.ui-capability-status-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ui-capability-status-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.ui-capability-status-detail {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ui-capability-status-empty {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 .ui-tag {
   --tag-bg: var(--surface-soft);

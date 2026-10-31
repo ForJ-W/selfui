@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   Badge,
   Button,
+  CapabilityStatusList,
   Card,
   Checkbox,
   CheckboxField,
@@ -34,6 +35,53 @@ import {
   useToast,
 } from "./index";
 describe("shared interactive primitives", () => {
+  it("renders capability results as a compact named list with semantic status tones", () => {
+    render(
+      <CapabilityStatusList
+        label="站点能力"
+        items={[
+          { name: "runtime:docker", status: "OK" },
+          {
+            name: "network:bridge",
+            status: "DEGRADED",
+            detail: "桥接网络不可用，已回退到默认网络。",
+          },
+          {
+            name: "transport:secure-tunnel",
+            status: "UNAVAILABLE",
+            detail: "未安装传输组件。",
+          },
+        ]}
+      />,
+    );
+
+    const list = screen.getByRole("list", { name: "站点能力" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(list).getByText("runtime:docker")).toBeInTheDocument();
+    expect(within(list).getByText("正常")).toHaveClass("ui-badge-success");
+    expect(within(list).getByText("降级")).toHaveClass("ui-badge-warning");
+    expect(within(list).getByText("不可用")).toHaveClass("ui-badge-danger");
+    expect(within(list).getByText("未安装传输组件。")).toBeInTheDocument();
+    expect(list.querySelector(".ui-alert")).toBeNull();
+  });
+
+  it("supports custom status labels, unknown states, and an empty message", () => {
+    const { rerender } = render(
+      <CapabilityStatusList
+        items={[
+          { name: "custom:probe", status: "PENDING" },
+          { name: "runtime:docker", status: "OK" },
+        ]}
+        statusLabels={{ OK: "可用" }}
+      />,
+    );
+
+    expect(screen.getByText("PENDING")).toHaveClass("ui-badge-neutral");
+    expect(screen.getByText("可用")).toHaveClass("ui-badge-success");
+    rerender(<CapabilityStatusList items={[]} empty="没有探测结果" />);
+    expect(screen.getByRole("status")).toHaveTextContent("没有探测结果");
+  });
+
   it("locks a busy action and exposes its state to assistive technology", async () => {
     const clicked = vi.fn();
     render(
