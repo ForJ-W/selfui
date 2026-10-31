@@ -1076,9 +1076,14 @@ html body[data-scroll-locked] {
   container-type: inline-size;
 }
 .docs-index-grid {
-  --docs-columns: 1;
+  /* Card width has to follow the window, not a breakpoint ladder: a ladder
+     tops out and then every card keeps growing, which turns a 3200px window
+     into five 580px cards. auto-fill keeps a card near its natural size at
+     any width and just adds columns instead. */
   display: grid;
-  grid-template-columns: repeat(var(--docs-columns), minmax(0, 1fr));
+  /* 268px is the narrowest card whose specimen frame still fits a segmented
+     control without wrapping; below that the grid drops to one column. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   /* Fine tracks: a card spans as many as its measured height needs. Keep in
      sync with TRACK / GAP in DocsIndexPage.tsx. */
   grid-auto-rows: 2px;
@@ -1088,11 +1093,10 @@ html body[data-scroll-locked] {
 /* Width is decided by what the demo *is*, not by a per-component table: a
    whole page shell, a data table, or a bar made of side-by-side controls
    cannot be shown honestly in one column. Any future demo that renders one of
-   these primitives gets the wider card automatically. */
+   these primitives gets the wider card automatically. The container query is
+   only here to stop `span 2` from creating an implicit column when the grid
+   is down to a single column. */
 @container (min-width: 536px) {
-  .docs-index-grid {
-    --docs-columns: 2;
-  }
   .docs-index-card:has(
       .catalog-shell,
       .catalog-login,
@@ -1106,46 +1110,6 @@ html body[data-scroll-locked] {
       .sf-auth-error
     ) {
     grid-column: span 2;
-  }
-}
-@container (min-width: 812px) {
-  .docs-index-grid {
-    --docs-columns: 3;
-  }
-}
-@container (min-width: 1088px) {
-  .docs-index-grid {
-    --docs-columns: 4;
-  }
-}
-@container (min-width: 1364px) {
-  .docs-index-grid {
-    --docs-columns: 5;
-  }
-}
-/* Browsers without container queries would otherwise fall back to a single
-   column; the sidebar (280px) and page padding (56px) are fixed, so viewport
-   width is a close enough proxy there. */
-@supports not (container-type: inline-size) {
-  @media (min-width: 900px) {
-    .docs-index-grid {
-      --docs-columns: 2;
-    }
-  }
-  @media (min-width: 1200px) {
-    .docs-index-grid {
-      --docs-columns: 3;
-    }
-  }
-  @media (min-width: 1450px) {
-    .docs-index-grid {
-      --docs-columns: 4;
-    }
-  }
-  @media (min-width: 1720px) {
-    .docs-index-grid {
-      --docs-columns: 5;
-    }
   }
 }
 .docs-index-card {
