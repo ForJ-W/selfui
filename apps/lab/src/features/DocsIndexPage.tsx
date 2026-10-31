@@ -24,12 +24,17 @@ const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
 };
 
 /**
- * Grid track size, mirrored from `.docs-index-grid` in `styles.css`. A card
- * spans as many 2px tracks as its measured height needs, which is what lets
- * the grid pack cards the way a masonry layout would.
+ * The grid's row height and gutter, read from `.docs-index-grid` instead of
+ * being mirrored here. A card spans as many fine tracks as its measured height
+ * needs, which is what lets the grid pack cards the way a masonry layout would.
  */
-const TRACK = 2;
-const GAP = 16;
+function readGridMetrics(grid: HTMLElement) {
+  const style = getComputedStyle(grid);
+  return {
+    track: Number.parseFloat(style.gridAutoRows) || 1,
+    gap: Number.parseFloat(style.columnGap) || 0,
+  };
+}
 
 /**
  * Measures every card and writes its row span.
@@ -56,11 +61,6 @@ function useMasonrySpans(
     const previews = cards.map((card) =>
       card.querySelector<HTMLElement>(".docs-index-card-preview"),
     );
-    // Preview padding is the only part of the demo frame the measurement
-    // below cannot see, because it sits between the content box and the card.
-    const previewPadding = previews[0]
-      ? Number.parseFloat(getComputedStyle(previews[0]).paddingTop) * 2
-      : 28;
 
     let frame = 0;
     let lastColumns = -1;
@@ -76,6 +76,13 @@ function useMasonrySpans(
       const columns = getComputedStyle(grid).gridTemplateColumns
         .split(" ")
         .filter(Boolean).length;
+      const { track, gap } = readGridMetrics(grid);
+      // Preview padding is the only part of the demo frame the measurement
+      // below cannot see, because it sits between the content box and the
+      // card. Read it per pass: it changes at the narrow breakpoint.
+      const previewPadding = previews[0]
+        ? Number.parseFloat(getComputedStyle(previews[0]).paddingTop) * 2
+        : 28;
 
       // Reads. Nothing is written before the loop is done, so the browser
       // resolves layout once for the whole grid.
@@ -92,7 +99,7 @@ function useMasonrySpans(
       for (let index = 0; index < cards.length; index += 1) {
         const rows = Math.max(
           1,
-          Math.ceil((heights[index] + GAP) / (TRACK + GAP)),
+          Math.ceil((heights[index] + gap) / (track + gap)),
         );
         if (cards[index].dataset.span === String(rows)) continue;
         cards[index].dataset.span = String(rows);

@@ -1076,19 +1076,24 @@ html body[data-scroll-locked] {
   container-type: inline-size;
 }
 .docs-index-grid {
-  /* Card width has to follow the window, not a breakpoint ladder: a ladder
-     tops out and then every card keeps growing, which turns a 3200px window
-     into five 580px cards. auto-fill keeps a card near its natural size at
-     any width and just adds columns instead. */
+  /* One definition of the gutter: the span math in DocsIndexPage reads it back
+     from the computed style, so the two cannot drift apart. */
+  --docs-gap: 16px;
   display: grid;
-  /* 268px is the narrowest card whose specimen frame still fits a segmented
-     control without wrapping; below that the grid drops to one column. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
-  /* Fine tracks: a card spans as many as its measured height needs. Keep in
-     sync with TRACK / GAP in DocsIndexPage.tsx. */
+  /* Card width follows the window instead of a breakpoint ladder, which would
+     top out and then keep stretching every card. auto-fill adds columns
+     instead -- but at most eight: the track floor is the width a card would
+     have in an eight-column grid, so the count stops there while the cards
+     still grow. 268px (the narrowest card whose specimen frame still fits a
+     segmented control) keeps the floor sane below that. */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(268px, calc((100% - 7 * var(--docs-gap)) / 8))), 1fr)
+  );
+  /* Fine tracks: a card spans as many as its measured height needs. */
   grid-auto-rows: 2px;
   grid-auto-flow: row dense;
-  gap: 16px;
+  gap: var(--docs-gap);
 }
 /* Width is decided by what the demo *is*, not by a per-component table: a
    whole page shell, a data table, or a bar made of side-by-side controls
