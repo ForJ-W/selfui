@@ -1075,7 +1075,7 @@ html body[data-scroll-locked] {
 .docs-index-grid {
   /* One definition of the gutter: the packing in DocsIndexPage reads it back
      from the computed style, so the two cannot drift apart. */
-  --docs-gap: 16px;
+  --docs-gap: 24px;
   position: relative;
 }
 .docs-index-card {
