@@ -111,6 +111,7 @@ export function CatalogCorePreview({ id }: { id: string }) {
             count={3}
             href="#/components/core"
             current
+            overviewLabel="查看全部组件"
             defaultExpanded
             onNavigate={(event) => event.preventDefault()}
           >

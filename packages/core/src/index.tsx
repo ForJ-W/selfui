@@ -1677,11 +1677,7 @@ export function useFieldId(prefix: string) {
 
 export { Avatar, avatarSource } from "./avatar";
 export { useSlidingHighlight, type SlidingBox } from "./sliding-highlight";
-export {
-  NavGroup,
-  type NavGroupProps,
-  type NavGroupToggleLabels,
-} from "./nav-group";
+export { NavGroup, type NavGroupProps } from "./nav-group";
 export {
   DateField,
   parseDay,

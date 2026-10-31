@@ -171,15 +171,16 @@ export const coreNavigationDocs: ComponentDoc[] = [
     name: "NavGroup",
     category: "core",
     kind: "component",
-    summary: "标题可导航、箭头负责展开的折叠导航分组。",
+    summary: "整行可点击展开收起的折叠导航分组。",
     description:
-      "把一组导航链接收进可折叠的分组：给定 href 时标题本身是链接，箭头是独立按钮，所以「进入这一层」和「展开这一层」互不干扰。面板保持挂载并用 grid-template-rows 过渡高度，不需要测量内容。",
+      "把一组导航链接收进可折叠的分组，标题整行就是开关：点哪里都能打开、再点收起。分组自身对应的页面（href）渲染成面板第一行，所以「展开菜单」和「进入这一层」仍是两个动作，但不需要在标题里再找一个小箭头。面板保持挂载并用 grid-template-rows 过渡高度，不需要测量内容。",
     importStatement: 'import { NavGroup } from "@selfui/core";',
     usage: `<NavGroup
   label="基础组件"
   meta="@selfui/core"
   count={41}
   href="#/components/core"
+  overviewLabel="查看全部 41 项"
   expanded={open}
   onExpandedChange={setOpen}
 >
@@ -191,7 +192,7 @@ export const coreNavigationDocs: ComponentDoc[] = [
         name: "label",
         type: "string",
         required: true,
-        description: "分组名称，同时用作按钮的可访问名称。",
+        description: "分组名称，也是开关的可访问名称。",
       },
       {
         name: "children",
@@ -202,12 +203,18 @@ export const coreNavigationDocs: ComponentDoc[] = [
       {
         name: "href / onNavigate",
         type: "string / MouseEventHandler",
-        description: "给出时标题是链接，可单独进入这一层。",
+        description: "分组自身的页面，渲染为面板第一行。",
+      },
+      {
+        name: "overviewLabel",
+        type: "ReactNode",
+        defaultValue: '"查看全部"',
+        description: "面板第一行的文案。",
       },
       {
         name: "current",
         type: "boolean",
-        description: "当前页面所在的分组，设置 aria-current=page。",
+        description: "当前页面在该分组，设置 aria-current=page。",
       },
       {
         name: "expanded / defaultExpanded / onExpandedChange",
@@ -219,13 +226,9 @@ export const coreNavigationDocs: ComponentDoc[] = [
         type: "ReactNode",
         description: "标题下的次要说明与右侧计数。",
       },
-      {
-        name: "toggleLabels",
-        type: "Partial<{ expand: string; collapse: string }>",
-        description: "箭头按钮的文案，默认「展开」「收起」。",
-      },
     ],
     notes: [
+      "整个标题是 <button aria-expanded>：点标题、计数或箭头都展开收起。",
       "面板收起时设置 aria-hidden 和 inert，链接不会留在 Tab 顺序里。",
       "高度用 grid-template-rows 从 0fr 过渡到 1fr，不测量 scrollHeight。",
       "prefers-reduced-motion 下关闭过渡。",

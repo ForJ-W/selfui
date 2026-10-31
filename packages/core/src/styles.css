@@ -2855,24 +2855,24 @@ code,
 .ui-breadcrumbs li > svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); }
 .ui-breadcrumbs .ui-button { white-space: normal; height: auto; overflow-wrap: anywhere; text-align: left; color: var(--muted); }
 .ui-breadcrumbs [aria-current="page"] { color: var(--ink); }
-/* Collapsible navigation group: the label navigates, the chevron discloses. */
+/* Collapsible navigation group: the whole header is the toggle. */
 .ui-nav-group { min-width: 0; }
-.ui-nav-group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px; min-height: 42px; padding: 4px 6px 4px 8px; border-radius: 8px; }
-.ui-nav-group-head:hover { background: var(--surface-soft); }
-.ui-nav-group-label { display: block; min-width: 0; border-radius: 6px; color: var(--muted); text-decoration: none; }
-a.ui-nav-group-label:hover { color: var(--ink); }
-.ui-nav-group-label:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
-.ui-nav-group-label[aria-current="page"] { color: var(--accent-ink); }
-.ui-nav-group-label[aria-current="page"] strong { font-weight: var(--weight-strong); }
+.ui-nav-group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px; width: 100%; min-height: 42px; padding: 4px 6px 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease); }
+.ui-nav-group-head:hover { background: var(--surface-soft); color: var(--ink); }
+.ui-nav-group-head:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
+.ui-nav-group-head[aria-expanded="true"] { color: var(--ink); }
 .ui-nav-group-text { display: grid; min-width: 0; }
 .ui-nav-group-text strong { overflow: hidden; font-size: 13px; font-weight: var(--weight-label); text-overflow: ellipsis; white-space: nowrap; }
 .ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .ui-nav-group-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 10px; font-weight: var(--weight-label); font-variant-numeric: tabular-nums; }
-.ui-nav-group-toggle { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
-.ui-nav-group-toggle:hover { background: var(--accent-soft); color: var(--ink); }
-.ui-nav-group-toggle:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
-.ui-nav-group-toggle svg { width: 14px; height: 14px; transition: transform var(--motion-fast) var(--ease); }
-.ui-nav-group[data-expanded] .ui-nav-group-toggle svg { transform: rotate(180deg); }
+.ui-nav-group-chevron { width: 14px; height: 14px; color: var(--muted); transition: transform var(--motion-fast) var(--ease); }
+.ui-nav-group[data-expanded] .ui-nav-group-chevron { transform: rotate(180deg); }
+/* The group's own page is a row inside the panel, not a second hit target in
+   the header: the header has to stay one obvious toggle. */
+.ui-nav-group-overview { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 4px 4px; padding: 6px 8px; border-radius: 6px; color: var(--accent-ink); font-size: 12px; font-weight: var(--weight-label); text-decoration: none; }
+.ui-nav-group-overview:hover { background: var(--accent-soft); }
+.ui-nav-group-overview[aria-current="page"] { background: var(--accent-soft); }
+.ui-nav-group-overview svg { width: 13px; height: 13px; }
 /* The panel animates between 0fr and 1fr, so no height measurement is needed.
    `visibility` keeps the collapsed links out of the tab order and the
    accessibility tree even while they are still painted at zero height. */

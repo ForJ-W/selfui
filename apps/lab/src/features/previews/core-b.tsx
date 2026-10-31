@@ -148,6 +148,7 @@ export function CorePreviewB({
             count={previewNumber(values, "count", 3)}
             href="#/preview/nav-group"
             current
+            overviewLabel="查看全部分类"
             defaultExpanded={expanded}
             onNavigate={(event) => event.preventDefault()}
           >
@@ -167,7 +168,7 @@ export function CorePreviewB({
             </div>
           </NavGroup>
           <p className="docs-preview-result">
-            标题进入「{label}」这一层，箭头只负责展开或收起。
+            整行都能展开收起；进入「{label}」这一层的是面板第一行。
           </p>
         </div>
       );

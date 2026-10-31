@@ -734,13 +734,19 @@ it("enters a category from the sidebar and keeps the trail back", async () => {
   const { container } = render(<App />);
 
   const docNav = screen.getByRole("navigation", { name: "文档导航" });
-  await user.click(within(docNav).getByRole("link", { name: /基础组件/ }));
+  // The header only toggles; the group's own page is the first row inside it.
+  await user.click(within(docNav).getByRole("button", { name: /基础组件/ }));
+  expect(within(docNav).getByRole("button", { name: /基础组件/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await user.click(within(docNav).getByRole("link", { name: /进入基础组件/ }));
 
   expect(window.location.hash).toBe("#/components/core");
   const breadcrumb = container.querySelector(".docs-breadcrumb") as HTMLElement;
   expect(breadcrumb).toHaveTextContent(/组件\s*\/\s*基础组件/);
   expect(
-    within(docNav).getByRole("link", { name: /基础组件/ }),
+    within(docNav).getByRole("link", { name: /进入基础组件/ }),
   ).toHaveAttribute("aria-current", "page");
 
   await user.click(within(breadcrumb).getByRole("button", { name: "组件" }));
@@ -762,7 +768,7 @@ it("collapses the documents of a category in place", async () => {
   ).toBeInTheDocument();
 
   await user.click(
-    within(docNav).getByRole("button", { name: "收起 基础组件" }),
+    within(docNav).getByRole("button", { name: /基础组件/ }),
   );
   expect(within(docNav).queryByRole("link", { name: /Input/ })).toBeNull();
   expect(
@@ -771,7 +777,8 @@ it("collapses the documents of a category in place", async () => {
 });
 
 it("opens a public component document from a hash deep link", async () => {
-  window.history.replaceState(null, "", "#/docs/button");  render(<App />);
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
 
   expect(
     await screen.findByRole("heading", { level: 1, name: "Button" }),

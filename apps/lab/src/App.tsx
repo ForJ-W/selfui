@@ -292,6 +292,7 @@ function Lab() {
                       count={categoryDocs.length}
                       href={categoryHref(category.id)}
                       current={currentCategory}
+                      overviewLabel={`进入${category.label}`}
                       onNavigate={(event) => {
                         event.preventDefault();
                         navigateCategory(category.id);

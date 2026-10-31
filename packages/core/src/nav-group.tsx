@@ -6,34 +6,40 @@ import {
   type MouseEventHandler,
   type ReactNode,
 } from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { cn } from "./cn";
 
-export type NavGroupToggleLabels = { expand: string; collapse: string };
 export type NavGroupProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
-  /** The group name. It is also the accessible name of the toggle. */
+  /** The group name, and the accessible name of its toggle. */
   label: string;
   /** Secondary line, typically the owning package. */
   meta?: ReactNode;
   /** Badge on the right of the header. */
   count?: ReactNode;
-  /** When set the label is a link, so the group is reachable without expanding it. */
+  /**
+   * The page this group stands for. It is offered as the first row inside the
+   * panel, so the whole header can stay a plain expand/collapse control.
+   */
   href?: string;
   current?: boolean;
   onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+  /** Text of that first row. */
+  overviewLabel?: ReactNode;
   expanded?: boolean;
   defaultExpanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
-  toggleLabels?: Partial<NavGroupToggleLabels>;
   children: ReactNode;
 };
 
 /**
  * A collapsible group of navigation links.
  *
- * The label is a link whenever `href` is given and the chevron is a separate
- * button, so a section can be entered and expanded independently: clicking the
- * title goes to the section page, clicking the chevron only opens the list.
+ * The header is one button: clicking anywhere on it opens or closes the group,
+ * which is what a menu is expected to do. When the group also stands for a page
+ * (`href`), that page is a row inside the panel — so opening the menu and
+ * entering the section are still separate actions, without needing a second
+ * hit target in the header.
+ *
  * The panel stays mounted and animates its height, which keeps the transition
  * free of measurement code.
  */
@@ -44,19 +50,14 @@ export function NavGroup({
   href,
   current,
   onNavigate,
+  overviewLabel = "查看全部",
   expanded: expandedProp,
   defaultExpanded = false,
   onExpandedChange,
-  toggleLabels,
   className,
   children,
   ...props
 }: NavGroupProps) {
-  const words = {
-    expand: "展开",
-    collapse: "收起",
-    ...toggleLabels,
-  };
   const controlled = expandedProp !== undefined;
   const [local, setLocal] = useState(defaultExpanded);
   const expanded = controlled ? expandedProp : local;
@@ -72,47 +73,29 @@ export function NavGroup({
       toggleRef.current?.focus();
   };
 
-  const text = (
-    <span className="ui-nav-group-text">
-      <strong>{label}</strong>
-      {meta ? <small>{meta}</small> : null}
-    </span>
-  );
-
   return (
     <div
       {...props}
       className={cn("ui-nav-group", className)}
       data-expanded={expanded ? "" : undefined}
     >
-      <div className="ui-nav-group-head">
-        {href ? (
-          <a
-            className="ui-nav-group-label"
-            href={href}
-            aria-current={current ? "page" : undefined}
-            onClick={onNavigate}
-          >
-            {text}
-          </a>
-        ) : (
-          <span className="ui-nav-group-label">{text}</span>
-        )}
+      <button
+        ref={toggleRef}
+        type="button"
+        className="ui-nav-group-head"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span className="ui-nav-group-text">
+          <strong>{label}</strong>
+          {meta ? <small>{meta}</small> : null}
+        </span>
         {count !== undefined && (
           <span className="ui-nav-group-count">{count}</span>
         )}
-        <button
-          ref={toggleRef}
-          type="button"
-          className="ui-nav-group-toggle"
-          aria-expanded={expanded}
-          aria-controls={panelId}
-          aria-label={`${expanded ? words.collapse : words.expand} ${label}`}
-          onClick={() => setExpanded(!expanded)}
-        >
-          <ChevronDown aria-hidden="true" />
-        </button>
-      </div>
+        <ChevronDown className="ui-nav-group-chevron" aria-hidden="true" />
+      </button>
       <div
         id={panelId}
         ref={panelRef}
@@ -122,7 +105,20 @@ export function NavGroup({
         // hidden links out of the accessibility tree and the tab order.
         aria-hidden={expanded ? undefined : true}
       >
-        <div className="ui-nav-group-inner">{children}</div>
+        <div className="ui-nav-group-inner">
+          {href && (
+            <a
+              className="ui-nav-group-overview"
+              href={href}
+              aria-current={current ? "page" : undefined}
+              onClick={onNavigate}
+            >
+              <span>{overviewLabel}</span>
+              <ArrowRight aria-hidden="true" />
+            </a>
+          )}
+          {children}
+        </div>
       </div>
     </div>
   );
