@@ -1079,11 +1079,13 @@ html body[data-scroll-locked] {
   --docs-gap-x: 24px;
   --docs-gap-y: 16px;
   position: relative;
+  /* Only matters before the wall is measured: the cards are absolute by then,
+     so this is what an unmeasured (or JS-less) catalogue falls back to. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--docs-gap-y);
 }
 .docs-index-card {
-  position: absolute;
-  top: 0;
-  left: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1093,6 +1095,15 @@ html body[data-scroll-locked] {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px #11182708;
+}
+/* The wall is laid out by `DocsIndexPage`, which marks the grid once it has
+   measured the cards. Until then — and if the measuring never runs — the cards
+   keep their normal flow, so the catalog still reads instead of collapsing into
+   a stack at the grid's origin. */
+.docs-index-grid[data-layout="wall"] .docs-index-card {
+  position: absolute;
+  top: 0;
+  left: 0;
   /* Only the position is tweened. Animating width/height would re-flow the
      demo inside the card on every frame, which reads as the preview being
      squashed while the wall re-packs. */
@@ -1104,11 +1115,11 @@ html body[data-scroll-locked] {
 }
 /* Dragging the window must track the pointer, so the wall is re-packed without
    the transition while the resize is in flight. */
-.docs-index-grid[data-animate="off"] .docs-index-card {
+.docs-index-grid[data-layout="wall"][data-animate="off"] .docs-index-card {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .docs-index-card {
+  .docs-index-grid[data-layout="wall"] .docs-index-card {
     transition: none;
   }
 }

@@ -7,7 +7,6 @@ import {
 import { ArrowRight } from "lucide-react";
 import {
   categoryById,
-  collectionById,
   componentDocs,
   type DocCategory,
   type DocCollection,
@@ -99,7 +98,11 @@ function useMasonryLayout(
         card.querySelector<HTMLElement>(".docs-index-card-preview"),
       );
 
-      // The width each demo takes when it is allowed to fill its frame.
+      // The width each demo takes when it is allowed to fill its frame. Give
+      // every card the same known width first: on the first paint the cards
+      // have no width of their own yet, so the number would otherwise depend on
+      // how the browser shrank the freshly mounted card.
+      for (const card of pending) card.style.width = `${COLUMN_TARGET}px`;
       const filled = frames.map((frame) => {
         const content = frame?.firstElementChild as HTMLElement | null;
         return content ? content.getBoundingClientRect().width : 0;
@@ -177,6 +180,9 @@ function useMasonryLayout(
       // content spilled over the card below.
       for (const card of cards) card.style.height = "auto";
       const heights = cards.map((card) => Math.round(card.offsetHeight));
+      for (let index = 0; index < cards.length; index += 1) {
+        cards[index].style.height = `${heights[index]}px`;
+      }
 
       // Nothing below the demos changed size, so nothing has to move. This is
       // the common case: a button that increments a counter re-renders its
@@ -277,14 +283,16 @@ function useMasonryLayout(
       subtree: true,
     });
 
+    grid.dataset.layout = "wall";
     grid.dataset.animate = "off";
     probe();
     layout(false);
-    window.requestAnimationFrame(() => {
+    const arm = window.requestAnimationFrame(() => {
       grid.dataset.animate = "on";
     });
 
     return () => {
+      window.cancelAnimationFrame(arm);
       if (frame) window.cancelAnimationFrame(frame);
       window.clearTimeout(settle);
       resizeObserver.disconnect();
@@ -333,19 +341,12 @@ export default function DocsIndexPage({
       </div>
       <div className="docs-index-grid" ref={gridRef}>
         {docs.map((doc) => {
-          const category = categoryById(doc.category);
-          const collection = collectionById(category.collection);
-          const cardClassName = [
-            "docs-index-card",
-            collection.id === "applications"
-              ? "docs-index-card--application"
-              : "docs-index-card--component",
-          ].join(" ");
+          const docCategory = categoryById(doc.category);
 
           return (
             <article
               key={doc.id}
-              className={cardClassName}
+              className="docs-index-card"
               data-doc-id={doc.id}
               data-doc-kind={doc.kind}
               aria-labelledby={`catalog-title-${doc.id}`}
@@ -367,7 +368,7 @@ export default function DocsIndexPage({
                         ? "Hook"
                         : "工具"}
                   </span>
-                  <code>{category.packageName}</code>
+                  <code>{docCategory.packageName}</code>
                 </span>
               </div>
 
@@ -382,7 +383,7 @@ export default function DocsIndexPage({
 
               <p>{doc.summary}</p>
               <footer className="docs-index-card-footer">
-                <span>{category.label}</span>
+                <span>{docCategory.label}</span>
                 <a
                   className="docs-index-card-open"
                   href={docHref(doc.id)}
