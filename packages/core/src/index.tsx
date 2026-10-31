@@ -1045,6 +1045,25 @@ export function Pagination({
     )
       onPageChange(nextPage);
   };
+
+  // The numbers roll in the direction of travel. The selected block never
+  // moves, so this is the only motion on a page change: no second dark chip
+  // fading in next to the old one.
+  const [roll, setRoll] = useState<"next" | "prev" | null>(null);
+  const lastPage = useRef(currentPage);
+  useEffect(() => {
+    if (lastPage.current === currentPage) return;
+    const direction = currentPage > lastPage.current ? "next" : "prev";
+    lastPage.current = currentPage;
+    setRoll(null);
+    const frame = requestAnimationFrame(() => setRoll(direction));
+    const timer = window.setTimeout(() => setRoll(null), 360);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [currentPage]);
+
   return (
     <nav
       className={cn("ui-pagination", className)}
@@ -1091,7 +1110,7 @@ export function Pagination({
           >
             <ChevronLeft aria-hidden="true" />
           </Button>
-          <div className="ui-pagination-numbers">
+          <div className="ui-pagination-numbers" data-roll={roll ?? undefined}>
             {items.map((item, index) =>
               item === "ellipsis" ? (
                 <button

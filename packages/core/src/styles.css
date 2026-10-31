@@ -1236,15 +1236,46 @@ code,
 /* The current page keeps the filled dark button it always had. A separate
    moving chip was tried and removed: the numbers reflow when the page window
    shifts, so the chip could travel backwards, and a white label waiting for a
-   dark fill to arrive is invisible in the meantime. The only motion left is a
-   short scale on the page that just became current. */
-/* One fixed width per button: otherwise a two-digit page is a couple of
-   pixels wider, the strip shifts, and the centred selection moves with it. */
+   dark fill to arrive is invisible in the meantime.
+
+   The page buttons themselves never fade: the generic button transition would
+   fade the old dark chip out while the new one fades in, which is exactly the
+   two-dark-blocks frame that reads as a flicker. Only the numbers around the
+   selection roll. */
 .ui-pagination-page {
   width: 34px;
   min-width: 34px;
   padding-inline: 0;
   font-variant-numeric: tabular-nums;
+  transition: none;
+}
+.ui-pagination-numbers[data-roll="next"] .ui-pagination-page:not([aria-current]),
+.ui-pagination-numbers[data-roll="next"] .ui-pagination-ellipsis {
+  animation: ui-pagination-roll-next var(--motion-base) var(--ease-out);
+}
+.ui-pagination-numbers[data-roll="prev"] .ui-pagination-page:not([aria-current]),
+.ui-pagination-numbers[data-roll="prev"] .ui-pagination-ellipsis {
+  animation: ui-pagination-roll-prev var(--motion-base) var(--ease-out);
+}
+@keyframes ui-pagination-roll-next {
+  from {
+    opacity: 0.3;
+    transform: translateX(9px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ui-pagination-roll-prev {
+  from {
+    opacity: 0.3;
+    transform: translateX(-9px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .ui-pagination[data-size="small"] .ui-pagination-page {
   width: 28px;
