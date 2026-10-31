@@ -1018,6 +1018,13 @@ export function Pagination({
   const items = paginationItems(currentPage, safePageCount, safeSiblingCount);
   /** How far an ellipsis jumps, so the gap is skippable in one click. */
   const jumpStep = 5;
+  // Only the numbers between the two gaps change when the page turns; the
+  // first and last page never do, so they must not roll with them.
+  const gaps = items.flatMap((item, index) =>
+    item === "ellipsis" ? [index] : [],
+  );
+  const rollFrom = gaps.length === 2 ? gaps[0] : -1;
+  const rollTo = gaps.length === 2 ? gaps[1] : -1;
   const safeTotal =
     totalItems === undefined ? undefined : Math.max(0, Math.trunc(totalItems));
   const safePageSize =
@@ -1050,7 +1057,7 @@ export function Pagination({
   // page keeps the centre slot and the numbers roll under it. At the two ends
   // there is nothing to roll in from, so the numbers stay put and the selection
   // moves the way it always did.
-  const rolling = items.filter((item) => item === "ellipsis").length === 2;
+  const rolling = gaps.length === 2;
   const [roll, setRoll] = useState<"next" | "prev" | null>(null);
   const lastPage = useRef(currentPage);
   useEffect(() => {
@@ -1142,6 +1149,15 @@ export function Pagination({
                   className="ui-pagination-page"
                   size={size}
                   variant={item === currentPage ? "primary" : "ghost"}
+                  // Only the numbers inside the two gaps take part in the roll.
+                  data-roll-item={
+                    rolling &&
+                    index > rollFrom &&
+                    index < rollTo &&
+                    item !== currentPage
+                      ? ""
+                      : undefined
+                  }
                   aria-label={
                     item === currentPage
                       ? `第 ${item} 页，当前页`

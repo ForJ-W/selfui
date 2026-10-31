@@ -1249,12 +1249,12 @@ code,
   font-variant-numeric: tabular-nums;
   transition: none;
 }
-.ui-pagination-numbers[data-roll="next"] .ui-pagination-page:not([aria-current]),
-.ui-pagination-numbers[data-roll="next"] .ui-pagination-ellipsis {
+/* Only the numbers between the two gaps change when the page turns, so only
+   they roll; the first and last page stand still. */
+.ui-pagination-numbers[data-roll="next"] .ui-pagination-page[data-roll-item] {
   animation: ui-pagination-roll-next var(--motion-base) var(--ease-out);
 }
-.ui-pagination-numbers[data-roll="prev"] .ui-pagination-page:not([aria-current]),
-.ui-pagination-numbers[data-roll="prev"] .ui-pagination-ellipsis {
+.ui-pagination-numbers[data-roll="prev"] .ui-pagination-page[data-roll-item] {
   animation: ui-pagination-roll-prev var(--motion-base) var(--ease-out);
 }
 @keyframes ui-pagination-roll-next {

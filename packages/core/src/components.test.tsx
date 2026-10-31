@@ -479,6 +479,19 @@ describe("pagination", () => {
     fireEvent.click(screen.getByRole("button", { name: "第 6 页" }));
     await waitFor(() => expect(strip()).toHaveAttribute("data-roll", "next"));
     expect(strip()).toHaveAttribute("data-roll", "next");
+    // The two anchors never change, so they stay out of the roll.
+    expect(
+      screen.getByRole("button", { name: "第 1 页" }),
+    ).not.toHaveAttribute("data-roll-item");
+    expect(
+      screen.getByRole("button", { name: "第 12 页" }),
+    ).not.toHaveAttribute("data-roll-item");
+    expect(screen.getByRole("button", { name: "第 5 页" })).toHaveAttribute(
+      "data-roll-item",
+    );
+    expect(screen.getByRole("button", { name: "第 7 页" })).toHaveAttribute(
+      "data-roll-item",
+    );
 
     // Page 2 sits against the left edge: no gap to roll in from, so the strip
     // never gets the roll attribute and the selection moves instead.
