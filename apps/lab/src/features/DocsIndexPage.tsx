@@ -72,7 +72,10 @@ const MASONRY_PACKING_SKEW = 36;
 // when the preview still has enough room. The spans express the preview's
 // useful width, not a fixed column count for the whole catalog.
 const CARD_SPANS: Record<CardSize, number> = {
-  narrow: 3,
+  // Keep compact controls wide enough to feel like real catalog cards. The
+  // preview can remain centered inside; only the larger content types need
+  // extra spans beyond this baseline.
+  narrow: 4,
   standard: 4,
   medium: 6,
   wide: 8,
