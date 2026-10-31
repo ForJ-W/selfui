@@ -24,10 +24,10 @@ const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
 };
 
 /** Card width for demos that simply fill whatever frame they are given. */
-const FLUID_WIDTH = 640;
+const FLUID_WIDTH = 700;
 
 /** Roughly how wide one base column should be before another is added. */
-const COLUMN_TARGET = 300;
+const COLUMN_TARGET = 400;
 
 /** Fallback for a card that has not been probed yet. */
 const DEFAULT_WIDTH = 320;

@@ -1091,11 +1091,12 @@ html body[data-scroll-locked] {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px #11182708;
+  /* Only the position is tweened. Animating width/height would re-flow the
+     demo inside the card on every frame, which reads as the preview being
+     squashed while the wall re-packs. */
   transition:
     top 260ms var(--ease),
     left 260ms var(--ease),
-    width 260ms var(--ease),
-    height 260ms var(--ease),
     border-color 180ms var(--ease),
     box-shadow 180ms var(--ease);
 }
@@ -1322,7 +1323,9 @@ html body[data-scroll-locked] {
   display: none;
 }
 .catalog-shell .sf-skip {
-  position: absolute;
+  /* A skip link is for a real page, not for a still specimen: pinned to the
+     card it would float over the neighbouring card. */
+  display: none;
 }
 .catalog-login.sf-login {
   width: 100%;
