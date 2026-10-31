@@ -2,7 +2,7 @@ import {
   useLayoutEffect,
   useRef,
   type MouseEvent,
-  type ReactNode,
+  type RefObject,
 } from "react";
 import { ArrowRight } from "lucide-react";
 import {
@@ -16,7 +16,6 @@ import { docHref } from "../navigation";
 import { CatalogPreview } from "./catalog/CatalogPreview";
 
 type DocsScope = "all" | DocCollection;
-type CardSize = "narrow" | "standard" | "medium" | "wide";
 
 const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
   all: { title: "全部能力", hint: "浏览 SelfUI 的全部组件与应用能力" },
@@ -24,207 +23,116 @@ const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
   applications: { title: "应用", hint: "应用外壳、认证与账户能力" },
 };
 
-// Catalog cards use the smallest useful width for their primary example. The
-// preview is intentionally not a second detail page: simple controls stay
-// compact, collections get room to breathe, and application shells can show
-// their structure without being squeezed into a narrow column.
-const narrowPreviewIds = new Set([
-  "avatar",
-  "badge",
-  "button",
-  "checkbox",
-  "cn",
-  "confirm-dialog",
-  "dialog",
-  "switch",
-  "tag",
-  "toast",
-]);
-
-const mediumPreviewIds = new Set([
-  "empty-state",
-  "error-notice",
-  "page-header",
-  "table",
-  "toolbar",
-]);
-
-const widePreviewIds = new Set([
-  "account-settings",
-  "app-shell",
-  "auth-error",
-  "auth-layout",
-  "authentication-settings",
-  "code-block",
-  "resource-list",
-]);
-
-function cardSizeFor(id: string): CardSize {
-  if (narrowPreviewIds.has(id)) return "narrow";
-  if (mediumPreviewIds.has(id)) return "medium";
-  if (widePreviewIds.has(id)) return "wide";
-  return "standard";
-}
-
-const MASONRY_GAP = 16;
-const MASONRY_PACKING_SKEW = 36;
-// Use a finer track scale so ordinary cards can share a row four-at-a-time
-// when the preview still has enough room. The spans express the preview's
-// useful width, not a fixed column count for the whole catalog.
-const CARD_SPANS: Record<CardSize, number> = {
-  // Keep compact controls wide enough to feel like real catalog cards. The
-  // preview can remain centered inside; only the larger content types need
-  // extra spans beyond this baseline.
-  narrow: 4,
-  standard: 4,
-  medium: 6,
-  wide: 8,
-};
-
-function masonryTrackCount(width: number) {
-  // A track is roughly 48px wide with the 16px gap. Keeping the track scale
-  // fine-grained lets the same cards adapt continuously instead of falling
-  // back to a three-card grid at common desktop widths.
-  return Math.max(1, Math.ceil((width + MASONRY_GAP) / 64));
-}
+/**
+ * Grid track size, mirrored from `.docs-index-grid` in `styles.css`. A card
+ * spans as many 2px tracks as its measured height needs, which is what lets
+ * the grid pack cards the way a masonry layout would.
+ */
+const TRACK = 2;
+const GAP = 16;
 
 /**
- * Keeps the registry order while placing each card under the shortest
- * available column. This avoids making a short card inherit the height of a
- * neighboring preview, without relying on experimental CSS masonry support.
+ * Measures every card and writes its row span.
+ *
+ * The span has to come from the browser: a demo's height depends on its width,
+ * and no CSS primitive can size one grid item from another's content. The
+ * important part is *how* it is measured — read every card first, then write
+ * every span — so a resize costs one layout instead of one forced layout per
+ * card, which is what made the old layout jitter.
  */
-function DocsMasonryGrid({ children }: { children: ReactNode }) {
-  const gridRef = useRef<HTMLDivElement>(null);
-
+function useMasonrySpans(
+  gridRef: RefObject<HTMLDivElement | null>,
+  layoutKey: string,
+) {
   useLayoutEffect(() => {
     const grid = gridRef.current;
     if (!grid || typeof ResizeObserver === "undefined") return;
 
+    const cards = Array.from(
+      grid.querySelectorAll<HTMLElement>(".docs-index-card"),
+    );
+    if (!cards.length) return;
+
+    const previews = cards.map((card) =>
+      card.querySelector<HTMLElement>(".docs-index-card-preview"),
+    );
+    // Preview padding is the only part of the demo frame the measurement
+    // below cannot see, because it sits between the content box and the card.
+    const previewPadding = previews[0]
+      ? Number.parseFloat(getComputedStyle(previews[0]).paddingTop) * 2
+      : 28;
+
     let frame = 0;
-    let disposed = false;
-    let queued = false;
-
-    const getCards = () =>
-      Array.from(grid.children).filter(
-        (element): element is HTMLElement =>
-          element instanceof HTMLElement &&
-          element.classList.contains("docs-index-card"),
-      );
-
-    const reset = (cards: HTMLElement[]) => {
-      grid.classList.remove(
-        "docs-index-grid--masonry-measuring",
-        "docs-index-grid--masonry-ready",
-      );
-      grid.style.height = "";
-      for (const card of cards) {
-        card.style.position = "";
-        card.style.left = "";
-        card.style.top = "";
-        card.style.width = "";
-        card.style.flex = "";
-      }
-    };
-
-    const layout = () => {
-      if (disposed) return;
-      const cards = getCards();
-      const width = grid.clientWidth;
-      if (!width || cards.length === 0) {
-        reset(cards);
-        return;
-      }
-
-      const gap =
-        Number.parseFloat(getComputedStyle(grid).columnGap) || MASONRY_GAP;
-      const columns = masonryTrackCount(width);
-      const columnWidth = (width - gap * (columns - 1)) / columns;
-
-      const spanFor = (card: HTMLElement) => {
-        const size = (card.dataset.cardSize as CardSize | undefined) ?? "standard";
-        const span = CARD_SPANS[size] ?? CARD_SPANS.standard;
-        return Math.min(columns, span);
-      };
-
-      reset(cards);
-      grid.classList.add("docs-index-grid--masonry-measuring");
-      for (const card of cards) {
-        const span = spanFor(card);
-        const cardWidth = columnWidth * span + gap * (span - 1);
-        card.style.width = `${cardWidth}px`;
-        card.style.flex = `0 0 ${cardWidth}px`;
-      }
-
-      // Width changes can alter wrapping inside the live preview. Read the
-      // natural height after widths are applied, then reserve exact positions.
-      const heights = cards.map((card) => card.getBoundingClientRect().height);
-      const bottoms = Array.from({ length: columns }, () => 0);
-      const placements = cards.map((card, index) => {
-        const span = spanFor(card);
-        let start = 0;
-        let top = Number.POSITIVE_INFINITY;
-        for (let candidate = 0; candidate <= columns - span; candidate += 1) {
-          const candidateTop = Math.max(
-            ...bottoms.slice(candidate, candidate + span),
-          );
-          const isMeaningfullyHigher = candidateTop < top - MASONRY_PACKING_SKEW;
-          const isNearlyLevel = Math.abs(candidateTop - top) <= MASONRY_PACKING_SKEW;
-          if (isMeaningfullyHigher || (isNearlyLevel && candidate < start)) {
-            top = candidateTop;
-            start = candidate;
-          }
-        }
-        const y = top === 0 ? 0 : top + gap;
-        const bottom = y + heights[index];
-        for (let column = start; column < start + span; column += 1) {
-          bottoms[column] = bottom;
-        }
-        return {
-          card,
-          left: start * (columnWidth + gap),
-          top: y,
-        };
-      });
-
-      grid.style.height = `${Math.ceil(Math.max(...bottoms))}px`;
-      grid.classList.remove("docs-index-grid--masonry-measuring");
-      grid.classList.add("docs-index-grid--masonry-ready");
-      for (const placement of placements) {
-        placement.card.style.position = "absolute";
-        placement.card.style.left = `${placement.left}px`;
-        placement.card.style.top = `${placement.top}px`;
-      }
-    };
+    let lastColumns = -1;
+    let lastWidth = -1;
 
     const schedule = () => {
-      if (queued || disposed) return;
-      queued = true;
-      frame = window.requestAnimationFrame(() => {
-        queued = false;
-        layout();
-      });
+      if (frame) return;
+      frame = window.requestAnimationFrame(measure);
     };
 
-    const observer = new ResizeObserver(schedule);
-    const cards = getCards();
-    observer.observe(grid);
-    for (const card of cards) observer.observe(card);
-    schedule();
+    const measure = () => {
+      frame = 0;
+      const columns = getComputedStyle(grid).gridTemplateColumns
+        .split(" ")
+        .filter(Boolean).length;
+
+      // Reads. Nothing is written before the loop is done, so the browser
+      // resolves layout once for the whole grid.
+      const heights = cards.map((card, index) => {
+        const preview = previews[index];
+        // Re-read the demo: an interactive sample can swap its root element.
+        const content = preview?.firstElementChild as HTMLElement | null;
+        if (!preview || !content) return 0;
+        const chrome = card.offsetHeight - preview.clientHeight;
+        return chrome + content.getBoundingClientRect().height + previewPadding;
+      });
+
+      // Writes.
+      for (let index = 0; index < cards.length; index += 1) {
+        const rows = Math.max(
+          1,
+          Math.ceil((heights[index] + GAP) / (TRACK + GAP)),
+        );
+        if (cards[index].dataset.span === String(rows)) continue;
+        cards[index].dataset.span = String(rows);
+        cards[index].style.setProperty("--catalog-span", String(rows));
+      }
+
+      // A column-count change resizes every demo, so measure once more once
+      // the new spans have landed.
+      if (columns !== lastColumns) {
+        lastColumns = columns;
+        schedule();
+      }
+    };
+
+    // Width changes resize every demo; height changes are our own writes, so
+    // only the width is watched.
+    const resizeObserver = new ResizeObserver(() => {
+      if (grid.clientWidth === lastWidth) return;
+      lastWidth = grid.clientWidth;
+      schedule();
+    });
+    resizeObserver.observe(grid);
+
+    // A demo can also grow or shrink without the grid changing size: opening a
+    // dialog, switching an empty state, or loading different data.
+    const mutationObserver = new MutationObserver(schedule);
+    mutationObserver.observe(grid, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
+    measure();
 
     return () => {
-      disposed = true;
-      queued = false;
-      window.cancelAnimationFrame(frame);
-      observer.disconnect();
-      reset(cards);
+      if (frame) window.cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
     };
-  }, [children]);
-
-  return (
-    <div ref={gridRef} className="docs-index-grid">
-      {children}
-    </div>
-  );
+  }, [gridRef, layoutKey]);
 }
 
 export default function DocsIndexPage({
@@ -236,6 +144,9 @@ export default function DocsIndexPage({
   category?: DocCategory;
   onOpenDoc: (id: string) => void;
 }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  useMasonrySpans(gridRef, `${scope}:${category ?? "all"}`);
+
   const docs = category
     ? componentDocs.filter((doc) => doc.category === category)
     : scope === "all"
@@ -262,14 +173,12 @@ export default function DocsIndexPage({
         </div>
         <small>{docs.length} 项</small>
       </div>
-      <DocsMasonryGrid>
+      <div className="docs-index-grid" ref={gridRef}>
         {docs.map((doc) => {
           const category = categoryById(doc.category);
           const collection = collectionById(category.collection);
-          const cardSize = cardSizeFor(doc.id);
           const cardClassName = [
             "docs-index-card",
-            `docs-index-card--${cardSize}`,
             collection.id === "applications"
               ? "docs-index-card--application"
               : "docs-index-card--component",
@@ -281,7 +190,6 @@ export default function DocsIndexPage({
               className={cardClassName}
               data-doc-id={doc.id}
               data-doc-kind={doc.kind}
-              data-card-size={cardSize}
               aria-labelledby={`catalog-title-${doc.id}`}
             >
               <div className="docs-index-card-heading">
@@ -329,7 +237,7 @@ export default function DocsIndexPage({
             </article>
           );
         })}
-      </DocsMasonryGrid>
+      </div>
     </section>
   );
 }

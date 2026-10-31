@@ -1067,55 +1067,101 @@ html body[data-scroll-locked] {
   flex: 0 0 auto;
   font-size: 10px;
 }
-/* Ordered, content-sized cards: the live masonry layout keeps each card's
-   own height while still using available width. */
+/* The catalog packs cards like a masonry layout. Card height comes from the
+   demo itself: `DocsIndexPage` measures each preview and writes --catalog-span
+   (rows of 2px + 16px gap), so nothing here depends on a hand-written size
+   table. Width is one column by default; demos that render a whole page shell
+   or a data table take two, which is a property of the demo, not of the card. */
+.docs-index {
+  container-type: inline-size;
+}
 .docs-index-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  --docs-columns: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--docs-columns), minmax(0, 1fr));
+  /* Fine tracks: a card spans as many as its measured height needs. Keep in
+     sync with TRACK / GAP in DocsIndexPage.tsx. */
+  grid-auto-rows: 2px;
+  grid-auto-flow: row dense;
   gap: 16px;
 }
-.docs-index-grid--masonry-measuring {
-  visibility: hidden;
+/* Width is decided by what the demo *is*, not by a per-component table: a
+   whole page shell, a data table, or a bar made of side-by-side controls
+   cannot be shown honestly in one column. Any future demo that renders one of
+   these primitives gets the wider card automatically. */
+@container (min-width: 536px) {
+  .docs-index-grid {
+    --docs-columns: 2;
+  }
+  .docs-index-card:has(
+      .catalog-shell,
+      .catalog-login,
+      .catalog-account,
+      .ui-table,
+      .ui-toolbar,
+      .ui-page-header,
+      .ui-pagination,
+      .ui-breadcrumbs,
+      .ui-error,
+      .sf-auth-error
+    ) {
+    grid-column: span 2;
+  }
 }
-.docs-index-grid--masonry-ready {
-  position: relative;
-  display: block;
+@container (min-width: 812px) {
+  .docs-index-grid {
+    --docs-columns: 3;
+  }
 }
-.docs-index-grid--masonry-ready > .docs-index-card {
-  position: absolute;
+@container (min-width: 1088px) {
+  .docs-index-grid {
+    --docs-columns: 4;
+  }
 }
-.docs-index-grid--masonry-measuring > .docs-index-card,
-.docs-index-grid--masonry-ready > .docs-index-card {
-  min-width: 0;
+@container (min-width: 1364px) {
+  .docs-index-grid {
+    --docs-columns: 5;
+  }
+}
+/* Browsers without container queries would otherwise fall back to a single
+   column; the sidebar (280px) and page padding (56px) are fixed, so viewport
+   width is a close enough proxy there. */
+@supports not (container-type: inline-size) {
+  @media (min-width: 900px) {
+    .docs-index-grid {
+      --docs-columns: 2;
+    }
+  }
+  @media (min-width: 1200px) {
+    .docs-index-grid {
+      --docs-columns: 3;
+    }
+  }
+  @media (min-width: 1450px) {
+    .docs-index-grid {
+      --docs-columns: 4;
+    }
+  }
+  @media (min-width: 1720px) {
+    .docs-index-grid {
+      --docs-columns: 5;
+    }
+  }
 }
 .docs-index-card {
   display: flex;
-  flex: 1 1 300px;
+  grid-column: span 1;
+  grid-row: span var(--catalog-span, 40);
   flex-direction: column;
   min-width: 0;
-  max-width: 100%;
-  align-self: flex-start;
-  padding: 18px;
+  height: 100%;
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px #11182708;
   transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
-}
-.docs-index-card--narrow {
-  flex: 1 1 220px;
-  padding: 14px;
-}
-.docs-index-card--standard {
-  flex: 1 1 300px;
-}
-.docs-index-card--medium {
-  flex: 1.35 1 400px;
-}
-.docs-index-card--wide {
-  flex: 1.7 1 560px;
 }
 .docs-index-card:hover {
   border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
@@ -1131,7 +1177,7 @@ html body[data-scroll-locked] {
   justify-content: space-between;
   gap: 6px 12px;
   min-width: 0;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 .docs-index-card-heading h2 {
   min-width: 0;
@@ -1167,32 +1213,16 @@ html body[data-scroll-locked] {
 }
 .docs-index-card-preview {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 112px;
-  padding: 16px;
+  min-height: 56px;
+  padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--canvas);
   /* No overflow clipping or pointer-event suppression: these are real demos. */
-}
-.docs-index-card--narrow .docs-index-card-preview {
-  min-height: 88px;
-  padding: 14px;
-}
-.docs-index-card--standard .docs-index-card-preview {
-  min-height: 112px;
-  padding: 16px;
-}
-.docs-index-card--medium .docs-index-card-preview {
-  min-height: 136px;
-  padding: 18px;
-}
-.docs-index-card--wide .docs-index-card-preview {
-  min-height: 168px;
-  padding: 20px;
 }
 .docs-index-card-preview > * {
   min-width: 0;
@@ -1201,47 +1231,21 @@ html body[data-scroll-locked] {
 .docs-index-card-preview > :where(.ui-input, .ui-select-wrap, .ui-field,
   .ui-checkbox-group, .ui-toolbar, .ui-skeleton-list, .ui-page-header,
   .ui-error, .ui-key-values, .ui-copy-wrap, .ui-card, .ui-resource-list-shell, .ui-resource-list,
-  .ui-statistic, .ui-timeline, .ui-code-block, .ui-segmented,
+  .ui-statistic, .ui-timeline, .ui-code-block,
   .sf-password-input, .sf-auth-error, .catalog-stack) {
   width: 100%;
 }
-/* The catalog shows the Table in a compact column too. Keep all three
-   columns readable without forcing the card to become a wide masonry block. */
-.docs-index-card[data-doc-id="table"] .ui-table {
-  table-layout: fixed;
-  font-size: 12px;
-}
-.docs-index-card[data-doc-id="table"] .ui-table th,
-.docs-index-card[data-doc-id="table"] .ui-table td {
-  padding: 10px 8px;
-  white-space: nowrap;
-}
-.docs-index-card[data-doc-id="table"] .ui-table th:nth-child(1),
-.docs-index-card[data-doc-id="table"] .ui-table td:nth-child(1) {
-  width: 38%;
-}
-.docs-index-card[data-doc-id="table"] .ui-table th:nth-child(2),
-.docs-index-card[data-doc-id="table"] .ui-table td:nth-child(2),
-.docs-index-card[data-doc-id="table"] .ui-table th:nth-child(3),
-.docs-index-card[data-doc-id="table"] .ui-table td:nth-child(3) {
-  width: 31%;
-}
-/* Keep the catalog pagination usable in a compact column instead of
-   reserving a wide block just for the controls. */
-.docs-index-card[data-doc-id="pagination"] .ui-pagination {
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
-.docs-index-card[data-doc-id="pagination"] .ui-pagination-controls {
-  margin-left: 0;
-  gap: 8px;
+/* Controls keep their own width inside the specimen frame: a segmented
+   control or a badge must not decide how wide its card is. */
+.docs-index-card-preview > .ui-segmented {
+  width: auto;
+  max-width: 100%;
 }
 .docs-index-card > p {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   color: var(--muted);
-  font-size: 13px;
-  line-height: 1.65;
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 .docs-index-card-footer {
   display: flex;
@@ -1449,21 +1453,12 @@ html body[data-scroll-locked] {
   }
 }
 @media (max-width: 560px) {
-  .docs-index-card,
-  .docs-index-card--narrow,
-  .docs-index-card--standard,
-  .docs-index-card--medium,
-  .docs-index-card--wide {
-    flex-basis: 100%;
+  .docs-index-card {
     min-width: 0;
-    padding: 16px;
+    padding: 14px;
   }
-  .docs-index-card-preview,
-  .docs-index-card--narrow .docs-index-card-preview,
-  .docs-index-card--standard .docs-index-card-preview,
-  .docs-index-card--medium .docs-index-card-preview,
-  .docs-index-card--wide .docs-index-card-preview {
-    padding: 16px;
+  .docs-index-card-preview {
+    padding: 8px;
   }
 }
 
