@@ -24,16 +24,16 @@ const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
 };
 
 /** Card width for demos that simply fill whatever frame they are given. */
-const FLUID_WIDTH = 700;
+const FLUID_WIDTH = 820;
 
 /** Roughly how wide one base column should be before another is added. */
-const COLUMN_TARGET = 400;
+const COLUMN_TARGET = 300;
 
 /** Fallback for a card that has not been probed yet. */
 const DEFAULT_WIDTH = 320;
 
-/** No card is narrower than this, however little its demo needs. */
-const MIN_WIDTH = 280;
+/** How far a card may drift before the packer is allowed to move it. */
+const STICKY_SLACK = 24;
 
 /**
  * The width each demo asked for, keyed by document. A demo's appetite does not
@@ -79,14 +79,13 @@ function useMasonryLayout(
       grid.querySelectorAll<HTMLElement>(".docs-index-card"),
     );
     if (!cards.length) return;
-    const previews = cards.map((card) =>
-      card.querySelector<HTMLElement>(".docs-index-card-preview"),
-    );
-
     let frame = 0;
     let settle = 0;
     let lastWidth = -1;
     let animateNext = false;
+    let appliedWidth = -1;
+    let appliedHeights = "";
+    let appliedStarts: number[] = [];
 
     /** Works out the width each demo wants, once per document. */
     const probe = () => {
@@ -146,9 +145,6 @@ function useMasonryLayout(
       const width = grid.clientWidth;
       if (!width) return;
       const gap = readGap(grid);
-      const previewPadding = previews[0]
-        ? Number.parseFloat(getComputedStyle(previews[0]).paddingTop) * 2
-        : 20;
 
       const columns = Math.max(1, Math.round((width + gap) / COLUMN_TARGET));
       const track = (width - gap * (columns - 1)) / columns;
@@ -156,10 +152,8 @@ function useMasonryLayout(
       const spans: number[] = [];
       const widths: number[] = [];
       for (const card of cards) {
-        const wanted = Math.max(
-          preferredWidths.get(card.dataset.docId ?? "") ?? DEFAULT_WIDTH,
-          MIN_WIDTH,
-        );
+        const wanted =
+          preferredWidths.get(card.dataset.docId ?? "") ?? DEFAULT_WIDTH;
         const span = Math.max(
           1,
           Math.min(columns, Math.ceil((wanted + gap) / (track + gap))),
@@ -171,21 +165,30 @@ function useMasonryLayout(
         cards[index].style.width = `${widths[index]}px`;
       }
 
-      // Reads. Nothing is written before this loop is done, so the browser
-      // resolves layout once for the whole wall.
-      const heights = cards.map((card, index) => {
-        const preview = previews[index];
-        // Re-read the demo: an interactive sample can swap its root element.
-        const content = preview?.firstElementChild as HTMLElement | null;
-        if (!preview || !content) return card.offsetHeight;
-        const chrome = card.offsetHeight - preview.clientHeight;
-        return chrome + content.getBoundingClientRect().height + previewPadding;
-      });
+      // Reads. Every card is released to its natural height first and then
+      // read in one pass, so the browser resolves layout once for the whole
+      // wall. Deriving the height from the card's current box instead would
+      // feed yesterday's height into today's measurement: a card that had been
+      // set a little too short would report an even shorter one, until its
+      // content spilled over the card below.
+      for (const card of cards) card.style.height = "auto";
+      const heights = cards.map((card) => Math.round(card.offsetHeight));
 
-      // Packing: each card drops into the shallowest column range it fits in.
+      // Nothing below the demos changed size, so nothing has to move. This is
+      // the common case: a button that increments a counter re-renders its
+      // card, and the wall must not reshuffle because of it.
+      const heightKey = heights.join(",");
+      if (appliedWidth === width && heightKey === appliedHeights) return;
+
+      // Packing: each card drops into the shallowest column range it fits in,
+      // but stays in the column it already occupies unless that is clearly
+      // worse. Without that hysteresis a one-pixel change in a demo reshuffles
+      // the whole wall.
       const bottoms = new Array<number>(columns).fill(0);
       const tops = new Array<number>(cards.length).fill(0);
       const lefts = new Array<number>(cards.length).fill(0);
+      const starts = new Array<number>(cards.length).fill(0);
+      const settled = appliedWidth === width;
       for (let index = 0; index < cards.length; index += 1) {
         const span = spans[index];
         let start = 0;
@@ -200,23 +203,38 @@ function useMasonryLayout(
             start = column;
           }
         }
+        const previous = settled ? appliedStarts[index] : undefined;
+        if (previous !== undefined && previous <= columns - span) {
+          let candidate = 0;
+          for (let cell = previous; cell < previous + span; cell += 1) {
+            candidate = Math.max(candidate, bottoms[cell]);
+          }
+          if (candidate <= top + STICKY_SLACK) {
+            top = candidate;
+            start = previous;
+          }
+        }
         const y = top === 0 ? 0 : top + gap;
         for (let cell = start; cell < start + span; cell += 1) {
           bottoms[cell] = y + heights[index];
         }
         tops[index] = y;
         lefts[index] = start * (track + gap);
+        starts[index] = start;
       }
 
       // Writes.
       grid.dataset.animate = animate ? "on" : "off";
-      grid.style.height = `${Math.ceil(Math.max(...bottoms))}px`;
+      grid.style.height = `${Math.max(...bottoms)}px`;
       for (let index = 0; index < cards.length; index += 1) {
         const card = cards[index];
-        card.style.height = `${Math.ceil(heights[index])}px`;
+        card.style.height = `${heights[index]}px`;
         card.style.top = `${tops[index]}px`;
         card.style.left = `${lefts[index]}px`;
       }
+      appliedWidth = width;
+      appliedHeights = heightKey;
+      appliedStarts = starts;
     };
 
     const schedule = (animate: boolean) => {
