@@ -1116,9 +1116,7 @@ export function Pagination({
                 <Button
                   className="ui-pagination-page"
                   size={size}
-                  // The current page is marked by CSS on aria-current, so the
-                  // pill can cross-fade instead of swapping variants.
-                  variant="ghost"
+                  variant={item === currentPage ? "primary" : "ghost"}
                   aria-label={
                     item === currentPage
                       ? `第 ${item} 页，当前页`

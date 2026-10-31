@@ -1232,27 +1232,26 @@ code,
   align-items: center;
   gap: 3px;
 }
-/* The current page is a soft pill, and the numbers keep one text colour, so a
-   page change cross-fades instead of swapping a filled dark button (which left
-   a white label floating wherever the fill was travelling to). */
+/* The current page keeps the filled dark button it always had. A separate
+   moving chip was tried and removed: the numbers reflow when the page window
+   shifts, so the chip could travel backwards, and a white label waiting for a
+   dark fill to arrive is invisible in the meantime. The only motion left is a
+   short scale on the page that just became current. */
 .ui-pagination-page {
   min-width: 34px;
   padding-inline: 9px;
   font-variant-numeric: tabular-nums;
-  transition:
-    background-color var(--motion-base) var(--ease),
-    color var(--motion-base) var(--ease),
-    box-shadow var(--motion-base) var(--ease);
 }
 .ui-pagination-numbers .ui-pagination-page[aria-current="page"] {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--ink);
-  font-weight: var(--weight-strong);
+  animation: ui-pagination-current var(--motion-base) var(--ease-out);
 }
-.ui-pagination-numbers .ui-pagination-page[aria-current="page"]:hover {
-  background: var(--accent-soft);
-  color: var(--ink);
+@keyframes ui-pagination-current {
+  from {
+    transform: scale(0.86);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 .ui-pagination-arrow {
   color: var(--muted);
