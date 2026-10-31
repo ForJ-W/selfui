@@ -42,11 +42,12 @@ const STICKY_SLACK = 24;
  */
 const preferredWidths = new Map<string, number>();
 
-function readGap(grid: HTMLElement) {
-  return (
-    Number.parseFloat(getComputedStyle(grid).getPropertyValue("--docs-gap")) ||
-    16
-  );
+function readGaps(grid: HTMLElement): { x: number; y: number } {
+  const style = getComputedStyle(grid);
+  return {
+    x: Number.parseFloat(style.getPropertyValue("--docs-gap-x")) || 16,
+    y: Number.parseFloat(style.getPropertyValue("--docs-gap-y")) || 16,
+  };
 }
 
 /**
@@ -144,10 +145,13 @@ function useMasonryLayout(
     const layout = (animate: boolean) => {
       const width = grid.clientWidth;
       if (!width) return;
-      const gap = readGap(grid);
+      const gaps = readGaps(grid);
 
-      const columns = Math.max(1, Math.round((width + gap) / COLUMN_TARGET));
-      const track = (width - gap * (columns - 1)) / columns;
+      const columns = Math.max(
+        1,
+        Math.round((width + gaps.x) / COLUMN_TARGET),
+      );
+      const track = (width - gaps.x * (columns - 1)) / columns;
 
       const spans: number[] = [];
       const widths: number[] = [];
@@ -156,10 +160,10 @@ function useMasonryLayout(
           preferredWidths.get(card.dataset.docId ?? "") ?? DEFAULT_WIDTH;
         const span = Math.max(
           1,
-          Math.min(columns, Math.ceil((wanted + gap) / (track + gap))),
+          Math.min(columns, Math.ceil((wanted + gaps.x) / (track + gaps.x))),
         );
         spans.push(span);
-        widths.push(span * track + (span - 1) * gap);
+        widths.push(span * track + (span - 1) * gaps.x);
       }
       for (let index = 0; index < cards.length; index += 1) {
         cards[index].style.width = `${widths[index]}px`;
@@ -214,12 +218,12 @@ function useMasonryLayout(
             start = previous;
           }
         }
-        const y = top === 0 ? 0 : top + gap;
+        const y = top === 0 ? 0 : top + gaps.y;
         for (let cell = start; cell < start + span; cell += 1) {
           bottoms[cell] = y + heights[index];
         }
         tops[index] = y;
-        lefts[index] = start * (track + gap);
+        lefts[index] = start * (track + gaps.x);
         starts[index] = start;
       }
 

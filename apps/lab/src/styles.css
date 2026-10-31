@@ -1073,9 +1073,11 @@ html body[data-scroll-locked] {
    component instead of a column count, and what lets a card glide to a new
    slot when a demo changes size. */
 .docs-index-grid {
-  /* One definition of the gutter: the packing in DocsIndexPage reads it back
-     from the computed style, so the two cannot drift apart. */
-  --docs-gap: 24px;
+  /* One definition of each gutter: the packing in DocsIndexPage reads them
+     back from the computed style, so the two cannot drift apart. Columns can
+     breathe wider than rows. */
+  --docs-gap-x: 24px;
+  --docs-gap-y: 16px;
   position: relative;
 }
 .docs-index-card {
