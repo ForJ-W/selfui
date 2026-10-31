@@ -1016,13 +1016,6 @@ export function Pagination({
   );
   const safeSiblingCount = Math.max(0, Math.trunc(siblingCount));
   const items = paginationItems(currentPage, safePageCount, safeSiblingCount);
-  // One highlight glides between the page numbers instead of the dark chip
-  // blinking from one button to the next.
-  const { ref: numbersRef, box: currentBox } =
-    useSlidingHighlight<HTMLDivElement>(
-      currentPage,
-      '[aria-current="page"]',
-    );
   /** How far an ellipsis jumps, so the gap is skippable in one click. */
   const jumpStep = 5;
   const safeTotal =
@@ -1098,24 +1091,7 @@ export function Pagination({
           >
             <ChevronLeft aria-hidden="true" />
           </Button>
-          <div
-            ref={numbersRef}
-            className="ui-pagination-numbers"
-            data-sliding={currentBox ? "" : undefined}
-          >
-            {currentBox && (
-              <span
-                aria-hidden="true"
-                className="ui-pagination-thumb"
-                style={{
-                  transform: `translateX(${currentBox.left}px)`,
-                  width: currentBox.width,
-                  top: currentBox.top,
-                  height: currentBox.height,
-                  opacity: 1,
-                }}
-              />
-            )}
+          <div className="ui-pagination-numbers">
             {items.map((item, index) =>
               item === "ellipsis" ? (
                 <button
@@ -1140,7 +1116,9 @@ export function Pagination({
                 <Button
                   className="ui-pagination-page"
                   size={size}
-                  variant={item === currentPage ? "primary" : "ghost"}
+                  // The current page is marked by CSS on aria-current, so the
+                  // pill can cross-fade instead of swapping variants.
+                  variant="ghost"
                   aria-label={
                     item === currentPage
                       ? `第 ${item} 页，当前页`
