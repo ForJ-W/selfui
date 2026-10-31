@@ -23,29 +23,51 @@ const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
   applications: { title: "应用", hint: "应用外壳、认证与账户能力" },
 };
 
+/** Card width for demos that simply fill whatever frame they are given. */
+const FLUID_WIDTH = 640;
+
+/** Roughly how wide one base column should be before another is added. */
+const COLUMN_TARGET = 300;
+
+/** Fallback for a card that has not been probed yet. */
+const DEFAULT_WIDTH = 320;
+
+/** No card is narrower than this, however little its demo needs. */
+const MIN_WIDTH = 280;
+
 /**
- * The grid's row height and gutter, read from `.docs-index-grid` instead of
- * being mirrored here. A card spans as many fine tracks as its measured height
- * needs, which is what lets the grid pack cards the way a masonry layout would.
+ * The width each demo asked for, keyed by document. A demo's appetite does not
+ * follow the window, so it is probed once and reused; re-probing on every
+ * resize would cost a layout per candidate for no new information.
  */
-function readGridMetrics(grid: HTMLElement) {
-  const style = getComputedStyle(grid);
-  return {
-    track: Number.parseFloat(style.gridAutoRows) || 1,
-    gap: Number.parseFloat(style.columnGap) || 0,
-  };
+const preferredWidths = new Map<string, number>();
+
+function readGap(grid: HTMLElement) {
+  return (
+    Number.parseFloat(getComputedStyle(grid).getPropertyValue("--docs-gap")) ||
+    16
+  );
 }
 
 /**
- * Measures every card and writes its row span.
+ * Packs the cards into a masonry wall, and keeps them packed.
  *
- * The span has to come from the browser: a demo's height depends on its width,
- * and no CSS primitive can size one grid item from another's content. The
- * important part is *how* it is measured — read every card first, then write
- * every span — so a resize costs one layout instead of one forced layout per
- * card, which is what made the old layout jitter.
+ * Width is not a policy any more. Every demo is probed once for the width its
+ * own content asks for — its max-content width, or a large card when the demo
+ * is a shell with no width of its own. A card then takes the smallest number
+ * of base columns that fits that width, so how many cards share a row is a
+ * *result* of the cards rather than a rule that overrides them.
+ *
+ * Height is the demo's own height inside the card at that width, so a card is
+ * exactly as tall as its content needs.
+ *
+ * Position is absolute, which is what lets a card whose content changed size
+ * glide into its new slot together with every card that moves out of the way.
+ * The measuring is read-then-write, so a pass costs one layout instead of one
+ * per card, and `data-animate` is switched off while the window is being
+ * dragged so resizing never lags behind the pointer.
  */
-function useMasonrySpans(
+function useMasonryLayout(
   gridRef: RefObject<HTMLDivElement | null>,
   layoutKey: string,
 ) {
@@ -57,85 +79,192 @@ function useMasonrySpans(
       grid.querySelectorAll<HTMLElement>(".docs-index-card"),
     );
     if (!cards.length) return;
-
     const previews = cards.map((card) =>
       card.querySelector<HTMLElement>(".docs-index-card-preview"),
     );
 
     let frame = 0;
-    let lastColumns = -1;
+    let settle = 0;
     let lastWidth = -1;
+    let animateNext = false;
 
-    const schedule = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(measure);
+    /** Works out the width each demo wants, once per document. */
+    const probe = () => {
+      const pending = cards.filter((card) => {
+        const id = card.dataset.docId;
+        return Boolean(id) && !preferredWidths.has(id as string);
+      });
+      if (!pending.length) return;
+      const frames = pending.map((card) =>
+        card.querySelector<HTMLElement>(".docs-index-card-preview"),
+      );
+
+      // The width each demo takes when it is allowed to fill its frame.
+      const filled = frames.map((frame) => {
+        const content = frame?.firstElementChild as HTMLElement | null;
+        return content ? content.getBoundingClientRect().width : 0;
+      });
+
+      // The width it asks for when nothing squeezes it. A table can always
+      // shrink its columns and a toolbar can wrap, so their rendered width
+      // says nothing about how much room they want.
+      for (const frame of frames) {
+        if (!frame) continue;
+        frame.style.flex = "0 0 auto";
+        frame.style.width = "max-content";
+      }
+      const natural = frames.map((frame) =>
+        frame ? frame.getBoundingClientRect().width : 0,
+      );
+      for (const frame of frames) {
+        if (!frame) continue;
+        frame.style.flex = "";
+        frame.style.width = "";
+      }
+
+      for (let index = 0; index < pending.length; index += 1) {
+        const card = pending[index];
+        const frame = frames[index];
+        // Everything around the demo: card padding, borders, specimen frame.
+        const chrome = frame ? card.offsetWidth - frame.offsetWidth : 0;
+        // A demo with no natural width of its own is a layout shell (sidebar
+        // plus content, a settings page). It is meant to be seen large, so it
+        // asks for a big card; everything else asks for the width its content
+        // needs.
+        const fluid =
+          natural[index] > 0 &&
+          natural[index] < 80 &&
+          natural[index] < filled[index] * 0.4;
+        preferredWidths.set(
+          card.dataset.docId as string,
+          fluid ? FLUID_WIDTH : Math.ceil(natural[index] + chrome),
+        );
+      }
     };
 
-    const measure = () => {
-      frame = 0;
-      const columns = getComputedStyle(grid).gridTemplateColumns
-        .split(" ")
-        .filter(Boolean).length;
-      const { track, gap } = readGridMetrics(grid);
-      // Preview padding is the only part of the demo frame the measurement
-      // below cannot see, because it sits between the content box and the
-      // card. Read it per pass: it changes at the narrow breakpoint.
+    const layout = (animate: boolean) => {
+      const width = grid.clientWidth;
+      if (!width) return;
+      const gap = readGap(grid);
       const previewPadding = previews[0]
         ? Number.parseFloat(getComputedStyle(previews[0]).paddingTop) * 2
-        : 28;
+        : 20;
 
-      // Reads. Nothing is written before the loop is done, so the browser
-      // resolves layout once for the whole grid.
+      const columns = Math.max(1, Math.round((width + gap) / COLUMN_TARGET));
+      const track = (width - gap * (columns - 1)) / columns;
+
+      const spans: number[] = [];
+      const widths: number[] = [];
+      for (const card of cards) {
+        const wanted = Math.max(
+          preferredWidths.get(card.dataset.docId ?? "") ?? DEFAULT_WIDTH,
+          MIN_WIDTH,
+        );
+        const span = Math.max(
+          1,
+          Math.min(columns, Math.ceil((wanted + gap) / (track + gap))),
+        );
+        spans.push(span);
+        widths.push(span * track + (span - 1) * gap);
+      }
+      for (let index = 0; index < cards.length; index += 1) {
+        cards[index].style.width = `${widths[index]}px`;
+      }
+
+      // Reads. Nothing is written before this loop is done, so the browser
+      // resolves layout once for the whole wall.
       const heights = cards.map((card, index) => {
         const preview = previews[index];
         // Re-read the demo: an interactive sample can swap its root element.
         const content = preview?.firstElementChild as HTMLElement | null;
-        if (!preview || !content) return 0;
+        if (!preview || !content) return card.offsetHeight;
         const chrome = card.offsetHeight - preview.clientHeight;
         return chrome + content.getBoundingClientRect().height + previewPadding;
       });
 
-      // Writes.
+      // Packing: each card drops into the shallowest column range it fits in.
+      const bottoms = new Array<number>(columns).fill(0);
+      const tops = new Array<number>(cards.length).fill(0);
+      const lefts = new Array<number>(cards.length).fill(0);
       for (let index = 0; index < cards.length; index += 1) {
-        const rows = Math.max(
-          1,
-          Math.ceil((heights[index] + gap) / (track + gap)),
-        );
-        if (cards[index].dataset.span === String(rows)) continue;
-        cards[index].dataset.span = String(rows);
-        cards[index].style.setProperty("--catalog-span", String(rows));
+        const span = spans[index];
+        let start = 0;
+        let top = Number.POSITIVE_INFINITY;
+        for (let column = 0; column <= columns - span; column += 1) {
+          let candidate = 0;
+          for (let cell = column; cell < column + span; cell += 1) {
+            candidate = Math.max(candidate, bottoms[cell]);
+          }
+          if (candidate < top - 0.5) {
+            top = candidate;
+            start = column;
+          }
+        }
+        const y = top === 0 ? 0 : top + gap;
+        for (let cell = start; cell < start + span; cell += 1) {
+          bottoms[cell] = y + heights[index];
+        }
+        tops[index] = y;
+        lefts[index] = start * (track + gap);
       }
 
-      // A column-count change resizes every demo, so measure once more once
-      // the new spans have landed.
-      if (columns !== lastColumns) {
-        lastColumns = columns;
-        schedule();
+      // Writes.
+      grid.dataset.animate = animate ? "on" : "off";
+      grid.style.height = `${Math.ceil(Math.max(...bottoms))}px`;
+      for (let index = 0; index < cards.length; index += 1) {
+        const card = cards[index];
+        card.style.height = `${Math.ceil(heights[index])}px`;
+        card.style.top = `${tops[index]}px`;
+        card.style.left = `${lefts[index]}px`;
       }
     };
 
-    // Width changes resize every demo; height changes are our own writes, so
-    // only the width is watched.
+    const schedule = (animate: boolean) => {
+      if (animate) animateNext = true;
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const animate = animateNext;
+        animateNext = false;
+        layout(animate);
+      });
+    };
+
+    // A width change moves every card; while the window is being dragged the
+    // wall must track the pointer, so the transition is switched off and only
+    // re-armed once the drag settles.
     const resizeObserver = new ResizeObserver(() => {
       if (grid.clientWidth === lastWidth) return;
       lastWidth = grid.clientWidth;
-      schedule();
+      grid.dataset.animate = "off";
+      schedule(false);
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        grid.dataset.animate = "on";
+      }, 180);
     });
     resizeObserver.observe(grid);
 
-    // A demo can also grow or shrink without the grid changing size: opening a
-    // dialog, switching an empty state, or loading different data.
-    const mutationObserver = new MutationObserver(schedule);
+    // A demo can change size without the wall changing size: opening a dialog,
+    // switching an empty state, loading different data. That is the case the
+    // transition exists for.
+    const mutationObserver = new MutationObserver(() => schedule(true));
     mutationObserver.observe(grid, {
       childList: true,
       characterData: true,
       subtree: true,
     });
 
-    measure();
+    grid.dataset.animate = "off";
+    probe();
+    layout(false);
+    window.requestAnimationFrame(() => {
+      grid.dataset.animate = "on";
+    });
 
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
       resizeObserver.disconnect();
       mutationObserver.disconnect();
     };
@@ -152,7 +281,7 @@ export default function DocsIndexPage({
   onOpenDoc: (id: string) => void;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
-  useMasonrySpans(gridRef, `${scope}:${category ?? "all"}`);
+  useMasonryLayout(gridRef, `${scope}:${category ?? "all"}`);
 
   const docs = category
     ? componentDocs.filter((doc) => doc.category === category)
@@ -248,3 +377,4 @@ export default function DocsIndexPage({
     </section>
   );
 }
+
