@@ -4,14 +4,14 @@ import {
   type MouseEvent,
   type RefObject,
 } from "react";
-import { ArrowRight } from "lucide-react";
+import { Button } from "@selfui/core";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
   categoryById,
   componentDocs,
   type DocCategory,
   type DocCollection,
-} from "../docs";
-import { docHref } from "../navigation";
+} from "../docs";import { docHref, pageForCategory, type DemoPage } from "../navigation";
 import { CatalogPreview } from "./catalog/CatalogPreview";
 
 type DocsScope = "all" | DocCollection;
@@ -20,6 +20,11 @@ const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
   all: { title: "全部能力", hint: "浏览 SelfUI 的全部组件与应用能力" },
   components: { title: "组件", hint: "交互组件与工具函数" },
   applications: { title: "应用", hint: "应用外壳、认证与账户能力" },
+};
+
+const collectionLabel: Record<DocCollection, string> = {
+  components: "组件",
+  applications: "应用",
 };
 
 /** Card width for demos that simply fill whatever frame they are given. */
@@ -329,10 +334,12 @@ export default function DocsIndexPage({
   scope,
   category,
   onOpenDoc,
+  onOpenPage,
 }: {
   scope: DocsScope;
   category?: DocCategory;
   onOpenDoc: (id: string) => void;
+  onOpenPage: (page: DemoPage) => void;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
   useMasonryLayout(gridRef, `${scope}:${category ?? "all"}`);
@@ -348,6 +355,16 @@ export default function DocsIndexPage({
   const copy = categoryCopy
     ? { title: categoryCopy.label, hint: categoryCopy.description }
     : scopeCopy[scope];
+  // The category index sits one level below its collection, and a collection
+  // index one level below the full catalogue, so both need a way back up.
+  const parent = categoryCopy
+    ? {
+        label: collectionLabel[categoryCopy.collection],
+        page: pageForCategory(categoryCopy.id),
+      }
+    : scope === "all"
+      ? undefined
+      : { label: "全部", page: "docs" as DemoPage };
 
   const openDoc = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault();
@@ -356,6 +373,20 @@ export default function DocsIndexPage({
 
   return (
     <section className="docs-index" aria-label={copy.title}>
+      {parent && (
+        <div className="docs-breadcrumb">
+          <Button
+            size="small"
+            variant="ghost"
+            onClick={() => onOpenPage(parent.page)}
+          >
+            <ArrowLeft aria-hidden="true" />
+            {parent.label}
+          </Button>
+          <span>/</span>
+          <span aria-current="page">{copy.title}</span>
+        </div>
+      )}
       <div className="docs-index-summary">
         <div>
           <strong>{copy.title}</strong>

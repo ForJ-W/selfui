@@ -2740,6 +2740,35 @@ code,
 .ui-breadcrumbs li > svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); }
 .ui-breadcrumbs .ui-button { white-space: normal; height: auto; overflow-wrap: anywhere; text-align: left; color: var(--muted); }
 .ui-breadcrumbs [aria-current="page"] { color: var(--ink); }
+/* Collapsible navigation group: the label navigates, the chevron discloses. */
+.ui-nav-group { min-width: 0; }
+.ui-nav-group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px; min-height: 42px; padding: 4px 6px 4px 8px; border-radius: 8px; }
+.ui-nav-group-head:hover { background: var(--surface-soft); }
+.ui-nav-group-label { display: block; min-width: 0; border-radius: 6px; color: var(--muted); text-decoration: none; }
+a.ui-nav-group-label:hover { color: var(--ink); }
+.ui-nav-group-label:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
+.ui-nav-group-label[aria-current="page"] { color: var(--accent-ink); }
+.ui-nav-group-label[aria-current="page"] strong { font-weight: var(--weight-strong); }
+.ui-nav-group-text { display: grid; min-width: 0; }
+.ui-nav-group-text strong { overflow: hidden; font-size: 13px; font-weight: var(--weight-label); text-overflow: ellipsis; white-space: nowrap; }
+.ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.ui-nav-group-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 10px; font-weight: var(--weight-label); font-variant-numeric: tabular-nums; }
+.ui-nav-group-toggle { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.ui-nav-group-toggle:hover { background: var(--accent-soft); color: var(--ink); }
+.ui-nav-group-toggle:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
+.ui-nav-group-toggle svg { width: 14px; height: 14px; transition: transform 180ms var(--ease); }
+.ui-nav-group[data-expanded] .ui-nav-group-toggle svg { transform: rotate(180deg); }
+/* The panel animates between 0fr and 1fr, so no height measurement is needed.
+   `visibility` keeps the collapsed links out of the tab order and the
+   accessibility tree even while they are still painted at zero height. */
+.ui-nav-group-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 220ms var(--ease), opacity 160ms var(--ease), visibility 0s linear 220ms; }
+.ui-nav-group-inner { min-height: 0; overflow: hidden; }
+.ui-nav-group[data-expanded] .ui-nav-group-panel { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows 220ms var(--ease), opacity 160ms var(--ease) 40ms, visibility 0s; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-nav-group-panel,
+  .ui-nav-group[data-expanded] .ui-nav-group-panel { transition: none; }
+  .ui-nav-group-toggle svg { transition: none; }
+}
 .ui-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 .ui-table th { color: var(--muted); background: var(--surface-soft); font-size: 12px; font-weight: var(--weight-label); }
 .ui-table th, .ui-table td { padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: middle; }

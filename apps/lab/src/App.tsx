@@ -8,16 +8,12 @@ import {
 } from "react";
 import {
   LoadingRows,
+  NavGroup,
   PageTransition,
   ScrollArea,
   ToastProvider,
 } from "@selfui/core";
-import {
-  BookOpenText,
-  Boxes,
-  ChevronDown,
-  LayoutPanelLeft,
-} from "lucide-react";
+import { BookOpenText, Boxes, LayoutPanelLeft } from "lucide-react";
 import {
   categoryById,
   docById,
@@ -286,56 +282,52 @@ function Lab() {
                     (doc) => doc.category === category.id,
                   );
                   const expanded = expandedCategory === category.id;
+                  const currentCategory =
+                    route.kind === "page" && route.category === category.id;
                   return (
-                    <div className="lab-doc-category" key={category.id}>
-                      <button
-                        type="button"
-                        className="lab-doc-category-trigger"
-                        aria-expanded={expanded}
-                        onClick={() =>
-                          setExpandedCategory((current) =>
-                            current === category.id ? null : category.id,
-                          )
-                        }
-                      >
-                        <span>
-                          <strong>{category.label}</strong>
-                          <small>{category.packageName}</small>
-                        </span>
-                        <span className="lab-doc-category-count">
-                          {categoryDocs.length}
-                        </span>
-                        <ChevronDown aria-hidden="true" />
-                      </button>
-                      {expanded && (
-                        <div className="lab-doc-links">
-                          {categoryDocs.map((doc) => {
-                            const current = activeDocId === doc.id;
-                            return (
-                              <a
-                                key={doc.id}
-                                href={docHref(doc.id)}
-                                className={current ? "active" : undefined}
-                                aria-current={current ? "page" : undefined}
-                                onClick={(event) => {
-                                  event.preventDefault();
-                                  navigateDoc(doc.id);
-                                }}
-                              >
-                                <span>{doc.name}</span>
-                                <small>
-                                  {doc.kind === "hook"
-                                    ? "Hook"
-                                    : doc.kind === "utility"
-                                      ? "工具"
-                                      : "组件"}
-                                </small>
-                              </a>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
+                    <NavGroup
+                      key={category.id}
+                      label={category.label}
+                      meta={category.packageName}
+                      count={categoryDocs.length}
+                      href={categoryHref(category.id)}
+                      current={currentCategory}
+                      onNavigate={(event) => {
+                        event.preventDefault();
+                        navigateCategory(category.id);
+                      }}
+                      expanded={expanded}
+                      onExpandedChange={(next) =>
+                        setExpandedCategory(next ? category.id : null)
+                      }
+                    >
+                      <div className="lab-doc-links">
+                        {categoryDocs.map((doc) => {
+                          const current = activeDocId === doc.id;
+                          return (
+                            <a
+                              key={doc.id}
+                              href={docHref(doc.id)}
+                              className={current ? "active" : undefined}
+                              aria-current={current ? "page" : undefined}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                navigateDoc(doc.id);
+                              }}
+                            >
+                              <span>{doc.name}</span>
+                              <small>
+                                {doc.kind === "hook"
+                                  ? "Hook"
+                                  : doc.kind === "utility"
+                                    ? "工具"
+                                    : "组件"}
+                              </small>
+                            </a>
+                          );
+                        })}
+                      </div>
+                    </NavGroup>
                   );
                 })}
             </section>
@@ -389,6 +381,7 @@ function Lab() {
                       }
                       category={route.category}
                       onOpenDoc={navigateDoc}
+                      onOpenPage={navigatePage}
                     />
                   )}
                 {route.kind === "page" && route.page === "auth" && (

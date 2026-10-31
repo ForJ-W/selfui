@@ -1654,6 +1654,11 @@ export function useFieldId(prefix: string) {
 
 export { Avatar, avatarSource } from "./avatar";
 export {
+  NavGroup,
+  type NavGroupProps,
+  type NavGroupToggleLabels,
+} from "./nav-group";
+export {
   DateField,
   parseDay,
   type DateFieldLabels,

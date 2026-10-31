@@ -29,7 +29,7 @@ function gallery(onOpenDoc = vi.fn()) {
   return {
     ...render(
       <ToastProvider>
-        <DocsIndexPage scope="all" onOpenDoc={onOpenDoc} />
+        <DocsIndexPage scope="all" onOpenDoc={onOpenDoc} onOpenPage={vi.fn()} />
       </ToastProvider>,
     ),
     onOpenDoc,

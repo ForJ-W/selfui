@@ -212,73 +212,6 @@ html body[data-scroll-locked] {
   font-size: 9px;
   line-height: 1.4;
 }
-.lab-doc-category {
-  min-width: 0;
-}
-.lab-doc-category-trigger {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 7px;
-  width: 100%;
-  min-height: 42px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    color 0.16s var(--ease),
-    background 0.16s var(--ease);
-}
-.lab-doc-category-trigger:hover {
-  background: var(--surface-soft);
-  color: var(--ink);
-}
-.lab-doc-category-trigger > span:first-child {
-  display: grid;
-  min-width: 0;
-}
-.lab-doc-category-trigger strong {
-  overflow: hidden;
-  color: inherit;
-  font-size: 12px;
-  font-weight: var(--weight-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lab-doc-category-trigger small {
-  overflow: hidden;
-  margin-top: 1px;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lab-doc-category-trigger > svg {
-  width: 13px;
-  height: 13px;
-  transition: transform 0.16s var(--ease);
-}
-.lab-doc-category-trigger[aria-expanded="true"] > svg {
-  transform: rotate(180deg);
-}
-.lab-doc-category-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 19px;
-  height: 18px;
-  padding-inline: 5px;
-  border-radius: 999px;
-  background: var(--surface-soft);
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: var(--weight-label);
-  font-variant-numeric: tabular-nums;
-}
 .lab-doc-links {
   display: grid;
   gap: 1px;
@@ -1243,6 +1176,26 @@ html body[data-scroll-locked] {
 }
 .catalog-stack > :where(.ui-badge, .ui-tag) {
   justify-self: start;
+}
+/* Links shown inside a NavGroup specimen. */
+.catalog-nav-links,
+.docs-preview-nav-links {
+  display: grid;
+  gap: 1px;
+  padding: 2px 4px 6px 16px;
+}
+.catalog-nav-links a,
+.docs-preview-nav-links a {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+.catalog-nav-links a:hover,
+.docs-preview-nav-links a:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
 }
 /* Two equal choices separated by a divider, the way a login screen uses it. */
 .catalog-stack--wide > .ui-button {
@@ -5760,13 +5713,13 @@ body.studio-gesture-active * {
 .lab-doc-collection-heading small {
   font-size: 11px;
 }
-.lab-doc-category-trigger strong {
+.lab-doc-tree .ui-nav-group-text strong {
   font-size: 14px;
 }
-.lab-doc-category-trigger small {
+.lab-doc-tree .ui-nav-group-text small {
   font-size: 11px;
 }
-.lab-doc-category-count {
+.lab-doc-tree .ui-nav-group-count {
   font-size: 11px;
 }
 .lab-doc-links a {

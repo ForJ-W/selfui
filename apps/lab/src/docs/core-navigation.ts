@@ -166,4 +166,69 @@ export const coreNavigationDocs: ComponentDoc[] = [
       "不要把内部堆栈或敏感信息直接展示给用户。",
     ],
   },
+  {
+    id: "nav-group",
+    name: "NavGroup",
+    category: "core",
+    kind: "component",
+    summary: "标题可导航、箭头负责展开的折叠导航分组。",
+    description:
+      "把一组导航链接收进可折叠的分组：给定 href 时标题本身是链接，箭头是独立按钮，所以「进入这一层」和「展开这一层」互不干扰。面板保持挂载并用 grid-template-rows 过渡高度，不需要测量内容。",
+    importStatement: 'import { NavGroup } from "@selfui/core";',
+    usage: `<NavGroup
+  label="基础组件"
+  meta="@selfui/core"
+  count={41}
+  href="#/components/core"
+  expanded={open}
+  onExpandedChange={setOpen}
+>
+  <a href="#/docs/button" aria-current="page">Button</a>
+  <a href="#/docs/input">Input</a>
+</NavGroup>`,
+    api: [
+      {
+        name: "label",
+        type: "string",
+        required: true,
+        description: "分组名称，同时用作按钮的可访问名称。",
+      },
+      {
+        name: "children",
+        type: "ReactNode",
+        required: true,
+        description: "折叠面板中的链接。",
+      },
+      {
+        name: "href / onNavigate",
+        type: "string / MouseEventHandler",
+        description: "给出时标题是链接，可单独进入这一层。",
+      },
+      {
+        name: "current",
+        type: "boolean",
+        description: "当前页面所在的分组，设置 aria-current=page。",
+      },
+      {
+        name: "expanded / defaultExpanded / onExpandedChange",
+        type: "boolean / boolean / (expanded: boolean) => void",
+        description: "受控或非受控的展开状态。",
+      },
+      {
+        name: "meta / count",
+        type: "ReactNode",
+        description: "标题下的次要说明与右侧计数。",
+      },
+      {
+        name: "toggleLabels",
+        type: "Partial<{ expand: string; collapse: string }>",
+        description: "箭头按钮的文案，默认「展开」「收起」。",
+      },
+    ],
+    notes: [
+      "面板收起时设置 aria-hidden 和 inert，链接不会留在 Tab 顺序里。",
+      "高度用 grid-template-rows 从 0fr 过渡到 1fr，不测量 scrollHeight。",
+      "prefers-reduced-motion 下关闭过渡。",
+    ],
+  },
 ];

@@ -8,6 +8,7 @@ import {
   CopyValue,
   Dialog,
   KeyValue,
+  NavGroup,
   PageTransition,
   ScrollArea,
   Tabs,
@@ -18,6 +19,7 @@ import { MoreHorizontal } from "lucide-react";
 import {
   previewBoolean,
   previewControlSize,
+  previewNumber,
   previewString,
   type PreviewValues,
 } from "./playground";
@@ -132,6 +134,44 @@ export function CorePreviewB({
           />
         </div>
       );
+    case "nav-group": {
+      const expanded = previewBoolean(values, "expanded", true);
+      const label = previewString(values, "label", "基础组件");
+      return (
+        <div className="docs-preview-demo">
+          <NavGroup
+            // defaultExpanded only applies on mount, so a control change
+            // remounts the group instead of silently doing nothing.
+            key={String(expanded)}
+            label={label}
+            meta={previewString(values, "meta", "@selfui/core")}
+            count={previewNumber(values, "count", 3)}
+            href="#/preview/nav-group"
+            current
+            defaultExpanded={expanded}
+            onNavigate={(event) => event.preventDefault()}
+          >
+            <div className="docs-preview-nav-links">
+              {["概览", "成员", "设置"].map((name) => (
+                <a
+                  key={name}
+                  href={`#/preview/${name}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    toast(`选择了 ${name}`);
+                  }}
+                >
+                  {name}
+                </a>
+              ))}
+            </div>
+          </NavGroup>
+          <p className="docs-preview-result">
+            标题进入「{label}」这一层，箭头只负责展开或收起。
+          </p>
+        </div>
+      );
+    }
     case "tabs": {
       const showAccess = previewBoolean(values, "showAccess", true);
       const currentTab = showAccess ? tab : "details";

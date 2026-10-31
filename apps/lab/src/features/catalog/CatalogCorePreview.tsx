@@ -21,6 +21,7 @@ import {
   KeyValue,
   LoadingRows,
   Meter,
+  NavGroup,
   PageHeader,
   PageTransition,
   Pagination,
@@ -99,6 +100,32 @@ export function CatalogCorePreview({ id }: { id: string }) {
           <output className="catalog-result" aria-live="polite">
             {day ? `${day.getMonth() + 1} 月 ${day.getDate()} 日` : "未选择"}
           </output>
+        </div>
+      );
+    case "nav-group":
+      return (
+        <div className="catalog-stack">
+          <NavGroup
+            label="基础组件"
+            meta="@selfui/core"
+            count={3}
+            href="#/components/core"
+            current
+            defaultExpanded
+            onNavigate={(event) => event.preventDefault()}
+          >
+            <div className="catalog-nav-links">
+              {["概览", "成员", "设置"].map((name) => (
+                <a
+                  key={name}
+                  href={`#/preview/${name}`}
+                  onClick={(event) => event.preventDefault()}
+                >
+                  {name}
+                </a>
+              ))}
+            </div>
+          </NavGroup>
         </div>
       );
     case "field":

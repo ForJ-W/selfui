@@ -723,14 +723,55 @@ it("makes the category breadcrumb return to its filtered index", async () => {
     "基础组件",
   );
   expect(document.querySelector(".docs-index-summary small")).toHaveTextContent(
-    "41 项",
+    "42 项",
   );
   expect(screen.getByRole("link", { name: "Button" })).toBeInTheDocument();
 });
 
-it("opens a public component document from a hash deep link", async () => {
+it("enters a category from the sidebar and keeps the trail back", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/components");
+  const { container } = render(<App />);
+
+  const docNav = screen.getByRole("navigation", { name: "文档导航" });
+  await user.click(within(docNav).getByRole("link", { name: /基础组件/ }));
+
+  expect(window.location.hash).toBe("#/components/core");
+  const breadcrumb = container.querySelector(".docs-breadcrumb") as HTMLElement;
+  expect(breadcrumb).toHaveTextContent(/组件\s*\/\s*基础组件/);
+  expect(
+    within(docNav).getByRole("link", { name: /基础组件/ }),
+  ).toHaveAttribute("aria-current", "page");
+
+  await user.click(within(breadcrumb).getByRole("button", { name: "组件" }));
+  expect(window.location.hash).toBe("#/components");
+  expect(container.querySelector(".docs-breadcrumb")).toHaveTextContent(
+    /全部\s*\/\s*组件/,
+  );
+});
+
+it("collapses the documents of a category in place", async () => {
+  const user = userEvent.setup();
   window.history.replaceState(null, "", "#/docs/button");
   render(<App />);
+
+  await screen.findByRole("heading", { level: 1, name: "Button" });
+  const docNav = screen.getByRole("navigation", { name: "文档导航" });
+  expect(
+    within(docNav).getByRole("link", { name: /Input/ }),
+  ).toBeInTheDocument();
+
+  await user.click(
+    within(docNav).getByRole("button", { name: "收起 基础组件" }),
+  );
+  expect(within(docNav).queryByRole("link", { name: /Input/ })).toBeNull();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+});
+
+it("opens a public component document from a hash deep link", async () => {
+  window.history.replaceState(null, "", "#/docs/button");  render(<App />);
 
   expect(
     await screen.findByRole("heading", { level: 1, name: "Button" }),

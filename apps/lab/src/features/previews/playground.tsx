@@ -131,6 +131,12 @@ export const previewControls: Record<string, PreviewControl[]> = {
     toggle("clearable", "允许清除", true),
     toggle("disabled", "禁用状态"),
   ],
+  "nav-group": [
+    text("label", "分组名称", "基础组件"),
+    text("meta", "次要说明", "@selfui/core"),
+    number("count", "计数", 3, 0, 99),
+    toggle("expanded", "默认展开", true),
+  ],
   field: [
     text("label", "标签", "工作区名称"),
     text("hint", "提示", "支持英文和中文"),
