@@ -90,6 +90,10 @@ const toneOptions: [string, string][] = [
 ];
 
 export const previewControls: Record<string, PreviewControl[]> = {
+  textarea: [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用"), toggle("readOnly", "只读")],
+  "segmented-control": [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用")],
+  breadcrumbs: [text("label", "当前位置", "当前目录")],
+  table: [toggle("caption", "显示说明", true)],
   button: [
     text("label", "按钮文本", "保存更改"),
     select("variant", "操作层级", "primary", [

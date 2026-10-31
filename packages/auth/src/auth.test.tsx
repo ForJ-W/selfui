@@ -146,3 +146,13 @@ it("does not invent password recovery when setup capabilities are unknown", () =
   expect(screen.queryByRole("button", { name: "密码登录" })).toBeNull();
   expect(screen.getByRole("alert").querySelector("button")).toBeNull();
 });
+
+it("supports a static layout, host tools, description and busy state without owning theme state", () => {
+  const view = render(<AuthLayout name="Example" logo="/logo.svg" title="初始化" plain busy
+    description="创建第一个账户" tools={<Button aria-label="主题">主题</Button>}><p>表单</p></AuthLayout>);
+  expect(screen.getByRole("main")).toHaveAttribute("data-plain", "true");
+  expect(view.container.querySelector(".sf-login-art")).toBeNull();
+  expect(view.container.querySelector("section")).toHaveAttribute("aria-busy", "true");
+  expect(screen.getByText("创建第一个账户")).toBeVisible();
+  expect(screen.getByRole("button", {name:"主题"})).toBeVisible();
+});

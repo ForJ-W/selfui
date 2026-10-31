@@ -60,3 +60,32 @@ it("uses the same avatar/settings shortcut in the mobile drawer and closes it on
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
 });
+
+it("renders host navigation slots and actions in both layouts and delegates link clicks", async () => {
+  const onClick = vi.fn((event) => event.preventDefault());
+  render(
+    <AppShell
+      {...props}
+      links={[{ href: "#resource", label: "Resource", onClick }]}
+      navigationHeader={<span>Find resources</span>}
+      navigationFooter={<span>Connection status</span>}
+      accountActions={<button type="button">Security</button>}
+    >
+      <h1>Resources</h1>
+    </AppShell>,
+  );
+  expect(screen.getByText("Find resources")).toBeVisible();
+  expect(screen.getByText("Connection status")).toBeVisible();
+  await userEvent.click(screen.getByRole("link", { name: "Resource" }));
+  expect(onClick).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  const drawer = within(screen.getByRole("dialog", { name: "导航" }));
+  expect(drawer.getByText("Find resources")).toBeVisible();
+  expect(drawer.getByText("Connection status")).toBeVisible();
+  expect(drawer.getByRole("button", { name: "Security" })).toBeVisible();
+  await userEvent.click(drawer.getByRole("link", { name: "Resource" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(onClick).toHaveBeenCalledTimes(2);
+});

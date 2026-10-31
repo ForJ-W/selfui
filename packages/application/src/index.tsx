@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type MouseEventHandler,
 } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import {
   Dialog,
   Field,
   Input,
+  Textarea,
   Select,
   Checkbox,
   KeyValue,
@@ -248,11 +250,7 @@ export function FormDialog({
                       )}
                     />
                   ) : f.type === "textarea" ? (
-                    <textarea
-                      className="ui-input sf-textarea"
-                      {...props}
-                      placeholder={f.placeholder}
-                    />
+                    <Textarea {...props} placeholder={f.placeholder} />
                   ) : (
                     <Input
                       {...props}
@@ -332,6 +330,7 @@ export type AppShellLink = {
   label: string;
   icon?: ReactNode;
   current?: boolean;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
 export type AppShellAccount = {
@@ -348,6 +347,9 @@ export function AppShell({
   links,
   currentHref,
   accountLink,
+  navigationHeader,
+  navigationFooter,
+  accountActions,
   onLogout,
   children,
 }: {
@@ -359,18 +361,30 @@ export function AppShell({
   links: AppShellLink[];
   currentHref?: string;
   accountLink?: AppShellAccount;
+  navigationHeader?: ReactNode;
+  navigationFooter?: ReactNode;
+  accountActions?: ReactNode;
   onLogout: () => Promise<void>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    mainScrollRef = useRef<HTMLDivElement | null>(null);
   const previous = useRef(currentHref ?? "");
   useEffect(() => {
     setOpen(false);
     if (previous.current !== (currentHref ?? "")) {
       document.querySelector<HTMLElement>("main h1")?.focus();
-      window.scrollTo({ top: 0, behavior: "instant" });
+      const mainScroll = mainScrollRef.current;
+      if (mainScroll) {
+        if (typeof mainScroll.scrollTo === "function")
+          mainScroll.scrollTo({ top: 0, left: 0, behavior: "auto" });
+        else {
+          mainScroll.scrollTop = 0;
+          mainScroll.scrollLeft = 0;
+        }
+      }
       previous.current = currentHref ?? "";
     }
   }, [currentHref]);
@@ -391,7 +405,10 @@ export function AppShell({
           aria-current={
             (l.current ?? currentHref === l.href) ? "page" : undefined
           }
-          onClick={() => setOpen(false)}
+          onClick={(event) => {
+            l.onClick?.(event);
+            setOpen(false);
+          }}
         >
           {l.icon}
           {l.label}
@@ -422,7 +439,13 @@ export function AppShell({
           <a href={homeHref ?? links[0]?.href ?? "#"} className="sf-brand">
             <img src={logo} alt={brand} />
           </a>
+          {navigationHeader && (
+            <div className="sf-navigation-header">{navigationHeader}</div>
+          )}
           {nav}
+          {navigationFooter && (
+            <div className="sf-navigation-footer">{navigationFooter}</div>
+          )}
           <div className="sf-account">
             {accountLink ? (
               <a
@@ -442,6 +465,7 @@ export function AppShell({
                 <span>{user}</span>
               </span>
             )}
+            {accountActions}
             <Button
               size="icon"
               variant="ghost"
@@ -476,14 +500,22 @@ export function AppShell({
             </Button>
             <img className="sf-mobile-logo" src={logo} alt={brand} />
           </header>
-          <main id="main-content" tabIndex={-1} className="sf-content">
-            {error && (
-              <p role="alert" className="sf-alert">
-                {error}
-              </p>
-            )}
-            {children}
-          </main>
+          <ScrollArea
+            ref={mainScrollRef}
+            className="sf-main-scroll"
+            axis="vertical"
+            tabIndex={-1}
+            aria-label="主要内容"
+          >
+            <main id="main-content" tabIndex={-1} className="sf-content">
+              {error && (
+                <p role="alert" className="sf-alert">
+                  {error}
+                </p>
+              )}
+              {children}
+            </main>
+          </ScrollArea>
         </div>
       </div>
       <Dialog
@@ -493,7 +525,13 @@ export function AppShell({
         size="sheet"
         className="sf-nav-dialog"
       >
+        {navigationHeader && (
+          <div className="sf-navigation-header">{navigationHeader}</div>
+        )}
         {nav}
+        {navigationFooter && (
+          <div className="sf-navigation-footer">{navigationFooter}</div>
+        )}
         {accountLink ? (
           <a
             className="sf-account-link"
@@ -512,6 +550,7 @@ export function AppShell({
             <span>{user}</span>
           </span>
         )}
+        {accountActions}
         <Button
           busy={busy}
           onClick={async () => {

@@ -3,7 +3,7 @@
   --surface: #fff;
   --surface-soft: #f3f5f7;
   --ink: #202124;
-  --muted: #6b7280;
+  --muted: #657080;
   --line: #e3e6e9;
   --line-strong: #cbd1d8;
   --accent: #20252b;
@@ -114,7 +114,7 @@
 .ui-scroll-area[data-scroll-visible]
   > .ui-scroll-area-rail
   > .ui-scroll-area-thumb {
-  opacity: 0.62;
+  opacity: 0.78;
 }
 .ui-scroll-area-thumb:hover {
   opacity: 0.92 !important;
@@ -133,7 +133,7 @@
   outline: 2px solid color-mix(in srgb, var(--accent) 72%, transparent);
   outline-offset: -2px;
 }
-@media (pointer: coarse), (forced-colors: active) {
+@media (forced-colors: active) {
   .ui-scroll-area {
     scrollbar-width: auto;
     scrollbar-color: auto;
@@ -293,10 +293,10 @@ code,
 .ui-button-danger {
   color: var(--danger);
   background: var(--danger-soft);
-  border-color: #f3cbd0;
+  border-color: color-mix(in srgb, var(--danger) 25%, var(--surface));
 }
 .ui-button-danger:hover:not(:disabled) {
-  background: #ffe4e7;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
 }
 .ui-button-small,
 .ui-button[data-size="small"] {
@@ -346,7 +346,7 @@ code,
   font-size: 14px;
 }
 .ui-input::placeholder {
-  color: #7c8491;
+  color: var(--muted);
 }
 .ui-input:focus {
   outline: none;
@@ -746,7 +746,7 @@ code,
 }
 .ui-badge-neutral {
   background: var(--surface-soft);
-  color: #657080;
+  color: var(--muted);
 }
 .ui-badge-success {
   background: var(--success-soft);
@@ -767,7 +767,7 @@ code,
 .ui-tag {
   --tag-bg: var(--surface-soft);
   --tag-border: var(--line-strong);
-  --tag-ink: #657080;
+  --tag-ink: var(--muted);
   display: inline-flex;
   width: fit-content;
   max-width: 100%;
@@ -2546,4 +2546,36 @@ code,
     background: Highlight;
     color: HighlightText;
   }
+}
+
+/* Shared multiline inputs, filters, breadcrumbs and semantic tables. */
+.ui-textarea.ui-input { height: auto; min-height: 112px; resize: vertical; }
+.ui-textarea.ui-input[data-size="small"] { height: auto; min-height: 80px; }
+.ui-textarea.ui-input[data-size="large"] { height: auto; min-height: 144px; }
+.ui-textarea:disabled { opacity: .6; cursor: not-allowed; }
+.ui-segmented { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+.ui-segmented .ui-button { color: var(--muted); }
+.ui-segmented .ui-button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px #10182812; }
+.ui-breadcrumbs { min-width: 0; }
+.ui-breadcrumbs ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; }
+.ui-breadcrumbs li, .ui-breadcrumbs li > span { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 4px; }
+.ui-breadcrumbs li > svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--muted); }
+.ui-breadcrumbs .ui-button { white-space: normal; height: auto; overflow-wrap: anywhere; text-align: left; color: var(--muted); }
+.ui-breadcrumbs [aria-current="page"] { color: var(--ink); }
+.ui-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.ui-table th { color: var(--muted); background: var(--surface-soft); font-size: 12px; font-weight: var(--weight-label); }
+.ui-table th, .ui-table td { padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ui-table tbody tr:last-child td { border-bottom: 0; }
+.ui-table tbody tr:hover { background: var(--surface-soft); }
+.ui-table caption { text-align: left; padding: 12px 18px; color: var(--muted); }
+/* Hosts select a mode; palette and component state colors remain library-owned. */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --canvas: #11161e; --surface: #1b222d; --surface-soft: #232d3b;
+  --ink: #edf1f7; --muted: #adb8c8; --line: #344153; --line-strong: #58697f;
+  --accent: #c9d8eb; --accent-hover: #e8f0fb; --accent-soft: #2a3a50;
+  --accent-ink: #d7e6fa; --on-accent: #152135;
+  --success: #79d4ac; --success-soft: #183d30; --danger: #ff9da8; --danger-soft: #48262d;
+  --warning: #ecc47e; --warning-soft: #42351f;
+  --scrollbar-thumb: #65758b; --scrollbar-thumb-hover: #91a1b6; --scrollbar-thumb-active: #bac8db;
 }

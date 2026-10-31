@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  Badge,
   LoadingRows,
   PageTransition,
   ScrollArea,
@@ -17,7 +16,6 @@ import {
   BookOpenText,
   Boxes,
   ChevronDown,
-  KeyRound,
   LayoutPanelLeft,
 } from "lucide-react";
 import {
@@ -33,7 +31,9 @@ import workspacePackage from "../../../package.json";
 
 import Studio from "./features/Studio";
 import {
+  categoryHref,
   docHref,
+  pageForCategory,
   pageHref,
   routeFromHash,
   type AppRoute,
@@ -89,13 +89,6 @@ const applicationDemos = new Set<DemoPage>([
   "account",
 ]);
 
-const integrationLabels: Partial<Record<DemoPage, string>> = {
-  application: "应用外壳",
-  auth: "认证流程",
-  settings: "认证设置",
-  account: "账户中心",
-};
-
 const pageCategory: Partial<Record<DemoPage, DocCategory>> = {
   auth: "auth",
   settings: "auth",
@@ -119,6 +112,7 @@ function Lab() {
       const page = route.kind === "page" ? route.page : null;
       return (
         (route.kind === "doc" ? docById.get(route.id)?.category : undefined) ??
+        (route.kind === "page" ? route.category : undefined) ??
         (page ? pageCategory[page] : undefined) ??
         null
       );
@@ -151,9 +145,7 @@ function Lab() {
     const category =
       route.kind === "doc"
         ? docById.get(route.id)?.category
-        : page
-          ? pageCategory[page]
-          : undefined;
+        : route.category ?? (page ? pageCategory[page] : undefined);
     if (category) setExpandedCategory(category);
   }, [route]);
 
@@ -173,6 +165,11 @@ function Lab() {
     setRoute({ kind: "doc", id });
   };
 
+  const navigateCategory = (category: DocCategory) => {
+    commitHash(categoryHref(category));
+    setRoute({ kind: "page", page: pageForCategory(category), category });
+  };
+
   const navigateLink = (
     event: MouseEvent<HTMLAnchorElement>,
     page: DemoPage,
@@ -182,7 +179,9 @@ function Lab() {
   };
 
   const routeKey =
-    route.kind === "doc" ? `doc:${route.id}` : `page:${route.page}`;
+    route.kind === "doc"
+      ? `doc:${route.id}`
+      : `page:${route.page}:${route.category ?? ""}`;
 
   if (route.kind === "page" && route.page === "home") {
     return (
@@ -198,26 +197,11 @@ function Lab() {
     );
   }
 
-  const activePage =
-    route.kind === "page"
-      ? pages.find(
-          (item) =>
-            item.id === route.page ||
-            (item.id === "application" && applicationDemos.has(route.page)),
-        )
-      : undefined;
   const activeDocId = route.kind === "doc" ? route.id : undefined;
   const activeDoc = activeDocId ? docById.get(activeDocId) : undefined;
   const activeDocCategory = activeDoc
     ? categoryById(activeDoc.category)
     : undefined;
-  const activeLabel = activeDocCategory
-    ? `${activeDocCategory.collection === "components" ? "组件" : "应用"} · ${activeDoc?.name}`
-    : route.kind === "doc"
-      ? "文档不存在"
-      : route.kind === "page" && route.page !== activePage?.id
-        ? `${activePage?.label ?? "应用集"} · ${integrationLabels[route.page] ?? "集成示例"}`
-        : (activePage?.label ?? "组件文档");
   const primaryActive: PrimaryPage | undefined =
     route.kind === "doc" && activeDocCategory
       ? activeDocCategory.collection === "components"
@@ -252,7 +236,9 @@ function Lab() {
             <strong>
               <BrandWordmark />
             </strong>
-            <small>Documentation</small>
+            <small className="lab-brand-version">
+              {workspacePackage.version}
+            </small>
           </span>
         </a>
         <ScrollArea
@@ -358,20 +344,12 @@ function Lab() {
       </aside>
       <ScrollArea className="lab-main" tabIndex={-1}>
         <PageTransition transitionKey={routeKey} className="lab-main-page">
-          <header className="lab-topbar">
-            <div className="lab-topbar-title">
-              <span>文档中心</span>
-              <small>{activeLabel}</small>
-            </div>
-
-            <Badge tone="neutral">{workspacePackage.version}</Badge>
-          </header>
           <div className="lab-content" id="top">
             {activeDocId ? (
               <Suspense
                 fallback={
                   <div className="lab-page-loading" role="status">
-                    <LoadingRows label="正在加载组件文档" />
+                    <LoadingRows size="large" label="正在加载组件文档" />
                   </div>
                 }
               >
@@ -386,13 +364,14 @@ function Lab() {
                         : "components",
                     )
                   }
+                  onOpenCategory={navigateCategory}
                 />
               </Suspense>
             ) : (
               <Suspense
                 fallback={
                   <div className="lab-page-loading" role="status">
-                    <LoadingRows label="正在加载文档目录" />
+                    <LoadingRows size="large" label="正在加载文档目录" />
                   </div>
                 }
               >
@@ -408,6 +387,7 @@ function Lab() {
                             ? "components"
                             : "applications"
                       }
+                      category={route.category}
                       onOpenDoc={navigateDoc}
                     />
                   )}

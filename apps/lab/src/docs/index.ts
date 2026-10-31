@@ -1,6 +1,7 @@
 import { accountDocs } from "./account";
 import { applicationDocs } from "./application";
 import { authDocs } from "./auth";
+import { coreHostControlDocs } from "./core-host-controls";
 import { coreActionDocs } from "./core-actions";
 import { coreControlDocs } from "./core-controls";
 import { coreDataDocs } from "./core-data";
@@ -26,6 +27,7 @@ export type {
 
 export const componentDocs: ComponentDoc[] = [
   ...coreActionDocs,
+  ...coreHostControlDocs,
   ...coreControlDocs,
   ...coreNavigationDocs,
   ...coreOverlayDocs,

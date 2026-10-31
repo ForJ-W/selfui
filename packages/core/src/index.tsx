@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type ComponentProps,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -90,8 +91,10 @@ export function Button({
     </Comp>
   );
 }
-export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+export type InputProps = Omit<ComponentProps<"input">, "size"> & {
   size?: ControlSize;
+  /** Directory picker attribute supported by Chromium/WebKit file inputs. */
+  webkitdirectory?: string;
 };
 export function Input({ className, size = "default", ...props }: InputProps) {
   return (
@@ -1650,3 +1653,10 @@ export function useFieldId(prefix: string) {
 }
 
 export { Avatar, avatarSource } from "./avatar";
+
+export {
+  Textarea, type TextareaProps,
+  SegmentedControl, type SegmentedOption,
+  Breadcrumbs, type BreadcrumbItem,
+  Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption,
+} from "./controls";

@@ -21,6 +21,8 @@ export const applicationDocs: ComponentDoc[] = [
   <PageHeader title="概览" />
 </AppShell>`,
     api: [
+      { name: "navigationHeader / navigationFooter", type: "ReactNode", description: "桌面侧栏和移动导航共用的筛选、状态与工具插槽。" },
+      { name: "accountActions", type: "ReactNode", description: "账户区域附加操作；退出运行时仍由 onLogout 提供。" },
       {
         name: "brand",
         type: "string",
@@ -43,7 +45,7 @@ export const applicationDocs: ComponentDoc[] = [
         name: "links",
         type: "AppShellLink[]",
         required: true,
-        description: "主导航链接。",
+        description: "主导航链接，onClick 可交给宿主处理状态或路由。",
       },
       {
         name: "currentHref",

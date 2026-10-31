@@ -662,6 +662,11 @@ it("derives primary navigation totals from the documentation registry", async ()
   render(<App />);
 
   await screen.findByText("全部能力");
+  expect(document.querySelector(".lab-topbar")).toBeNull();
+  expect(screen.queryByText("文档中心")).toBeNull();
+  expect(document.querySelector(".lab-brand-version")?.parentElement).toContainElement(
+    document.querySelector(".lab-brand .selfui-wordmark"),
+  );
   expect(
     document.querySelector(".lab-main .ui-page-transition"),
   ).toBeInTheDocument();
@@ -703,6 +708,24 @@ it("switches documents directly from the sidebar without returning to the index"
     await screen.findByRole("heading", { level: 1, name: "Input" }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("combobox", { name: "快速切换文档" })).toBeNull();
+});
+
+it("makes the category breadcrumb return to its filtered index", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
+
+  await screen.findByRole("heading", { level: 1, name: "Button" });
+  await user.click(screen.getByRole("link", { name: "基础组件" }));
+
+  expect(window.location.hash).toBe("#/components/core");
+  expect(document.querySelector(".docs-index-summary strong")).toHaveTextContent(
+    "基础组件",
+  );
+  expect(document.querySelector(".docs-index-summary small")).toHaveTextContent(
+    "40 项",
+  );
+  expect(screen.getByRole("link", { name: "Button" })).toBeInTheDocument();
 });
 
 it("opens a public component document from a hash deep link", async () => {

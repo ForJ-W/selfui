@@ -347,3 +347,7 @@
     color: CanvasText;
   }
 }
+
+.sf-login-tools { position: absolute; top: max(20px, env(safe-area-inset-top)); right: 24px; }
+.sf-login-description { margin: -12px 0 24px; color: var(--muted); font-size: 14px; }
+.sf-login[data-plain] .sf-login-card { animation: none; }

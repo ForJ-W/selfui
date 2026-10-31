@@ -29,7 +29,7 @@ html body[data-scroll-locked] {
 
 .lab-shell {
   display: grid;
-  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
@@ -375,16 +375,22 @@ html body[data-scroll-locked] {
   font-size: 12px;
 }
 .lab-content {
-  width: min(100%, 1240px);
+  width: 100%;
   margin: 0 auto;
   padding: 34px 28px 64px;
 }
 .lab-page-loading {
-  max-width: 760px;
-  padding: 20px;
+  width: 100%;
+  max-width: none;
+  min-height: min(560px, calc(100dvh - 140px));
+  box-sizing: border-box;
+  padding: 28px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+}
+.lab-page-loading .ui-skeleton-list {
+  width: 100%;
 }
 .lab-grid {
   display: grid;
@@ -1061,87 +1067,180 @@ html body[data-scroll-locked] {
   flex: 0 0 auto;
   font-size: 10px;
 }
+/* Ordered, content-sized cards: the live masonry layout keeps each card's
+   own height while still using available width. */
 .docs-index-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.docs-index-grid--masonry-measuring {
+  visibility: hidden;
+}
+.docs-index-grid--masonry-ready {
+  position: relative;
+  display: block;
+}
+.docs-index-grid--masonry-ready > .docs-index-card {
+  position: absolute;
+}
+.docs-index-grid--masonry-measuring > .docs-index-card,
+.docs-index-grid--masonry-ready > .docs-index-card {
+  min-width: 0;
 }
 .docs-index-card {
   display: flex;
+  flex: 1 1 300px;
   flex-direction: column;
   min-width: 0;
-  min-height: 190px;
+  max-width: 100%;
+  align-self: flex-start;
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px #11182708;
-  transition:
-    border-color 0.18s var(--ease),
-    box-shadow 0.18s var(--ease),
-    transform 0.18s var(--ease);
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.docs-index-card--narrow {
+  flex: 1 1 220px;
+  padding: 14px;
+}
+.docs-index-card--standard {
+  flex: 1 1 300px;
+}
+.docs-index-card--medium {
+  flex: 1.35 1 400px;
+}
+.docs-index-card--wide {
+  flex: 1.7 1 560px;
 }
 .docs-index-card:hover {
   border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
-  box-shadow: 0 12px 30px #1118270d;
-  transform: translateY(-2px);
+  box-shadow: 0 8px 24px #1118270a;
 }
-.docs-index-card:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 24%, transparent);
-  outline-offset: 2px;
+.docs-index-card:focus-within {
+  border-color: var(--line-strong);
 }
 .docs-index-card-heading {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-bottom: 16px;
 }
-.docs-index-card-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+.docs-index-card-heading h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
 }
-.docs-index-card-icon svg {
-  width: 17px;
-  height: 17px;
+.docs-index-card-heading h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .docs-index-card-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
 }
 .docs-index-card-meta > span {
-  flex: 0 0 auto;
   padding: 2px 6px;
   border-radius: 999px;
   background: var(--surface-soft);
   color: var(--muted);
-  font-size: 8px;
-  font-weight: var(--weight-strong);
+  font-size: 11px;
 }
 .docs-index-card-meta > code {
-  overflow: hidden;
-  color: var(--accent-ink);
-  font-size: 10px;
-  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.docs-index-card-preview {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  /* No overflow clipping or pointer-event suppression: these are real demos. */
+}
+.docs-index-card--narrow .docs-index-card-preview {
+  min-height: 88px;
+  padding: 14px;
+}
+.docs-index-card--standard .docs-index-card-preview {
+  min-height: 112px;
+  padding: 16px;
+}
+.docs-index-card--medium .docs-index-card-preview {
+  min-height: 136px;
+  padding: 18px;
+}
+.docs-index-card--wide .docs-index-card-preview {
+  min-height: 168px;
+  padding: 20px;
+}
+.docs-index-card-preview > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.docs-index-card-preview > :where(.ui-input, .ui-select-wrap, .ui-field,
+  .ui-checkbox-group, .ui-toolbar, .ui-skeleton-list, .ui-page-header,
+  .ui-error, .ui-key-values, .ui-copy-wrap, .ui-card, .ui-resource-list-shell, .ui-resource-list,
+  .ui-statistic, .ui-timeline, .ui-code-block, .ui-segmented,
+  .sf-password-input, .sf-auth-error, .catalog-stack) {
+  width: 100%;
+}
+/* The catalog shows the Table in a compact column too. Keep all three
+   columns readable without forcing the card to become a wide masonry block. */
+.docs-index-card[data-doc-id="table"] .ui-table {
+  table-layout: fixed;
+  font-size: 12px;
+}
+.docs-index-card[data-doc-id="table"] .ui-table th,
+.docs-index-card[data-doc-id="table"] .ui-table td {
+  padding: 10px 8px;
   white-space: nowrap;
 }
-.docs-index-card h2 {
-  margin-top: 5px;
-  font-size: 17px;
-  letter-spacing: -0.025em;
+.docs-index-card[data-doc-id="table"] .ui-table th:nth-child(1),
+.docs-index-card[data-doc-id="table"] .ui-table td:nth-child(1) {
+  width: 38%;
+}
+.docs-index-card[data-doc-id="table"] .ui-table th:nth-child(2),
+.docs-index-card[data-doc-id="table"] .ui-table td:nth-child(2),
+.docs-index-card[data-doc-id="table"] .ui-table th:nth-child(3),
+.docs-index-card[data-doc-id="table"] .ui-table td:nth-child(3) {
+  width: 31%;
+}
+/* Keep the catalog pagination usable in a compact column instead of
+   reserving a wide block just for the controls. */
+.docs-index-card[data-doc-id="pagination"] .ui-pagination {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.docs-index-card[data-doc-id="pagination"] .ui-pagination-controls {
+  margin-left: 0;
+  gap: 8px;
 }
 .docs-index-card > p {
-  margin-top: 8px;
+  margin: 14px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.65;
 }
 .docs-index-card-footer {
@@ -1149,28 +1248,225 @@ html body[data-scroll-locked] {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: auto;
-  padding-top: 20px;
+  padding-top: 12px;
 }
 .docs-index-card-footer > span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .docs-index-card-open {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 32px;
+  padding: 2px 0 2px 8px;
   color: var(--accent-ink);
+  font-size: 13px;
   font-weight: var(--weight-strong);
 }
 .docs-index-card-open svg {
-  width: 13px;
-  height: 13px;
-  transition: transform 160ms var(--ease);
+  width: 14px;
+  height: 14px;
 }
-.docs-index-card:hover .docs-index-card-open svg {
-  transform: translateX(2px);
+.catalog-stack {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  min-width: 0;
 }
+.catalog-stack > .ui-button {
+  justify-self: start;
+}
+.catalog-stack > :where(.ui-badge, .ui-tag) {
+  justify-self: start;
+}
+.catalog-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.catalog-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.catalog-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.catalog-menu-example {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+}
+.catalog-scroll-example {
+  width: 100%;
+  height: 164px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.catalog-scroll-example > .catalog-stack {
+  padding: 10px;
+  gap: 8px;
+}
+.catalog-scroll-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  font-size: 13px;
+}
+.catalog-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.catalog-shell {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  /* A local container query, not the outer browser width, lays out this demo. */
+  container-type: inline-size;
+}
+/* AppShell normally fills the viewport in a real page. Inside a catalog card,
+   let the sample size itself to its content instead of importing 100dvh. */
+.catalog-shell .sf-main,
+.catalog-shell .sf-main-scroll {
+  height: auto;
+  min-height: 0;
+}
+.catalog-shell .sf-shell {
+  display: grid;
+  grid-template-columns: 154px minmax(0, 1fr);
+  min-height: 300px;
+}
+.catalog-shell .sf-sidebar {
+  display: flex;
+  position: static;
+  height: auto;
+  min-height: 0;
+  gap: 18px;
+  padding: 16px 10px;
+  border-radius: 8px 0 0 8px;
+}
+.catalog-shell .sf-content {
+  padding: 24px 18px;
+}
+.catalog-shell .sf-nav a {
+  padding-inline: 10px;
+}
+.catalog-shell .sf-topbar {
+  display: none;
+}
+.catalog-shell .sf-skip {
+  position: absolute;
+}
+.catalog-login.sf-login {
+  width: 100%;
+  min-height: 0;
+  padding: 12px;
+  overflow: visible;
+  background: transparent;
+}
+.catalog-login .sf-login-card {
+  width: min(100%, 340px);
+  padding: 22px;
+  border-radius: 10px;
+}
+.catalog-login .sf-login-card h1 {
+  font-size: 23px;
+}
+.catalog-account {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.catalog-account .ui-page-header {
+  display: none;
+}
+.catalog-account .ui-account-identity {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 18px;
+}
+.catalog-account .ui-account-avatar {
+  width: 44px;
+  height: 44px;
+}
+.catalog-account .ui-account-name h2 {
+  font-size: 18px;
+}
+.catalog-account .ui-account-row {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px;
+}
+.catalog-account .ui-account-icon {
+  width: 32px;
+  height: 32px;
+}
+.catalog-account .ui-account-exit {
+  padding-top: 14px;
+}
+.catalog-settings-dialog.ui-dialog {
+  width: min(900px, calc(100vw - 32px));
+}
+@container (max-width: 420px) {
+  .catalog-shell .sf-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-shell .sf-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 8px 8px 0 0;
+  }
+  .catalog-shell .sf-nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .catalog-shell .sf-account {
+    display: none;
+  }
+  .catalog-account .ui-account-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .catalog-account .ui-account-action {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+@media (max-width: 560px) {
+  .docs-index-card,
+  .docs-index-card--narrow,
+  .docs-index-card--standard,
+  .docs-index-card--medium,
+  .docs-index-card--wide {
+    flex-basis: 100%;
+    min-width: 0;
+    padding: 16px;
+  }
+  .docs-index-card-preview,
+  .docs-index-card--narrow .docs-index-card-preview,
+  .docs-index-card--standard .docs-index-card-preview,
+  .docs-index-card--medium .docs-index-card-preview,
+  .docs-index-card--wide .docs-index-card-preview {
+    padding: 16px;
+  }
+}
+
 .docs-breadcrumb {
   display: flex;
   flex-wrap: wrap;
@@ -1182,6 +1478,15 @@ html body[data-scroll-locked] {
 }
 .docs-breadcrumb .ui-button {
   margin-left: -8px;
+}
+.docs-breadcrumb-link {
+  color: var(--accent-ink);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+.docs-breadcrumb-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .docs-breadcrumb code {
   color: var(--accent-ink);
@@ -1215,6 +1520,26 @@ html body[data-scroll-locked] {
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--canvas);
+}
+.docs-tab-content-transition {
+  min-width: 0;
+  overflow: hidden;
+  transition: height 260ms var(--ease);
+  will-change: height;
+}
+.docs-tab-content-transition-inner {
+  min-width: 0;
+  animation: docs-tab-content-in 220ms var(--ease);
+}
+@keyframes docs-tab-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .docs-preview-output {
   min-height: 0;
@@ -1479,10 +1804,6 @@ html body[data-scroll-locked] {
 }
 
 @media (max-width: 1040px) {
-  .docs-index-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .lab-integration-nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1501,12 +1822,6 @@ html body[data-scroll-locked] {
   .docs-toolbar .ui-select-wrap {
     flex: 1;
     width: auto;
-  }
-  .docs-index-grid {
-    grid-template-columns: 1fr;
-  }
-  .docs-index-card {
-    min-height: 220px;
   }
   .docs-index-summary,
   .docs-section-heading {
@@ -1616,6 +1931,17 @@ html body[data-scroll-locked] {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.7;
+}
+.docs-preview-example-note {
+  max-width: 520px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed color-mix(in srgb, var(--warning) 34%, var(--line));
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 12px;
+  line-height: 1.55;
 }
 .docs-preview-check {
   display: flex;
@@ -1913,7 +2239,7 @@ body.studio-page-active {
 }
 .studio-workspace {
   display: grid;
-  grid-template-columns: 238px minmax(480px, 1fr) 320px;
+  grid-template-columns: 260px minmax(520px, 1fr) 360px;
   gap: 11px;
   height: calc(100dvh - 90px);
   min-height: 620px;
@@ -5428,4 +5754,187 @@ body.studio-gesture-active * {
 }
 .studio-block-preview > .ui-code-block {
   height: 100%;
+}
+
+
+/* Readability pass for the lab shell and Studio controls. Keep metadata compact,
+   but make navigation, labels, and primary content comfortable at normal zoom. */
+.lab-shell,
+.studio-page {
+  font-size: 15px;
+}
+.lab-brand > span:last-child {
+  width: auto;
+  flex: 0 1 auto;
+}
+.lab-brand strong {
+  font-size: 15px;
+}
+.lab-brand .lab-brand-version {
+  justify-self: start;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+.lab-nav-heading {
+  font-size: 11px;
+}
+.lab-nav a > strong {
+  font-size: 14px;
+}
+.lab-nav a .lab-nav-count {
+  font-size: 11px;
+}
+.lab-doc-collection-heading strong {
+  font-size: 11px;
+}
+.lab-doc-collection-heading small {
+  font-size: 11px;
+}
+.lab-doc-category-trigger strong {
+  font-size: 14px;
+}
+.lab-doc-category-trigger small {
+  font-size: 11px;
+}
+.lab-doc-category-count {
+  font-size: 11px;
+}
+.lab-doc-links a {
+  min-height: 34px;
+  font-size: 13px;
+}
+.lab-doc-links a small {
+  font-size: 11px;
+}
+.lab-topbar {
+  font-size: 13px;
+}
+.lab-topbar-title > span {
+  font-size: 14px;
+}
+.lab-topbar-title > small {
+  font-size: 13px;
+}
+.docs-index-summary {
+  font-size: 13px;
+}
+.docs-index-summary strong {
+  font-size: 19px;
+}
+.docs-index-summary small {
+  font-size: 12px;
+}
+.docs-breadcrumb {
+  font-size: 13px;
+}
+.docs-section-heading h2 {
+  font-size: 20px;
+}
+.docs-playground-heading strong {
+  font-size: 14px;
+}
+.docs-playground-grid .ui-field > label {
+  font-size: 11px;
+}
+.docs-code-heading > span {
+  font-size: 12px;
+}
+.docs-api-table {
+  font-size: 13px;
+}
+.docs-api-table thead th {
+  font-size: 11px;
+}
+.studio-brand strong {
+  font-size: 17px;
+}
+.studio-primary-nav a {
+  font-size: 13px;
+}
+.studio-header-note {
+  font-size: 11px;
+}
+.studio-pane-heading strong {
+  font-size: 14px;
+}
+.studio-pane-heading span {
+  font-size: 11px;
+}
+.studio-library-tabs .ui-button {
+  font-size: 13px;
+}
+.studio-library .ui-search .ui-input {
+  font-size: 13px;
+}
+.studio-palette-group > h2 {
+  font-size: 14px;
+}
+.studio-palette-group > h2 small {
+  font-size: 12px;
+}
+.studio-palette-item strong {
+  font-size: 13px;
+}
+.studio-palette-item small {
+  font-size: 11px;
+}
+.studio-canvas-heading strong {
+  font-size: 14px;
+}
+.studio-canvas-heading small {
+  font-size: 11px;
+}
+.studio-device-switcher .ui-button {
+  font-size: 10px;
+}
+.studio-canvas-actions > .ui-button {
+  font-size: 11px;
+}
+.studio-block-settings-heading strong {
+  font-size: 13px;
+}
+.studio-block-settings-heading small {
+  font-size: 10px;
+}
+.studio-block-settings .ui-field label,
+.studio-theme-grid .ui-field label,
+.studio-theme-panel > .ui-field label {
+  font-size: 11px;
+}
+.studio-block-settings .ui-input,
+.studio-block-settings .ui-select {
+  font-size: 12px;
+}
+.studio-static-note {
+  font-size: 11px;
+}
+.studio-toggle-row .ui-switch-label {
+  font-size: 11px;
+}
+.studio-layout-control-row > span {
+  font-size: 10px;
+}
+.studio-layout-control-row .ui-button,
+.studio-layer-controls .ui-button,
+.studio-block-settings-actions .ui-button,
+.studio-doc-link.ui-button {
+  font-size: 11px;
+}
+.studio-layer-panel-heading strong,
+.studio-theme-heading strong {
+  font-size: 12px;
+}
+.studio-layer-panel-heading span,
+.studio-theme-heading small {
+  font-size: 10px;
+}
+.studio-layer-item strong {
+  font-size: 11px;
+}
+.studio-layer-item small,
+.studio-layer-item code,
+.studio-theme-panel code {
+  font-size: 10px;
 }

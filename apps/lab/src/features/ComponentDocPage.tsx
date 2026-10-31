@@ -14,20 +14,72 @@ import {
   CheckCircle2,
   Code2,
 } from "lucide-react";
-import { useState } from "react";
-import { categoryById, collectionById, componentDocs, docById } from "../docs";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  categoryById,
+  collectionById,
+  componentDocs,
+  docById,
+  type DocCategory,
+} from "../docs";
+import { categoryHref } from "../navigation";
 import { LivePreview, PreviewControls, usePreviewPlayground } from "./previews";
+
+function AnimatedContentSize({
+  contentKey,
+  children,
+}: {
+  contentKey: string;
+  children: ReactNode;
+}) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+
+    const measure = () => {
+      const nextHeight = Math.ceil(content.getBoundingClientRect().height);
+      setHeight((current) => (current === nextHeight ? current : nextHeight));
+    };
+
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [contentKey]);
+
+  return (
+    <div
+      className="docs-tab-content-transition"
+      style={height === undefined ? undefined : { height }}
+    >
+      <div
+        key={contentKey}
+        ref={contentRef}
+        className="docs-tab-content-transition-inner"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export default function ComponentDocPage({
   id,
   onOpenDoc,
   onOpenDocs,
   onOpenCollection,
+  onOpenCategory,
 }: {
   id: string;
   onOpenDoc: (id: string) => void;
   onOpenDocs: () => void;
   onOpenCollection: () => void;
+  onOpenCategory: (category: DocCategory) => void;
 }) {
   const doc = docById.get(id);
   const [view, setView] = useState("preview");
@@ -58,7 +110,16 @@ export default function ComponentDocPage({
           {collection.id === "components" ? "组件" : "应用"}
         </Button>
         <span>/</span>
-        <span>{category.label}</span>
+        <a
+          className="docs-breadcrumb-link"
+          href={categoryHref(doc.category)}
+          onClick={(event) => {
+            event.preventDefault();
+            onOpenCategory(doc.category);
+          }}
+        >
+          {category.label}
+        </a>
         <span>/</span>
         <span aria-current="page">{doc.name}</span>
       </div>
@@ -78,42 +139,44 @@ export default function ComponentDocPage({
             { value: "code", label: "代码" },
           ]}
         >
-          {view === "preview" ? (
-            <div className="docs-preview-surface" data-doc-preview={doc.id}>
-              <ScrollArea className="docs-preview-output" axis="both">
-                <LivePreview id={doc.id} values={playground.values} />
-              </ScrollArea>
-              <PreviewControls
-                id={doc.id}
-                controls={playground.controls}
-                values={playground.values}
-                onChange={playground.setValue}
-                onReset={playground.reset}
-              />
-            </div>
-          ) : (
-            <div className="docs-code-surface">
-              <div className="docs-code-heading">
-                <span>
-                  <Code2 aria-hidden="true" />
-                  代码
-                </span>
-                <div className="docs-code-heading-actions">
-                  <Badge tone="neutral">TSX</Badge>
-                  <CopyValue
-                    value={doc.usage}
-                    label="复制代码"
-                    display="action"
-                  />
-                </div>
+          <AnimatedContentSize contentKey={view}>
+            {view === "preview" ? (
+              <div className="docs-preview-surface" data-doc-preview={doc.id}>
+                <ScrollArea className="docs-preview-output" axis="both">
+                  <LivePreview id={doc.id} values={playground.values} />
+                </ScrollArea>
+                <PreviewControls
+                  id={doc.id}
+                  controls={playground.controls}
+                  values={playground.values}
+                  onChange={playground.setValue}
+                  onReset={playground.reset}
+                />
               </div>
-              <ScrollArea className="docs-code-pre" axis="horizontal">
-                <pre>
-                  <code>{doc.usage}</code>
-                </pre>
-              </ScrollArea>
-            </div>
-          )}
+            ) : (
+              <div className="docs-code-surface">
+                <div className="docs-code-heading">
+                  <span>
+                    <Code2 aria-hidden="true" />
+                    代码
+                  </span>
+                  <div className="docs-code-heading-actions">
+                    <Badge tone="neutral">TSX</Badge>
+                    <CopyValue
+                      value={doc.usage}
+                      label="复制代码"
+                      display="action"
+                    />
+                  </div>
+                </div>
+                <ScrollArea className="docs-code-pre" axis="horizontal">
+                  <pre>
+                    <code>{doc.usage}</code>
+                  </pre>
+                </ScrollArea>
+              </div>
+            )}
+          </AnimatedContentSize>
         </Tabs>
       </section>
 

@@ -2331,7 +2331,6 @@ export default function Studio({
               <strong>
                 <BrandWordmark />
               </strong>
-              <small>Studio</small>
             </span>
           </a>
           <ScrollArea

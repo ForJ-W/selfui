@@ -22,7 +22,7 @@ textarea {
   gap: 28px;
   padding: 30px 16px 16px;
   border-right: 1px solid var(--line);
-  background: #f4f5f7;
+  background: var(--surface-soft);
 }
 .sf-brand {
   display: flex;
@@ -51,7 +51,7 @@ textarea {
   font-size: 13px;
 }
 .sf-nav a:hover {
-  background: #ffffff80;
+  background: var(--surface);
   color: var(--ink);
 }
 .sf-nav a[aria-current] {
@@ -101,6 +101,11 @@ textarea {
 }
 .sf-main {
   min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+}
+.sf-main-scroll {
+  height: 100dvh;
 }
 .sf-topbar {
   display: none;
@@ -136,11 +141,6 @@ textarea {
 .sf-form {
   display: grid;
   gap: 18px;
-}
-.sf-textarea {
-  min-height: 112px;
-  resize: vertical;
-  width: 100%;
 }
 .sf-actions {
   display: flex;
@@ -419,6 +419,12 @@ textarea {
   }
 }
 @media (max-width: 899px) {
+  .sf-main {
+    height: 100dvh;
+  }
+  .sf-main-scroll {
+    height: calc(100dvh - 60px);
+  }
   .sf-shell {
     display: block;
   }
@@ -502,3 +508,9 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+.sf-navigation-header, .sf-navigation-footer { display: grid; gap: 12px; min-width: 0; }
+.sf-navigation-footer { margin-top: auto; color: var(--muted); font-size: 12px; }
+.sf-navigation-footer + .sf-account { margin-top: 0; }
+
+.sf-row-main > .ui-button { height: auto; white-space: normal; justify-content: flex-start; }

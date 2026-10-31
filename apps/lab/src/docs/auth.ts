@@ -14,6 +14,11 @@ export const authDocs: ComponentDoc[] = [
   <LoginForm />
 </AuthLayout>`,
     api: [
+      { name: "description", type: "ReactNode", description: "标题下方的说明文本。" },
+      { name: "tools", type: "ReactNode", description: "主题等宿主工具插槽。" },
+      { name: "plain", type: "boolean", defaultValue: "false", description: "无装饰层、无卡片入场动画的静态布局。" },
+      { name: "busy", type: "boolean", description: "标记认证卡片 aria-busy，不接管会话。" },
+      { name: "id", type: "string", defaultValue: "main-content", description: "主区域 ID；同页嵌入多个示例时可设置独立 ID。" },
       { name: "name", type: "string", required: true, description: "品牌名。" },
       {
         name: "logo",

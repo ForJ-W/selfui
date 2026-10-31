@@ -188,6 +188,9 @@ export function CorePreviewA({
               defaultValue="workspace"
             />
           </Field>
+          <p className="docs-preview-example-note">
+            错误态示例：下方值故意无效，用于展示 HTTPS 路径校验提示。
+          </p>
           <Field
             label="回调地址"
             htmlFor={`${fieldId}-error`}

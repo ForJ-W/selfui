@@ -4,32 +4,44 @@ import { Button, cn, ErrorNotice, Input, type InputProps } from "@selfui/core";
 
 /** Shared presentation for a product-neutral authentication screen. */
 export function AuthLayout({
+  id = "main-content",
   name,
   logo,
   title,
+  description,
+  tools,
+  plain = false,
+  busy,
   children,
   className,
 }: {
+  id?: string;
   name: string;
   logo: string;
   title: string;
+  description?: ReactNode;
+  tools?: ReactNode;
+  plain?: boolean;
+  busy?: boolean;
   children: ReactNode;
   className?: string;
 }) {
   const titleId = useId();
   return (
-    <main className={cn("sf-login", className)} id="main-content">
-      <div className="sf-login-art" aria-hidden="true">
+    <main className={cn("sf-login", className)} data-plain={plain || undefined} id={id}>
+      {tools && <div className="sf-login-tools">{tools}</div>}
+      {!plain && <div className="sf-login-art" aria-hidden="true">
         <span />
         <span />
         <span />
-      </div>
-      <section className="sf-login-card" aria-labelledby={titleId}>
+      </div>}
+      <section className="sf-login-card" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <div className="sf-login-brand">
           <img src={logo} alt="" />
           <span>{name}</span>
         </div>
         <h1 id={titleId}>{title}</h1>
+        {description && <p className="sf-login-description">{description}</p>}
         {children}
       </section>
     </main>

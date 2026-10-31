@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Textarea, SegmentedControl, Breadcrumbs, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption,
   ActionMenu,
   Badge,
   Button,
@@ -35,6 +36,19 @@ export function CorePreviewB({
   const toast = useToast();
 
   switch (id) {
+    case "textarea":
+      return <Textarea aria-label="多行内容" defaultValue="示例内容" size={previewControlSize(values)} disabled={previewBoolean(values, "disabled")} readOnly={previewBoolean(values, "readOnly")} />;
+    case "segmented-control":
+      return <SegmentedControl label="资源状态" value={tab} onValueChange={setTab} size={previewControlSize(values)} disabled={previewBoolean(values, "disabled")} options={[{value:"details",label:"全部"},{value:"active",label:"有效"},{value:"disabled",label:"不可用",disabled:true}]} />;
+    case "breadcrumbs":
+      return <><Breadcrumbs items={[{id:"root",label:"资源",onSelect:() => setTab("根目录")},{id:"current",label:previewString(values,"label","当前目录")}]} /><p role="status">{tab === "根目录" ? "已返回根目录" : "当前目录"}</p></>;
+    case "table":
+      return <ScrollArea axis="horizontal" aria-label="示例数据表"><Table aria-label="资源">
+        {previewBoolean(values,"caption",true) && <TableCaption>资源状态示例</TableCaption>}
+        <TableHeader><TableRow><TableHead>名称</TableHead><TableHead>状态</TableHead></TableRow></TableHeader>
+        <TableBody><TableRow><TableCell>主节点</TableCell><TableCell><Badge tone="success">正常</Badge></TableCell></TableRow></TableBody>
+      </Table></ScrollArea>;
+
     case "dialog":
       return (
         <div className="docs-preview-demo">

@@ -51,10 +51,16 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       activeElement instanceof Element
         ? activeElement.closest(".ui-scroll-area")
         : null;
+    // A pointer click also focuses the scroll host (tabIndex=0). Keep the
+    // scrollbar visible for keyboard focus, but let a pointer leave hide it
+    // after a click just like it does before the click.
+    const focusVisible =
+      activeElement instanceof Element &&
+      activeElement.matches(":focus-visible");
     const visible =
       pointerInside.current ||
       area.dataset.scrolling === "true" ||
-      focusOwner === area;
+      (focusOwner === area && focusVisible);
     area.toggleAttribute("data-scroll-visible", visible);
   };
   const markScrolling = () => {
@@ -128,24 +134,32 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       sync();
       markScrolling();
     };
-    const onPointerOver = (event: PointerEvent) => {
-      const target = event.target;
-      const owner =
-        target instanceof Element ? target.closest(".ui-scroll-area") : null;
-      pointerInside.current = owner === area;
+    const onPointerEnter = () => {
+      pointerInside.current = true;
       updateScrollbarVisibility();
     };
     const onPointerLeave = () => {
       pointerInside.current = false;
       updateScrollbarVisibility();
     };
+    const onPointerUp = (event: PointerEvent) => {
+      // A captured thumb can keep receiving pointer events after the pointer
+      // has left the scroll host, so pointerleave is not always dispatched on
+      // the host. Re-check the actual pointer position when the drag ends.
+      const target = document.elementFromPoint?.(event.clientX, event.clientY);
+      if (!(target instanceof Node && area.contains(target))) {
+        pointerInside.current = false;
+        updateScrollbarVisibility();
+      }
+    };
     const onFocusIn = () => updateScrollbarVisibility();
     const onFocusOut = () => {
       requestAnimationFrame(updateScrollbarVisibility);
     };
     area.addEventListener("scroll", onScroll, { passive: true });
-    area.addEventListener("pointerover", onPointerOver);
+    area.addEventListener("pointerenter", onPointerEnter);
     area.addEventListener("pointerleave", onPointerLeave);
+    area.addEventListener("pointerup", onPointerUp);
     area.addEventListener("focusin", onFocusIn);
     area.addEventListener("focusout", onFocusOut);
     const resizeObserver =
@@ -165,8 +179,9 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     schedule();
     return () => {
       area.removeEventListener("scroll", onScroll);
-      area.removeEventListener("pointerover", onPointerOver);
+      area.removeEventListener("pointerenter", onPointerEnter);
       area.removeEventListener("pointerleave", onPointerLeave);
+      area.removeEventListener("pointerup", onPointerUp);
       area.removeEventListener("focusin", onFocusIn);
       area.removeEventListener("focusout", onFocusOut);
       resizeObserver?.disconnect();
