@@ -1232,26 +1232,27 @@ code,
   align-items: center;
   gap: 3px;
 }
+
 /* The current page keeps the filled dark button it always had. A separate
    moving chip was tried and removed: the numbers reflow when the page window
    shifts, so the chip could travel backwards, and a white label waiting for a
    dark fill to arrive is invisible in the meantime. The only motion left is a
    short scale on the page that just became current. */
+/* One fixed width per button: otherwise a two-digit page is a couple of
+   pixels wider, the strip shifts, and the centred selection moves with it. */
 .ui-pagination-page {
+  width: 34px;
   min-width: 34px;
-  padding-inline: 9px;
+  padding-inline: 0;
   font-variant-numeric: tabular-nums;
 }
-.ui-pagination-numbers .ui-pagination-page[aria-current="page"] {
-  animation: ui-pagination-current var(--motion-base) var(--ease-out);
+.ui-pagination[data-size="small"] .ui-pagination-page {
+  width: 28px;
+  min-width: 28px;
 }
-@keyframes ui-pagination-current {
-  from {
-    transform: scale(0.86);
-  }
-  to {
-    transform: scale(1);
-  }
+.ui-pagination[data-size="large"] .ui-pagination-page {
+  width: 44px;
+  min-width: 44px;
 }
 .ui-pagination-arrow {
   color: var(--muted);
