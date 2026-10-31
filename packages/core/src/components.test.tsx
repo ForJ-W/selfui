@@ -459,6 +459,50 @@ describe("pagination", () => {
     await user.click(screen.getByRole("button", { name: "向前跳 5 页" }));
     expect(onPageChange).toHaveBeenLastCalledWith(2);
   });
+  it("rolls the numbers only between two gaps", async () => {
+    function Harness() {
+      const [page, setPage] = useState(5);
+      return (
+        <Pagination
+          page={page}
+          pageCount={12}
+          totalItems={118}
+          pageSize={10}
+          onPageChange={setPage}
+        />
+      );
+    }
+    const view = render(<Harness />);
+    const strip = () =>
+      view.container.querySelector(".ui-pagination-numbers") as HTMLElement;
+
+    fireEvent.click(screen.getByRole("button", { name: "第 6 页" }));
+    await waitFor(() => expect(strip()).toHaveAttribute("data-roll", "next"));
+    expect(strip()).toHaveAttribute("data-roll", "next");
+
+    // Page 2 sits against the left edge: no gap to roll in from, so the strip
+    // never gets the roll attribute and the selection moves instead.
+    function EdgeHarness() {
+      const [page, setPage] = useState(2);
+      return (
+        <Pagination
+          page={page}
+          pageCount={12}
+          totalItems={118}
+          pageSize={10}
+          onPageChange={setPage}
+        />
+      );
+    }
+    const edge = render(<EdgeHarness />);
+    fireEvent.click(within(edge.container).getByRole("button", { name: "第 3 页" }));
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+    expect(
+      edge.container.querySelector(".ui-pagination-numbers"),
+    ).not.toHaveAttribute("data-roll");
+  });
 });
 
 describe("structured content components", () => {

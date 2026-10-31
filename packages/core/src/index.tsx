@@ -1046,15 +1046,21 @@ export function Pagination({
       onPageChange(nextPage);
   };
 
-  // The numbers roll in the direction of travel. The selected block never
-  // moves, so this is the only motion on a page change: no second dark chip
-  // fading in next to the old one.
+  // In the middle of a long range the window holds both gaps, the selected
+  // page keeps the centre slot and the numbers roll under it. At the two ends
+  // there is nothing to roll in from, so the numbers stay put and the selection
+  // moves the way it always did.
+  const rolling = items.filter((item) => item === "ellipsis").length === 2;
   const [roll, setRoll] = useState<"next" | "prev" | null>(null);
   const lastPage = useRef(currentPage);
   useEffect(() => {
     if (lastPage.current === currentPage) return;
     const direction = currentPage > lastPage.current ? "next" : "prev";
     lastPage.current = currentPage;
+    if (!rolling) {
+      setRoll(null);
+      return;
+    }
     setRoll(null);
     const frame = requestAnimationFrame(() => setRoll(direction));
     const timer = window.setTimeout(() => setRoll(null), 360);
@@ -1062,7 +1068,7 @@ export function Pagination({
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
-  }, [currentPage]);
+  }, [currentPage, rolling]);
 
   return (
     <nav
