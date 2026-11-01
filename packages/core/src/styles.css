@@ -1284,15 +1284,58 @@ code,
   gap: 3px;
 }
 
-/* The current page keeps the filled dark button it always had. A separate
-   moving chip was tried and removed: the numbers reflow when the page window
-   shifts, so the chip could travel backwards, and a white label waiting for a
-   dark fill to arrive is invisible in the meantime.
-
-   The page buttons themselves never fade: the generic button transition would
-   fade the old dark chip out while the new one fades in, which is exactly the
-   two-dark-blocks frame that reads as a flicker. Only the numbers around the
-   selection roll. */
+/* Only one dark chip is painted. Its clipped inverse-colour labels move in
+   the opposite direction so the numerals stay put and retain contrast at every
+   point along the slide. Unmeasured/SSR output keeps the normal primary button. */
+.ui-pagination-highlight {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  pointer-events: none;
+}
+.ui-pagination-highlight-labels {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
+  height: 100%;
+}
+.ui-pagination-highlight-label,
+.ui-pagination-highlight-gap {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 100%;
+  font-size: 13px;
+  font-weight: var(--weight-ui);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.ui-pagination-highlight-gap {
+  width: 26px;
+}
+.ui-pagination-highlight-gap svg {
+  width: 16px;
+  height: 16px;
+}
+.ui-pagination-numbers[data-highlight-motion="slide"] .ui-pagination-highlight,
+.ui-pagination-numbers[data-highlight-motion="slide"] .ui-pagination-highlight-labels {
+  transition: transform var(--motion-base) var(--ease-out);
+}
+.ui-pagination-numbers[data-sliding] .ui-pagination-page {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+}
+.ui-pagination-numbers[data-sliding] .ui-pagination-page:not([aria-current]):hover:not(:disabled) {
+  background: var(--surface-soft);
+}
 .ui-pagination-page {
   width: 34px;
   min-width: 34px;
@@ -1328,13 +1371,17 @@ code,
     transform: none;
   }
 }
-.ui-pagination[data-size="small"] .ui-pagination-page {
+.ui-pagination[data-size="small"] .ui-pagination-page,
+.ui-pagination[data-size="small"] .ui-pagination-highlight-label {
   width: 28px;
   min-width: 28px;
+  font-size: 12px;
 }
-.ui-pagination[data-size="large"] .ui-pagination-page {
+.ui-pagination[data-size="large"] .ui-pagination-page,
+.ui-pagination[data-size="large"] .ui-pagination-highlight-label {
   width: 44px;
   min-width: 44px;
+  font-size: 14px;
 }
 .ui-pagination-arrow {
   color: var(--muted);
@@ -2246,13 +2293,16 @@ code,
   display: grid;
   gap: 2px;
   min-width: 0;
-  padding-top: 4px;
+  /* Centre the first text line on the checkbox hit target, including when
+     the label wraps or the field uses a different control size. */
+  padding-top: calc((32px - 1.45em) / 2);
+  font-size: 13px;
   line-height: 1.45;
 }
 .ui-checkbox-field-copy > label {
   width: fit-content;
   color: var(--ink);
-  font-size: 13px;
+  font-size: inherit;
   font-weight: var(--weight-label);
   cursor: pointer;
 }
@@ -2261,6 +2311,14 @@ code,
   font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+.ui-checkbox-field[data-size="small"] .ui-checkbox-field-copy {
+  padding-top: calc((28px - 1.45em) / 2);
+  font-size: 12px;
+}
+.ui-checkbox-field[data-size="large"] .ui-checkbox-field-copy {
+  padding-top: calc((40px - 1.45em) / 2);
+  font-size: 14px;
 }
 .ui-checkbox-field[data-size="small"] .ui-checkbox-field-copy > label,
 .ui-checkbox-field[data-size="small"] .ui-checkbox-field-description {

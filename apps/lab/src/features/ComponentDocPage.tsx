@@ -3,7 +3,6 @@ import {
   Button,
   CopyValue,
   EmptyState,
-  PageHeader,
   ScrollArea,
   Tabs,
 } from "@selfui/core";
@@ -124,7 +123,21 @@ export default function ComponentDocPage({
         <span aria-current="page">{doc.name}</span>
       </div>
 
-      <PageHeader title={doc.name} description={doc.description} />
+      <header className="ui-page-header docs-component-header">
+        <div>
+          <div className="docs-name-heading">
+            <h1 tabIndex={-1}>{doc.name}</h1>
+            <CopyValue
+              key={doc.id}
+              className="docs-name-copy"
+              value={doc.name}
+              label={`复制 ${doc.name} 组件名`}
+              display="action"
+            />
+          </div>
+          <p>{doc.description}</p>
+        </div>
+      </header>
 
       <section
         className="docs-section docs-example-section"

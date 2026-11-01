@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -1128,11 +1129,35 @@ export function Pagination({
       onPageChange(nextPage);
   };
 
-  // In the middle of a long range the window holds both gaps, the selected
-  // page keeps the centre slot and the numbers roll under it. At the two ends
-  // there is nothing to roll in from, so the numbers stay put and the selection
-  // moves the way it always did.
+  // Roll the middle window in place; glide the chip at either edge, including
+  // jumps to the first/last page. Reset instead of sliding on geometry changes.
   const rolling = gaps.length === 2;
+  const geometryKey = `${size}:${safePageCount}:${safeSiblingCount}`;
+  const highlightKey = `${geometryKey}:${items.join(",")}`;
+  const { ref: numbersRef, box: highlight } =
+    useSlidingHighlight<HTMLDivElement>(
+      `${highlightKey}:${currentPage}`,
+      '[aria-current="page"]',
+    );
+  const lastHighlight = useRef<{
+    page: number;
+    key: string;
+    geometry: string;
+  } | null>(null);
+  const [slideHighlight, setSlideHighlight] = useState(false);
+  useLayoutEffect(() => {
+    const previous = lastHighlight.current;
+    if (previous?.key === highlightKey && previous.page === currentPage) return;
+    setSlideHighlight(
+      !!previous && previous.geometry === geometryKey && !rolling,
+    );
+    lastHighlight.current = {
+      page: currentPage,
+      key: highlightKey,
+      geometry: geometryKey,
+    };
+  }, [currentPage, geometryKey, highlightKey, rolling]);
+  const hasHighlight = !!highlight && highlight.width > 0;
   const [roll, setRoll] = useState<"next" | "prev" | null>(null);
   const lastPage = useRef(currentPage);
   useEffect(() => {
@@ -1198,7 +1223,50 @@ export function Pagination({
           >
             <ChevronLeft aria-hidden="true" />
           </Button>
-          <div className="ui-pagination-numbers" data-roll={roll ?? undefined}>
+          <div
+            ref={numbersRef}
+            className="ui-pagination-numbers"
+            data-roll={roll ?? undefined}
+            data-sliding={hasHighlight ? "" : undefined}
+            data-highlight-motion={slideHighlight ? "slide" : "snap"}
+          >
+            <span
+              className="ui-pagination-highlight"
+              aria-hidden="true"
+              style={
+                highlight
+                  ? {
+                      transform: `translateX(${highlight.left}px)`,
+                      top: highlight.top,
+                      width: highlight.width,
+                      height: highlight.height,
+                      opacity: hasHighlight ? (disabled ? 0.5 : 1) : 0,
+                    }
+                  : { opacity: 0 }
+              }
+            >
+              {/* A clipped inverse-colour copy keeps every numeral legible
+                  under the moving chip, without two filled buttons fading. */}
+              <span
+                className="ui-pagination-highlight-labels"
+                style={{
+                  transform: `translateX(${-(highlight?.left ?? 0)}px)`,
+                }}
+              >
+                {items.map((item, index) => (
+                  <span
+                    key={`${item}-${index}`}
+                    className={
+                      item === "ellipsis"
+                        ? "ui-pagination-highlight-gap"
+                        : "ui-pagination-highlight-label"
+                    }
+                  >
+                    {item === "ellipsis" ? <MoreHorizontal /> : item}
+                  </span>
+                ))}
+              </span>
+            </span>
             {items.map((item, index) =>
               item === "ellipsis" ? (
                 <button
@@ -1210,7 +1278,11 @@ export function Pagination({
                       ? `向前跳 ${jumpStep} 页`
                       : `向后跳 ${jumpStep} 页`
                   }
-                  title={index === 1 ? `向前跳 ${jumpStep} 页` : `向后跳 ${jumpStep} 页`}
+                  title={
+                    index === 1
+                      ? `向前跳 ${jumpStep} 页`
+                      : `向后跳 ${jumpStep} 页`
+                  }
                   disabled={disabled}
                   onClick={() =>
                     go(currentPage + (index === 1 ? -jumpStep : jumpStep))

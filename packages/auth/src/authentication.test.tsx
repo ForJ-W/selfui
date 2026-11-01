@@ -231,8 +231,8 @@ it("reveals invalid advanced fields before focusing and retains their draft", as
   });
   fireEvent.click(screen.getByRole("button", { name: "保存" }));
   await screen.findByText("请输入字段名或点分路径，如 user.id");
-  expect(screen.getByText("高级配置").closest("details")).toHaveAttribute(
-    "open",
+  expect(screen.getByRole("button", { name: "高级配置" })).toHaveAttribute(
+    "aria-expanded", "true",
   );
   expect(screen.getByLabelText("用户 ID 字段")).toHaveFocus();
   expect(a.save).not.toHaveBeenCalled();
@@ -298,4 +298,54 @@ it("probes the selected scopes and PKCE without secret and displays capability w
     }),
   );
   expect(vi.mocked(a.test).mock.calls[0][0]).not.toHaveProperty("clientSecret");
+});
+
+
+it("animates a mounted advanced panel with keyboard access and preserves its fields", async () => {
+  const a = actions();
+  const user = userEvent.setup();
+  const { container } = render(<AuthenticationSettings actions={a} />);
+  const toggle = await screen.findByRole("button", { name: "高级配置" });
+  const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+  expect(toggle).toHaveAttribute("type", "button");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(panel).toHaveAttribute("inert");
+  expect(panel).toHaveAttribute("aria-hidden", "true");
+  expect(
+    container.querySelector(".ui-authentication-advanced-inner"),
+  ).toBeInTheDocument();
+
+  toggle.focus();
+  await user.keyboard("{Enter}");
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(panel).not.toHaveAttribute("inert");
+  expect(panel).not.toHaveAttribute("aria-hidden");
+  const mapping = screen.getByLabelText("用户 ID 字段");
+  await user.clear(mapping);
+  await user.type(mapping, "user.id");
+  toggle.focus();
+  await user.keyboard(" ");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(panel).toHaveAttribute("inert");
+  expect(mapping).toHaveValue("user.id");
+  await user.keyboard(" ");
+  expect(screen.getByLabelText("用户 ID 字段")).toBe(mapping);
+  expect(mapping).toHaveValue("user.id");
+  expect(a.save).not.toHaveBeenCalled();
+});
+
+it("reveals a collapsed invalid mapping before focusing it during connection testing", async () => {
+  const a = actions();
+  render(<AuthenticationSettings actions={a} />);
+  await screen.findByLabelText("授权范围");
+  fireEvent.change(screen.getByLabelText("邮箱字段"), {
+    target: { value: "user..email" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "测试连接" }));
+  expect(screen.getByRole("button", { name: "高级配置" })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  expect(screen.getByLabelText("邮箱字段")).toHaveFocus();
+  expect(a.test).not.toHaveBeenCalled();
 });

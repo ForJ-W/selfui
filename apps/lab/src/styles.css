@@ -1080,7 +1080,36 @@ html body[data-scroll-locked] {
 .docs-index-card:focus-within {
   border-color: var(--line-strong);
 }
+.docs-name-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.docs-name-heading > :is(h1, h2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.docs-name-copy .ui-copy-action svg {
+  width: 14px;
+  height: 14px;
+}
+.docs-name-copy[data-display="action"] {
+  position: static;
+}
+.docs-name-copy[data-display="action"] .ui-field-error {
+  left: 0;
+  right: auto;
+  max-width: 100%;
+  z-index: 2;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
 .docs-index-card-heading {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1430,6 +1459,7 @@ html body[data-scroll-locked] {
   color: var(--accent-ink);
 }
 .docs-detail > .ui-page-header {
+  position: relative;
   margin-bottom: 18px;
 }
 .docs-section {

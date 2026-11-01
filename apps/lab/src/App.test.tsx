@@ -1013,3 +1013,51 @@ it("adds the new structural components as independently editable canvas blocks",
     within(checkboxGroup).getByRole("checkbox", { name: "邮件" }),
   ).toBeChecked();
 });
+
+
+it("copies the detail-page component name separately from its import statement and code", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  window.history.replaceState(null, "", "#/docs/button");
+  const { container } = render(<App />);
+  const copy = await screen.findByRole("button", {
+    name: "复制 Button 组件名",
+  });
+  await user.click(copy);
+  expect(writeText).toHaveBeenCalledWith("Button");
+  expect(
+    container.querySelector(".docs-component-header [role=status]"),
+  ).toHaveTextContent("已复制");
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Button" }),
+  ).toBeInTheDocument();
+  expect(window.location.hash).toBe("#/docs/button");
+  expect(
+    screen.getByRole("button", { name: "复制 Button 导入语句" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /下一篇\s*Input/ }));
+  expect(
+    await screen.findByRole("button", { name: "复制 Input 组件名" }),
+  ).toBeInTheDocument();
+});
+
+it("offers manual-selection guidance instead of reporting success when name copying is denied", async () => {
+  const user = userEvent.setup();
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
+    new Error("not allowed"),
+  );
+  window.history.replaceState(null, "", "#/docs/button");
+  const { container } = render(<App />);
+  await user.click(
+    await screen.findByRole("button", { name: "复制 Button 组件名" }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "浏览器未允许复制",
+  );
+  expect(
+    container.querySelector(".docs-component-header [role=status]"),
+  ).toHaveTextContent("");
+  expect(
+    screen.getByRole("heading", { name: "Button", level: 1 }),
+  ).toBeInTheDocument();
+});

@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Check, ChevronDown, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import {
   Badge,
@@ -235,10 +242,16 @@ export function AuthenticationSettings({
     [probe, setProbe] = useState<AuthenticationProbe | null>(null),
     [conflict, setConflict] = useState(false),
     [reloadConfirm, setReloadConfirm] = useState(false),
-    [loadVersion, setLoadVersion] = useState(0);
+    [loadVersion, setLoadVersion] = useState(0),
+    [advancedExpanded, setAdvancedExpanded] = useState(false);
   const alive = useRef(true),
     operation = useRef(false),
-    advanced = useRef<HTMLDetailsElement>(null);
+    errorFocus = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!errorFocus.current) return;
+    document.getElementById(errorFocus.current)?.focus();
+    errorFocus.current = null;
+  });
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -320,9 +333,9 @@ export function AuthenticationSettings({
     setErrors(result);
     if (Object.keys(result).length) {
       const first = Object.keys(result)[0];
-      if (mappingFields.some((f) => f.key === first) && advanced.current)
-        advanced.current.open = true;
-      document.getElementById(id + "-" + first)?.focus();
+      if (mappingFields.some((f) => f.key === first)) setAdvancedExpanded(true);
+      // Focus after React has removed inert from the newly opened panel.
+      errorFocus.current = id + "-" + first;
       return;
     }
     operation.current = true;
@@ -363,9 +376,9 @@ export function AuthenticationSettings({
     if (Object.keys(result).length) {
       setErrors(result);
       const first = Object.keys(result)[0];
-      if (mappingFields.some((f) => f.key === first) && advanced.current)
-        advanced.current.open = true;
-      document.getElementById(id + "-" + first)?.focus();
+      if (mappingFields.some((f) => f.key === first)) setAdvancedExpanded(true);
+      // Focus after React has removed inert from the newly opened panel.
+      errorFocus.current = id + "-" + first;
       return;
     }
     operation.current = true;
@@ -575,41 +588,59 @@ export function AuthenticationSettings({
               PKCE 已关闭，授权码保护会减弱。身份服务支持时请使用 S256。
             </p>
           )}
-          <details ref={advanced} className="ui-authentication-advanced">
-            <summary>
+          <div
+            className="ui-authentication-advanced"
+            data-expanded={advancedExpanded ? "" : undefined}
+          >
+            <button
+              type="button"
+              className="ui-authentication-advanced-toggle"
+              aria-expanded={advancedExpanded}
+              aria-controls={id + "-advanced"}
+              onClick={() => setAdvancedExpanded((expanded) => !expanded)}
+            >
               高级配置 <ChevronDown aria-hidden="true" />
-            </summary>
-            <p className="ui-field-hint">
-              UserInfo 字段映射，支持 user.id
-              等点分路径；不会改写本地管理员登录名。
-            </p>
-            <div className="ui-authentication-grid ui-authentication-mapping-grid">
-              {mappingFields.map((field) => (
-                <Field
-                  key={field.key}
-                  label={field.label}
-                  htmlFor={id + "-" + field.key}
-                  error={errors[field.key]}
-                >
-                  <Input
-                    id={id + "-" + field.key}
-                    value={draft[field.key]}
-                    onChange={(e) => change(field.key, e.target.value)}
-                    placeholder={field.placeholder}
-                    maxLength={128}
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-invalid={!!errors[field.key]}
-                    aria-describedby={
-                      errors[field.key]
-                        ? id + "-" + field.key + "-error"
-                        : undefined
-                    }
-                  />
-                </Field>
-              ))}
+            </button>
+            <div
+              id={id + "-advanced"}
+              className="ui-authentication-advanced-panel"
+              inert={advancedExpanded ? undefined : true}
+              aria-hidden={advancedExpanded ? undefined : true}
+            >
+              <div className="ui-authentication-advanced-inner">
+                <p className="ui-field-hint">
+                  UserInfo 字段映射，支持 user.id
+                  等点分路径；不会改写本地管理员登录名。
+                </p>
+                <div className="ui-authentication-grid ui-authentication-mapping-grid">
+                  {mappingFields.map((field) => (
+                    <Field
+                      key={field.key}
+                      label={field.label}
+                      htmlFor={id + "-" + field.key}
+                      error={errors[field.key]}
+                    >
+                      <Input
+                        id={id + "-" + field.key}
+                        value={draft[field.key]}
+                        onChange={(e) => change(field.key, e.target.value)}
+                        placeholder={field.placeholder}
+                        maxLength={128}
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-invalid={!!errors[field.key]}
+                        aria-describedby={
+                          errors[field.key]
+                            ? id + "-" + field.key + "-error"
+                            : undefined
+                        }
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </div>
             </div>
-          </details>
+          </div>
           <div className="ui-authentication-switch">
             <Checkbox
               label="单点登录与退出"

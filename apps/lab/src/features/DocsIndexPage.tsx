@@ -5,7 +5,7 @@ import {
   type MouseEvent,
   type RefObject,
 } from "react";
-import { Button, EmptyState, SearchField } from "@selfui/core";
+import { Button, CopyValue, EmptyState, SearchField } from "@selfui/core";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
   categoryById,
@@ -437,14 +437,23 @@ export default function DocsIndexPage({
               aria-labelledby={`catalog-title-${doc.id}`}
             >
               <div className="docs-index-card-heading">
-                <h2 id={`catalog-title-${doc.id}`}>
-                  <a
-                    href={docHref(doc.id)}
-                    onClick={(event) => openDoc(event, doc.id)}
-                  >
-                    {doc.name}
-                  </a>
-                </h2>
+                <div className="docs-name-heading">
+                  <h2 id={`catalog-title-${doc.id}`}>
+                    <a
+                      href={docHref(doc.id)}
+                      onClick={(event) => openDoc(event, doc.id)}
+                    >
+                      {doc.name}
+                    </a>
+                  </h2>
+                  <CopyValue
+                    className="docs-name-copy"
+                    value={doc.name}
+                    label={`复制 ${doc.name} 组件名`}
+                    display="action"
+                    size="small"
+                  />
+                </div>
                 <span className="docs-index-card-meta">
                   <span>
                     {doc.kind === "component"

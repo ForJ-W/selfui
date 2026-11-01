@@ -69,7 +69,7 @@ describe("interactive catalog examples", () => {
     const switchCard = container.querySelector('[data-doc-id="switch"]')!;
     expect(
       within(buttonCard as HTMLElement).getAllByRole("button"),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(
       within(selectCard as HTMLElement).getAllByRole("combobox"),
     ).toHaveLength(1);
@@ -204,4 +204,25 @@ describe("interactive catalog examples", () => {
     await user.click(screen.getByRole("button", { name: "清除搜索" }));
     expect(cardIds()).toHaveLength(componentDocs.length);
   });
+});
+
+
+it("copies the component name from a catalog card without following its document link", async () => {
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  const { container, onOpenDoc } = gallery();
+  const card = container.querySelector<HTMLElement>(
+    '[data-doc-id="password-input"]',
+  )!;
+  await user.click(
+    within(card).getByRole("button", { name: "复制 PasswordInput 组件名" }),
+  );
+  expect(writeText).toHaveBeenCalledWith("PasswordInput");
+  expect(within(card).getByRole("status")).toHaveTextContent("已复制");
+  expect(onOpenDoc).not.toHaveBeenCalled();
+  expect(
+    within(card).getByRole("link", { name: "PasswordInput" }),
+  ).toHaveAttribute("href", "#/docs/password-input");
+  await user.click(within(card).getByRole("link", { name: "详情" }));
+  expect(onOpenDoc).toHaveBeenCalledWith("password-input");
 });

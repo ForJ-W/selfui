@@ -167,7 +167,13 @@
   border-bottom: 1px solid var(--line);
   padding: 4px 0;
 }
-.ui-authentication-advanced summary {
+.ui-authentication-advanced-toggle {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -176,28 +182,50 @@
   cursor: pointer;
   font-size: 14px;
   color: var(--ink);
-  list-style: none;
 }
-.ui-authentication-advanced summary::-webkit-details-marker {
-  display: none;
-}
-.ui-authentication-advanced summary svg {
+.ui-authentication-advanced-toggle svg {
   width: 16px;
-  transition: transform 180ms ease;
+  transition: transform var(--motion-fast) var(--ease);
 }
-.ui-authentication-advanced[open] summary svg {
+.ui-authentication-advanced[data-expanded]
+  .ui-authentication-advanced-toggle
+  svg {
   transform: rotate(180deg);
 }
-.ui-authentication-advanced summary:focus-visible {
+.ui-authentication-advanced-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+.ui-authentication-advanced-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--motion-base) var(--ease),
+    opacity var(--motion-fast) var(--ease),
+    visibility 0s linear var(--motion-base);
+}
+.ui-authentication-advanced[data-expanded] .ui-authentication-advanced-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--motion-base) var(--ease),
+    opacity var(--motion-fast) var(--ease),
+    visibility 0s;
+}
+.ui-authentication-advanced-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 .ui-authentication-mapping-grid {
   margin: 16px 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ui-authentication-advanced summary svg {
+  .ui-authentication-advanced-toggle svg,
+  .ui-authentication-advanced-panel {
     transition: none;
   }
 }

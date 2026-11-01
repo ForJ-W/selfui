@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -447,6 +447,72 @@ describe("error notices", () => {
   });
 });
 describe("pagination", () => {
+  it("slides one measured chip at either end and on anchor jumps, but snaps while the middle rolls", () => {
+    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.matches(".ui-pagination-numbers"))
+          return new DOMRect(100, 20, 300, 40);
+        if (this.matches(".ui-pagination-page")) {
+          const buttons = [...this.parentElement!.querySelectorAll("button")];
+          const left = buttons
+            .slice(0, buttons.indexOf(this as HTMLButtonElement))
+            .reduce(
+              (sum, button) =>
+                sum +
+                (button.classList.contains("ui-pagination-ellipsis")
+                  ? 26
+                  : 34) +
+                3,
+              100,
+            );
+          return new DOMRect(left, 20, 34, 40);
+        }
+        return originalRect.call(this);
+      });
+    try {
+      function Harness() {
+        const [page, setPage] = useState(2);
+        return <Pagination page={page} pageCount={12} onPageChange={setPage} />;
+      }
+      const view = render(
+        <StrictMode>
+          <Harness />
+        </StrictMode>,
+      );
+      const strip = view.container.querySelector(".ui-pagination-numbers")!;
+      const chip = strip.querySelector(".ui-pagination-highlight")!;
+      expect(strip).toHaveAttribute("data-sliding");
+      expect(strip).toHaveAttribute("data-highlight-motion", "snap");
+      expect(chip).toHaveStyle({ transform: "translateX(37px)" });
+      expect(chip).toHaveAttribute("aria-hidden", "true");
+      expect(within(strip as HTMLElement).getAllByRole("button")).toHaveLength(
+        6,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "第 3 页" }));
+      expect(strip).toHaveAttribute("data-highlight-motion", "slide");
+      expect(chip).toHaveStyle({ transform: "translateX(74px)" });
+      expect(chip.querySelector(".ui-pagination-highlight-labels")).toHaveStyle(
+        { transform: "translateX(-74px)" },
+      );
+      expect(strip.querySelectorAll(".ui-pagination-highlight")).toHaveLength(
+        1,
+      );
+      expect(strip.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "第 4 页" }));
+      expect(strip).toHaveAttribute("data-highlight-motion", "snap");
+      fireEvent.click(screen.getByRole("button", { name: "第 12 页" }));
+      expect(strip).toHaveAttribute("data-highlight-motion", "slide");
+      fireEvent.click(screen.getByRole("button", { name: "第 11 页" }));
+      expect(strip).toHaveAttribute("data-highlight-motion", "slide");
+      expect(chip).toHaveStyle({ transform: "translateX(140px)" });
+    } finally {
+      rects.mockRestore();
+    }
+  });
   it("announces the visible range and navigates by page", async () => {
     const onPageChange = vi.fn();
     render(
