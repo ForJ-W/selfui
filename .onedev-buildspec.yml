@@ -21,9 +21,7 @@ jobs:
           commands: |
             set -eu
             . ./scripts/ci/runner-env.sh
-            npm ci --cache .npm --prefer-offline
-            npm run release:check
-            npm run ci:artifacts
+            bash ./scripts/ci/run.sh ci
         useTTY: false
         condition: SUCCESSFUL
         optional: false
@@ -59,7 +57,7 @@ jobs:
           commands: |
             set -eu
             . ./ci-artifacts/ci/runner-env.sh
-            node ci-artifacts/ci/publish.mjs
+            bash ./ci-artifacts/ci/run.sh publish
         envVars:
           - name: SELFUI_RELEASE_TAG
             value: "@tag@"
@@ -101,7 +99,7 @@ jobs:
           commands: |
             set -eu
             . ./ci-artifacts/ci/runner-env.sh
-            node ci-artifacts/ci/deploy.mjs
+            bash ./ci-artifacts/ci/run.sh deploy
         envVars:
           - name: SELFUI_RELEASE_TAG
             value: "@tag@"
