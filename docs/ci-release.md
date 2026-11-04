@@ -58,4 +58,4 @@ npm run release:check
 
 ### P60 特有运行时约束
 
-Termux Node 的 process.execPath 可能是 linker64 而非 Node 本体，因此 CI 工具在 POSIX 上调用真实 npm 命令，不使用 process.execPath 再启动 npm。Node 回归使用无子进程隔离模式，但保留全部断言和失败退出；组件 Vitest 保留既有 threads 配置。
+Termux Node 的 process.execPath 可能是 linker64 而非 Node 本体，因此 CI 工具在 POSIX 上调用真实 npm 命令，不使用 process.execPath 再启动 npm。Node 回归使用无子进程隔离模式，但保留全部断言和失败退出；组件 Vitest 保留 threads 与逐文件隔离，并把最大并发限制为 2 个 worker，避免共享 P60 同时启动多份 jsdom 放大交互及懒加载等待时间；15 秒单测上限、全部断言和失败门禁不变。

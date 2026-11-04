@@ -12,5 +12,7 @@ export default defineConfig({
     testTimeout: 15_000,
     // Avoid Vitest's fork worker on Termux/Node 26, where exec argv is misread as paths.
     pool: "threads",
+    // Bound jsdom contention on the shared P60; retain per-file isolation.
+    maxWorkers: 2,
   },
 });
