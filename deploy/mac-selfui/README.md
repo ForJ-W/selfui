@@ -1,62 +1,20 @@
-# SelfUI Mac deployment
+# SelfUI Mac 静态站
 
-Public endpoint: `https://selfui.shenmo.club/`
+入口 `https://selfui.shenmo.club/`，容器目标 `http://selfui:80`，已有外部 Docker 网络 `pangolin`，不发布宿主机端口。
 
-- Pangolin organization: `Shenmo`
-- Site: `Mac`
-- Public resource: `SelfUI`
-- Target: `http://selfui:80`
-- Health check: `GET /healthz`
+## 正式更新
 
-## Layout on the Mac
+正式版本标签触发 OneDev：完整 CI → 绑定提交和摘要的 npm 包及站点产物 → npm 实物核验 → Mac 自动部署。
+详见 [CI 与发布维护指南](../../docs/ci-release.md)。`main` 推送本身只运行检查，不部署。
 
-```text
-~/home/selfui/
-├── compose.yml
-├── .env
-├── nginx.conf
-└── html/
-```
+Mac 使用既有 `/Users/a1/home/selfui/compose.yml`、`.env`、`nginx.conf` 和 `html/` 挂载。新发布存放于 `releases/<version>-<commit>/`，通过 `deploy.py` 的锁、路径/摘要校验、资源先上传和入口最后原子替换完成；保留旧资源及失败回退信息。
 
-The container joins the external Docker network `pangolin`; it does not publish a host port.
-Pangolin therefore reaches it by the Docker DNS name `selfui` on port `80`.
+**不要再清空 html、使用 rsync --delete、替换整个挂载目录或为了静态更新重启容器。** 正式流程不会执行 compose、拉镜像、启动 Docker 或修改 Pangolin/Wen。
 
-## Build and upload the site
+`GET /healthz` 仅验证 Nginx 存活。正式验收还检查公开入口 HTML、版本记录、JS/CSS 的实际内容，以及容器 ID/启动时间/restart count 未变。
 
-Run from the SelfUI repository root:
+## 初次安装
 
-```powershell
-npm run build
-tar -czf selfui-dist.tgz -C apps/lab/dist .
-scp selfui-dist.tgz mac:/tmp/selfui-dist.tgz
-ssh mac "mkdir -p ~/home/selfui/html && rm -rf ~/home/selfui/html/* && tar -xzf /tmp/selfui-dist.tgz -C ~/home/selfui/html"
-```
+`compose.yml`、`.env.example`、`nginx.conf` 仅作为首次安装模板；创建容器、网络或 Pangolin 资源需单独授权，不在日常 CI 更新中执行。
 
-Copy `compose.yml`, `.env.example` as `.env`, and `nginx.conf` into `~/home/selfui`, then run:
-
-```bash
-cd ~/home/selfui
-docker compose up -d --pull never
-docker compose ps
-docker exec selfui curl -fsS http://127.0.0.1/healthz
-```
-
-The host deliberately has no published port. Use `docker exec` or another temporary container on the `pangolin` network for internal smoke tests.
-
-## Pangolin target
-
-Create a public HTTP resource named `SelfUI` for `selfui.shenmo.club`, add a target on the `Mac` site with:
-
-```text
-scheme: http
-host:   selfui
-port:   80
-health: GET /healthz
-```
-
-Expected public checks:
-
-```bash
-curl -fsS https://selfui.shenmo.club/healthz
-curl -fsSI https://selfui.shenmo.club/
-```
+配置的 Pangolin 资源仍为 SelfUI / Mac 站点，目标 `http://selfui:80`。

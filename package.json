@@ -1,6 +1,6 @@
 {
   "name": "selfui-workspace",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -17,10 +17,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "pack:packages": "node -e \"require('node:fs').mkdirSync('release',{recursive:true})\" && npm pack --workspace @selfui/core --workspace @selfui/utils --workspace @selfui/application --workspace @selfui/auth --workspace @selfui/account --pack-destination ./release",
-    "verify": "npm run check:versions && npm run check:boundaries && npm run typecheck && npm test && npm run build",
+    "verify": "npm run check:versions && npm run check:boundaries && npm run test:ci && npm run typecheck && npm test && npm run build",
     "release:check": "npm run verify && npm run pack:packages",
     "audit:consumer": "node scripts/selfui-adoption-audit.mjs",
-    "plan:consumer": "node scripts/selfui-adoption-plan.mjs"
+    "plan:consumer": "node scripts/selfui-adoption-plan.mjs",
+    "test:ci": "node --test scripts/ci/ci.test.mjs",
+    "ci:artifacts": "node scripts/ci/artifacts.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

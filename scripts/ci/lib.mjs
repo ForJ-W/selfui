@@ -1,0 +1,196 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+export const registry = "https://dev.shenmo.club/ui/~npm/";
+export const packageOrder = ["utils", "core", "application", "auth", "account"];
+export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+export const digest = (bytes, algorithm = "sha256") =>
+  createHash(algorithm).update(bytes).digest("hex");
+export const integrity = (bytes) =>
+  "sha512-" + createHash("sha512").update(bytes).digest("base64");
+export const jsonFile = async (file) =>
+  JSON.parse(await readFile(file, "utf8"));
+
+export function compareVersions(a, b) {
+  assert(
+    stableVersion.test(a) && stableVersion.test(b),
+    "只接受无前缀的正式 SemVer",
+  );
+  const left = a.split(".").map(BigInt),
+    right = b.split(".").map(BigInt);
+  for (let i = 0; i < 3; i++)
+    if (left[i] !== right[i]) return left[i] > right[i] ? 1 : -1;
+  return 0;
+}
+
+export function safePath(root, relative) {
+  assert(
+    typeof relative === "string" &&
+      relative &&
+      !relative.includes("\\") &&
+      !relative.includes("\0"),
+    "无效的产物路径",
+  );
+  assert(
+    !path.posix.isAbsolute(relative) &&
+      !relative
+        .split("/")
+        .some((part) => part === ".." || part === "." || !part),
+    "产物路径越界",
+  );
+  const result = path.resolve(root, ...relative.split("/"));
+  assert(
+    result.startsWith(path.resolve(root) + path.sep),
+    "产物必须位于指定目录内",
+  );
+  return result;
+}
+
+export function command(
+  file,
+  args,
+  { capture = false, env = process.env, cwd = process.cwd(), input } = {},
+) {
+  const result = spawnSync(file, args, {
+    cwd,
+    env,
+    input,
+    encoding: "utf8",
+    stdio: capture ? "pipe" : "inherit",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const error = new Error(
+      `${path.basename(file)} 执行失败，退出码 ${result.status}`,
+    );
+    error.stdout = result.stdout ?? "";
+    error.stderr = result.stderr ?? "";
+    throw error;
+  }
+  return result.stdout?.trim() ?? "";
+}
+
+export function npm(args, options = {}) {
+  let cli = process.env.npm_execpath;
+  if (!cli && process.platform === "win32") {
+    const candidate = path.join(
+      path.dirname(process.execPath),
+      "node_modules/npm/bin/npm-cli.js",
+    );
+    if (existsSync(candidate)) cli = candidate;
+  }
+  return cli
+    ? command(process.execPath, [cli, ...args], options)
+    : command("npm", args, options);
+}
+
+export async function validateArtifacts(directory) {
+  const manifest = await jsonFile(path.join(directory, "manifest.json"));
+  assert(
+    manifest.schema === 1 && stableVersion.test(manifest.version),
+    "无效的发布清单或正式版本",
+  );
+  assert(/^[a-f0-9]{40}$/.test(manifest.commit), "无效的源提交");
+  assert.deepEqual(
+    manifest.packages.map((item) => item.name),
+    packageOrder.map((name) => `@selfui/${name}`),
+    "发布包集合或顺序不正确",
+  );
+  for (const item of [...manifest.packages, manifest.site]) {
+    const data = await readFile(safePath(directory, item.file));
+    assert.equal(
+      integrity(data),
+      item.integrity,
+      `产物完整性不匹配：${item.file}`,
+    );
+  }
+  assert(
+    manifest.site.files["index.html"] &&
+      manifest.site.files["selfui-release.json"],
+    "站点入口或版本信息缺失",
+  );
+  for (const [name, hash] of Object.entries(manifest.site.files)) {
+    safePath(directory, name);
+    assert(/^[a-f0-9]{64}$/.test(hash), "无效的站点文件摘要");
+  }
+  return manifest;
+}
+
+export function assertRelease(
+  manifest,
+  {
+    tag = process.env.SELFUI_RELEASE_TAG,
+    commit = process.env.SELFUI_COMMIT,
+  } = {},
+) {
+  assert(stableVersion.test(tag ?? ""), "触发标签必须是无 v 前缀的正式 SemVer");
+  assert.equal(tag, manifest.version, "本次触发标签必须等于包版本");
+  assert.equal(commit, manifest.commit, "依赖产物必须来自本次构建的同一提交");
+}
+
+export function assertPublished(metadata, item, manifest) {
+  assert.equal(metadata.name, item.name, "registry 包名不匹配");
+  assert.equal(metadata.version, manifest.version, "registry 版本不匹配");
+  assert.equal(
+    metadata.gitHead,
+    manifest.commit,
+    "已发布版本来自其他提交，禁止覆盖或假成功",
+  );
+  assert.equal(
+    metadata.dist?.integrity,
+    item.integrity,
+    "已发布版本的内容与验证产物不一致",
+  );
+}
+
+// registry 不支持跨五个包的事务：先上传候选，全部验真后再推进 latest；失败可重入。
+export async function publishRelease(manifest, adapter) {
+  const state = [];
+  for (const item of manifest.packages) {
+    const existing = await adapter.lookup(item.name, manifest.version);
+    if (existing) assertPublished(existing, item, manifest);
+    const latest = await adapter.lookup(item.name, "latest");
+    if (latest && stableVersion.test(latest.version))
+      assert(
+        compareVersions(latest.version, manifest.version) <= 0,
+        "禁止旧发布回退 registry latest",
+      );
+    state.push({ item, exists: !!existing });
+  }
+  for (const entry of state) {
+    if (!entry.exists) await adapter.upload(entry.item);
+    const confirmed = await adapter.lookup(entry.item.name, manifest.version);
+    assert(confirmed, `发布后缺少 ${entry.item.name}`);
+    assertPublished(confirmed, entry.item, manifest);
+    await adapter.verifyTarball(confirmed, entry.item);
+  }
+  for (const { item } of state) {
+    const latest = await adapter.lookup(item.name, "latest");
+    if (latest && stableVersion.test(latest.version))
+      assert(
+        compareVersions(latest.version, manifest.version) <= 0,
+        "并发发布已推进 latest，拒绝降级",
+      );
+    if (latest?.version !== manifest.version) await adapter.promote(item);
+    assertPublished(await adapter.lookup(item.name, "latest"), item, manifest);
+  }
+  return state.map(({ item, exists }) => ({
+    name: item.name,
+    version: manifest.version,
+    integrity: item.integrity,
+    reused: exists,
+  }));
+}
+
+export function sanitizedError(error) {
+  let text = [error.message, error.stderr].filter(Boolean).join("\n");
+  for (const name of ["SELFUI_NPM_TOKEN"])
+    if (process.env[name])
+      text = text.replaceAll(process.env[name], "<redacted>");
+  return text;
+}

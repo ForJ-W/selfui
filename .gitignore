@@ -11,3 +11,7 @@ artifacts/
 *.tgz
 release/
 .validation/
+
+ci-artifacts/
+
+__pycache__/

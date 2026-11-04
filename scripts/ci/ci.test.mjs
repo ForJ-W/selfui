@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFile, mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import {
+  assertRelease,
+  compareVersions,
+  integrity,
+  packageOrder,
+  publishRelease,
+  safePath,
+  validateArtifacts,
+} from "./lib.mjs";
+
+const commit = "a".repeat(40);
+function fixture() {
+  return {
+    schema: 1,
+    version: "0.7.1",
+    commit,
+    packages: packageOrder.map((name) => ({
+      name: `@selfui/${name}`,
+      file: `packages/${name}.tgz`,
+      integrity: integrity(Buffer.from(name)),
+    })),
+    site: {
+      file: "site.tar.gz",
+      integrity: integrity(Buffer.from("site")),
+      files: {
+        "index.html": "b".repeat(64),
+        "selfui-release.json": "c".repeat(64),
+      },
+    },
+  };
+}
+function registryFixture(manifest, existing = 0, failName) {
+  const values = new Map();
+  const events = [];
+  const metadata = (item) => ({
+    name: item.name,
+    version: manifest.version,
+    gitHead: manifest.commit,
+    dist: { integrity: item.integrity },
+  });
+  for (const item of manifest.packages.slice(0, existing))
+    values.set(item.name, metadata(item));
+  return {
+    values,
+    events,
+    adapter: {
+      async lookup(name, version) {
+        return version === "latest"
+          ? (values.get(name + ":latest") ?? null)
+          : (values.get(name) ?? null);
+      },
+      async upload(item) {
+        events.push("upload:" + item.name);
+        if (item.name === failName) throw Error("模拟上传失败");
+        values.set(item.name, metadata(item));
+      },
+      async verifyTarball(_metadata, item) {
+        events.push("verify:" + item.name);
+      },
+      async promote(item) {
+        events.push("latest:" + item.name);
+        values.set(item.name + ":latest", metadata(item));
+      },
+    },
+  };
+}
+
+test("正式标签、包版本和源提交必须同时匹配", () => {
+  const manifest = fixture();
+  assertRelease(manifest, { tag: "0.7.1", commit });
+  for (const tag of [
+    "v0.7.1",
+    "0.7.1-dev.1",
+    "other",
+    "0.7.0",
+    "00.7.1",
+    "1.2.3'evil",
+  ])
+    assert.throws(() => assertRelease(manifest, { tag, commit }));
+  assert.throws(() =>
+    assertRelease(manifest, { tag: manifest.version, commit: "b".repeat(40) }),
+  );
+});
+test("版本比较不允许字典顺序或大整数截断", () => {
+  assert.equal(compareVersions("0.7.10", "0.7.9"), 1);
+  assert.equal(
+    compareVersions("9007199254740993.0.0", "9007199254740992.0.0"),
+    1,
+  );
+});
+test("产物路径拒绝越界和不同平台分隔符", () => {
+  for (const name of ["../a", "/tmp/a", "a/../b", "a\\b", "a//b", "./a"])
+    assert.throws(() => safePath(os.tmpdir(), name));
+});
+test("部分发布失败不推进任何 latest，再运行只补缺失包", async () => {
+  const manifest = fixture();
+  const state = registryFixture(manifest, 2, "@selfui/auth");
+  await assert.rejects(publishRelease(manifest, state.adapter), /模拟上传失败/);
+  assert(!state.events.some((event) => event.startsWith("latest:")));
+  const resumed = registryFixture(manifest, 3);
+  const report = await publishRelease(manifest, resumed.adapter);
+  assert.equal(report.filter((item) => item.reused).length, 3);
+  assert.equal(
+    resumed.events.filter((event) => event.startsWith("upload:")).length,
+    2,
+  );
+  assert(
+    resumed.events.indexOf("latest:@selfui/utils") >
+      resumed.events.indexOf("verify:@selfui/account"),
+  );
+});
+test("已存在版本内容不一致时，在任何上传之前失败", async () => {
+  const manifest = fixture(),
+    state = registryFixture(manifest, 1);
+  state.values.get("@selfui/utils").gitHead = "b".repeat(40);
+  await assert.rejects(publishRelease(manifest, state.adapter), /来自其他提交/);
+  assert.equal(state.events.length, 0);
+});
+test("旧构建不能回退 registry latest", async () => {
+  const manifest = fixture(),
+    state = registryFixture(manifest);
+  state.values.set("@selfui/core:latest", { version: "0.8.0" });
+  await assert.rejects(publishRelease(manifest, state.adapter), /禁止旧发布/);
+  assert.equal(state.events.length, 0);
+});
+test("全部存在且一致的发布可安全重入", async () => {
+  const manifest = fixture(),
+    state = registryFixture(manifest, 5);
+  const first = await publishRelease(manifest, state.adapter);
+  assert(first.every((item) => item.reused));
+  state.events.length = 0;
+  await publishRelease(manifest, state.adapter);
+  assert(
+    !state.events.some(
+      (event) => event.startsWith("upload:") || event.startsWith("latest:"),
+    ),
+  );
+});
+test("产物校验检查实际字节而不是只相信清单", async () => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "selfui-artifact-test-"),
+  );
+  try {
+    const manifest = fixture();
+    await mkdir(path.join(directory, "packages"));
+    for (const item of manifest.packages)
+      await writeFile(path.join(directory, item.file), item.name.split("/")[1]);
+    await writeFile(path.join(directory, "site.tar.gz"), "site");
+    await writeFile(
+      path.join(directory, "manifest.json"),
+      JSON.stringify(manifest),
+    );
+    await validateArtifacts(directory);
+    await writeFile(
+      path.join(directory, manifest.packages[0].file),
+      "tampered",
+    );
+    await assert.rejects(validateArtifacts(directory), /完整性不匹配/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 缓存", async () => {
+  const yaml = await readFile(".onedev-buildspec.yml", "utf8");
+  assert(!yaml.includes("SetupCacheStep"));
+  assert(yaml.includes("npm run release:check"));
+  assert(yaml.includes("jobName: ci") && yaml.includes("jobName: publish"));
+  assert.equal((yaml.match(/requireSuccessful: true/g) ?? []).length, 2);
+  assert(
+    yaml.includes('value: "@tag@"') && yaml.includes('value: "@commit_hash@"'),
+  );
+  const deploy = yaml.slice(yaml.indexOf("  - name: deploy"));
+  assert(
+    !deploy.includes("access-token") && !deploy.includes("SELFUI_NPM_TOKEN"),
+  );
+});
+test("Mac 发布失败/恢复与路径安全回归", () => {
+  const python =
+    process.env.SELFUI_PYTHON ??
+    (process.platform === "win32" ? "python" : "python3");
+  const result = spawnSync(
+    python,
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "deploy/mac-selfui",
+      "-p",
+      "test_deploy.py",
+      "-v",
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(
+    result.status,
+    0,
+    (result.stdout ?? "") +
+      (result.stderr ?? "") +
+      (result.error?.message ?? ""),
+  );
+});
