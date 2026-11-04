@@ -12,7 +12,7 @@
 ## 触发及成功链
 
 1. `main` 更新和 PR 更新运行 `ci`：`npm ci` → `npm run release:check` → 生成并保存产物。
-2. 仅正式版本标签（无 `v`，无 prerelease）触发 `publish`。它成功依赖同提交的 `ci`，再次严格校验本次触发标签、包版本及源提交。
+2. 仅正式版本标签（无 `v`，无 prerelease）触发 `publish`。它成功依赖同提交的 `ci`，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用），不接受仅是标签祖先的手动运行。
 3. `deploy` 成功依赖 `publish`，消费原始站点产物及 registry 回执，经 P60 SSH 更新 Mac。**不是每次 main 推送都部署；打正式标签后才自动发布并更新 Mac。**
 4. 不移动或覆盖旧标签，也不重复发布已有但内容不同的 npm 版本。新的正式发布须有新的 SemVer。
 
@@ -55,3 +55,7 @@ npm run release:check
 ```
 
 不要把部署目录中的旧版本当成任意自动降级授权；不清理 Wen、其他服务或消费仓库。回执在 OneDev 构建产物及本版本 releases 目录，包含源提交、版本、包完整性和部署验收结果。未来更改 OneDev/Node/Termux 或 Mac/Nginx 时，核对环境变量插值、产物路径、依赖/串行语义、挂载 inode 与回退实际链路，并重跑故障回归。
+
+### P60 特有运行时约束
+
+Termux Node 的 process.execPath 可能是 linker64 而非 Node 本体，因此 CI 工具在 POSIX 上调用真实 npm 命令，不使用 process.execPath 再启动 npm。Node 回归使用无子进程隔离模式，但保留全部断言和失败退出；组件 Vitest 保留既有 threads 配置。

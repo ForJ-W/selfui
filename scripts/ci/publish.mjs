@@ -52,7 +52,7 @@ try {
       "ls-remote",
       "https://dev.shenmo.club/ui/selfui.git",
       `refs/tags/${manifest.version}`,
-      `refs/tags/${manifest.version}^{}­`.replace("­", ""),
+      `refs/tags/${manifest.version}^{}`,
     ],
     { env: gitEnv, capture: true },
   );

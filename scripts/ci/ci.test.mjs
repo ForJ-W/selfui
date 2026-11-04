@@ -8,6 +8,7 @@ import {
   assertRelease,
   assertTagTarget,
   npm as runNpm,
+  sanitizedError,
   compareVersions,
   integrity,
   packageOrder,
@@ -228,4 +229,22 @@ test("正式标签必须指向提交本身而非祖先", () => {
 });
 test("npm 子进程使用真实命令，不误用 Termux linker64", () => {
   assert.match(runNpm(["--version"], { capture: true }), /^\d+\.\d+\.\d+/);
+});
+
+test("诊断同时隐藏发布令牌及其 Git Basic 派生形式", () => {
+  const previous = process.env.SELFUI_NPM_TOKEN;
+  try {
+    process.env.SELFUI_NPM_TOKEN = "fake-job:fake-access-for-regression";
+    const base64 = Buffer.from("ci:fake-access-for-regression").toString(
+      "base64",
+    );
+    const result = sanitizedError({
+      message: `${process.env.SELFUI_NPM_TOKEN} ${base64}`,
+      stderr: "fake-access-for-regression",
+    });
+    assert(!result.includes("fake-access") && !result.includes(base64));
+  } finally {
+    if (previous === undefined) delete process.env.SELFUI_NPM_TOKEN;
+    else process.env.SELFUI_NPM_TOKEN = previous;
+  }
 });
