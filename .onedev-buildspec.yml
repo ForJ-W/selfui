@@ -22,6 +22,9 @@ jobs:
             set -eu
             . ./scripts/ci/runner-env.sh
             bash ./scripts/ci/run.sh ci
+        envVars:
+          - name: SELFUI_JOB_TOKEN
+            value: "@job_token@"
         useTTY: false
         condition: SUCCESSFUL
         optional: false

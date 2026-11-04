@@ -3,6 +3,7 @@ set -eu
 exec </dev/null
 case "${1:-}" in
     ci)
+        node scripts/ci/check-worker.mjs
         npm ci --cache .npm --prefer-offline
         npm run release:check
         npm run ci:artifacts
