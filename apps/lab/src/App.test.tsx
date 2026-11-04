@@ -12,6 +12,10 @@ import App from "./App";
 import { componentDocs } from "./docs";
 import { applicationTemplateCatalog } from "./features/ApplicationTemplates";
 
+// DocsIndexPage cold-loads the preview catalog on the P60 executor.
+// Wait for the real route, without mocking imports or extending testTimeout.
+const lazyRouteWait = { timeout: 5_000 };
+
 let scrollTo = vi.fn();
 
 beforeEach(() => {
@@ -577,7 +581,7 @@ it("shows every public document as a card index", async () => {
   window.history.replaceState(null, "", "#/docs");
   const { container } = render(<App />);
 
-  expect(await screen.findByText("全部能力")).toBeInTheDocument();
+  expect(await screen.findByText("全部能力", {}, lazyRouteWait)).toBeInTheDocument();
   expect(container.querySelectorAll(".docs-index-card")).toHaveLength(
     componentDocs.length,
   );
@@ -598,7 +602,7 @@ it("switches component and application indexes before opening a document", async
   window.history.replaceState(null, "", "#/components");
   const { container } = render(<App />);
 
-  expect(await screen.findByText("交互组件与工具函数")).toBeInTheDocument();
+  expect(await screen.findByText("交互组件与工具函数", {}, lazyRouteWait)).toBeInTheDocument();
   expect(container.querySelectorAll(".docs-index-card").length).toBeGreaterThan(
     0,
   );
@@ -617,7 +621,7 @@ it("switches component and application indexes before opening a document", async
 
   await user.click(within(primaryNav).getByRole("link", { name: /^应用/ }));
   expect(
-    await screen.findByText("应用外壳、认证与账户能力"),
+    await screen.findByText("应用外壳、认证与账户能力", {}, lazyRouteWait),
   ).toBeInTheDocument();
   expect(
     within(primaryNav).getByRole("link", { name: /^应用/ }),
@@ -661,7 +665,7 @@ it("derives primary navigation totals from the documentation registry", async ()
   window.history.replaceState(null, "", "#/docs");
   render(<App />);
 
-  await screen.findByText("全部能力");
+  await screen.findByText("全部能力", {}, lazyRouteWait);
   expect(document.querySelector(".lab-topbar")).toBeNull();
   expect(screen.queryByText("文档中心")).toBeNull();
   expect(document.querySelector(".lab-brand-version")?.parentElement).toContainElement(
