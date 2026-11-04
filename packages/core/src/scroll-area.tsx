@@ -9,6 +9,7 @@ import {
 } from "react";
 import { cn } from "./cn";
 import { scrollMetrics } from "./scroll-metrics";
+import { measureScrollViewport } from "./scroll-viewport";
 
 export type ScrollAreaAxis = "vertical" | "horizontal" | "both";
 export type ScrollAreaProps = Omit<
@@ -85,22 +86,23 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       const verticalThumb = verticalThumbRef.current;
       const horizontalThumb = horizontalThumbRef.current;
       if (!rail || !verticalThumb || !horizontalThumb) return;
-      rail.style.transform = `translate3d(${area.scrollLeft}px, ${area.scrollTop}px, 0)`;
+      const viewport = measureScrollViewport(area, rail);
+      rail.style.transform = `translate3d(${viewport.scrollLeft}px, ${viewport.scrollTop}px, 0)`;
       const verticalOverflow =
-        axis !== "horizontal" && area.scrollHeight > area.clientHeight + 1;
+        axis !== "horizontal" && viewport.scrollHeight > viewport.clientHeight + 1;
       const horizontalOverflow =
-        axis !== "vertical" && area.scrollWidth > area.clientWidth + 1;
+        axis !== "vertical" && viewport.scrollWidth > viewport.clientWidth + 1;
       area.toggleAttribute("data-overflow-y", verticalOverflow);
       area.toggleAttribute("data-overflow-x", horizontalOverflow);
       if (verticalOverflow) {
-        const metrics = scrollMetrics(area.clientHeight, area.scrollHeight, horizontalOverflow, area.scrollTop);
+        const metrics = scrollMetrics(viewport.clientHeight, viewport.scrollHeight, horizontalOverflow, viewport.scrollTop);
         verticalThumb.style.height = `${metrics.size}px`;
         verticalThumb.style.transform = `translate3d(0, ${metrics.offset}px, 0)`;
       }
       if (horizontalOverflow) {
-        const metrics = scrollMetrics(area.clientWidth, area.scrollWidth, verticalOverflow, area.scrollLeft);
+        const metrics = scrollMetrics(viewport.clientWidth, viewport.scrollWidth, verticalOverflow, viewport.scrollLeft);
         horizontalThumb.style.width = `${metrics.size}px`;
-        horizontalThumb.style.top = `${Math.max(2, area.clientHeight - 10)}px`;
+        horizontalThumb.style.top = `${Math.max(2, viewport.clientHeight - 10)}px`;
         horizontalThumb.style.transform = `translate3d(${metrics.offset}px, 0, 0)`;
       }
     };
@@ -144,10 +146,28 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
         ? null
         : new ResizeObserver(schedule);
     resizeObserver?.observe(area);
+    const observedContent = new Set<Element>();
+    const observeContent = () => {
+      if (!resizeObserver) return;
+      for (const child of observedContent) {
+        if (child.parentElement === area) continue;
+        resizeObserver.unobserve(child);
+        observedContent.delete(child);
+      }
+      for (const child of area.children) {
+        if (child === railRef.current || observedContent.has(child)) continue;
+        resizeObserver.observe(child);
+        observedContent.add(child);
+      }
+    };
+    observeContent();
     const mutationObserver =
       typeof MutationObserver === "undefined"
         ? null
-        : new MutationObserver(schedule);
+        : new MutationObserver(() => {
+            observeContent();
+            schedule();
+          });
     mutationObserver?.observe(area, {
       subtree: true,
       childList: true,
