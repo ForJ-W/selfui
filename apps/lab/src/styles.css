@@ -109,10 +109,10 @@ html body[data-scroll-locked] {
 .lab-nav-heading {
   padding: 0 9px 5px;
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: var(--weight-strong);
-  letter-spacing: 0.12em;
+  letter-spacing: normal;
   text-transform: uppercase;
 }
 .lab-nav a {
@@ -201,10 +201,10 @@ html body[data-scroll-locked] {
 }
 .lab-doc-collection-heading strong {
   color: var(--accent-ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 9px;
   font-weight: var(--weight-strong);
-  letter-spacing: 0.11em;
+  letter-spacing: normal;
   text-transform: uppercase;
 }
 .lab-doc-collection-heading small {
@@ -5755,7 +5755,7 @@ body.studio-gesture-active * {
   letter-spacing: 0.04em;
 }
 .lab-nav-heading {
-  font-size: 11px;
+  font-size: 12px;
 }
 .lab-nav a > strong {
   font-size: 14px;
@@ -5764,7 +5764,7 @@ body.studio-gesture-active * {
   font-size: 11px;
 }
 .lab-doc-collection-heading strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 .lab-doc-collection-heading small {
   font-size: 11px;

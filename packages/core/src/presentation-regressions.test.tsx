@@ -1,0 +1,101 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CodeBlock, ScrollArea } from "./index";
+
+const core = readFileSync(resolve("packages/core/src/styles.css"), "utf8");
+const lab = readFileSync(resolve("apps/lab/src/styles.css"), "utf8");
+
+// Read the actual stylesheet cascade; jsdom cannot implement native scroll
+// chaining or resolve platform/CJK font fallback. Exercise those in a browser.
+function declarations(css: string, selector: string) {
+  const result: Record<string, string> = {};
+  const rules = css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .matchAll(/([^{}]+)\{([^{}]*)\}/g);
+  for (const [, selectors, body] of rules) {
+    if (!selectors.split(",").some((item) => item.trim() === selector))
+      continue;
+    for (const [, property, value] of body.matchAll(/([\w-]+)\s*:\s*([^;]+);/g))
+      result[property] = value.trim().replace(/\s+/g, " ");
+  }
+  return result;
+}
+
+describe("shared typography", () => {
+  it("uses the same explicit Chinese sans fallback for body and code text", () => {
+    const root = declarations(core, ":root");
+    expect(root["--font-cjk"]).toContain('"Noto Sans SC Variable"');
+    expect(root["--font-cjk"]).toContain('"Microsoft YaHei UI"');
+    expect(root["--font-sans"]).toContain('"Manrope Variable"');
+    expect(root["--font-sans"]).toContain("var(--font-cjk)");
+    expect(root["--font-mono"]).toMatch(
+      /Consolas.*var\(--font-cjk\), monospace$/,
+    );
+  });
+
+  for (const selector of [
+    ".lab-nav-heading",
+    ".lab-doc-collection-heading strong",
+  ]) {
+    it(`${selector}: does not render Chinese navigation as tiny monospace text`, () => {
+      const rule = declarations(lab, selector);
+      expect(rule["font-family"]).toBe("var(--font-sans)");
+      expect(rule["font-size"]).toBe("12px");
+      expect(rule["letter-spacing"]).toBe("normal");
+    });
+  }
+});
+
+describe("native nested scrolling", () => {
+  it("lets a generic area chain on either axis while keeping select menus contained", () => {
+    expect(declarations(core, ".ui-scroll-area")["overscroll-behavior"]).toBe(
+      "auto",
+    );
+    expect(
+      declarations(core, ".ui-select-viewport")["overscroll-behavior"],
+    ).toBe("contain");
+  });
+
+  for (const [name, top, left, height, deltaX, deltaY, ctrlKey] of [
+    ["top", 0, 0, 600, 0, -120, false],
+    ["bottom", 400, 0, 600, 0, 120, false],
+    ["middle", 200, 0, 600, 0, 120, false],
+    ["no vertical overflow", 0, 0, 200, 0, 120, false],
+    ["horizontal start", 0, 0, 600, -120, 0, false],
+    ["horizontal end", 0, 600, 600, 120, 0, false],
+    ["browser zoom gesture", 0, 0, 600, 0, 120, true],
+  ] as const) {
+    it(`does not cancel or swallow a code block wheel event at ${name}`, () => {
+      const { container } = render(
+        <ScrollArea aria-label="外层内容">
+          <CodeBlock code={"const 内容 = 1;\n".repeat(40)} />
+        </ScrollArea>,
+      );
+      const inner = container.querySelector<HTMLElement>(
+        ".ui-code-block-scroll",
+      )!;
+      Object.defineProperties(inner, {
+        scrollTop: { value: top, writable: true },
+        scrollLeft: { value: left, writable: true },
+        clientHeight: { value: 200 },
+        scrollHeight: { value: height },
+        clientWidth: { value: 300 },
+        scrollWidth: { value: 900 },
+      });
+      const outerWheel = vi.fn();
+      screen.getByLabelText("外层内容").addEventListener("wheel", outerWheel);
+      const event = new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        deltaX,
+        deltaY,
+        ctrlKey,
+      });
+      inner.querySelector("code")!.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(outerWheel).toHaveBeenCalledOnce();
+    });
+  }
+});

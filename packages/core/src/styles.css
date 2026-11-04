@@ -30,11 +30,16 @@
   --scrollbar-thumb: #a0a7b0;
   --scrollbar-thumb-hover: #737b85;
   --scrollbar-thumb-active: #4f5761;
+  --font-cjk:
+    "Noto Sans SC Variable", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
+    "Microsoft YaHei UI";
   --font-sans:
-    "Manrope Variable", "Noto Sans SC Variable", "Noto Sans SC",
-    "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    "Manrope Variable", var(--font-cjk), -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  /* Latin code stays monospace; use our Chinese sans faces before the
+     generic monospace fallback for consistent filenames and comments. */
+  --font-mono:
+    "SFMono-Regular", Consolas, "Liberation Mono", Menlo, var(--font-cjk), monospace;
   --weight-ui: 500;
   --weight-label: 520;
   --weight-strong: 590;
@@ -70,7 +75,10 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: contain;
+  /* Keep native per-axis chaining: at an edge, or with no overflow, wheel and
+     touch scrolling continue on the nearest scrollable ancestor. Portaled
+     select menus retain their own explicit containment below. */
+  overscroll-behavior: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

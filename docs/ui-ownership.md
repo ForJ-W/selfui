@@ -27,6 +27,12 @@ The release uses a matching version tag and the existing `utils → core → app
 
 A consumer must pass clean `npm ci`, policy checks, tests and build with no sibling SelfUI source directory present. Publishing packages does not deploy the library site, publish consumer images or authorize any server change.
 
+## Typography and nested scrolling
+
+- Core owns the shared `--font-cjk` sans-serif fallback. Both `--font-sans` and `--font-mono` use it so Chinese labels, filenames and comments do not fall back to platform monospace/bitmap/serif fonts. Latin code retains the existing monospace faces. Lab navigation headings use sans-serif at a readable 12px; package identifiers remain monospace. Font assets still belong to the host (the Lab loads its existing Manrope/Noto Sans SC variable assets); no new network font service is required.
+- Generic `ScrollArea`, including CodeBlock, CodeEditor and horizontal-only examples, preserves native per-axis scroll chaining with `overscroll-behavior: auto`. Do not intercept wheel/touch events or manually forward deltas: at either edge or without overflow, the browser selects the scrollable ancestor. Keep the select viewport's explicit containment and modal background scroll lock; this is not authorization to scroll behind an open modal. Thumb pointer capture, forced-colors and keyboard behavior remain unchanged.
+- Upgrade checks: wheel over short/long code blocks and nested areas at top, middle and bottom; horizontal-only and two-axis content; Ctrl+wheel; thumb dragging; open select/dialog background lock; Chinese sidebar/code text at desktop and narrow widths. DOM tests check the actual CSS contracts and uncancelled wheel events, not a simulated claim of native browser scroll chaining.
+
 ## Upgrade checklist
 
 Verify the one-way package graph; inspect all new files and thin index/AppShell entrypoints; keep IME, disabled/busy, action separation, opaque iframe CSP/sandbox and native scrolling/forced-colors semantics; run shared and consumer tests, typechecks/builds, and real browser desktop/mobile interactions. Builds alone are not a business API or production acceptance test. Changes to billing, OAuth, upload state, execution approval and DNS writes are outside this UI boundary.
