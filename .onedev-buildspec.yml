@@ -17,7 +17,7 @@ jobs:
         runInContainer: false
         interpreter:
           type: PosixInterpreter
-          shell: sh
+          shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -eu
             . ./scripts/ci/runner-env.sh
@@ -55,7 +55,7 @@ jobs:
         runInContainer: false
         interpreter:
           type: PosixInterpreter
-          shell: sh
+          shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -eu
             . ./ci-artifacts/ci/runner-env.sh
@@ -97,7 +97,7 @@ jobs:
         runInContainer: false
         interpreter:
           type: PosixInterpreter
-          shell: sh
+          shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -eu
             . ./ci-artifacts/ci/runner-env.sh

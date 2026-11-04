@@ -20,7 +20,7 @@
 
 ## Runner 与权限
 
-执行器沿用 `p60-termux`，不新增 Mac Runner；保留 Termux exec 兼容配置。发布与部署使用相同项目串行组，Mac 再用 `flock` 阻止交叉切换。
+执行器沿用 `p60-termux`，不新增 Mac Runner；显式使用 Termux Bash 并保留 exec 兼容配置，不依赖系统 sh 的命令查找行为。发布与部署使用相同项目串行组，Mac 再用 `flock` 阻止交叉切换。
 
 只有 `publish` 步骤获得 `SELFUI_NPM_TOKEN`（OneDev job token + 已有 access-token secret）。临时 npmrc 只写环境变量引用，0600，任务结束清理；不修改 Runner 的用户 npmrc。普通 CI 与部署不注入该凭据。仓库采用已有 SelfUI registry，不把 npm 令牌提交、放入产物或发送到其他主机。
 
