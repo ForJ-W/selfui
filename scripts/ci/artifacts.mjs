@@ -106,7 +106,13 @@ try {
   );
   const directory = path.dirname(fileURLToPath(import.meta.url));
   await mkdir(path.join(output, "ci"), { recursive: true });
-  for (const file of ["lib.mjs", "publish.mjs", "deploy.mjs", "runner-env.sh"])
+  for (const file of [
+    "lib.mjs",
+    "publish.mjs",
+    "deploy.mjs",
+    "runner-env.sh",
+    "run.sh",
+  ])
     await cp(path.join(directory, file), path.join(output, "ci", file));
   await cp(
     path.join(root, "deploy/mac-selfui/deploy.py"),

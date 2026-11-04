@@ -169,6 +169,8 @@ test("产物校验检查实际字节而不是只相信清单", async () => {
 test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 缓存", async () => {
   const yaml = await readFile(".onedev-buildspec.yml", "utf8");
   assert(!yaml.includes("SetupCacheStep"));
+  const artifactBuilder = await readFile("scripts/ci/artifacts.mjs", "utf8");
+  assert(artifactBuilder.includes('"run.sh"'), "下游产物必须包含阶段 shell");
   const runner = await readFile("scripts/ci/run.sh", "utf8");
   assert(runner.includes("npm run release:check"));
   assert(yaml.includes("bash ./scripts/ci/run.sh ci"));
