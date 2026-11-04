@@ -341,6 +341,10 @@ export type AppShellAccount = {
 export function AppShell({
   brand,
   logo,
+  layout = "standard",
+  content = "page",
+  showBrandName = false,
+  logoShape = "auto",
   homeHref,
   user,
   avatar,
@@ -355,6 +359,10 @@ export function AppShell({
 }: {
   brand: string;
   logo: string;
+  layout?: "standard" | "chat";
+  content?: "page" | "workspace" | "contained-workspace";
+  showBrandName?: boolean;
+  logoShape?: "auto" | "square";
   homeHref?: string;
   user: string;
   avatar?: string;
@@ -428,7 +436,7 @@ export function AppShell({
       >
         跳到主要内容
       </a>
-      <div className="sf-shell">
+      <div className="sf-shell" data-layout={layout} data-content={content} data-logo-shape={logoShape}>
         <ScrollArea
           className="sf-sidebar"
           role="complementary"
@@ -438,11 +446,12 @@ export function AppShell({
         >
           <a href={homeHref ?? links[0]?.href ?? "#"} className="sf-brand">
             <img src={logo} alt={brand} />
+            {showBrandName && <span className="sf-brand-name" aria-hidden="true">{brand}</span>}
           </a>
           {navigationHeader && (
             <div className="sf-navigation-header">{navigationHeader}</div>
           )}
-          {nav}
+          {links.length > 0 && nav}
           {navigationFooter && (
             <div className="sf-navigation-footer">{navigationFooter}</div>
           )}
@@ -590,3 +599,9 @@ export class ErrorBoundary extends Component<
     );
   }
 }
+
+export { ChatPage, ChatHeader, ChatWorkspace, ChatMessage, ChatContent, ChatComposer, ChatArtifactPanel, SandboxPreview, type ChatComposerProps } from "./chat";
+export { ResourceWorkspace, ResourceBrowserLayout, ResourceIcon, ResourcePreview } from "./resource-workspace";
+export { RecordList, RecordRow, type RecordRowProps } from "./record-list";
+
+export { DataWorkspace, FormGrid, InlineNote, MetadataSummary } from "./data-workspace";

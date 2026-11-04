@@ -4,6 +4,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    css: { include: [/embedded-scroll-area\.css/] },
     setupFiles: ["./apps/lab/src/test-setup.ts"],
     include: ["apps/**/*.test.{ts,tsx}", "packages/**/*.test.{ts,tsx}"],
     clearMocks: true,

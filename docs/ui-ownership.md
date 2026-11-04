@@ -1,0 +1,32 @@
+# UI implementation ownership and shared patterns
+
+## Boundary
+
+Consumer applications own APIs, schemas, permissions, routing, authentication runtime, approval/confirmation decisions and business state. SelfUI owns reusable visual components, interaction behavior, CSS, responsive variants and non-interactive critical bootstrap presentation. Page composition uses SelfUI components and documented style slots; semantic HTML and layout/spacing utilities are allowed, not independent widget implementations or visual skins.
+
+Do not add per-product branches, storage keys or business endpoints to the UI packages. Do not copy components into applications, edit node_modules or override package internals using descendant selectors, inline styles, Tailwind colors/borders/shadows, or private CSS. Missing capabilities are implemented and tested here first.
+
+## Added capabilities
+
+- `@selfui/core`: `Disclosure` (native details semantics, accessible summary, optional icon/meta/activity treatment). `downloadResource` owns the browser anchor interaction while hosts obtain/authorize resource URLs. `CodeEditor` and table min-width/column-width options remove host editor/table skins. `CheckboxGroup.hideLabel` preserves its accessible legend without host selectors.
+- `@selfui/core/embedded-scroll-area`: `embeddedScrollAreaStyles` and `embeddedScrollAreaScript` for an opaque isolated document. The static fallback uses thin native chrome; enhanced overlay is opt-in alongside script execution. Both the React ScrollArea and DOM adapter use the same bounded geometry function. The adapter never requires same-origin access or network imports.
+- `@selfui/application`: `ChatPage`, `ChatHeader`, `ChatWorkspace`, `ChatMessage`, `ChatContent`, `ChatComposer`, `ChatArtifactPanel`, `SandboxPreview`; resource-browser composition (`ResourceWorkspace`, `ResourceBrowserLayout`, `ResourceIcon`, `ResourcePreview`); generic `RecordList` and `RecordRow`.
+- `AppShell.layout`: standard/chat. `content`: page/workspace/contained-workspace. Brand name/square logo are explicit presentation options, not product selectors. No forced host palette.
+- `@selfui/auth`: `AuthLoadingScreen`; `@selfui/auth/boot`: the build-time `selfuiBoot()` plugin and testable `renderSelfUIBoot()` share critical CSS/markup. Host HTML contains only three `<!-- selfui:boot-* -->` markers; generated HTML is self-contained before JS/CSS download. The plugin preserves host title, brand assets and runtime-config scripts.
+- `@selfui/utils/ui-policy`: **Node-only development tooling**, not imported by the browser utility barrel. `auditUI` checks native widgets, private CSS/HTML, inline skins, unknown classes, styling overrides, opaque computed classes, composite-widget roles, clipboard/download forks and additional UI libraries. `verifyUIInstallation` accepts only an exact stable official registry version, matching release commit, tarball and SHA-512 lock integrity; it rejects local source/link/workspace dependencies, URL/Git/archive dependencies, vendor copies and prereleases. TypeScript 7's native CLI does not expose the AST API, so consumers use the dev-only `typescript-parser` alias to TypeScript 6; their normal typechecker remains unchanged.
+
+## Public style slots
+
+Style sheets in application are split into `chat.css`, `resource-workspace.css`, `record-list.css`, `data-workspace.css`. `sf-chat-*`, `sf-resource-*`, `sf-data-*` and generic `sf-*` slots declared there are public presentational compositions; their DOM must be kept consistent during library upgrades. They contain no business requests, authorization, source sanitization or state persistence. `sf-card-actions-inline`, `sf-toolbar-plain`, `sf-fieldset-reset`, `sf-search-fluid` provide shared treatments formerly implemented with host overrides. Extend explicit props when a pattern needs more behavior; do not grow a host skin.
+
+## Published registry integration only
+
+All consumer projects use the same exact stable SelfUI version from `https://dev.shenmo.club/ui/~npm/`. No `file:`, `link:`, `workspace:`, Git/URL, local archive, vendor or prerelease fallback is allowed, including during local development. Missing capabilities must be implemented and verified in SelfUI, then published with separate authorization before consumers change their dependencies.
+
+The release uses a matching version tag and the existing `utils → core → application → auth → account` CI publish workflow. Consumer `.npmrc` files declare the scoped registry without credentials and save exact versions. `selfui-release.json` records `npm-registry`, version, registry, package gitHead, tarball URL and integrity from the actual published metadata. The lock and installed package names/versions must match; integrity remains mandatory when npm omits registry-resolved URLs from lockfiles. Source snapshot generation is not supported.
+
+A consumer must pass clean `npm ci`, policy checks, tests and build with no sibling SelfUI source directory present. Publishing packages does not deploy the library site, publish consumer images or authorize any server change.
+
+## Upgrade checklist
+
+Verify the one-way package graph; inspect all new files and thin index/AppShell entrypoints; keep IME, disabled/busy, action separation, opaque iframe CSP/sandbox and native scrolling/forced-colors semantics; run shared and consumer tests, typechecks/builds, and real browser desktop/mobile interactions. Builds alone are not a business API or production acceptance test. Changes to billing, OAuth, upload state, execution approval and DNS writes are outside this UI boundary.

@@ -1,3 +1,7 @@
+@import "./chat.css";
+@import "./resource-workspace.css";
+@import "./record-list.css";
+@import "./data-workspace.css";
 body {
   overflow-wrap: break-word;
 }
@@ -514,3 +518,27 @@ textarea {
 .sf-navigation-footer + .sf-account { margin-top: 0; }
 
 .sf-row-main > .ui-button { height: auto; white-space: normal; justify-content: flex-start; }
+
+.sf-shell[data-layout="chat"] { grid-template-columns: 256px minmax(0, 1fr); background: var(--surface); }
+.sf-shell[data-layout="chat"] .sf-sidebar { gap: 18px; padding: 24px 12px 14px; }
+.sf-shell[data-layout="chat"] .sf-brand { gap: 9px; padding-inline: 10px; }
+.sf-brand-name { margin-right: auto; color: var(--ink); font-size: 20px; font-weight: var(--weight-heading); }
+.sf-shell[data-layout="chat"] .sf-navigation-header { margin-top: -3px; }
+.sf-shell[data-layout="chat"] .sf-navigation-footer { display: flex; flex: 1; min-height: 0; margin-top: 0; }
+.sf-shell[data-content="workspace"] .sf-content { height: 100%; max-width: none; padding: 0; margin: 0; }
+.sf-shell[data-content="contained-workspace"] .sf-content { height: 100%; padding-bottom: 28px; }
+@media (max-width: 899px) { .sf-shell[data-layout="chat"] { display: block; } }
+
+.sf-shell[data-logo-shape="square"] .sf-brand img { width: 38px; height: 38px; }
+.sf-shell[data-logo-shape="square"] .sf-mobile-logo { width: 27px; height: 27px; }
+#root { min-height: 100dvh; }
+.sf-inline-start { justify-content: flex-start; }
+.sf-card-actions-inline .ui-card-actions { margin-left: auto; width: auto; }
+.sf-toolbar-plain { padding: 0; border: 0; }
+.sf-data-auth-dialog { width: min(880px, calc(100vw - 24px)); }
+
+.sf-mb-none { margin-bottom: 0; }
+.sf-mt-4 { margin-top: 16px; }
+.sf-fieldset-reset { min-width: 0; border: 0; padding: 0; }
+.sf-search-fluid { width: 100%; max-width: none; }
+@media (max-width: 639px) { .sf-search-mobile-fluid { max-width: none; } }

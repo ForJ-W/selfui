@@ -155,3 +155,8 @@ export function AuthError({
     </div>
   );
 }
+
+/** Shared full-page bootstrap presentation; the host owns session initialization. */
+export function AuthLoadingScreen({ label = "正在加载…", onLocal }: { label?: string; onLocal?: () => void }) {
+  return <main className="app-loading" id="main-content" aria-busy="true"><AuthProgress label={label} onLocal={onLocal} /></main>;
+}

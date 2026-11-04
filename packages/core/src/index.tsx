@@ -1,3 +1,4 @@
+import { downloadResource } from "./browser-download";
 import {
   createContext,
   useContext,
@@ -235,6 +236,7 @@ export type CheckboxGroupOption = {
 };
 export function CheckboxGroup({
   label,
+  hideLabel = false,
   description,
   error,
   options,
@@ -249,6 +251,7 @@ export function CheckboxGroup({
   className,
 }: {
   label: string;
+  hideLabel?: boolean;
   description?: ReactNode;
   error?: ReactNode;
   options: CheckboxGroupOption[];
@@ -287,7 +290,7 @@ export function CheckboxGroup({
       aria-required={required || undefined}
       disabled={disabled}
     >
-      <legend>{label}</legend>
+      <legend className={hideLabel ? "ui-visually-hidden" : undefined}>{label}</legend>
       {description && (
         <p id={descriptionId} className="ui-checkbox-group-description">
           {description}
@@ -882,13 +885,7 @@ export function CodeBlock({
       setDownloadError(false);
       const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = downloadName;
-      link.hidden = true;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      downloadResource({ url, filename: downloadName });
       setTimeout(() => {
         try {
           URL.revokeObjectURL(url);
@@ -1889,8 +1886,12 @@ export {
 } from "./date-field";
 
 export {
-  Textarea, type TextareaProps,
+  Textarea, CodeEditor, type TextareaProps,
   SegmentedControl, type SegmentedOption,
   Breadcrumbs, type BreadcrumbItem,
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption,
 } from "./controls";
+
+export { Disclosure, type DisclosureProps } from "./disclosure";
+
+export { downloadResource } from "./browser-download";

@@ -3,6 +3,7 @@ export {
   AuthDivider,
   AuthLayout,
   AuthProgress,
+  AuthLoadingScreen,
   PasswordInput,
 } from "./auth";
 

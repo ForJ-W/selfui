@@ -101,6 +101,7 @@ import "@selfui/account/styles.css";
 - tag 值必须与所有包版本完全一致。
 - CI 按 `utils → core → application → auth → account` 顺序发布。
 - 不提交 npm token 或生成凭据。
+- 消费项目只引用官方 npm registry 的精确正式版本，禁止源码目录、vendor、Git/URL、本地归档与开发版依赖；独立 `npm ci` 不应要求相邻 SelfUI 仓库。
 
 ## 包边界
 

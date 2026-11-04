@@ -1,13 +1,16 @@
 {
   "name": "@selfui/utils",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./ui-policy": "./tooling/ui-policy.mjs"
   },
   "files": [
     "src",
-    "!src/**/*.test.*"
+    "!src/**/*.test.*",
+    "tooling",
+    "!tooling/**/*.test.*"
   ],
   "repository": {
     "type": "git",

@@ -42,3 +42,7 @@ npm run release:check
 - Publish in `utils`, `core`, `application`, `auth`, `account` order.
 - Never commit npm tokens or generated credentials.
 - Never reach into consuming repositories as part of a SelfUI change.
+
+## Consumer UI ownership (2026-11-03)
+
+Reusable UI, CSS, responsive/interaction behavior and critical bootstrap presentation are implemented here, not in product repositories. See `docs/ui-ownership.md`. Host page composition remains product-owned, but missing capabilities must land here first; no copied skins or product-specific runtime is allowed. Consumers must use one exact stable version from the official npm registry. Local file/link/workspace dependencies, Git/URL dependencies, archives, vendor copies and dev/prerelease versions are forbidden; there is no local-source fallback. Publishing/deploying always needs separate authorization.

@@ -1,0 +1,267 @@
+// Node-only build tooling, deliberately excluded from the browser utility barrel.
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import * as ts from "typescript";
+import { auditUI, verifyUIInstallation } from "./ui-policy.mjs";
+
+const roots: string[] = [];
+afterEach(() => {
+  for (const root of roots.splice(0)) {
+    if (
+      !path
+        .resolve(root)
+        .startsWith(path.resolve(tmpdir()) + path.sep + "selfui-policy-")
+    )
+      throw new Error("Unexpected cleanup path");
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+function fixture(source: string, css = '@import "@selfui/core/styles.css";') {
+  const root = mkdtempSync(path.join(tmpdir(), "selfui-policy-"));
+  roots.push(root);
+  mkdirSync(path.join(root, "src", "features"), { recursive: true });
+  writeFileSync(
+    path.join(root, "package.json"),
+    JSON.stringify({
+      dependencies: { "@selfui/core": "0.7.0" },
+    }),
+  );
+  symlinkSync(
+    path.resolve("node_modules"),
+    path.join(root, "node_modules"),
+    "junction",
+  );
+  writeFileSync(path.join(root, "src", "features", "Page.tsx"), source);
+  writeFileSync(path.join(root, "src", "styles.css"), css);
+  return root;
+}
+const audit = (root: string) => auditUI(root, { typescript: ts });
+describe("shared UI ownership guard", () => {
+  it("allows business composition using shared classes and layout-only utilities", () => {
+    expect(
+      audit(
+        fixture(
+          '<Card className="sf-card-actions-inline mt-4"><div className="grid gap-4"><Button>Save</Button></div></Card>',
+        ),
+      ),
+    ).toEqual([]);
+  });
+  it.each([
+    "button",
+    "input",
+    "textarea",
+    "table",
+    "details",
+    "summary",
+    "dialog",
+    "svg",
+  ])("rejects a native %s even when nested or multiline", (tag) => {
+    expect(audit(fixture(`<div>\n<${tag} />\n</div>`))).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rule: "native-widget" }),
+      ]),
+    );
+  });
+  it("rejects private CSS including secondary files and token overrides", () => {
+    const root = fixture("<div />", ":root { --accent: red; }");
+    writeFileSync(
+      path.join(root, "src", "features", "skin.css"),
+      ".thing { color:red }",
+    );
+    expect(
+      audit(root).filter((e) => e.rule === "private-stylesheet"),
+    ).toHaveLength(2);
+  });
+  it.each([
+    'className="private-card"',
+    'className="[&_.ui-card]:p-0"',
+    'className="bg-red-500"',
+    'className={active ? "ui-card" : "shadow-lg"}',
+    'style={{ color: "red" }}',
+    'role="tablist"',
+    "className={customSkin}",
+  ])("rejects skin/interaction bypass: %s", (attr) => {
+    expect(audit(fixture(`<div ${attr} />`)).length).toBeGreaterThan(0);
+  });
+  it("rejects copied entrypoint boot UI even outside src", () => {
+    const root = fixture("<div />");
+    writeFileSync(
+      path.join(root, "index.html"),
+      '<html><style>.loading { color:red }</style><body><div id="root" /></body></html>',
+    );
+    expect(audit(root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rule: "private-bootstrap" }),
+        expect.objectContaining({ rule: "private-entry-ui" }),
+      ]),
+    );
+  });
+  it("rejects local clipboard implementations, while ignoring behavior assertions in tests", () => {
+    const root = fixture(
+      'navigator.clipboard.writeText("x"); export const Page=()=> <div />;',
+    );
+    writeFileSync(
+      path.join(root, "src", "Page.test.tsx"),
+      '<button style={{ color: "red" }} />',
+    );
+    expect(audit(root)).toEqual([
+      expect.objectContaining({ rule: "private-ui-behavior" }),
+    ]);
+  });
+});
+
+describe("published installation provenance", () => {
+  const version = "0.7.0";
+  const gitHead = "a".repeat(40);
+  const integrity = `sha512-${Buffer.alloc(64).toString("base64")}`;
+  const registry = "https://dev.shenmo.club/ui/~npm/";
+  const tarball = `${registry}@selfui%2Fcore/-/${version}/@selfui%2Fcore-${version}.tgz`;
+  const save = (root: string, file: string, value: unknown) =>
+    writeFileSync(path.join(root, file), JSON.stringify(value));
+  const edit = (root: string, file: string, update: (value: any) => void) => {
+    const value = JSON.parse(readFileSync(path.join(root, file), "utf8"));
+    update(value);
+    save(root, file, value);
+  };
+  function installation() {
+    const root = mkdtempSync(path.join(tmpdir(), "selfui-policy-"));
+    roots.push(root);
+    mkdirSync(path.join(root, "node_modules/@selfui/core"), {
+      recursive: true,
+    });
+    save(root, "node_modules/@selfui/core/package.json", {
+      name: "@selfui/core",
+      version,
+    });
+    save(root, "package.json", { dependencies: { "@selfui/core": version } });
+    save(root, "package-lock.json", {
+      packages: {
+        "": { dependencies: { "@selfui/core": version } },
+        "node_modules/@selfui/core": { version, integrity, resolved: tarball },
+      },
+    });
+    save(root, "selfui-release.json", {
+      source: "npm-registry",
+      registry,
+      version,
+      packages: { "@selfui/core": { version, gitHead, integrity, tarball } },
+    });
+    return root;
+  }
+  it("accepts one exact published release without a sibling workspace", () => {
+    expect(verifyUIInstallation(installation())).toEqual([]);
+  });
+  it("supports npm's omit-lockfile-registry-resolved while retaining integrity", () => {
+    const root = installation();
+    edit(root, "package-lock.json", (lock) => {
+      delete lock.packages["node_modules/@selfui/core"].resolved;
+    });
+    expect(verifyUIInstallation(root)).toEqual([]);
+  });
+  it.each([
+    "file:../selfui/core",
+    "file:vendor/selfui/core.tgz",
+    "link:../core",
+    "workspace:*",
+    "https://example.com/core.tgz",
+    "git+https://example.com/core.git",
+    "^0.7.0",
+    "latest",
+    "0.7.0-dev.1",
+  ])("rejects non-exact registry dependencies: %s", (spec) => {
+    const root = installation();
+    edit(root, "package.json", (pkg) => {
+      pkg.dependencies["@selfui/core"] = spec;
+    });
+    expect(verifyUIInstallation(root)).toContainEqual(
+      expect.stringContaining("expected exact stable registry version"),
+    );
+  });
+  it("rejects local provenance and restored vendor archives", () => {
+    const root = installation();
+    edit(root, "selfui-release.json", (release) => {
+      release.source = "local-directory";
+      release.packages["@selfui/core"].workspace = "../core";
+    });
+    mkdirSync(path.join(root, "vendor/selfui"), { recursive: true });
+    expect(verifyUIInstallation(root)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("official npm registry"),
+        expect.stringContaining("local workspace snapshots"),
+        expect.stringContaining("Do not restore vendor"),
+      ]),
+    );
+  });
+  it.each(["link", "integrity", "resolved", "version", "root"])(
+    "rejects a tampered lock %s",
+    (field) => {
+      const root = installation();
+      edit(root, "package-lock.json", (lock) => {
+        const entry = lock.packages["node_modules/@selfui/core"];
+        if (field === "link") entry.link = true;
+        if (field === "integrity") entry.integrity = "sha512-wrong";
+        if (field === "resolved") entry.resolved = "file:../core";
+        if (field === "version") entry.version = "0.6.1";
+        if (field === "root")
+          lock.packages[""].dependencies["@selfui/core"] = "file:../core";
+      });
+      expect(verifyUIInstallation(root)).toContainEqual(
+        expect.stringContaining("lock must match"),
+      );
+    },
+  );
+  it("rejects nested mixed versions and source workspace lock entries", () => {
+    const root = installation();
+    edit(root, "package-lock.json", (lock) => {
+      lock.packages["node_modules/other/node_modules/@selfui/core"] = {
+        version: "0.6.1",
+      };
+      lock.packages["../selfui/packages/core"] = {
+        name: "@selfui/core",
+        version,
+      };
+    });
+    expect(verifyUIInstallation(root)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("mixed or non-registry"),
+        expect.stringContaining("local workspace lock entries"),
+      ]),
+    );
+  });
+  it.each(["version", "registry", "gitHead", "integrity", "tarball"])(
+    "rejects missing or invalid published provenance: %s",
+    (field) => {
+      const root = installation();
+      edit(root, "selfui-release.json", (release) => {
+        if (field === "version") release.version = "0.7.0-dev.1";
+        else if (field === "registry")
+          release.registry = "https://example.com/";
+        else delete release.packages["@selfui/core"][field];
+      });
+      expect(verifyUIInstallation(root).length).toBeGreaterThan(0);
+    },
+  );
+  it("reports an installed version mismatch and missing provenance files", () => {
+    const root = installation();
+    save(root, "node_modules/@selfui/core/package.json", {
+      name: "@selfui/core",
+      version: "0.6.1",
+    });
+    expect(verifyUIInstallation(root)).toContainEqual(
+      expect.stringContaining("installed package name/version differs"),
+    );
+    writeFileSync(path.join(root, "selfui-release.json"), "not JSON");
+    expect(verifyUIInstallation(root)).toContainEqual(
+      expect.stringContaining("missing or invalid JSON"),
+    );
+  });
+});

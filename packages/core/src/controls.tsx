@@ -54,12 +54,17 @@ export function Breadcrumbs({ items, label = "当前位置", className }: {
   </ol></nav>;
 }
 
-export function Table({ className, ...props }: ComponentProps<"table">) {
-  return <table {...props} className={cn("ui-table", className)} />;
+export function Table({ className, minWidth = "auto", ...props }: ComponentProps<"table"> & { minWidth?: "auto" | "wide" }) {
+  return <table {...props} className={cn("ui-table", className)} data-min-width={minWidth} />;
 }
 export function TableHeader(props: ComponentProps<"thead">) { return <thead {...props} />; }
 export function TableBody(props: ComponentProps<"tbody">) { return <tbody {...props} />; }
 export function TableRow(props: ComponentProps<"tr">) { return <tr {...props} />; }
-export function TableHead({ scope = "col", ...props }: ComponentProps<"th">) { return <th {...props} scope={scope} />; }
+export function TableHead({ scope = "col", width, ...props }: Omit<ComponentProps<"th">, "width"> & { width?: "title" | "compact" | "actions" }) { return <th {...props} scope={scope} data-width={width} />; }
 export function TableCell(props: ComponentProps<"td">) { return <td {...props} />; }
 export function TableCaption(props: ComponentProps<"caption">) { return <caption {...props} />; }
+
+/** Plain-text code editing; no HTML execution or syntax highlighter dependency. */
+export function CodeEditor({ className, rows = 18, spellCheck = false, ...props }: TextareaProps) {
+  return <Textarea {...props} rows={rows} spellCheck={spellCheck} className={cn("ui-code-editor", className)} />;
+}

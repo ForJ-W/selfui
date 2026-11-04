@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "./cn";
+import { scrollMetrics } from "./scroll-metrics";
 
 export type ScrollAreaAxis = "vertical" | "horizontal" | "both";
 export type ScrollAreaProps = Omit<
@@ -91,40 +92,16 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
         axis !== "vertical" && area.scrollWidth > area.clientWidth + 1;
       area.toggleAttribute("data-overflow-y", verticalOverflow);
       area.toggleAttribute("data-overflow-x", horizontalOverflow);
-      const verticalTrack = Math.max(
-        0,
-        area.clientHeight - (horizontalOverflow ? 14 : 4),
-      );
-      const horizontalTrack = Math.max(
-        0,
-        area.clientWidth - (verticalOverflow ? 14 : 4),
-      );
       if (verticalOverflow) {
-        const maxScroll = area.scrollHeight - area.clientHeight;
-        const thumbSize = clamp(
-          (verticalTrack * area.clientHeight) / area.scrollHeight,
-          28,
-          verticalTrack,
-        );
-        const travel = Math.max(0, verticalTrack - thumbSize);
-        const offset =
-          maxScroll > 0 ? (area.scrollTop / maxScroll) * travel : 0;
-        verticalThumb.style.height = `${thumbSize}px`;
-        verticalThumb.style.transform = `translate3d(0, ${offset}px, 0)`;
+        const metrics = scrollMetrics(area.clientHeight, area.scrollHeight, horizontalOverflow, area.scrollTop);
+        verticalThumb.style.height = `${metrics.size}px`;
+        verticalThumb.style.transform = `translate3d(0, ${metrics.offset}px, 0)`;
       }
       if (horizontalOverflow) {
-        const maxScroll = area.scrollWidth - area.clientWidth;
-        const thumbSize = clamp(
-          (horizontalTrack * area.clientWidth) / area.scrollWidth,
-          28,
-          horizontalTrack,
-        );
-        const travel = Math.max(0, horizontalTrack - thumbSize);
-        const offset =
-          maxScroll > 0 ? (area.scrollLeft / maxScroll) * travel : 0;
-        horizontalThumb.style.width = `${thumbSize}px`;
+        const metrics = scrollMetrics(area.clientWidth, area.scrollWidth, verticalOverflow, area.scrollLeft);
+        horizontalThumb.style.width = `${metrics.size}px`;
         horizontalThumb.style.top = `${Math.max(2, area.clientHeight - 10)}px`;
-        horizontalThumb.style.transform = `translate3d(${offset}px, 0, 0)`;
+        horizontalThumb.style.transform = `translate3d(${metrics.offset}px, 0, 0)`;
       }
     };
     const schedule = () => {
