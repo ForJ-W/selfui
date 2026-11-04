@@ -76,6 +76,8 @@ export function command(
 }
 
 export function npm(args, options = {}) {
+  // Termux Node 的 execPath 是 linker64，不能拿它启动 npm 的 JS/包装脚本。
+  if (process.platform !== "win32") return command("npm", args, options);
   let cli = process.env.npm_execpath;
   if (!cli && process.platform === "win32") {
     const candidate = path.join(
@@ -131,6 +133,24 @@ export function assertRelease(
   assert(stableVersion.test(tag ?? ""), "触发标签必须是无 v 前缀的正式 SemVer");
   assert.equal(tag, manifest.version, "本次触发标签必须等于包版本");
   assert.equal(commit, manifest.commit, "依赖产物必须来自本次构建的同一提交");
+}
+
+export function assertTagTarget(refs, version, commit) {
+  assert(stableVersion.test(version), "无效的正式标签");
+  const entries = new Map(
+    refs
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.trim().split(/\s+/).reverse()),
+  );
+  const ref = `refs/tags/${version}`;
+  assert(entries.has(ref), "远端正式标签不存在");
+  assert.equal(
+    entries.get(ref + "^{}") ?? entries.get(ref),
+    commit,
+    "远端标签必须准确指向本次发布提交，不能只是可达祖先",
+  );
 }
 
 export function assertPublished(metadata, item, manifest) {
@@ -189,8 +209,15 @@ export async function publishRelease(manifest, adapter) {
 
 export function sanitizedError(error) {
   let text = [error.message, error.stderr].filter(Boolean).join("\n");
-  for (const name of ["SELFUI_NPM_TOKEN"])
-    if (process.env[name])
-      text = text.replaceAll(process.env[name], "<redacted>");
+  const token = process.env.SELFUI_NPM_TOKEN;
+  if (token) {
+    const access = token.slice(token.indexOf(":") + 1);
+    for (const secret of [
+      token,
+      access,
+      Buffer.from("ci:" + access).toString("base64"),
+    ])
+      if (secret) text = text.replaceAll(secret, "<redacted>");
+  }
   return text;
 }

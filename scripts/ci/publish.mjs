@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import {
   assertRelease,
+  assertTagTarget,
+  command,
   integrity,
   npm,
   publishRelease,
@@ -26,6 +28,35 @@ try {
     "//dev.shenmo.club/ui/~npm/:_authToken=${SELFUI_NPM_TOKEN}\n",
     { mode: 0o600 },
   );
+  const access = process.env.SELFUI_NPM_TOKEN.slice(
+    process.env.SELFUI_NPM_TOKEN.indexOf(":") + 1,
+  );
+  const gitEnv = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_COUNT: "3",
+    GIT_CONFIG_KEY_0: "http.extraHeader",
+    GIT_CONFIG_VALUE_0:
+      "Authorization: Basic " + Buffer.from("ci:" + access).toString("base64"),
+    GIT_CONFIG_KEY_1: "credential.helper",
+    GIT_CONFIG_VALUE_1: "",
+    GIT_CONFIG_KEY_2: "http.followRedirects",
+    GIT_CONFIG_VALUE_2: "false",
+  };
+  for (const key of Object.keys(gitEnv))
+    if (key.startsWith("GIT_TRACE") || key === "GIT_CURL_VERBOSE")
+      delete gitEnv[key];
+  const refs = command(
+    "git",
+    [
+      "ls-remote",
+      "https://dev.shenmo.club/ui/selfui.git",
+      `refs/tags/${manifest.version}`,
+      `refs/tags/${manifest.version}^{}­`.replace("­", ""),
+    ],
+    { env: gitEnv, capture: true },
+  );
+  assertTagTarget(refs, manifest.version, manifest.commit);
   const env = {
     ...process.env,
     NPM_CONFIG_USERCONFIG: config,

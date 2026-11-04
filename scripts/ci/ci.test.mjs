@@ -6,6 +6,8 @@ import path from "node:path";
 import test from "node:test";
 import {
   assertRelease,
+  assertTagTarget,
+  npm as runNpm,
   compareVersions,
   integrity,
   packageOrder,
@@ -210,4 +212,20 @@ test("Mac 发布失败/恢复与路径安全回归", () => {
       (result.stderr ?? "") +
       (result.error?.message ?? ""),
   );
+});
+
+test("正式标签必须指向提交本身而非祖先", () => {
+  assertTagTarget(`${commit}\trefs/tags/0.7.1`, "0.7.1", commit);
+  assertTagTarget(
+    `${"b".repeat(40)}\trefs/tags/0.7.1\n${commit}\trefs/tags/0.7.1^{}`,
+    "0.7.1",
+    commit,
+  );
+  assert.throws(() =>
+    assertTagTarget(`${"b".repeat(40)}\trefs/tags/0.7.1`, "0.7.1", commit),
+  );
+  assert.throws(() => assertTagTarget("", "0.7.1", commit));
+});
+test("npm 子进程使用真实命令，不误用 Termux linker64", () => {
+  assert.match(runNpm(["--version"], { capture: true }), /^\d+\.\d+\.\d+/);
 });
