@@ -593,6 +593,9 @@ it("separates the all-directory overview into public capabilities and applicatio
 it("shows every capability independently in the public index", async () => {
   window.history.replaceState(null, "", "#/public");
   const { container } = render(<App />);
+  // render starts the real cold import. Settle that work and React's retry
+  // before spending the bounded DOM-query budget on the rendered route.
+  await act(() => vi.dynamicImportSettled());
   await screen.findByText("独立定义的公共组件、hooks 与工具；应用只引用这些能力", {}, lazyRouteWait);
   expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.length);
   expect(container.querySelector('[data-doc-id="chat-composer"] .lab-chat-example')).toBeNull();
