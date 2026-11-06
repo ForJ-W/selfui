@@ -94,11 +94,11 @@ export function FormDialog({
     for (const f of fields.filter((f) => f.disabled))
       values[f.name] =
         f.type === "checkbox" ? Boolean(f.value) : String(f.value ?? "");
-    const shape: Record<string, z.ZodTypeAny> = {};
+    const shape: Record<string, z.ZodType> = {};
     for (const f of fields.filter((f) => !f.show || f.show(values))) {
       if (f.type === "checkbox") {
         shape[f.name] = f.required
-          ? z.literal(true, { errorMap: () => ({ message: "请先确认此项" }) })
+          ? z.literal(true, { error: "请先确认此项" })
           : z.boolean();
         continue;
       }
@@ -121,7 +121,7 @@ export function FormDialog({
           fail("请选择可用选项");
       });
     }
-    const result = z.object(shape).passthrough().safeParse(values);
+    const result = z.looseObject(shape).safeParse(values);
     if (!result.success) {
       for (const issue of result.error.issues)
         form.setError(String(issue.path[0]), { message: issue.message });

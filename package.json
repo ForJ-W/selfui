@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "check:versions": "node scripts/check-versions.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
+    "audit:dependencies": "npm audit --include=dev --include=optional --include=peer --registry=https://registry.npmjs.org",
     "test": "vitest run",
     "test:watch": "vitest",
     "pack:packages": "node -e \"require('node:fs').mkdirSync('release',{recursive:true})\" && npm pack --workspace @selfui/core --workspace @selfui/utils --workspace @selfui/application --workspace @selfui/auth --workspace @selfui/account --pack-destination ./release",
@@ -40,7 +41,7 @@
     "prettier": "3.9.9",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
-    "vite": "8.3.1",
-    "vitest": "5.0.2"
+    "vite": "8.3.6",
+    "vitest": "5.0.3"
   }
 }

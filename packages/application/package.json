@@ -16,7 +16,7 @@
     "@selfui/utils": "0.7.3",
     "lucide-react": "1.48.0",
     "react-hook-form": "7.89.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "files": [
     "src",

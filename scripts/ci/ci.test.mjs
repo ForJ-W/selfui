@@ -188,6 +188,26 @@ test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 
     !deploy.includes("access-token") && !deploy.includes("SELFUI_NPM_TOKEN"),
   );
 });
+test("依赖安全审计覆盖正式 npm 的完整依赖树并阻断 CI", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8"));
+  assert.equal(
+    manifest.scripts["audit:dependencies"],
+    "npm audit --include=dev --include=optional --include=peer --registry=https://registry.npmjs.org",
+  );
+  const runner = await readFile("scripts/ci/run.sh", "utf8");
+  const ci = runner.slice(
+    runner.indexOf("    ci)"),
+    runner.indexOf("    publish)"),
+  );
+  assert.match(runner, /^set -eu$/m);
+  assert.match(ci, /^        npm run audit:dependencies$/m);
+  assert.match(ci, /^        npm ci --cache \.npm --prefer-offline$/m);
+  const auditIndex = ci.indexOf("npm run audit:dependencies");
+  assert(ci.indexOf("npm ci ") < auditIndex);
+  assert(auditIndex < ci.indexOf("npm run release:check"));
+  assert(!ci.includes("||"));
+});
+
 test("Mac 发布失败/恢复与路径安全回归", () => {
   const python =
     process.env.SELFUI_PYTHON ??
