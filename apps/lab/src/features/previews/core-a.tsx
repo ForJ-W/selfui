@@ -657,6 +657,7 @@ export function CorePreviewA({
           wrap={previewBoolean(values, "wrap")}
           size={previewControlSize(values)}
           code={code}
+          variant={previewString(values, "variant", "panel") === "snippet" ? "snippet" : "panel"}
           actions={
             previewBoolean(values, "showCustomAction", true) ? (
               <Button size="small" variant="ghost">

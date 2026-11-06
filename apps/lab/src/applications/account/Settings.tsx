@@ -1,17 +1,10 @@
 import { useState } from "react";
 import { AccountSettings } from "@selfui/account";
-import type { DemoPage } from "../navigation";
-import { ApplicationCollectionNav } from "./ApplicationCollectionNav";
 
-export default function AccountPage({
-  onNavigate,
-}: {
-  onNavigate: (page: DemoPage) => void;
-}) {
+export default function AccountPage() {
   const [loggingOut, setLoggingOut] = useState(false);
   return (
     <>
-      <ApplicationCollectionNav current="account" onNavigate={onNavigate} />
       <AccountSettings
         identity={{
           name: "Example User",

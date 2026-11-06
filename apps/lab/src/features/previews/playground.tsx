@@ -1,3 +1,4 @@
+import { chatDocs } from "../../docs/chat";
 import {
   Button,
   Field,
@@ -90,6 +91,7 @@ const toneOptions: [string, string][] = [
 ];
 
 export const previewControls: Record<string, PreviewControl[]> = {
+  ...Object.fromEntries(chatDocs.map((doc) => [doc.id, [text("label", "示例文案", doc.name)]])),
   textarea: [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用"), toggle("readOnly", "只读")],
   "segmented-control": [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用")],
   breadcrumbs: [text("label", "当前位置", "当前目录")],
@@ -231,6 +233,10 @@ export const previewControls: Record<string, PreviewControl[]> = {
     text("filename", "文件名", "src/Example.tsx"),
     text("language", "语言", "tsx"),
     select("size", "尺寸", "default", sizeOptions),
+    select("variant", "工具栏布局", "panel", [
+      ["panel", "面板"],
+      ["snippet", "正文片段"],
+    ]),
     toggle("wrap", "默认自动换行"),
     toggle("showCustomAction", "显示自定义操作", true),
   ],

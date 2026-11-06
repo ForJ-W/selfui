@@ -1,3 +1,4 @@
+import { ChatComponentPreview } from "./chat";
 import { EmptyState } from "@selfui/core";
 import { docById } from "../../docs";
 import { AccountPreview, UtilsPreview } from "./account-utils";
@@ -25,6 +26,7 @@ export function LivePreview({
   const doc = docById.get(id);
   if (!doc) return null;
 
+  if (doc.category === "chat") return <ChatComponentPreview id={id} values={values} />;
   if (doc.category === "core") {
     return (
       <>

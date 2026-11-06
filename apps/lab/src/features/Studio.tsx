@@ -193,6 +193,7 @@ type ActiveGesture =
     };
 
 type BlockGroup =
+  | "功能模板"
   | "应用外壳"
   | "认证模板"
   | "账户模板"
@@ -269,6 +270,7 @@ const variantOptions: { value: ButtonVariant; label: string }[] = [
 ];
 
 const templatePaletteGroups: BlockGroup[] = [
+  "功能模板",
   "应用外壳",
   "认证模板",
   "账户模板",
@@ -786,6 +788,12 @@ function templatePartBlock(
 }
 
 const templateExpansions: Record<ApplicationTemplateId, TemplateBlockSpec[]> = {
+  "chat-workspace": [
+    templatePartBlock("chat-workspace", "whole", "section", 0, 0, 100, 640, {
+      title: "修复输入框的换行布局",
+      description: "chat-ui · main",
+    }),
+  ],
   "app-shell": [
     templatePartBlock(
       "app-shell",

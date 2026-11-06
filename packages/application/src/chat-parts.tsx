@@ -1,0 +1,109 @@
+import type { ComponentProps, ReactNode } from "react";
+import { Button, cn } from "@selfui/core";
+import { FileText, MessageSquare, Plus } from "lucide-react";
+
+/** Rich React content supplied by a host, never raw HTML or a model runtime. */
+export function ChatResponse(props: ComponentProps<"div">) {
+  return <div {...props} className={cn("sf-chat-prose", props.className)} />;
+}
+
+export type ChatSessionItem = {
+  id: string;
+  title: string;
+  description?: string;
+  current?: boolean;
+};
+export function ChatSessionNavigation({
+  items,
+  onSelect,
+  onCreate,
+  createLabel = "新建会话",
+}: {
+  items: readonly ChatSessionItem[];
+  onSelect: (id: string) => void;
+  onCreate?: () => void;
+  createLabel?: string;
+}) {
+  return (
+    <nav className="sf-chat-session-navigation" aria-label="会话列表">
+      {onCreate && (
+        <Button onClick={onCreate}>
+          <Plus aria-hidden="true" />
+          {createLabel}
+        </Button>
+      )}
+      {items.length ? (
+        <ul>
+          {items.map((item) => (
+            <li key={item.id}>
+              <Button
+                variant="ghost"
+                aria-current={item.current ? "page" : undefined}
+                aria-label={`${item.title}${item.description ? ` ${item.description}` : ""}`}
+                onClick={() => onSelect(item.id)}
+              >
+                <MessageSquare aria-hidden="true" />
+                <span>
+                  <strong>{item.title}</strong>
+                  {item.description && <small>{item.description}</small>}
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="sf-chat-part-empty">暂无会话</p>
+      )}
+    </nav>
+  );
+}
+
+export function ChatRunNotice({
+  status = "info",
+  children,
+  action,
+}: {
+  status?: "info" | "error" | "stopped";
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div
+      className="sf-chat-run-notice"
+      data-status={status}
+      role={status === "error" ? "alert" : "status"}
+    >
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}
+
+export type ChatFileItem = { path: string; detail?: string };
+export function ChatFileList({
+  items,
+  onSelect,
+}: {
+  items: readonly ChatFileItem[];
+  onSelect?: (path: string) => void;
+}) {
+  return (
+    <ul className="sf-chat-file-list" aria-label="文件列表">
+      {items.map((item) => (
+        <li key={item.path}>
+          <FileText aria-hidden="true" />
+          <span>
+            {onSelect ? (
+              <button type="button" onClick={() => onSelect(item.path)}>
+                {item.path}
+              </button>
+            ) : (
+              <span>{item.path}</span>
+            )}
+            {item.detail && <small>{item.detail}</small>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}

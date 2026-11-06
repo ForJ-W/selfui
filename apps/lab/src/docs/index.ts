@@ -1,4 +1,5 @@
 import { accountDocs } from "./account";
+import { chatDocs } from "./chat";
 import { applicationDocs } from "./application";
 import { authDocs } from "./auth";
 import { coreHostControlDocs } from "./core-host-controls";
@@ -33,6 +34,7 @@ export const componentDocs: ComponentDoc[] = [
   ...coreOverlayDocs,
   ...coreDataDocs,
   ...applicationDocs,
+  ...chatDocs,
   ...authDocs,
   ...accountDocs,
   ...utilsDocs,
@@ -44,20 +46,21 @@ export function docsForCategory(category: DocCategory) {
   return componentDocs.filter((doc) => doc.category === category);
 }
 
-export function categoryById(category: DocCategory) {
-  return docCategories.find((item) => item.id === category)!;
+export function categoryById(category: DocCategory, collection?: DocCollection) {
+  const item = docCategories.find((entry) => entry.id === category)!;
+  return collection === "tools" && item.toolCopy
+    ? { ...item, ...item.toolCopy }
+    : item;
 }
 
 export function collectionById(collection: DocCollection) {
   return docCollections.find((item) => item.id === collection)!;
 }
 
-export function collectionForCategory(category: DocCategory) {
-  return collectionById(categoryById(category).collection);
+/** One canonical public location for each capability, regardless of package. */
+export function collectionForDoc(doc: Pick<ComponentDoc, "kind">): DocCollection {
+  return doc.kind === "component" ? "components" : "tools";
 }
-
 export function docsForCollection(collection: DocCollection) {
-  return componentDocs.filter(
-    (doc) => categoryById(doc.category).collection === collection,
-  );
+  return componentDocs.filter((doc) => collectionForDoc(doc) === collection);
 }

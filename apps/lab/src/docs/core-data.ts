@@ -653,6 +653,12 @@ export const coreDataDocs: ComponentDoc[] = [
         description: "放在内置复制、换行和下载按钮之前的自定义操作区。",
       },
       {
+        name: "variant",
+        type: '"panel" | "snippet"',
+        defaultValue: '"panel"',
+        description: "snippet 为正文内的单行语言工具栏，窄容器为 44px；默认只提供复制与宽视图换行，不自动提供下载。",
+      },
+      {
         name: "size",
         type: '"small" | "default" | "large"',
         defaultValue: '"default"',

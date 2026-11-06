@@ -1,0 +1,352 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ChatExample from "./ChatExample";
+import {
+  chatPreviewChannel,
+  type ChatPreviewCommand,
+} from "./chat-preview-channel";
+import { initialPrompt } from "./chat-demo";
+
+let host: HTMLIFrameElement | undefined;
+function renderEmbedded(
+  initialScenario?: Parameters<typeof ChatExample>[0]["initialScenario"],
+) {
+  host = document.createElement("iframe");
+  document.body.append(host);
+  const parent = host.contentWindow!;
+  vi.stubGlobal("parent", parent);
+  const post = vi.spyOn(parent, "postMessage").mockImplementation(() => {});
+  const view = render(
+    <ChatExample embeddedPreview initialScenario={initialScenario} />,
+  );
+  const dispatch = (
+    command: ChatPreviewCommand | { action: string; scenario?: string },
+    options: { origin?: string; source?: Window } = {},
+  ) =>
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          origin: options.origin ?? window.location.origin,
+          source: options.source ?? parent,
+          data: { channel: chatPreviewChannel, type: "command", ...command },
+        }),
+      );
+    });
+  return { ...view, post, dispatch };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  host?.remove();
+  host = undefined;
+});
+
+describe("local chat application", () => {
+  it("uses SelfUI branding in the composer and demo model", () => {
+    render(<ChatExample />);
+    expect(screen.getByPlaceholderText("Ask SelfUI to do anything")).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "选择演示模型" })).toHaveTextContent(
+      "SelfUI",
+    );
+  });
+
+  it("shows the reference layout, opt-in theme, accessible actions and rich content", () => {
+    const { container, dispatch } = renderEmbedded("rich");
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(container.querySelector(".sf-chat-page")).toHaveAttribute(
+      "data-appearance",
+      "agent",
+    );
+    dispatch({ action: "theme" });
+    expect(container.querySelector(".sf-chat-page")).toHaveAttribute(
+      "data-theme",
+      "dark",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "有帮助" }));
+    fireEvent.click(screen.getByRole("button", { name: "没有帮助" }));
+    expect(screen.getByRole("button", { name: "有帮助" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "没有帮助" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("retains a streaming prefix on stop and cancels future timers", () => {
+    vi.useFakeTimers();
+    render(<ChatExample initialScenario="streaming" />);
+    act(() => vi.advanceTimersByTime(50));
+    const reply = screen.getByLabelText("助手回复");
+    const before = reply.querySelector(".sf-chat-prose > p")!.textContent;
+    expect(before!.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    act(() => vi.advanceTimersByTime(60000));
+    expect(reply.querySelector(".sf-chat-prose > p")).toHaveTextContent(
+      before!,
+    );
+    expect(screen.getByText(/已停止。已生成的内容保留/)).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "验证" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not invent successful tool calls when stopped during thinking", () => {
+    render(<ChatExample initialScenario="thinking" />);
+    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    expect(
+      screen.queryByRole("button", { name: /Ran pnpm/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("退出码 0")).not.toBeInTheDocument();
+  });
+
+  it("replays exploration, shell, edits and verification on one pausable clock", () => {
+    vi.useFakeTimers();
+    const { dispatch, container } = renderEmbedded("replay");
+    const rows = () =>
+      Array.from(container.querySelectorAll(".sf-chat-tool > button"));
+    dispatch({ action: "pause" });
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByRole("button", { name: "Thinking…" })).toBeVisible();
+    expect(rows()).toHaveLength(0);
+    dispatch({ action: "pause" });
+
+    act(() => vi.advanceTimersByTime(1200));
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent("Explored");
+    act(() => vi.advanceTimersByTime(1200));
+    expect(
+      screen.getByRole("button", { name: "Running command…" }),
+    ).toBeVisible();
+    expect(rows()).toHaveLength(2);
+    const shell = screen.getByRole("region", { name: "命令输出" });
+    expect(shell).not.toHaveTextContent("退出码");
+    expect(shell).not.toHaveTextContent("4 passed");
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(rows()[1]).toHaveAccessibleDescription("for 1s");
+    const text = shell.textContent;
+    dispatch({ action: "pause" });
+    act(() => vi.advanceTimersByTime(60000));
+    expect(shell.textContent).toBe(text);
+    dispatch({ action: "pause" });
+    dispatch({ action: "speed" });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(rows()).toHaveLength(4);
+    expect(rows()[1]).toHaveAccessibleDescription("in 3s");
+    expect(rows()[1]).toHaveAttribute("aria-expanded", "false");
+    expect(rows()[2]).toHaveTextContent("Edited");
+    expect(screen.queryByRole("region", { name: "命令输出" })).toBeNull();
+
+    act(() => vi.advanceTimersByTime(600));
+    expect(rows()).toHaveLength(5);
+    expect(rows()[4]).toHaveAccessibleDescription("for 0s");
+    expect(
+      screen.getByRole("region", { name: "命令输出" }),
+    ).not.toHaveTextContent("退出码");
+    expect(
+      screen.queryByRole("heading", { name: "改动" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the same heading, list and code block when a streamed reply finishes", () => {
+    vi.useFakeTimers();
+    render(<ChatExample initialScenario="streaming" />);
+    act(() => vi.advanceTimersByTime(1700));
+    const heading = screen.getByRole("heading", { name: "改动" });
+    const list = screen.getByRole("list");
+    const codeBlock = screen.getByRole("region", { name: "代码块" });
+    const code = codeBlock.querySelector("pre code")!;
+    const before = code.textContent!;
+    expect(before.length).toBeGreaterThan(0);
+    expect(before).not.toContain("</ComposerLayout>");
+    const wrap = within(codeBlock).getByRole("button", {
+      name: "开启自动换行",
+    });
+    fireEvent.click(wrap);
+
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByRole("heading", { name: "改动" })).toBe(heading);
+    expect(screen.getAllByRole("list")).toContain(list);
+    expect(screen.getByRole("region", { name: "代码块" })).toBe(codeBlock);
+    expect(code.textContent).toContain(before);
+    expect(code.textContent).toContain("</ComposerLayout>");
+    expect(codeBlock.querySelector("composerlayout")).toBeNull();
+    expect(wrap).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "验证" })).toBeVisible();
+  });
+
+  it("keeps approval waiting until a decision, supports denial and never reaches a network", async () => {
+    const fetch = vi.fn(() => {
+      throw new Error("No network expected");
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(<ChatExample initialScenario="approval" />);
+    expect(screen.getByRole("button", { name: "允许一次" })).toBeVisible();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "拒绝" })),
+    );
+    expect(screen.getByText(/已停止。已生成的内容保留/)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "允许一次" }),
+    ).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("offers an explicit retry after a command failure instead of claiming success", () => {
+    render(<ChatExample initialScenario="failed" />);
+    expect(screen.getByText("退出码 1")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("不会自动重试");
+    fireEvent.click(screen.getByRole("button", { name: "重试本地回放" }));
+    expect(screen.getByRole("button", { name: "Thinking…" })).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "验证" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps a multiline draft and local attachments across display changes, then starts another turn", () => {
+    const { dispatch, post, container } = renderEmbedded();
+    const input = screen.getByRole("textbox", { name: "输入演示消息" });
+    fireEvent.change(input, { target: { value: "第一行\n第二行" } });
+    fireEvent.change(screen.getByLabelText("选择本地附件"), {
+      target: {
+        files: [new File(["test"], "notes.txt", { type: "text/plain" })],
+      },
+    });
+    expect(screen.queryByRole("group", { name: "本地演示控制" })).toBeNull();
+    dispatch({ action: "theme" }, { origin: "https://example.test" });
+    dispatch({ action: "theme" }, { source: window });
+    dispatch({ action: "select", scenario: "unknown" });
+    expect(container.querySelector(".sf-chat-page")).toHaveAttribute(
+      "data-theme",
+      "light",
+    );
+    expect(
+      screen.getByRole("button", { name: "Worked for 42s" }),
+    ).toBeVisible();
+    dispatch({ action: "theme" });
+    dispatch({ action: "select", scenario: "approval" });
+    expect(
+      screen.getByRole("heading", { name: "允许执行这条命令？" }),
+    ).toBeVisible();
+    expect(post).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: "state",
+        dark: true,
+        scenario: "approval",
+      }),
+      window.location.origin,
+    );
+    dispatch({ action: "select", scenario: "complete" });
+    expect(screen.getByRole("textbox")).toBe(input);
+    expect(input).toHaveValue("第一行\n第二行");
+    expect(
+      screen.getByRole("button", { name: "移除 notes.txt" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+    expect(screen.getByLabelText("先前的对话")).toBeInTheDocument();
+    const current = screen.getByLabelText("当前对话");
+    expect(current).toHaveTextContent("第一行 第二行");
+    expect(within(current).getByText("notes.txt")).toBeInTheDocument();
+    expect(input).toHaveValue("");
+    expect(screen.getByRole("button", { name: "停止当前演示" })).toBeVisible();
+  });
+
+  it("edits the displayed request, reviews a fixture and keeps the editor node on close", async () => {
+    render(<ChatExample />);
+    const input = screen.getByRole("textbox", { name: "输入演示消息" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "把用户消息放入输入框" }),
+    );
+    expect(input).toHaveValue(initialPrompt);
+    expect(input).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "查看更改" }));
+    const review = await screen.findByRole("dialog", {
+      name: /文件审阅：src\/chat\/composer/,
+    });
+    const sourceTab = within(review).getByRole("tab", { name: "文件" });
+    fireEvent.mouseDown(sourceTab, { button: 0 });
+    expect(sourceTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      within(review).getByText(/const expanded = measuredLineCount/),
+    ).toBeVisible();
+    fireEvent.click(within(review).getByRole("button", { name: "关闭面板" }));
+    expect(screen.getByRole("textbox", { name: "输入演示消息" })).toBe(input);
+    expect(input).toHaveValue(initialPrompt);
+  });
+
+  it("renders the fixture's ordered tool summaries and uses type-specific details", () => {
+    const { container } = render(<ChatExample initialScenario="tools" />);
+    const tools = [...container.querySelectorAll(".sf-chat-tool > button")];
+    expect(tools).toHaveLength(5);
+    expect(tools[0]).toHaveTextContent("Explored 3 files, 2 searches");
+    expect(tools[1]).toHaveTextContent(/Ran pnpm test -- composer.*in 5s/);
+    expect(tools[2]).toHaveTextContent(/Edited composer.tsx.*\+4.*−2/);
+    expect(tools[3]).toHaveTextContent("Called docs.search");
+    expect(tools[4]).toHaveTextContent(/Ran pnpm test -- composer.*in 4s/);
+    fireEvent.click(tools[0]);
+    expect(screen.getByRole("list", { name: "探索步骤" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "useComposerLayout.ts" }),
+    ).toBeVisible();
+    const detail = screen.getByRole("region", { name: "工具调用详情" });
+    expect(detail).toHaveTextContent("Arguments");
+    expect(detail).toHaveTextContent("Response");
+    expect(detail.querySelector(".ui-code-block-header")).toBeNull();
+    expect(screen.getByRole("region", { name: "代码块" })).toHaveAttribute(
+      "data-variant",
+      "snippet",
+    );
+  });
+
+  it("freezes the command transcript and does not append a success result after stopping", () => {
+    vi.useFakeTimers();
+    render(<ChatExample initialScenario="replay" />);
+    act(() => vi.advanceTimersByTime(2400));
+    const console = screen.getByLabelText("命令和输出文本");
+    const output = console.textContent;
+    expect(output).toContain("RUN composer.test.tsx");
+    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    act(() => vi.advanceTimersByTime(10000));
+    expect(console.textContent).toBe(output);
+    expect(screen.getByLabelText("命令输出")).toHaveTextContent("已停止");
+    expect(screen.queryByText("退出码 0")).not.toBeInTheDocument();
+  });
+
+  it("retains the earlier successful command but does not invent verification results on stop", () => {
+    vi.useFakeTimers();
+    render(<ChatExample initialScenario="replay" />);
+    act(() => vi.advanceTimersByTime(7100));
+    const verification = screen.getByRole("region", { name: "命令输出" });
+    const text =
+      within(verification).getByLabelText("命令和输出文本").textContent;
+    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    act(() => vi.advanceTimersByTime(10000));
+    expect(
+      within(verification).getByLabelText("命令和输出文本").textContent,
+    ).toBe(text);
+    expect(verification).toHaveTextContent("已停止");
+    expect(verification).not.toHaveTextContent("退出码");
+    expect(screen.queryByRole("heading", { name: "验证" })).toBeNull();
+  });
+
+  it("keeps structured rendering when a rich reply becomes a previous turn", () => {
+    render(<ChatExample initialScenario="rich" />);
+    const original = screen.getByRole("table").textContent;
+    fireEvent.change(screen.getByRole("textbox", { name: "输入演示消息" }), {
+      target: { value: "下一条演示" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+    const previous = screen.getByRole("region", { name: "先前的对话" });
+    expect(within(previous).getByRole("table").textContent).toBe(original);
+    expect(
+      within(previous).getByRole("heading", { name: "改动" }),
+    ).toBeVisible();
+    expect(
+      within(previous).getByRole("region", { name: "代码块" }),
+    ).toHaveAttribute("data-variant", "snippet");
+  });
+});

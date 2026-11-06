@@ -859,6 +859,7 @@ export type CodeBlockProps = {
   actions?: ReactNode;
   downloadFilename?: string;
   size?: ControlSize;
+  variant?: "panel" | "snippet";
   className?: string;
 };
 export function CodeBlock({
@@ -869,6 +870,7 @@ export function CodeBlock({
   actions,
   downloadFilename,
   size = "default",
+  variant = "panel",
   className,
 }: CodeBlockProps) {
   const [wrapped, setWrapped] = useState(wrap);
@@ -901,6 +903,7 @@ export function CodeBlock({
     <section
       className={cn("ui-code-block", className)}
       data-size={size}
+      data-variant={variant === "snippet" ? variant : undefined}
       aria-label={filename ? `${filename} 代码块` : "代码块"}
     >
       <header className="ui-code-block-header">
@@ -908,16 +911,22 @@ export function CodeBlock({
           {filename && (
             <span className="ui-code-block-filename">{filename}</span>
           )}
-          {language && (
-            <Badge size={size} tone="neutral">
-              {language}
-            </Badge>
+          {variant === "snippet" ? (
+            <span className="ui-code-block-language">
+              {language || (filename ? null : "text")}
+            </span>
+          ) : (
+            language && (
+              <Badge size={size} tone="neutral">
+                {language}
+              </Badge>
+            )
           )}
         </div>
         <div className="ui-code-block-actions">
           {actions}
           <Button
-            className="ui-code-block-tool"
+            className="ui-code-block-tool ui-code-block-wrap"
             size="icon"
             variant="ghost"
             aria-label={wrapped ? "关闭自动换行" : "开启自动换行"}
@@ -939,15 +948,17 @@ export function CodeBlock({
               <Copy aria-hidden="true" />
             )}
           </Button>
-          <Button
-            className="ui-code-block-tool"
-            size="icon"
-            variant="ghost"
-            aria-label={`下载 ${downloadName}`}
-            onClick={download}
-          >
-            <Download aria-hidden="true" />
-          </Button>
+          {(variant === "panel" || downloadFilename) && (
+            <Button
+              className="ui-code-block-tool"
+              size="icon"
+              variant="ghost"
+              aria-label={`下载 ${downloadName}`}
+              onClick={download}
+            >
+              <Download aria-hidden="true" />
+            </Button>
+          )}
         </div>
       </header>
       <ScrollArea className="ui-code-block-scroll" axis="both" tabIndex={-1}>

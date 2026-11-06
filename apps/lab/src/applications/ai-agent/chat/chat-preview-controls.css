@@ -1,0 +1,30 @@
+.lab-preview-chat-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lab-preview-chat-caption {
+  color: var(--muted);
+  font-size: 12px;
+  margin-inline-end: auto;
+}
+.lab-preview-chat-controls .ui-select-wrap {
+  width: 120px;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .lab-preview-chat-controls {
+    padding-inline: 10px;
+  }
+  .lab-preview-chat-caption,
+  .lab-preview-chat-controls > button > span {
+    display: none;
+  }
+  .lab-preview-chat-controls > button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

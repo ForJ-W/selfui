@@ -1,0 +1,38 @@
+import { lazy, Suspense, type ComponentType } from "react";
+import { EmptyState, LoadingRows, ToastProvider } from "@selfui/core";
+import { readPreviewRequest, type FeaturePreview } from "./preview-request";
+import "./feature-preview-document.css";
+
+const Chat = lazy(() => import("./ai-agent/chat/ChatExample"));
+const pages = {
+  auth: lazy(() => import("./authentication/SignIn")),
+  settings: lazy(() => import("./authentication/Settings")),
+  account: lazy(() => import("./account/Settings")),
+} satisfies Record<Exclude<FeaturePreview, "chat">, ComponentType>;
+
+// Runs in the frame, so media queries, portals and scroll/focus stay in its document.
+export default function FeaturePreviewDocument({
+  search = window.location.search,
+}: {
+  search?: string;
+}) {
+  const request = readPreviewRequest(search);
+  if (!request) return <EmptyState title="没有对应的应用预览" />;
+  const Page = request.preview === "chat" ? undefined : pages[request.preview];
+  return (
+    <ToastProvider>
+      <main
+        className="lab-preview-document"
+        data-preview-kind={request.preview}
+      >
+        <Suspense fallback={<LoadingRows label="正在加载功能预览" />}>
+          {Page ? (
+            <Page />
+          ) : (
+            <Chat initialScenario={request.scenario} embeddedPreview />
+          )}
+        </Suspense>
+      </main>
+    </ToastProvider>
+  );
+}

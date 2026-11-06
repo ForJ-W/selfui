@@ -9,24 +9,20 @@ import { Button, CopyValue, EmptyState, SearchField } from "@selfui/core";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
   categoryById,
+  collectionById,
+  collectionForDoc,
   componentDocs,
   type DocCategory,
   type DocCollection,
 } from "../docs";
-import { docHref, pageForCategory, type DemoPage } from "../navigation";
+import { docHref, type DemoPage } from "../navigation";
 import { CatalogPreview } from "./catalog/CatalogPreview";
 
 type DocsScope = "all" | DocCollection;
 
-const scopeCopy: Record<DocsScope, { title: string; hint: string }> = {
-  all: { title: "全部能力", hint: "浏览 SelfUI 的全部组件与应用能力" },
-  components: { title: "组件", hint: "交互组件与工具函数" },
-  applications: { title: "应用", hint: "应用外壳、认证与账户能力" },
-};
-
-const collectionLabel: Record<DocCollection, string> = {
-  components: "组件",
-  applications: "应用",
+const publicCopy = {
+  label: "公共",
+  description: "独立定义的公共组件、hooks 与工具；应用只引用这些能力",
 };
 
 /** Card width for demos that simply fill whatever frame they are given. */
@@ -351,16 +347,14 @@ export default function DocsIndexPage({
   // ones it remembered.
   useMasonryLayout(gridRef, `${scope}:${category ?? "all"}:${needle}`);
 
-  const allDocs = category
-    ? componentDocs.filter((doc) => doc.category === category)
-    : scope === "all"
-      ? componentDocs
-      : componentDocs.filter(
-          (doc) => categoryById(doc.category).collection === scope,
-        );
+  const allDocs = componentDocs.filter(
+    (doc) =>
+      (!category || doc.category === category) &&
+      (scope === "all" || collectionForDoc(doc) === scope),
+  );
   const docs = needle
     ? allDocs.filter((doc) => {
-        const docCategory = categoryById(doc.category);
+        const docCategory = categoryById(doc.category, collectionForDoc(doc));
         return [
           doc.name,
           doc.summary,
@@ -371,20 +365,15 @@ export default function DocsIndexPage({
         ].some((field) => field.toLowerCase().includes(needle));
       })
     : allDocs;
-  const categoryCopy = category ? categoryById(category) : undefined;
-  const copy = categoryCopy
-    ? { title: categoryCopy.label, hint: categoryCopy.description }
-    : scopeCopy[scope];
-  // The category index sits one level below its collection, and a collection
-  // index one level below the full catalogue, so both need a way back up.
-  const parent = categoryCopy
-    ? {
-        label: collectionLabel[categoryCopy.collection],
-        page: pageForCategory(categoryCopy.id),
-      }
-    : scope === "all"
-      ? undefined
-      : { label: "全部", page: "docs" as DemoPage };
+  const collection = scope === "all" ? undefined : collectionById(scope);
+  const categoryCopy = category ? categoryById(category, collection?.id) : undefined;
+  const copy = categoryCopy ?? collection ?? publicCopy;
+  const itemLabel = collection?.label ?? "能力";
+  const parent: { label: string; page: DemoPage } = categoryCopy && collection
+    ? { label: collection.label, page: collection.id }
+    : categoryCopy || collection
+      ? { label: "公共", page: "public" }
+      : { label: "全部", page: "docs" };
 
   const openDoc = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault();
@@ -392,7 +381,7 @@ export default function DocsIndexPage({
   };
 
   return (
-    <section className="docs-index" aria-label={copy.title}>
+    <section className="docs-index" aria-label={copy.label}>
       {parent && (
         <div className="docs-breadcrumb">
           <Button
@@ -404,18 +393,18 @@ export default function DocsIndexPage({
             {parent.label}
           </Button>
           <span>/</span>
-          <span aria-current="page">{copy.title}</span>
+          <span aria-current="page">{copy.label}</span>
         </div>
       )}
       <div className="docs-index-summary">
         <div>
-          <strong>{copy.title}</strong>
-          <span>{copy.hint}</span>
+          <strong>{copy.label}</strong>
+          <span>{copy.description}</span>
         </div>
         <div className="docs-index-actions">
           <SearchField
             className="docs-index-search"
-            label="搜索组件"
+            label={`搜索${itemLabel}`}
             placeholder={categoryCopy ? "在此分类中搜索" : "搜索名称、说明或分类"}
             value={query}
             onChange={setQuery}
@@ -426,7 +415,8 @@ export default function DocsIndexPage({
       {docs.length ? (
         <div className="docs-index-grid" ref={gridRef}>
         {docs.map((doc) => {
-          const docCategory = categoryById(doc.category);
+          const docCollection = collectionById(collectionForDoc(doc));
+          const docCategory = categoryById(doc.category, docCollection.id);
 
           return (
             <article
@@ -449,7 +439,7 @@ export default function DocsIndexPage({
                   <CopyValue
                     className="docs-name-copy"
                     value={doc.name}
-                    label={`复制 ${doc.name} 组件名`}
+                    label={`复制 ${doc.name} ${docCollection.label}名`}
                     display="action"
                     size="small"
                   />
@@ -494,7 +484,7 @@ export default function DocsIndexPage({
       ) : (
         <EmptyState
           className="docs-index-empty"
-          title="没有匹配的组件"
+          title={`没有匹配的${itemLabel}`}
           description={`“${query.trim()}” 没有匹配的名称、说明或分类。`}
           action={<Button onClick={() => setQuery("")}>清除搜索</Button>}
         />

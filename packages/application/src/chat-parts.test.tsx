@@ -1,0 +1,71 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import {
+  ChatFileList,
+  ChatResponse,
+  ChatRunNotice,
+  ChatSessionNavigation,
+} from "./index";
+
+it("renders rich response children independently without interpreting text as HTML", () => {
+  const { container } = render(
+    <ChatResponse>
+      <h2>Summary</h2>
+      <p>{"<script>bad()</script>"}</p>
+    </ChatResponse>,
+  );
+  expect(screen.getByRole("heading", { name: "Summary" })).toBeVisible();
+  expect(container.querySelector("script")).toBeNull();
+  expect(container.firstElementChild).toHaveClass("sf-chat-prose");
+});
+it("keeps session navigation controlled by callbacks and marks the active item", () => {
+  const select = vi.fn(),
+    create = vi.fn();
+  render(
+    <ChatSessionNavigation
+      items={[
+        { id: "one", title: "First", current: true, description: "Local" },
+      ]}
+      onSelect={select}
+      onCreate={create}
+    />,
+  );
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "First Local" }));
+  expect(select).toHaveBeenCalledExactlyOnceWith("one");
+  expect(screen.getByRole("button", { name: "First Local" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "新建会话" }));
+  expect(create).toHaveBeenCalledOnce();
+});
+it("supports an empty session list and explicit failure versus stopped feedback", () => {
+  const { rerender } = render(
+    <ChatSessionNavigation items={[]} onSelect={vi.fn()} />,
+  );
+  expect(screen.getByText("暂无会话")).toBeVisible();
+  rerender(
+    <ChatRunNotice status="error" action={<button>Retry</button>}>
+      Failed
+    </ChatRunNotice>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent("Failed");
+  rerender(<ChatRunNotice status="stopped">Stopped</ChatRunNotice>);
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("Stopped");
+});
+it("keeps file names inert and forwards only the chosen path", () => {
+  const select = vi.fn();
+  const { container, rerender } = render(
+    <ChatFileList
+      items={[{ path: "<img>.tsx", detail: "Modified" }]}
+      onSelect={select}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "<img>.tsx" }));
+  expect(select).toHaveBeenCalledExactlyOnceWith("<img>.tsx");
+  expect(container.querySelector("img")).toBeNull();
+  rerender(<ChatFileList items={[{ path: "a.ts" }]} />);
+  expect(screen.queryByRole("button")).toBeNull();
+});

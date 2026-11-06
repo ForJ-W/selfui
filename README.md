@@ -113,3 +113,13 @@ import "@selfui/account/styles.css";
 ## CI 与 Mac 自动发布
 
 正式版本标签的完整检查、幂等 npm 发布、Mac 静态更新和失败回退见 [发布维护指南](docs/ci-release.md)。主干推送只检查，发布后才部署；不清空线上目录或重启容器。
+
+## 公共能力与应用目录
+
+`#/docs` 为全部概览；`#/public` 是独立公共组件/工具；`#/application` 按应用和具体功能组织。应用仅引用公共能力的唯一文档，不重复实现。
+
+- AI-Agent → Chat：`#/application/ai-agent/chat`
+- Authentication → SignIn / Settings
+- Account → Settings
+
+所有应用功能均在「完整预览」中提供自适应、桌面、平板和手机视口，切换不离开当前页。Chat 的 20 项公共组件均提供独立文档和实时预览，完整交互示例由公共组件组合。页面保持本地模拟，不接模型、不执行命令。缺少能力时先实现公共组件/工具，再注册应用引用。架构、兼容路径和维护约束见 [docs/catalog.md](./docs/catalog.md)，聊天接口见 [docs/chat.md](./docs/chat.md)。

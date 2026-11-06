@@ -9,7 +9,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
-import { componentDocs } from "./docs";
+import { componentDocs, docsForCollection } from "./docs";
+import { applications } from "./applications/registry";
+import { chatPreviewChannel } from "./applications/ai-agent/chat/chat-preview-channel";
 import { applicationTemplateCatalog } from "./features/ApplicationTemplates";
 
 // DocsIndexPage cold-loads the preview catalog on the P60 executor.
@@ -577,207 +579,184 @@ it("renders every application template with its dedicated visual composition", a
   }
 });
 
-it("shows every public document as a card index", async () => {
+it("separates the all-directory overview into public capabilities and application features", async () => {
   window.history.replaceState(null, "", "#/docs");
   const { container } = render(<App />);
-
-  expect(await screen.findByText("全部能力", {}, lazyRouteWait)).toBeInTheDocument();
-  expect(container.querySelectorAll(".docs-index-card")).toHaveLength(
-    componentDocs.length,
-  );
-  expect(screen.getByRole("link", { name: /Button/ })).toHaveAttribute(
-    "href",
-    "#/docs/button",
-  );
-  expect(
-    within(screen.getByRole("navigation", { name: "主要导航" })).getByRole(
-      "link",
-      { name: /^全部/ },
-    ),
-  ).toHaveAttribute("aria-current", "page");
+  await screen.findByRole("heading", { level: 1, name: "全部" }, lazyRouteWait);
+  expect(container.querySelector('.lab-directory-card[href="#/public/components"]')).not.toBeNull();
+  expect(container.querySelector('.lab-directory-card[href="#/public/tools"]')).not.toBeNull();
+  expect(container.querySelectorAll("[data-application-id]")).toHaveLength(applications.length);
+  expect(screen.getByRole("link", { name: "打开 AI-Agent / Chat" })).toHaveAttribute("href", "#/application/ai-agent/chat");
+  expect(container.querySelector(".docs-index-card")).toBeNull();
 });
 
-it("switches component and application indexes before opening a document", async () => {
+it("shows every capability independently in the public index", async () => {
+  window.history.replaceState(null, "", "#/public");
+  const { container } = render(<App />);
+  await screen.findByText("独立定义的公共组件、hooks 与工具；应用只引用这些能力", {}, lazyRouteWait);
+  expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.length);
+  expect(container.querySelector('[data-doc-id="chat-composer"] .lab-chat-example')).toBeNull();
+  expect(container.querySelector('[data-doc-id="chat-composer"] [data-public-capability="chat-composer"]')).not.toBeNull();
+  expect(screen.getByRole("link", { name: "ChatComposer" })).toHaveAttribute("href", "#/public/components/chat-composer");
+});
+
+it("switches public and application indexes without treating UI packages as apps", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/components");
   const { container } = render(<App />);
-
-  expect(await screen.findByText("交互组件与工具函数", {}, lazyRouteWait)).toBeInTheDocument();
-  expect(container.querySelectorAll(".docs-index-card").length).toBeGreaterThan(
-    0,
-  );
-  const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
-  expect(
-    within(primaryNav).getByRole("link", { name: /^组件/ }),
-  ).toHaveAttribute("aria-current", "page");
-
-  await user.click(screen.getByRole("link", { name: /Button/ }));
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
-  ).toBeInTheDocument();
-  const breadcrumb = container.querySelector(".docs-breadcrumb");
-  expect(breadcrumb).toHaveTextContent(/组件\s*\/\s*基础组件\s*\/\s*Button/);
-  expect(screen.queryByRole("combobox", { name: "快速切换文档" })).toBeNull();
-
-  await user.click(within(primaryNav).getByRole("link", { name: /^应用/ }));
-  expect(
-    await screen.findByText("应用外壳、认证与账户能力", {}, lazyRouteWait),
-  ).toBeInTheDocument();
-  expect(
-    within(primaryNav).getByRole("link", { name: /^应用/ }),
-  ).toHaveAttribute("aria-current", "page");
-  expect(
-    screen.queryByRole("navigation", { name: "应用集集成示例" }),
-  ).not.toBeInTheDocument();
+  await screen.findByRole("region", { name: "组件" }, lazyRouteWait);
+  expect(container.querySelectorAll(".docs-index-card")).toHaveLength(docsForCollection("components").length);
+  const primary = screen.getByRole("navigation", { name: "主要导航" });
+  expect(within(primary).getByRole("link", { name: /^公共/ })).toHaveAttribute("aria-current", "page");
+  await user.click(within(primary).getByRole("link", { name: /^应用/ }));
+  await screen.findByRole("heading", { level: 1, name: "应用" }, lazyRouteWait);
+  expect(container.querySelectorAll("[data-application-id]")).toHaveLength(3);
+  expect(container.querySelector(".docs-index-card")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "AppShell" })).toBeNull();
 });
 
-it("keeps application integration deep links available", async () => {
+it.each([
+  ["#/auth", "Authentication / SignIn", "auth"],
+  ["#/settings", "Authentication / Settings", "settings"],
+  ["#/account", "Account / Settings", "account"],
+])("uses the shared inline device viewport for %s", async (hash, name, kind) => {
   const user = userEvent.setup();
-  window.history.replaceState(null, "", "#/auth");
+  window.history.replaceState(null, "", hash);
   render(<App />);
+  const frame = await screen.findByTitle(`应用预览：${name}`, {}, lazyRouteWait);
+  expect(frame).toHaveAttribute("src", `?lab-preview=${kind}`);
+  const devices = screen.getByRole("group", { name: "预览设备" });
+  expect(within(devices).getByRole("button", { name: "自适应" })).toHaveAttribute("aria-pressed", "true");
+  await user.click(within(devices).getByRole("button", { name: "平板" }));
+  expect(frame).toHaveStyle({ width: "768px", height: "1024px" });
+  expect(screen.getByTitle(`应用预览：${name}`)).toBe(frame);
+});
 
-  const integrationNav = await screen.findByRole("navigation", {
-    name: "应用集集成示例",
+it("derives public and application totals from their separate canonical registries", async () => {
+  window.history.replaceState(null, "", "#/docs");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "全部" }, lazyRouteWait);
+  const primary = screen.getByRole("navigation", { name: "主要导航" });
+  expect(within(primary).getByRole("link", { name: /^公共/ })).toHaveTextContent(String(componentDocs.length));
+  expect(within(primary).getByRole("link", { name: /^应用/ })).toHaveTextContent(String(applications.length));
+  expect(document.querySelector(".lab-brand-version")?.parentElement).toContainElement(document.querySelector(".lab-brand .selfui-wordmark"));
+});
+
+it("switches public documents directly from the sidebar", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Button" });
+  const nav = screen.getByRole("navigation", { name: "文档导航" });
+  expect(within(nav).getByRole("button", { name: /Authentication/ })).toBeInTheDocument();
+  await user.click(within(nav).getByRole("link", { name: /^Input/ }));
+  await screen.findByRole("heading", { level: 1, name: "Input" });
+  expect(window.location.hash).toBe("#/public/components/input");
+});
+
+it("keeps category breadcrumbs inside the public hierarchy", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/button");
+  const { container } = render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Button" });
+  await user.click(within(container.querySelector(".docs-breadcrumb") as HTMLElement).getByRole("link", { name: "基础组件" }));
+  await screen.findByText("交互原语、表单、反馈与弹层。");
+  expect(window.location.hash).toBe("#/public/components/category/core");
+  expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.filter((doc) => doc.category === "core" && doc.kind === "component").length);
+  expect(container.querySelector(".docs-breadcrumb")).toHaveTextContent(/组件\s*\/\s*基础组件/);
+  expect(container.querySelector('.docs-index-card[data-doc-kind="hook"]')).toBeNull();
+});
+
+it("keeps a tool category separate from components owned by the same package", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/use-field-id");
+  const { container } = render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "useFieldId" }, lazyRouteWait);
+  await user.click(within(container.querySelector(".docs-breadcrumb") as HTMLElement).getByRole("link", { name: "基础工具" }));
+  await screen.findByRole("textbox", { name: "搜索工具" });
+  expect(window.location.hash).toBe("#/public/tools/category/core");
+  expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.filter((doc) => doc.category === "core" && doc.kind !== "component").length);
+  expect(container.querySelector('.docs-index-card[data-doc-kind="component"]')).toBeNull();
+});
+
+it("collapses a public category without leaving the document", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/docs/button");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Button" });
+  const nav = screen.getByRole("navigation", { name: "文档导航" });
+  expect(within(nav).getByRole("link", { name: /^Input/ })).toBeInTheDocument();
+  await user.click(within(nav).getByRole("button", { name: /^基础组件/ }));
+  expect(within(nav).queryByRole("link", { name: /^Input/ })).toBeNull();
+  expect(screen.getByRole("heading", { level: 1, name: "Button" })).toBeInTheDocument();
+});
+
+it("keeps the Chat browsing context when switching tabs and devices, including on the old preview link", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/application/ai-agent/chat/preview");
+  render(<App />);
+  const title = "应用预览：AI-Agent / Chat";
+  const frame = await screen.findByTitle(title, {}, lazyRouteWait);
+  const src = frame.getAttribute("src");
+  const view = frame.closest("[data-feature-preview]");
+  expect(screen.getByRole("navigation", { name: "功能路径" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /独立预览/ })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "手机" }));
+  expect(frame).toHaveStyle({ width: "390px", height: "844px" });
+  await user.click(screen.getByRole("tab", { name: "组成组件 / 工具" }));
+  expect(view).toHaveAttribute("hidden");
+  await user.click(screen.getByRole("tab", { name: "完整预览" }));
+  expect(view).not.toHaveAttribute("hidden");
+  expect(screen.getByTitle(title)).toBe(frame);
+  expect(frame).toHaveAttribute("src", src);
+  expect(screen.getByRole("button", { name: "手机" })).toHaveAttribute("aria-pressed", "true");
+
+  const child = (frame as HTMLIFrameElement).contentWindow!;
+  const post = vi.spyOn(child, "postMessage").mockImplementation(() => {});
+  const origin = window.location.origin;
+  const sendState = (source: Window, eventOrigin: string) => act(() => {
+    window.dispatchEvent(new MessageEvent("message", {
+      source, origin: eventOrigin,
+      data: { channel: chatPreviewChannel, type: "state", scenario: "complete", canPause: false, paused: false, speed: 1, dark: false },
+    }));
   });
+  const controls = screen.getByRole("group", { name: "本地演示控制" });
+  expect(controls).toBeInTheDocument();
+  const replay = within(controls).getByRole("button", { name: "完整回放" });
+  expect(replay).toBeDisabled();
+  sendState(window, origin);
+  sendState(child, "https://example.test");
+  expect(replay).toBeDisabled();
 
-  expect(
-    await screen.findByText(
-      "这里没有 OAuth 会话、重定向或本地存储逻辑；宿主负责认证运行时。",
-    ),
-  ).toBeInTheDocument();
-
-  await user.click(
-    within(integrationNav).getByRole("link", { name: /认证设置/ }),
-  );
-  expect(
-    await screen.findByRole("heading", { name: "统一认证配置" }),
-  ).toBeInTheDocument();
-
-  await user.click(
-    within(integrationNav).getByRole("link", { name: /账户中心/ }),
-  );
-  expect(
-    await screen.findByRole("heading", { name: "账户" }),
-  ).toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: "状态与交互" }));
+  await user.click(screen.getByRole("button", { name: "等待批准" }));
+  expect(post).not.toHaveBeenCalled();
+  sendState(child, origin);
+  expect(post).toHaveBeenCalledExactlyOnceWith({
+    channel: chatPreviewChannel, type: "command", action: "select", scenario: "approval",
+  }, origin);
+  expect(screen.getByTitle(title)).toBe(frame);
+  expect(frame).toHaveAttribute("src", "?lab-preview=chat");
+  expect(frame).toHaveStyle({ width: "390px", height: "844px" });
+  expect(replay).toBeEnabled();
+  post.mockRestore();
 });
 
-it("derives primary navigation totals from the documentation registry", async () => {
-  window.history.replaceState(null, "", "#/docs");
-  render(<App />);
-
-  await screen.findByText("全部能力", {}, lazyRouteWait);
-  expect(document.querySelector(".lab-topbar")).toBeNull();
-  expect(screen.queryByText("文档中心")).toBeNull();
-  expect(document.querySelector(".lab-brand-version")?.parentElement).toContainElement(
-    document.querySelector(".lab-brand .selfui-wordmark"),
-  );
-  expect(
-    document.querySelector(".lab-main .ui-page-transition"),
-  ).toBeInTheDocument();
-  const primaryNav = screen.getByRole("navigation", { name: "主要导航" });
-  const componentCount = componentDocs.filter(
-    (doc) => doc.category === "core" || doc.category === "utils",
-  ).length;
-  const applicationCount = componentDocs.filter(
-    (doc) =>
-      doc.category === "application" ||
-      doc.category === "auth" ||
-      doc.category === "account",
-  ).length;
-
-  expect(
-    within(primaryNav).getByRole("link", { name: /全部/ }),
-  ).toHaveTextContent(String(componentDocs.length));
-  expect(
-    within(primaryNav).getByRole("link", { name: /组件/ }),
-  ).toHaveTextContent(String(componentCount));
-  expect(
-    within(primaryNav).getByRole("link", { name: /应用/ }),
-  ).toHaveTextContent(String(applicationCount));
-});
-
-it("switches documents directly from the sidebar without returning to the index", async () => {
+it("links a feature to canonical public components and back without duplicating their docs", async () => {
   const user = userEvent.setup();
-  window.history.replaceState(null, "", "#/docs/button");
-  render(<App />);
-
-  await screen.findByRole("heading", { level: 1, name: "Button" });
-  const docNav = screen.getByRole("navigation", { name: "文档导航" });
-  expect(
-    within(docNav).queryByRole("button", { name: /认证流程/ }),
-  ).not.toBeInTheDocument();
-
-  await user.click(within(docNav).getByRole("link", { name: /Input/ }));
-  expect(
-    await screen.findByRole("heading", { level: 1, name: "Input" }),
-  ).toBeInTheDocument();
-  expect(screen.queryByRole("combobox", { name: "快速切换文档" })).toBeNull();
-});
-
-it("makes the category breadcrumb return to its filtered index", async () => {
-  const user = userEvent.setup();
-  window.history.replaceState(null, "", "#/docs/button");
-  render(<App />);
-
-  await screen.findByRole("heading", { level: 1, name: "Button" });
-  await user.click(screen.getByRole("link", { name: "基础组件" }));
-
-  expect(window.location.hash).toBe("#/components/core");
-  expect(document.querySelector(".docs-index-summary strong")).toHaveTextContent(
-    "基础组件",
-  );
-  expect(document.querySelector(".docs-index-summary small")).toHaveTextContent(
-    "43 项",
-  );
-  expect(screen.getByRole("link", { name: "Button" })).toBeInTheDocument();
-});
-
-it("enters a category from the sidebar and keeps the trail back", async () => {
-  const user = userEvent.setup();
-  window.history.replaceState(null, "", "#/components");
+  window.history.replaceState(null, "", "#/application/ai-agent/chat");
   const { container } = render(<App />);
-
-  const docNav = screen.getByRole("navigation", { name: "文档导航" });
-  // The header only toggles; the group's own page is the first row inside it.
-  await user.click(within(docNav).getByRole("button", { name: /基础组件/ }));
-  expect(within(docNav).getByRole("button", { name: /基础组件/ })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
-  await user.click(within(docNav).getByRole("link", { name: /进入基础组件/ }));
-
-  expect(window.location.hash).toBe("#/components/core");
-  const breadcrumb = container.querySelector(".docs-breadcrumb") as HTMLElement;
-  expect(breadcrumb).toHaveTextContent(/组件\s*\/\s*基础组件/);
-  expect(
-    within(docNav).getByRole("link", { name: /进入基础组件/ }),
-  ).toHaveAttribute("aria-current", "page");
-
-  await user.click(within(breadcrumb).getByRole("button", { name: "组件" }));
-  expect(window.location.hash).toBe("#/components");
-  expect(container.querySelector(".docs-breadcrumb")).toHaveTextContent(
-    /全部\s*\/\s*组件/,
-  );
-});
-
-it("collapses the documents of a category in place", async () => {
-  const user = userEvent.setup();
-  window.history.replaceState(null, "", "#/docs/button");
-  render(<App />);
-
-  await screen.findByRole("heading", { level: 1, name: "Button" });
-  const docNav = screen.getByRole("navigation", { name: "文档导航" });
-  expect(
-    within(docNav).getByRole("link", { name: /Input/ }),
-  ).toBeInTheDocument();
-
-  await user.click(
-    within(docNav).getByRole("button", { name: /基础组件/ }),
-  );
-  expect(within(docNav).queryByRole("link", { name: /Input/ })).toBeNull();
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Button" }),
-  ).toBeInTheDocument();
+  await screen.findByRole("heading", { level: 1, name: "Chat" }, lazyRouteWait);
+  await user.click(screen.getByRole("tab", { name: "组成组件 / 工具" }));
+  const reference = container.querySelector('[data-capability-ref="chat-composer"]') as HTMLElement;
+  expect(reference).toHaveAttribute("href", "#/public/components/chat-composer");
+  await user.click(reference);
+  await screen.findByRole("heading", { level: 1, name: "ChatComposer" });
+  expect(container.querySelector(".lab-chat-example")).toBeNull();
+  expect(container.querySelector('[data-public-capability="chat-composer"]')).not.toBeNull();
+  const usedBy = screen.getByRole("region", { name: "使用此公共能力的应用功能" });
+  await user.click(within(usedBy).getByRole("link", { name: "AI-Agent / Chat" }));
+  await screen.findByRole("heading", { level: 1, name: "Chat" });
 });
 
 it("opens a public component document from a hash deep link", async () => {
@@ -1064,4 +1043,19 @@ it("offers manual-selection guidance instead of reporting success when name copy
   expect(
     screen.getByRole("heading", { name: "Button", level: 1 }),
   ).toBeInTheDocument();
+});
+
+it("offers the same reference tree in the mobile directory and closes it after following a public link", async () => {
+ const user = userEvent.setup();
+ window.history.replaceState(null, "", "#/application/ai-agent/chat");
+ const { container } = render(<App />);
+ await screen.findByRole("heading", { level: 1, name: "Chat" }, lazyRouteWait);
+ await user.click(screen.getByRole("button", { name: "目录" }));
+ const dialog = screen.getByRole("dialog", { name: "全部目录" });
+ await user.click(within(dialog).getByRole("button", { name: /^包含的组件/ }));
+ await user.click(within(dialog).getByRole("link", { name: "AI-Agent / Chat 引用 ChatComposer" }));
+ await screen.findByRole("heading", { level: 1, name: "ChatComposer" });
+ expect(screen.queryByRole("dialog", { name: "全部目录" })).toBeNull();
+ const ids = [...container.querySelectorAll("[id]")].map((node) => node.id);
+ expect(new Set(ids).size).toBe(ids.length);
 });

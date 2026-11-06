@@ -1,6 +1,6 @@
-export type DocCategory = "core" | "application" | "auth" | "account" | "utils";
+export type DocCategory = "core" | "application" | "chat" | "auth" | "account" | "utils";
 export type DocKind = "component" | "hook" | "utility";
-export type DocCollection = "components" | "applications";
+export type DocCollection = "components" | "tools";
 
 export type ApiRow = {
   name: string;
@@ -23,69 +23,23 @@ export type ComponentDoc = {
   notes: string[];
 };
 
-export const docCollections: {
-  id: DocCollection;
-  label: string;
-  eyebrow: string;
-  description: string;
-  categoryIds: DocCategory[];
-}[] = [
-  {
-    id: "components",
-    label: "组件集",
-    eyebrow: "COMPONENT SET",
-    description: "交互基础与工具函数",
-    categoryIds: ["core", "utils"],
-  },
-  {
-    id: "applications",
-    label: "应用集",
-    eyebrow: "APPLICATION SET",
-    description: "应用外壳、认证与账户集成",
-    categoryIds: ["application", "auth", "account"],
-  },
+export const docCollections: { id: DocCollection; label: string; description: string }[] = [
+  { id: "components", label: "组件", description: "独立实现、预览和验证的公共 UI 能力" },
+  { id: "tools", label: "工具", description: "可复用 hooks、格式化与校验工具" },
 ];
 
+// Packages describe implementation ownership, not application navigation.
 export const docCategories: {
   id: DocCategory;
-  collection: DocCollection;
   label: string;
   packageName: string;
   description: string;
+  toolCopy?: { label: string; description: string };
 }[] = [
-  {
-    id: "core",
-    collection: "components",
-    label: "基础组件",
-    packageName: "@selfui/core",
-    description: "交互原语、表单、反馈、弹层与应用界面基础。",
-  },
-  {
-    id: "application",
-    collection: "applications",
-    label: "应用骨架",
-    packageName: "@selfui/application",
-    description: "应用外壳、表单弹层、加载与错误边界。",
-  },
-  {
-    id: "auth",
-    collection: "applications",
-    label: "认证流程",
-    packageName: "@selfui/auth",
-    description: "登录、错误恢复与 OIDC 设置集成。",
-  },
-  {
-    id: "account",
-    collection: "applications",
-    label: "账户中心",
-    packageName: "@selfui/account",
-    description: "账户资料、安全操作与 OAuth 绑定。",
-  },
-  {
-    id: "utils",
-    collection: "components",
-    label: "工具函数",
-    packageName: "@selfui/utils",
-    description: "不依赖 React 的确定性格式化与校验函数。",
-  },
+  { id: "core", label: "基础组件", packageName: "@selfui/core", description: "交互原语、表单、反馈与弹层。", toolCopy: { label: "基础工具", description: "公共界面使用的 hooks 与类名工具。" } },
+  { id: "application", label: "应用基础组件", packageName: "@selfui/application", description: "可被不同应用组合的布局、结构化弹层与状态边界。" },
+  { id: "chat", label: "聊天组件", packageName: "@selfui/application", description: "独立的对话布局、内容、工具过程、批准与输入组件。" },
+  { id: "auth", label: "认证组件", packageName: "@selfui/auth", description: "独立的认证展示与设置表单，不持有认证运行时。" },
+  { id: "account", label: "账户组件", packageName: "@selfui/account", description: "账户表单与安全弹层。", toolCopy: { label: "账户工具", description: "账户展示需要的纯函数。" } },
+  { id: "utils", label: "通用工具", packageName: "@selfui/utils", description: "不依赖 React 的确定性格式化与校验函数。" },
 ];

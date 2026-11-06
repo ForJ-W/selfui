@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   ApplicationTemplatePreview,
@@ -8,7 +8,7 @@ import {
 describe("application canvas templates", () => {
   it.each(applicationTemplateCatalog)(
     "renders $label as a non-empty template",
-    (template) => {
+    async (template) => {
       const view = render(
         <ApplicationTemplatePreview
           id={template.id}
@@ -23,6 +23,9 @@ describe("application canvas templates", () => {
         />,
       );
 
+      if (template.id === "chat-workspace") {
+        expect(await within(view.container).findByRole("region", { name: "编程聊天交互示例" })).toBeInTheDocument();
+      }
       expect(view.container.innerHTML, template.id).not.toBe("");
       view.unmount();
     },

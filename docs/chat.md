@@ -1,0 +1,117 @@
+# 编程聊天应用
+
+应用功能与完整预览：`#/application/ai-agent/chat`；公共组件：`#/public/components/category/chat`。预览默认填满可用宽度，可在功能页内切换桌面、平板和手机，不另开页面。
+
+公共能力必须先独立实现、文档化和验证，功能再引用；目录模型见 [catalog.md](./catalog.md)。`ChatWorkspace` 只是一项公共布局组件，不是整个应用。
+画板「模板 → AI-Agent / Chat」也提供完整的内存态示例。
+
+SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 标题栏、48rem 阅读列和紧凑/展开输入布局。手机采用 Mac 上的 390px 参考页：64px 标题栏、16px 正文边距和适合触控的双行输入工具区；这不是官方移动端界面。两份参考都只用于对照，不嵌入页面、不拷贝应用产物。
+
+## 样式对照
+
+- 桌面：核对安装包 renderer 的 `getw`/`XSEO` 活动分隔、`BI7J`/`hCjf` 工具摘要、`tHoD` 分组间距、`O3Io` 命令摘要和 `PuGl` Shell 卡片。桌面摘要按内容宽度布局，耗时与箭头紧跟摘要，展开命令后不在宽视图重复完整命令；分组间隔 4px。
+- 桌面正文：参照 `11e93e921fb1.css` 的 Markdown 节奏（14px 字号、1.625 行高、标题行高 7 个排版单位、列表后段落 2 个单位间距），而不是对所有子元素统一加 gap。正文建立块格式化上下文，避免首尾 margin 穿透活动区。手机继续以 Mac 参考页为准，正文 15px / 1.85，工具行按触控尺寸。
+- 代码块：桌面单行 48px、窄容器单行 44px（含边框）；`snippet` 明确排除 `panel` 的手机换行工具栏规则，语言标签和复制保持同一行。普通 `panel` 继续保留原有工具栏布局。窄容器默认只显示主要复制操作，不隐式增加下载。
+- 工具详情使用结构化探索步骤、Shell 记录、文件差异、参数/响应卡，而不是把所有详情放进通用代码块。Shell 标题保留工作目录；工具状态选择器限定到所属行，外层运行不能把已完成/嵌套行也改成运行外观。摘要和耗时分别作为按钮名称与无障碍描述，计时更新不改变操作名称。样例状态和文案属于 Lab；组件不会调用外部工具。
+
+## 模块边界
+
+- `packages/application/src/chat.tsx`：既有聊天布局、消息、安全文本/代码内容与输入框。新增能力均为可选参数；不传 `appearance` / `layout` 时保留既有调用与外观。
+- `packages/application/src/chat-agent.css`：独立的 agent 外观、阅读宽度、响应式标题/操作栏和输入框排版；仅在选用 agent 外观或 adaptive 输入时生效。局部浅/深色 token 不修改宿主根主题。
+- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、只读终端、差异、批准、附件、回复操作及跟随阅读位置的聊天记录。
+- `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、会话导航、运行反馈和文件列表。
+- `packages/application/src/chat-tool-details.tsx`：公共探索步骤、工具参数/响应和元信息展示。
+- `packages/core/src/index.tsx`：既有 `CodeBlock` 增加独立 `snippet` 变体；通用 `panel` 模式不变。
+- `packages/application/src/chat-review.tsx`：变更摘要和文件审阅；差异与源码共用同一份宿主数据，桌面可停靠，窄视口用对话框。
+- `apps/lab/src/applications/ai-agent/chat/ChatExample.tsx`、`ChatDemoTurn.tsx`：宿主组合、内存草稿、附件元数据、演示交互和示例内容。
+- `apps/lab/src/applications/ai-agent/chat/chat-demo.ts`：仅 Lab 的合成回放时钟；十种入口状态为完成、完整过程、思考、命令、工具、流式、失败、批准、停止和丰富内容。完整过程按思考 → 探索 → 第一条命令 → 文件/工具 → 验证命令 → 流式 → 完成推进；单一虚拟毫秒时钟控制阶段、输出与各命令耗时，暂停/变速不会推进隐藏阶段，停止不会补出后续验证或成功码。
+- `ChatSampleReply.tsx` / `chat-demo-reply.ts`：Lab 的同一份结构化合成回复，通过公共 `ChatResponse`、`CodeBlock` 逐步展示。流式、停止、完成和历史消息使用相同段落/标题/列表/代码结构，完成不从纯文本突然切换成另一套排版，代码块的换行选择也不丢失。这不是通用 Markdown 解析器。
+- `ChatPreviewControls.tsx` 位于 iframe 外的预览工具栏；`chat-preview-channel.ts` 仅在注册的同源父子预览间传递回放状态和有限控制消息，不传草稿或文件。切换状态、主题、设备和功能标签不重建 iframe；尺寸由全应用共享的预览工具决定。
+
+模型 SDK、SSE/WebSocket 协议、真正的工具执行、OAuth、会话存储、上传、执行批准策略及商业授权全部由宿主负责。组件没有网络或存储运行时。新增的包依赖为零，不修改其它业务仓库，不发布 npm 或镜像。
+
+## 组合方式
+
+```tsx
+import { Button } from "@selfui/core";
+import {
+  ChatPage, ChatHeader, ChatThread, ChatMessage, ChatActivity,
+  ChatToolCall, ChatCommandOutput, ChatComposer,
+} from "@selfui/application";
+import "@selfui/application/styles.css";
+
+<ChatPage appearance="agent" data-theme="light">
+  <ChatHeader title="当前会话" subtitle="project · branch" />
+  <ChatThread>
+    <ChatMessage speaker="user">请检查输入框</ChatMessage>
+    <ChatMessage speaker="assistant">
+      <ChatActivity label="执行过程" status={status}>
+        <ChatToolCall label="测试" kind="command">
+          <ChatCommandOutput command="npm test" output={output} exitCode={exitCode} />
+        </ChatToolCall>
+      </ChatActivity>
+    </ChatMessage>
+  </ChatThread>
+  <ChatComposer
+    layout="adaptive"
+    aria-label="消息"
+    value={draft}
+    onValueChange={setDraft}
+    onSubmit={send}
+    submitDisabled={busy || !draft.trim()}
+    trailing={<Button type="submit" disabled={busy || !draft.trim()}>发送</Button>}
+  />
+</ChatPage>
+```
+
+父容器必须有可用高度。`ChatThread` 默认从末尾展示；`initialPosition="start"` 适用于文档预览。只有读者在末尾时才自动跟随更新；向上滚动会保留位置，并显示「回到最新内容」。不要给不断更新的整段流式文字加 `aria-live`。
+
+`ChatHeader` 提供可选 `leading`、`actions`、`subtitle` 和 `wideActions`，原 `status` 保留。用 `ChatWorkspace` 的 `artifact` 插槽放审阅面板；不因打开审阅而重建聊天列。
+`ChatComposer` 提供 `attachments`、`leading`、`options`、`trailing`、`footer` 及宽视图专用 `wideOptions`、`footerContext`。自适应模式按真实可用宽度测量折行，而不是切换编辑器；窄视图与有附件时展开。输入法组合和 Shift+Enter 不提交；Enter 与表单提交共同受 `submitDisabled` 约束。生成中可以继续编辑下一条草稿，停止按钮应使用 `type="button"` 并由宿主取消实际请求。编辑器及其 ref 不因换行、附件或外观切换而重建。
+
+## 状态与安全语义
+
+- `ChatActivity` / `ChatToolCall`：`status` 为 `running | complete | error | waiting | stopped`，`defaultOpen` 只控制初始展开，`open` / `onOpenChange` 可选受控；通过按钮的 `aria-expanded` / `aria-controls` 管理独立折叠。
+- `ChatCommandOutput`：命令、输出、目录和状态来自宿主，允许换行、复制原始输出；未给退出码时不显示退出码。不执行字符串、不解释 HTML。
+- `ChatFileDiff`：接收带 `kind`、文本及可选新旧行号的行数组；增删同时有符号标记，不仅依赖颜色，长行在独立滚动区内展示。
+- `ChatChangeSummary`、`ChatFileReview`：基于宿主提供的差异计算增删行；仅展示和复制文本，不读取文件路径、不应用补丁、不提交更改。
+- `ChatApproval`：`onDecision` 只转交 `allow-once | allow-session | deny`。等待异步结果时禁用全部动作并防重入；失败明确说明未确认允许执行，允许重试。成功后是否撤销卡片、持久化批准及真正执行由宿主决定；组件不生成“已获授权”的运行时事实。
+- `ChatAttachments`：只展示 `id / name / detail`，移除仅回调 ID。不读取文件，不上传。
+- `ChatMessageActions`：中性回复操作容器，复制/反馈/重试由宿主明确提供。
+- `SandboxPreview` 的 opaque-origin、CSP 和显式执行同意边界不变。
+
+Lab 只读取文件选择器返回的名称/大小，不读取内容；批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
+
+## 回归与维护接入点
+
+共享源码只在 `index.tsx` 导出、`styles.css` 导入；既有 `chat.tsx` 的改动是新增可选槽位与键盘/高度行为，不整份复制处理器。Lab 只增加薄路由、文档/预览/模板注册；回放不进入 npm 包。
+
+修改后检查所有新增文件及未跟踪文件，并验证：
+
+1. 原有 `patterns.test.tsx` 与全部包测试，版本/依赖方向检查、TypeScript、Lab 生产构建。
+2. 折叠的键盘语义、文本转义、失败退出码、批准异步防重/失败恢复、附件回调。
+3. 输入法、换行、提交禁用、编辑器/ref 保留、自动滚动与向上阅读。
+4. 本地回放暂停/变速、探索和两条命令的阶段顺序、单命令耗时、停止保留文本、不伪造后续结果、多轮草稿与附件；流式转完成保留标题/列表/代码 DOM 和代码换行选择，丰富历史不退化成纯文本。
+5. 预览控件与浏览上下文分离、验证消息来源和载荷、设备/状态切换保持草稿。
+6. 内置浏览器中的 320 / 390 / 768 / 1440 响应式、主题、长行、菜单和实际点击。
+
+样式契约回归检查桌面/窄容器规则和选择器归属，不把 jsdom 当成浏览器测量。
+
+### 2026-11-06 内置浏览器验收
+
+内置浏览器控制已恢复，本轮直接在功能页的内联预览中验证，没有使用外部浏览器或新增独立预览入口。截图及 DOM 几何数据位于 `.validation/chat-browser-20261106/`。
+
+| 聊天 CSS 视口 | 阅读列宽 | 正文字号 / 行高 | 代码头部高度 | 页面横向溢出 |
+| --- | --- | --- | --- | --- |
+| 1440 × 900 | 768px | 14px / 22.75px | 48px | 无 |
+| 768 × 1024 | 704px | 14px / 22.75px | 48px | 无 |
+| 390 × 844 | 358px | 15px / 27.75px | 44px | 无 |
+| 自适应 320px | 288px | 15px / 27.75px | 44px | 无 |
+
+另检验 320px 宿主页面（内联自适应聊天实际为 282px），目录和预览控件换行且无页面横向溢出。以上是浏览器 CSS viewport，不是截图缩放后的显示宽度，也不是实体设备屏幕尺寸。
+
+实测覆盖浅/深色、工具折叠与命令输出/工作目录、手机菜单与文件审阅、表格/引用、代码长行的独立滚动、输入框多行、切设备和功能标签后保留草稿，以及代码换行设置跨设备保留。回放完成、思考和命令阶段暂停、暂停中变速、停止、失败退出码 1、批准示例拒绝后停止均已实际操作；暂停不提前展示后续步骤，停止不补出成功退出码。手机工具行实测至少 44px。验收发现代码复制按钮原触控范围为 36 × 43px，修复在公共 `CodeBlock` 的窄容器规则中，将其扩大到 44 × 44px，同时保持头部总高度 44px；普通 `panel` 不受影响。
+
+这不是全量逐像素比对或实体手机/Safari/软键盘/安全区验收，也不把合成回放当成真实模型、工具命令或上传链路的验收。
+
+构建和 Lab 回归不是模型接口、真实终端、上传后端或生产批准策略的验收。消费者更新前仍须先获得独立发布授权并发布正式 npm 版本，再以官方 registry 的同一精确稳定版本接入；没有源码目录联调例外。

@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { lazy, Suspense, useId, type ReactNode } from "react";
 import {
   Avatar,
   Badge,
+  LoadingRows,
   Button,
   Input,
   KeyValue,
@@ -14,6 +15,7 @@ import {
   Eye,
   KeyRound,
   LoaderCircle,
+  MessagesSquare,
   LockKeyhole,
   LogIn,
   RotateCw,
@@ -23,10 +25,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type ApplicationTemplateGroup = "应用外壳" | "认证模板" | "账户模板";
+const ChatExample = lazy(() => import("../applications/ai-agent/chat/ChatExample"));
+
+export type ApplicationTemplateGroup = "功能模板" | "应用外壳" | "认证模板" | "账户模板";
 
 export type ApplicationTemplateId =
   | "app-shell"
+  | "chat-workspace"
   | "form-dialog"
   | "secret-dialog"
   | "load-state"
@@ -94,6 +99,20 @@ export type ApplicationTemplateBlockKind =
 
 export const applicationTemplateCatalog: readonly ApplicationTemplateCatalogItem[] =
   [
+    {
+      id: "chat-workspace",
+      docId: "chat-page",
+      group: "功能模板",
+      label: "AI-Agent / Chat",
+      summary: "编程对话、折叠过程、工具输出与自适应输入",
+      defaultWidth: "full",
+      defaultHeight: 640,
+      icon: MessagesSquare,
+      defaultTitle: "修复输入框的换行布局",
+      defaultDescription: "chat-ui · main",
+      titleLabel: "会话标题",
+      descriptionLabel: "会话副标题",
+    },
     {
       id: "app-shell",
       docId: "app-shell",
@@ -919,6 +938,14 @@ export function ApplicationTemplatePreview({
   );
 
   switch (id) {
+    case "chat-workspace":
+      return (
+        <div className="builder-app-template builder-template-chat-workspace">
+          <Suspense fallback={<LoadingRows label="正在加载 Chat 模板" />}>
+            <ChatExample title={title} subtitle={description} />
+          </Suspense>
+        </div>
+      );
     case "app-shell":
       return (
         <div className="builder-app-template builder-template-app-shell">

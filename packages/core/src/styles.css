@@ -2978,18 +2978,88 @@ code,
     justify-content: flex-start;
     margin-left: 0;
   }
-  .ui-code-block-header {
+  :where(.ui-code-block:not([data-variant="snippet"])) .ui-code-block-header {
     align-items: flex-start;
     flex-wrap: wrap;
   }
-  .ui-code-block-actions {
+  :where(.ui-code-block:not([data-variant="snippet"])) .ui-code-block-actions {
     width: 100%;
     justify-content: flex-end;
   }
-  .ui-code-block-actions .ui-code-block-tool {
+  :where(.ui-code-block:not([data-variant="snippet"]))
+    .ui-code-block-actions .ui-code-block-tool {
     width: 40px;
     min-width: 40px;
     min-height: 38px;
+  }
+}
+/* A fenced snippet is a single toolbar row at every width; the panel variant
+   keeps its existing wrapping toolbar for filenames and host actions. */
+.ui-code-block[data-variant="snippet"] {
+  container: sf-code-snippet / inline-size;
+  --ui-code-snippet-header-height: 48px;
+}
+.ui-code-block[data-variant="snippet"] .ui-code-block-header {
+  box-sizing: border-box;
+  block-size: var(--ui-code-snippet-header-height);
+  min-block-size: 0;
+  padding: 0 6px 0 16px;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.ui-code-block[data-variant="snippet"] .ui-code-block-identity {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ui-code-block-language {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.ui-code-block[data-variant="snippet"] .ui-code-block-actions {
+  width: auto;
+  flex: none;
+  align-self: stretch;
+  gap: 1px;
+}
+.ui-code-block[data-variant="snippet"] .ui-code-block-tool {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 0;
+}
+.ui-code-block[data-variant="snippet"] .ui-code-block-pre {
+  padding: 0 16px 12px;
+  font-size: 12px;
+  line-height: max(1.5em, 20px);
+  tab-size: 2;
+}
+@container sf-code-snippet (width < 600px) {
+  .ui-code-block[data-variant="snippet"] .ui-code-block-header {
+    --ui-code-snippet-header-height: 44px;
+    padding-inline: 11px 4px;
+  }
+  .ui-code-block[data-variant="snippet"] .ui-code-block-language {
+    font-size: 11px;
+  }
+  .ui-code-block[data-variant="snippet"] .ui-code-block-tool {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    /* Include the header's divider pixel in the touch target, not its layout. */
+    align-self: flex-start;
+    border-radius: 6px;
+  }
+  .ui-code-block[data-variant="snippet"] .ui-code-block-wrap {
+    display: none;
+  }
+  .ui-code-block[data-variant="snippet"] .ui-code-block-pre {
+    padding: 12px;
+    font-size: 12.5px;
+    line-height: 1.85;
   }
 }
 @media (forced-colors: active) {
@@ -3052,23 +3122,22 @@ code,
 .ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .ui-nav-group-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 10px; font-weight: var(--weight-label); font-variant-numeric: tabular-nums; }
 .ui-nav-group-chevron { width: 14px; height: 14px; color: var(--muted); transition: transform var(--motion-fast) var(--ease); }
-.ui-nav-group[data-expanded] .ui-nav-group-chevron { transform: rotate(180deg); }
+.ui-nav-group[data-expanded] > .ui-nav-group-head > .ui-nav-group-chevron { transform: rotate(180deg); }
 /* The group's own page is a row inside the panel, not a second hit target in
    the header: the header has to stay one obvious toggle. */
 .ui-nav-group-overview { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 4px 4px; padding: 6px 8px; border-radius: 6px; color: var(--accent-ink); font-size: 12px; font-weight: var(--weight-label); text-decoration: none; }
 .ui-nav-group-overview:hover { background: var(--accent-soft); }
 .ui-nav-group-overview[aria-current="page"] { background: var(--accent-soft); }
 .ui-nav-group-overview svg { width: 13px; height: 13px; }
-/* The panel animates between 0fr and 1fr, so no height measurement is needed.
-   `visibility` keeps the collapsed links out of the tab order and the
-   accessibility tree even while they are still painted at zero height. */
+/* Animate only the owning group's panel. Ancestors must not reveal
+   collapsed descendants in a nested directory. */
 .ui-nav-group-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows var(--motion-base) var(--ease), opacity var(--motion-fast) var(--ease), visibility 0s linear var(--motion-base); }
 .ui-nav-group-inner { min-height: 0; overflow: hidden; }
-.ui-nav-group[data-expanded] .ui-nav-group-panel { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows var(--motion-base) var(--ease), opacity var(--motion-fast) var(--ease) 40ms, visibility 0s; }
+.ui-nav-group[data-expanded] > .ui-nav-group-panel { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows var(--motion-base) var(--ease), opacity var(--motion-fast) var(--ease) 40ms, visibility 0s; }
 @media (prefers-reduced-motion: reduce) {
   .ui-nav-group-panel,
-  .ui-nav-group[data-expanded] .ui-nav-group-panel { transition: none; }
-  .ui-nav-group-toggle svg { transition: none; }
+  .ui-nav-group[data-expanded] > .ui-nav-group-panel { transition: none; }
+  .ui-nav-group-chevron { transition: none; }
 }
 .ui-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 .ui-table th { color: var(--muted); background: var(--surface-soft); font-size: 12px; font-weight: var(--weight-label); }

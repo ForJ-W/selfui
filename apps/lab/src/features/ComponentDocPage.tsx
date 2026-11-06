@@ -17,11 +17,12 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   categoryById,
   collectionById,
+  collectionForDoc,
   componentDocs,
   docById,
-  type DocCategory,
 } from "../docs";
-import { categoryHref } from "../navigation";
+import { categoryHref, featureHref, publicHref } from "../navigation";
+import { featuresUsingCapability } from "../applications/registry";
 import { LivePreview, PreviewControls, usePreviewPlayground } from "./previews";
 
 function AnimatedContentSize({
@@ -72,13 +73,11 @@ export default function ComponentDocPage({
   onOpenDoc,
   onOpenDocs,
   onOpenCollection,
-  onOpenCategory,
 }: {
   id: string;
   onOpenDoc: (id: string) => void;
   onOpenDocs: () => void;
   onOpenCollection: () => void;
-  onOpenCategory: (category: DocCategory) => void;
 }) {
   const doc = docById.get(id);
   const [view, setView] = useState("preview");
@@ -87,15 +86,16 @@ export default function ComponentDocPage({
     return (
       <EmptyState
         title="文档不存在"
-        description="这个组件文档路径没有对应的公开入口。"
-        action={<Button onClick={onOpenDocs}>返回组件文档</Button>}
+        description="这个路径没有对应的公共能力文档。"
+        action={<Button onClick={onOpenDocs}>返回公共目录</Button>}
       />
     );
   }
-  const category = categoryById(doc.category);
-  const collection = collectionById(category.collection);
+  const collection = collectionById(collectionForDoc(doc));
+  const category = categoryById(doc.category, collection.id);
+  const usedBy = featuresUsingCapability(doc.id);
   const categoryDocs = componentDocs.filter(
-    (item) => item.category === doc.category,
+    (item) => item.category === doc.category && collectionForDoc(item) === collection.id,
   );
   const position = categoryDocs.findIndex((item) => item.id === doc.id);
   const previous = categoryDocs[position - 1];
@@ -104,18 +104,15 @@ export default function ComponentDocPage({
   return (
     <article className="docs-detail">
       <div className="docs-breadcrumb">
+        <a href={publicHref()}>公共</a><span>/</span>
         <Button size="small" variant="ghost" onClick={onOpenCollection}>
           <ArrowLeft aria-hidden="true" />
-          {collection.id === "components" ? "组件" : "应用"}
+          {collection.label}
         </Button>
         <span>/</span>
         <a
           className="docs-breadcrumb-link"
-          href={categoryHref(doc.category)}
-          onClick={(event) => {
-            event.preventDefault();
-            onOpenCategory(doc.category);
-          }}
+          href={categoryHref(doc.category, collection.id)}
         >
           {category.label}
         </a>
@@ -131,7 +128,7 @@ export default function ComponentDocPage({
               key={doc.id}
               className="docs-name-copy"
               value={doc.name}
-              label={`复制 ${doc.name} 组件名`}
+              label={`复制 ${doc.name} ${collection.label}名`}
               display="action"
             />
           </div>
@@ -139,9 +136,10 @@ export default function ComponentDocPage({
         </div>
       </header>
 
+      {usedBy.length > 0 && <section className="lab-capability-used-by" aria-label="使用此公共能力的应用功能"><strong>被以下功能引用</strong>{usedBy.map(({ application, feature }) => <a key={`${application.id}/${feature.id}`} href={featureHref(application.id, feature.id)}>{application.name} / {feature.name}</a>)}</section>}
       <section
         className="docs-section docs-example-section"
-        aria-label="组件预览与代码"
+        aria-label={`${collection.label}预览与代码`}
       >
         <Tabs
           value={view}
@@ -272,7 +270,7 @@ export default function ComponentDocPage({
         )}
         <Button onClick={onOpenCollection}>
           <BookOpenText aria-hidden="true" />
-          {collection.id === "components" ? "组件目录" : "应用目录"}
+          {collection.label}目录
         </Button>
         {next ? (
           <Button variant="ghost" onClick={() => onOpenDoc(next.id)}>

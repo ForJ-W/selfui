@@ -48,6 +48,41 @@ describe("shared typography", () => {
   }
 });
 
+describe("fenced code snippet toolbar", () => {
+  it("uses a plain language label and does not add an implicit download", () => {
+    const { rerender } = render(<CodeBlock variant="snippet" code="const a = 1;" language="tsx" />);
+    const snippet = screen.getByRole("region", { name: "代码块" });
+    expect(snippet).toHaveAttribute("data-variant", "snippet");
+    expect(screen.getByText("tsx")).toHaveClass("ui-code-block-language");
+    expect(screen.getByRole("button", { name: "复制代码" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /下载/ })).toBeNull();
+    rerender(<CodeBlock code="const a = 1;" language="tsx" />);
+    expect(snippet).not.toHaveAttribute("data-variant");
+    expect(screen.getByRole("button", { name: "下载 snippet.tsx" })).toBeVisible();
+  });
+
+  it("sets a single 48px / 44px toolbar row, separate from the legacy panel wrap", () => {
+    const variant = '.ui-code-block[data-variant="snippet"]';
+    const header = `${variant} .ui-code-block-header`;
+    const narrowStart = core.indexOf("@container sf-code-snippet (width < 600px)");
+    expect(narrowStart).toBeGreaterThan(-1);
+    const wide = core.slice(0, narrowStart);
+    const narrow = core.slice(narrowStart, core.indexOf("@media (forced-colors", narrowStart));
+    expect(declarations(wide, header)).toMatchObject({
+      "box-sizing": "border-box", "flex-wrap": "nowrap", "block-size": "var(--ui-code-snippet-header-height)",
+    });
+    expect(declarations(wide, variant)["--ui-code-snippet-header-height"]).toBe("48px");
+    expect(declarations(wide, `${variant} .ui-code-block-actions`).width).toBe("auto");
+    const mobilePanel = wide.slice(wide.lastIndexOf("@media (max-width: 620px)"));
+    expect(declarations(mobilePanel, ':where(.ui-code-block:not([data-variant="snippet"])) .ui-code-block-header')["flex-wrap"]).toBe("wrap");
+    expect(declarations(narrow, header)["--ui-code-snippet-header-height"]).toBe("44px");
+    expect(declarations(narrow, `${variant} .ui-code-block-tool`)).toMatchObject({
+      width: "44px", "min-width": "44px", height: "44px", "min-height": "44px", "align-self": "flex-start",
+    });
+    expect(declarations(narrow, `${variant} .ui-code-block-wrap`).display).toBe("none");
+  });
+});
+
 describe("native nested scrolling", () => {
   it("lets a generic area chain on either axis while keeping select menus contained", () => {
     expect(declarations(core, ".ui-scroll-area")["overscroll-behavior"]).toBe(

@@ -180,7 +180,7 @@ describe("interactive catalog examples", () => {
   it("filters the wall from the search field at the top of the page", async () => {
     const user = userEvent.setup();
     const { container } = gallery();
-    const search = screen.getByRole("textbox", { name: "搜索组件" });
+    const search = screen.getByRole("textbox", { name: "搜索能力" });
     const cardIds = () =>
       [...container.querySelectorAll(".docs-index-card")].map((card) =>
         card.getAttribute("data-doc-id"),
@@ -198,7 +198,7 @@ describe("interactive catalog examples", () => {
     expect(cardIds()).toHaveLength(componentDocs.length);
 
     await user.type(search, "zzz-not-a-document");
-    expect(screen.getByText("没有匹配的组件")).toBeInTheDocument();
+    expect(screen.getByText("没有匹配的能力")).toBeInTheDocument();
     expect(container.querySelector(".docs-index-grid")).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "清除搜索" }));
@@ -222,7 +222,7 @@ it("copies the component name from a catalog card without following its document
   expect(onOpenDoc).not.toHaveBeenCalled();
   expect(
     within(card).getByRole("link", { name: "PasswordInput" }),
-  ).toHaveAttribute("href", "#/docs/password-input");
+  ).toHaveAttribute("href", "#/public/components/password-input");
   await user.click(within(card).getByRole("link", { name: "详情" }));
   expect(onOpenDoc).toHaveBeenCalledWith("password-input");
 });
