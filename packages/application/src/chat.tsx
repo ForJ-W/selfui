@@ -242,10 +242,19 @@ export function ChatComposer({
     const input = inputRef.current;
     if (!input || layout !== "adaptive") return;
     const originalHeight = input.style.height;
+    let frame: number | null = null;
+    // Sizing mutates the observed form; defer it outside observer delivery.
+    const scheduleMeasure = () => {
+      if (frame !== null) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = null;
+        measure();
+      });
+    };
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
-        : new ResizeObserver(measure);
+        : new ResizeObserver(scheduleMeasure);
     if (observer) {
       for (const ref of [formRef, startRef, optionsRef, endRef]) {
         if (ref.current) observer.observe(ref.current);
@@ -255,6 +264,7 @@ export function ChatComposer({
     }
     return () => {
       observer?.disconnect();
+      if (frame !== null) window.cancelAnimationFrame(frame);
       if (!observer) window.removeEventListener("resize", measure);
       // Adaptive sizing is opt-in; restore the caller's height when leaving it.
       input.style.height = originalHeight;

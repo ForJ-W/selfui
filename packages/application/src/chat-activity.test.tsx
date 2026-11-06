@@ -355,6 +355,68 @@ describe("agent conversation presentation", () => {
     expect(input.style.height).toBe("64px");
   });
 
+  it("defers and coalesces observer sizing, then cancels it when adaptive sizing stops", () => {
+    let notify: ResizeObserverCallback = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const frames: FrameRequestCallback[] = [];
+    const request = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback) => {
+        frames.push(callback);
+        return frames.length - 1;
+      });
+    const cancel = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => {});
+    const props = {
+      value: "preserved draft",
+      "aria-label": "Draft",
+      style: { height: "64px" },
+      onValueChange: vi.fn(),
+      onSubmit: vi.fn(),
+    };
+    const { container, rerender, unmount } = render(
+      <ChatComposer {...props} layout="adaptive" />,
+    );
+    const input = screen.getByRole("textbox");
+    const form = container.querySelector("form")!;
+    Object.defineProperty(form, "clientWidth", { value: 366 });
+    Object.defineProperty(input, "scrollHeight", { get: () => 24 });
+    const resize = () => notify([], {} as ResizeObserver);
+    act(() => {
+      resize();
+      resize();
+    });
+    expect(form).toHaveAttribute("data-layout", "compact");
+    expect(request).toHaveBeenCalledTimes(1);
+    act(() => frames[0](0));
+    expect(form).toHaveAttribute("data-layout", "expanded");
+    expect(screen.getByRole("textbox")).toBe(input);
+    expect(input).toHaveValue("preserved draft");
+    act(resize);
+    expect(request).toHaveBeenCalledTimes(2);
+    rerender(<ChatComposer {...props} layout="stacked" />);
+    expect(cancel).toHaveBeenCalledWith(1);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(input.style.height).toBe("64px");
+    rerender(<ChatComposer {...props} layout="adaptive" />);
+    act(resize);
+    expect(request).toHaveBeenCalledTimes(3);
+    unmount();
+    expect(cancel).toHaveBeenCalledWith(2);
+    expect(disconnect).toHaveBeenCalledTimes(2);
+  });
+
   it("measures the same compact width even when expanded, and responds to viewport resizing", () => {
     vi.stubGlobal("ResizeObserver", undefined);
     const { container } = render(
