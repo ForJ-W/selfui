@@ -613,3 +613,5 @@ export { ChatResponse, ChatSessionNavigation, ChatRunNotice, ChatFileList, type 
 export { ChatChangeSummary, ChatFileReview, type ChatReviewFile } from "./chat-review";
 
 export { ChatExploration, ChatToolDetails, type ChatExplorationStep, type ChatToolDetail } from "./chat-tool-details";
+
+export { ChatMarkdown } from "./chat-markdown";

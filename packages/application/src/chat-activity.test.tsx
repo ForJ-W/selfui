@@ -1,5 +1,12 @@
 import { createRef, useState } from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "@selfui/core";
 import {
@@ -531,4 +538,39 @@ describe("agent conversation presentation", () => {
       screen.queryByRole("button", { name: "回到最新内容" }),
     ).not.toBeInTheDocument();
   });
+});
+
+it("supports host one-shot approval policy without session permission or premature execution", async () => {
+  const onDecision = vi.fn();
+  const { rerender } = render(
+    <ChatApproval
+      title="核对本次操作"
+      description="需要业务确认"
+      allowSession={false}
+      allowOnceLabel="核对并审批"
+      allowOnceDisabled
+      details={<p>固定快照</p>}
+      onDecision={onDecision}
+    />,
+  );
+  expect(
+    screen.queryByRole("button", { name: "本次会话允许" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "核对并审批" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "拒绝" })).toBeEnabled();
+  rerender(
+    <ChatApproval
+      title="核对本次操作"
+      description="需要业务确认"
+      allowSession={false}
+      allowOnceLabel="核对并审批"
+      details={<p>固定快照</p>}
+      onDecision={onDecision}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "核对并审批" }));
+  await waitFor(() =>
+    expect(onDecision).toHaveBeenCalledExactlyOnceWith("allow-once"),
+  );
+  expect(screen.getByText("固定快照")).toBeInTheDocument();
 });

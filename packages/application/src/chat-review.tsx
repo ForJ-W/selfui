@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Button, CopyValue, Dialog, ScrollArea, Tabs } from "@selfui/core";
+import { Button, CopyValue, Dialog, ScrollArea, Select, Tabs } from "@selfui/core";
 import { FileCode2, X } from "lucide-react";
 import { ChatArtifactPanel } from "./chat";
 import {
@@ -19,23 +19,25 @@ export function ChatChangeSummary({
   label = `${files.length} 个文件已更改`,
   onOpenFile,
   action,
+  showCounts = true,
 }: {
   files: readonly ChatReviewFile[];
   label?: ReactNode;
   onOpenFile?: (path: string) => void;
   action?: ReactNode;
+  showCounts?: boolean;
 }) {
   if (!files.length) return null;
   return (
     <section className="sf-chat-changes" aria-label="文件更改">
-      <span>{label}</span>
+      <span className="sf-chat-changes-label">{label}</span>
       <ul>
         {files.map(({ path, lines }) => {
           const name = path.split(/[\\/]/u).at(-1) || path;
           const fileLabel = (
             <>
               <FileCode2 aria-hidden="true" />
-              <span>{name}</span>
+              <span className="sf-chat-change-name">{name}</span>
             </>
           );
           return (
@@ -51,7 +53,7 @@ export function ChatChangeSummary({
               ) : (
                 <span title={path}>{fileLabel}</span>
               )}
-              <ChatDiffCounts lines={lines} />
+              {showCounts && <ChatDiffCounts lines={lines} />}
             </li>
           );
         })}
@@ -75,8 +77,16 @@ type ReviewProps = {
   file: ChatReviewFile;
   onClose: () => void;
   dock?: boolean;
+  files?: readonly ChatReviewFile[];
+  onSelectFile?: (path: string) => void;
 };
-function FileReview({ file, onClose, dock = false }: ReviewProps) {
+function FileReview({
+  file,
+  onClose,
+  dock = false,
+  files,
+  onSelectFile,
+}: ReviewProps) {
   const wide = useSyncExternalStore(subscribeToDockSize, canDock, cannotDock);
   const [mode, setMode] = useState("diff");
   const hasPatch = file.lines.length > 0;
@@ -106,6 +116,25 @@ function FileReview({ file, onClose, dock = false }: ReviewProps) {
   );
   const body = (
     <div className="sf-chat-review-content">
+      {files &&
+        files.length > 1 &&
+        onSelectFile &&
+        files.some((item) => item.path === file.path) && (
+          <Select
+            aria-label="选择审阅文件"
+            size="small"
+            value={file.path}
+            onValueChange={(path) => {
+              if (files.some((item) => item.path === path)) onSelectFile(path);
+            }}
+          >
+            {files.map((item) => (
+              <option key={item.path} value={item.path}>
+                {item.path}
+              </option>
+            ))}
+          </Select>
+        )}
       <div className="sf-chat-review-tools">
         {hasPatch && <ChatDiffCounts lines={file.lines} />}
         <CopyValue

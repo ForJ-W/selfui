@@ -27,6 +27,7 @@ import {
   demoExploration,
   demoExploredFiles,
   demoFile,
+  demoChangedFiles,
   initialPrompt,
   type useChatDemo,
 } from "./chat-demo";
@@ -35,7 +36,12 @@ import { SampleReply } from "./ChatSampleReply";
 
 type Demo = ReturnType<typeof useChatDemo>;
 export function isDemoFinished({ view, busy }: Demo) {
-  return view === "complete" || view === "rich" || (view === "tools" && !busy);
+  return (
+    view === "complete" ||
+    view === "rich" ||
+    view === "files" ||
+    (view === "tools" && !busy)
+  );
 }
 
 const terminalLines = [
@@ -126,6 +132,7 @@ export function ChatDemoTurn({
   const duration = durationLabel(elapsed);
   const custom = prompt !== initialPrompt;
   const rich = view === "rich";
+  const changedFiles = view === "files" ? demoChangedFiles : [demoFile];
   const status = failed
     ? "error"
     : stopped
@@ -168,6 +175,7 @@ export function ChatDemoTurn({
     "streaming",
     "complete",
     "rich",
+    "files",
   ].includes(progress);
   const showVerification =
     hasPatch && (progress !== "tools" || source === "tools");
@@ -186,7 +194,11 @@ export function ChatDemoTurn({
         }
         status={status}
         open={
-          activityOpen ?? (view !== "complete" && view !== "rich" && !streaming)
+          activityOpen ??
+          (view !== "complete" &&
+            view !== "rich" &&
+            view !== "files" &&
+            !streaming)
         }
         onOpenChange={setActivityOpen}
       >
@@ -241,23 +253,26 @@ export function ChatDemoTurn({
         )}
         {hasPatch && (
           <>
-            <ChatToolCall
-              kind="edit"
-              label={
-                <>
-                  Edited <code>composer.tsx</code>
-                </>
-              }
-              status="complete"
-              patch={demoFile.lines}
-              defaultOpen={view === "tools"}
-            >
-              <ChatFileDiff
-                filename={demoFile.path}
-                lines={demoFile.lines}
-                onOpenFile={() => openFile(demoFile)}
-              />
-            </ChatToolCall>
+            {changedFiles.map((file) => (
+              <ChatToolCall
+                key={file.path}
+                kind="edit"
+                label={
+                  <>
+                    Edited <code>{file.path.split("/").at(-1)}</code>
+                  </>
+                }
+                status="complete"
+                patch={file.lines}
+                defaultOpen={view === "tools"}
+              >
+                <ChatFileDiff
+                  filename={file.path}
+                  lines={file.lines}
+                  onOpenFile={() => openFile(file)}
+                />
+              </ChatToolCall>
+            ))}
             <ChatToolCall
               kind="tool"
               icon={<Globe />}
@@ -352,9 +367,12 @@ export function ChatDemoTurn({
       {finished && (
         <>
           <ChatChangeSummary
-            files={[demoFile]}
-            label="1 file changed"
-            onOpenFile={() => openFile(demoFile)}
+            files={changedFiles}
+            showCounts={view !== "files"}
+            onOpenFile={(path) => {
+              const file = changedFiles.find((item) => item.path === path);
+              if (file) openFile(file);
+            }}
             action={
               <Button size="small" onClick={() => openFile(demoFile)}>
                 查看更改

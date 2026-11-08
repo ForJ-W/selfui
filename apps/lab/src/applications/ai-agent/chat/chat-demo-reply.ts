@@ -61,49 +61,27 @@ export const richReplyRows = [
 ];
 export const richReplyQuote = "布局可以改变，但草稿与编辑器的身份保持稳定。";
 
-function blockText(block: ReplyBlock): string {
-  if (block.kind === "paragraph")
-    return block.segments.map(({ text }) => text).join("");
-  if (block.kind === "list") return block.items.join("");
-  return block.text;
-}
-export const demoReplyLength = blocks.reduce(
-  (length, block) => length + blockText(block).length,
-  0,
-);
-
-// This is fixture data, not a Markdown parser. Reveal the same blocks that
-// will be used at completion so headings, lists and snippets never remount.
-export function visibleBlocks(
-  visibleChars = demoReplyLength,
-): readonly ReplyBlock[] {
-  if (visibleChars >= demoReplyLength) return blocks;
-  let remaining = visibleChars;
-  const take = (text: string) => {
-    const shown = text.slice(0, Math.max(remaining, 0));
-    remaining -= shown.length;
-    return shown;
-  };
-  return blocks.flatMap((block): ReplyBlock[] => {
-    if (remaining <= 0) return [];
-    if (block.kind === "paragraph") {
-      return [
-        {
-          ...block,
-          segments: block.segments.map((segment) => ({
-            ...segment,
-            text: take(segment.text),
-          })),
-        },
-      ];
-    }
-    if (block.kind === "list") {
-      return [{ ...block, items: block.items.map(take).filter(Boolean) }];
-    }
-    return [{ ...block, text: take(block.text) }];
-  });
-}
-
+// The Lab now feeds the same Markdown API consumers use. Its clock is still
+// explicitly synthetic; this is not an inference or command-execution runtime.
+const markdown = blocks
+  .map((block) => {
+    if (block.kind === "paragraph")
+      return block.segments
+        .map(({ text, format }) =>
+          format === "strong"
+            ? `**${text}**`
+            : format === "code"
+              ? `\`${text}\``
+              : text,
+        )
+        .join("");
+    if (block.kind === "heading") return `## ${block.text}`;
+    if (block.kind === "list")
+      return block.items.map((item) => `- ${item}`).join("\n");
+    return `\`\`\`${block.language}\n${block.text}\n\`\`\``;
+  })
+  .join("\n\n");
+export const demoReplyLength = markdown.length;
 export type SampleReplyProps = {
   rich?: boolean;
   custom: boolean;
@@ -112,15 +90,9 @@ export type SampleReplyProps = {
 export function demoReplyText({
   rich,
   custom,
-  visibleChars,
+  visibleChars = demoReplyLength,
 }: SampleReplyProps) {
-  const paragraphs = visibleBlocks(visibleChars).map((block) => {
-    if (block.kind === "list")
-      return block.items.map((item) => `- ${item}`).join("\n");
-    if (block.kind === "code")
-      return `\`\`\`${block.language}\n${block.text}\n\`\`\``;
-    return blockText(block);
-  });
+  const paragraphs = [markdown.slice(0, Math.max(0, visibleChars))];
   if (custom) paragraphs.unshift(customReplyNote);
   if (rich)
     paragraphs.push(

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import userEvent from "@testing-library/user-event";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -102,4 +103,67 @@ it("renders an unmodified source with no fake diff or change totals", () => {
   expect(screen.queryByRole("tablist")).toBeNull();
   expect(screen.queryByText("+0")).toBeNull();
   expect(screen.getByText(/<img src=x>/)).toBeVisible();
+});
+
+it("keeps a multi-file list and review action together and can hide only the line counts", () => {
+  const onOpenFile = vi.fn();
+  const open = vi.fn();
+  const files = [
+    file,
+    { ...file, path: "other/example.ts" },
+    { ...file, path: "src/long-file-name.ts" },
+  ];
+  const { rerender } = render(
+    <ChatChangeSummary
+      files={files}
+      showCounts={false}
+      onOpenFile={onOpenFile}
+      action={<button onClick={open}>查看更改</button>}
+    />,
+  );
+  const summary = screen.getByRole("region", { name: "文件更改" });
+  expect(summary).toHaveTextContent("3 个文件已更改");
+  expect(within(summary).getAllByRole("listitem")).toHaveLength(3);
+  expect(within(summary).queryByText("+1")).toBeNull();
+  fireEvent.click(
+    within(summary).getAllByRole("button", { name: "example.ts" })[1],
+  );
+  expect(onOpenFile).toHaveBeenCalledExactlyOnceWith("other/example.ts");
+  fireEvent.click(screen.getByRole("button", { name: "查看更改" }));
+  expect(open).toHaveBeenCalledOnce();
+  rerender(<ChatChangeSummary files={files} />);
+  expect(screen.getAllByText("+1")).toHaveLength(3);
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("lets the host switch files in the same review without reading paths", async () => {
+  const user = userEvent.setup();
+  const second: ChatReviewFile = {
+    path: "src/second.ts",
+    lines: [{ kind: "add", text: "const second = true;", newLine: 1 }],
+    source: "const second = true;",
+  };
+  const files = [file, second];
+  function MultiFileReview() {
+    const [current, setCurrent] = useState(file);
+    return (
+      <ChatFileReview
+        file={current}
+        files={files}
+        onSelectFile={(path) => {
+          const selected = files.find((item) => item.path === path);
+          if (selected) setCurrent(selected);
+        }}
+        onClose={() => {}}
+      />
+    );
+  }
+  render(<MultiFileReview />);
+  await user.click(screen.getByRole("combobox", { name: "选择审阅文件" }));
+  await user.click(screen.getByRole("option", { name: second.path }));
+  const modal = screen.getByRole("dialog", {
+    name: `文件审阅：${second.path}`,
+  });
+  expect(within(modal).getByText("const second = true;")).toBeVisible();
+  expect(within(modal).queryByText("const ready = false;")).toBeNull();
 });

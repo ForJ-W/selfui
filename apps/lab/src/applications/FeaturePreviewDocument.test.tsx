@@ -31,7 +31,7 @@ it("accepts only registered preview IDs inside the frame, and validates the chat
       expect(isPreviewDocument(src, false)).toBe(false);
       expect(readPreviewRequest(src)).toEqual({
         preview: feature.preview,
-        scenario: "complete",
+        scenario: feature.preview === "chat" ? "files" : "complete",
       });
     }
   }
@@ -40,5 +40,18 @@ it("accepts only registered preview IDs inside the frame, and validates the chat
   ).toBeUndefined();
   expect(
     readPreviewRequest("?lab-preview=chat&scenario=unknown")?.scenario,
-  ).toBe("complete");
+  ).toBe("files");
+  expect(readPreviewRequest("?lab-preview=chat&scenario=complete")?.scenario).toBe("complete");
+});
+
+it("defaults the complete Chat preview to visible multi-file and attachment fixtures", async () => {
+  const { container } = render(
+    <FeaturePreviewDocument search="?lab-preview=chat" />,
+  );
+  expect(
+    await screen.findByRole("region", { name: "文件更改" }),
+  ).toHaveTextContent("4 个文件已更改");
+  expect(
+    container.querySelectorAll("form .sf-chat-attachments img"),
+  ).toHaveLength(2);
 });

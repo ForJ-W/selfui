@@ -269,6 +269,7 @@ export const chatDocs: ComponentDoc[] = [
       ),
       prop("onOpenFile", "(path: string) => void", "向宿主传递选中的路径。"),
       prop("label / action", "ReactNode", "计数摘要和可选审阅按钮。"),
+      prop("showCounts", "boolean", "默认显示增删行；false 只列文件名，适用于紧凑多文件摘要。"),
     ],
   ),
   chatDoc(
@@ -284,6 +285,7 @@ export const chatDocs: ComponentDoc[] = [
         true,
       ),
       prop("onClose", "() => void", "请求宿主关闭审阅。", true),
+      prop("files / onSelectFile", "readonly ChatReviewFile[] / (path: string) => void", "可选多文件集合和选择回调；由宿主管理当前 file，不读取路径。"),
       prop(
         "dock",
         "boolean",
@@ -311,13 +313,13 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-attachments",
     "ChatAttachments",
-    "附件名称、详情与精确移除回调。",
-    `<ChatAttachments items={[{ id: "a", name: "notes.txt" }]} onRemove={removeAttachment} />`,
+    "纵向附件卡片，支持宿主缩略图、长文件名省略和精确移除。",
+    `<ChatAttachments items={[{ id: "a", name: "reference.png", thumbnail: <img src={previewUrl} alt="" /> }]} onRemove={removeAttachment} />`,
     [
       prop(
         "items",
         "readonly ChatAttachment[]",
-        "稳定 ID、名称和可选详情。",
+        "稳定 ID、名称、可选详情与 thumbnail 缩略图插槽。",
         true,
       ),
       prop(
@@ -326,6 +328,7 @@ export const chatDocs: ComponentDoc[] = [
         "仅回调选择项，不读文件或上传。",
       ),
     ],
+    ["thumbnail 由宿主提供并管理资源生命周期；组件不创建预览 URL、不读取或上传文件。"],
   ),
   chatDoc(
     "chat-composer",

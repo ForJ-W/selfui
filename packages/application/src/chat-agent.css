@@ -278,6 +278,9 @@
   grid-area: attachments;
   min-width: 0;
   margin: 0 4px 7px;
+  max-height: min(228px, 28dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .sf-chat-composer-footer {
   display: flex;

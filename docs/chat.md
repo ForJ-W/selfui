@@ -20,15 +20,16 @@ SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 
 - `packages/application/src/chat-agent.css`：独立的 agent 外观、阅读宽度、响应式标题/操作栏和输入框排版；仅在选用 agent 外观或 adaptive 输入时生效。局部浅/深色 token 不修改宿主根主题。
 - `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、只读终端、差异、批准、附件、回复操作及跟随阅读位置的聊天记录。
 - `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、会话导航、运行反馈和文件列表。
+- `packages/application/src/chat-markdown.tsx`：可选安全 Markdown/GFM 解析，共用 `.sf-chat-prose` 与 SelfUI snippet 代码块；宿主通过 `ChatContent format="markdown"` 或 `ChatMarkdown` 选择。
 - `packages/application/src/chat-tool-details.tsx`：公共探索步骤、工具参数/响应和元信息展示。
 - `packages/core/src/index.tsx`：既有 `CodeBlock` 增加独立 `snippet` 变体；通用 `panel` 模式不变。
 - `packages/application/src/chat-review.tsx`：变更摘要和文件审阅；差异与源码共用同一份宿主数据，桌面可停靠，窄视口用对话框。
 - `apps/lab/src/applications/ai-agent/chat/ChatExample.tsx`、`ChatDemoTurn.tsx`：宿主组合、内存草稿、附件元数据、演示交互和示例内容。
 - `apps/lab/src/applications/ai-agent/chat/chat-demo.ts`：仅 Lab 的合成回放时钟；十种入口状态为完成、完整过程、思考、命令、工具、流式、失败、批准、停止和丰富内容。完整过程按思考 → 探索 → 第一条命令 → 文件/工具 → 验证命令 → 流式 → 完成推进；单一虚拟毫秒时钟控制阶段、输出与各命令耗时，暂停/变速不会推进隐藏阶段，停止不会补出后续验证或成功码。
-- `ChatSampleReply.tsx` / `chat-demo-reply.ts`：Lab 的同一份结构化合成回复，通过公共 `ChatResponse`、`CodeBlock` 逐步展示。流式、停止、完成和历史消息使用相同段落/标题/列表/代码结构，完成不从纯文本突然切换成另一套排版，代码块的换行选择也不丢失。这不是通用 Markdown 解析器。
+- `ChatSampleReply.tsx` / `chat-demo-reply.ts`：Lab 逐步送入同一份 Markdown/GFM 文本，经公共 `ChatMarkdown` 展示。流式、停止、完成和历史消息使用同一解析器与代码块组件，不从纯文本突然切换成另一套排版。Lab 时钟与文本都是合成示例，不是真正的模型流。
 - `ChatPreviewControls.tsx` 位于 iframe 外的预览工具栏；`chat-preview-channel.ts` 仅在注册的同源父子预览间传递回放状态和有限控制消息，不传草稿或文件。切换状态、主题、设备和功能标签不重建 iframe；尺寸由全应用共享的预览工具决定。
 
-模型 SDK、SSE/WebSocket 协议、真正的工具执行、OAuth、会话存储、上传、执行批准策略及商业授权全部由宿主负责。组件没有网络或存储运行时。新增的包依赖为零，不修改其它业务仓库，不发布 npm 或镜像。
+模型 SDK、SSE/WebSocket 协议、真正的工具执行、OAuth、会话存储、上传、执行批准策略及商业授权全部由宿主负责。组件没有网络或存储运行时。`react-markdown` 和 `remark-gfm` 是 application 的精确版本依赖；没有原始 HTML 执行或远程图片请求。
 
 ## 组合方式
 
@@ -66,6 +67,8 @@ import "@selfui/application/styles.css";
 
 父容器必须有可用高度。`ChatThread` 默认从末尾展示；`initialPosition="start"` 适用于文档预览。只有读者在末尾时才自动跟随更新；向上滚动会保留位置，并显示「回到最新内容」。不要给不断更新的整段流式文字加 `aria-live`。
 
+`ChatContent` 默认仍是普通文本/代码。只有明确对助手回复使用 `format="markdown"` 才走共享 Markdown/GFM 渲染；用户消息应保持文本模式。`ChatMarkdown` 可直接展示 `text` 字符串，适合已经由宿主按消息边界存储的回复。渲染器禁用原始 HTML，链接只允许 HTTP(S)、mailto 与相对地址，拒绝控制字符、反斜线、凭据和其它协议；图片只展示替代文本，不会加载远程资源。流式未闭合代码围栏仍以同一渲染器显示。
+
 `ChatHeader` 提供可选 `leading`、`actions`、`subtitle` 和 `wideActions`，原 `status` 保留。用 `ChatWorkspace` 的 `artifact` 插槽放审阅面板；不因打开审阅而重建聊天列。
 `ChatComposer` 提供 `attachments`、`leading`、`options`、`trailing`、`footer` 及宽视图专用 `wideOptions`、`footerContext`。自适应模式按真实可用宽度测量折行，而不是切换编辑器；窄视图与有附件时展开。输入法组合和 Shift+Enter 不提交；Enter 与表单提交共同受 `submitDisabled` 约束。生成中可以继续编辑下一条草稿，停止按钮应使用 `type="button"` 并由宿主取消实际请求。编辑器及其 ref 不因换行、附件或外观切换而重建。
 
@@ -74,13 +77,16 @@ import "@selfui/application/styles.css";
 - `ChatActivity` / `ChatToolCall`：`status` 为 `running | complete | error | waiting | stopped`，`defaultOpen` 只控制初始展开，`open` / `onOpenChange` 可选受控；通过按钮的 `aria-expanded` / `aria-controls` 管理独立折叠。
 - `ChatCommandOutput`：命令、输出、目录和状态来自宿主，允许换行、复制原始输出；未给退出码时不显示退出码。不执行字符串、不解释 HTML。
 - `ChatFileDiff`：接收带 `kind`、文本及可选新旧行号的行数组；增删同时有符号标记，不仅依赖颜色，长行在独立滚动区内展示。
-- `ChatChangeSummary`、`ChatFileReview`：基于宿主提供的差异计算增删行；仅展示和复制文本，不读取文件路径、不应用补丁、不提交更改。
-- `ChatApproval`：`onDecision` 只转交 `allow-once | allow-session | deny`。等待异步结果时禁用全部动作并防重入；失败明确说明未确认允许执行，允许重试。成功后是否撤销卡片、持久化批准及真正执行由宿主决定；组件不生成“已获授权”的运行时事实。
-- `ChatAttachments`：只展示 `id / name / detail`，移除仅回调 ID。不读取文件，不上传。
+- `ChatChangeSummary`、`ChatFileReview`：基于宿主提供的差异计算增删行；审阅可选接收 `files / onSelectFile`，在同一面板内切换多个宿主提供的文件。仅展示和复制文本，不读取文件路径、不应用补丁、不提交更改。
+- `ChatApproval`：`onDecision` 只转交 `allow-once | allow-session | deny`。`allowSession={false}` 可隐藏会话级授权；`disabled` 控制全部动作，`allowOnceDisabled` 只禁用允许动作而保留拒绝，`allowOnceLabel` 与 `details` 支持宿主保留一次性确认、快照复核和业务详情。等待异步结果时禁用全部动作并防重入；失败明确说明未确认允许执行，允许重试。成功后是否撤销卡片、持久化批准及真正执行由宿主决定；组件不生成“已获授权”的运行时事实。
+- `ChatAttachments`：纵向铺满可用宽度，每行包含缩略图/文件图标、单行省略的文件名和可选移除按钮。`id / name / detail / thumbnail` 由宿主传入；缩略图是装饰性 ReactNode 插槽，资源创建/回收归宿主。移除仅回调 ID，不读取文件、不上传。输入框内附件区有独立高度上限和纵向滚动，避免大量附件挤掉编辑区。
+- `ChatChangeSummary`：左侧计数、中间纵向文件列表、右侧审阅入口保持三列；长文件名省略，完整路径保留在 title。默认保留增删行，`showCounts={false}` 可显示参考图中的纯文件列表。
 - `ChatMessageActions`：中性回复操作容器，复制/反馈/重试由宿主明确提供。
 - `SandboxPreview` 的 opaque-origin、CSP 和显式执行同意边界不变。
 
-Lab 只读取文件选择器返回的名称/大小，不读取内容；批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
+完整 Chat 内联预览默认进入「多文件与附件」，直接显示 4 个各有独立差异的示例文件与 2 张缩略图附件；顶部同名按钮可恢复此场景。不新增独立预览页。公共 ChatAttachments / ChatChangeSummary 文档也各自展示多个条目，应用直接引用相同公共组件。切换设备/外观/演示状态不替换用户草稿；恢复示例附件以稳定 ID 追加，不覆盖已有本地附件。
+
+Lab 的缩略图来自仓库内置的合成 SVG，不是选择器读取的真实文件内容。Lab 只读取文件选择器返回的名称/大小，不读取内容；批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
 
 ## 回归与维护接入点
 

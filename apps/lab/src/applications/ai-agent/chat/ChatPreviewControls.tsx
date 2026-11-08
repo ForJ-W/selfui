@@ -39,6 +39,13 @@ export function ChatPreviewControls({
       </Select>
       <Button
         size="small"
+        disabled={!state}
+        onClick={() => onCommand({ action: "select", scenario: "files" })}
+      >
+        多文件与附件
+      </Button>
+      <Button
+        size="small"
         aria-label="完整回放"
         disabled={!state}
         onClick={() => onCommand({ action: "select", scenario: "replay" })}

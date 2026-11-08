@@ -415,11 +415,21 @@ export function ChatApproval({
   title = "允许执行这条命令？",
   description,
   command,
+  details,
+  allowSession = true,
+  allowOnceLabel = "允许一次",
+  allowOnceDisabled = false,
+  disabled = false,
   onDecision,
 }: {
   title?: string;
   description: string;
-  command: string;
+  command?: string;
+  details?: ReactNode;
+  allowSession?: boolean;
+  allowOnceLabel?: string;
+  allowOnceDisabled?: boolean;
+  disabled?: boolean;
   onDecision: (decision: ChatApprovalDecision) => void | Promise<void>;
 }) {
   const pending = useRef(false);
@@ -427,7 +437,7 @@ export function ChatApproval({
   const [error, setError] = useState(false);
   const id = useId();
   const decide = async (decision: ChatApprovalDecision) => {
-    if (pending.current) return;
+    if (pending.current || disabled) return;
     pending.current = true;
     setBusy(true);
     setError(false);
@@ -447,21 +457,27 @@ export function ChatApproval({
         {title}
       </h3>
       <p>{description}</p>
-      <pre>{command}</pre>
+      {command !== undefined && <pre>{command}</pre>}
+      {details}
       <div className="sf-chat-approval-actions">
         <Button
           variant="primary"
-          disabled={busy}
+          disabled={busy || disabled || allowOnceDisabled}
           onClick={() => void decide("allow-once")}
         >
-          允许一次
+          {allowOnceLabel}
         </Button>
-        <Button disabled={busy} onClick={() => void decide("allow-session")}>
-          本次会话允许
-        </Button>
+        {allowSession && (
+          <Button
+            disabled={busy || disabled}
+            onClick={() => void decide("allow-session")}
+          >
+            本次会话允许
+          </Button>
+        )}
         <Button
           variant="ghost"
-          disabled={busy}
+          disabled={busy || disabled}
           onClick={() => void decide("deny")}
         >
           拒绝
@@ -472,7 +488,13 @@ export function ChatApproval({
   );
 }
 
-export type ChatAttachment = { id: string; name: string; detail?: string };
+export type ChatAttachment = {
+  id: string;
+  name: string;
+  detail?: string;
+  /** Host-owned decorative thumbnail; the component never reads or uploads files. */
+  thumbnail?: ReactNode;
+};
 export function ChatAttachments({
   items,
   onRemove,
@@ -484,10 +506,12 @@ export function ChatAttachments({
     <ul className="sf-chat-attachments" aria-label="附件">
       {items.map((item) => (
         <li key={item.id}>
-          <FileText aria-hidden="true" />
-          <span>
-            <strong>{item.name}</strong>
-            {item.detail && <small>{item.detail}</small>}
+          <span className="sf-chat-attachment-thumbnail" aria-hidden="true">
+            {item.thumbnail ?? <FileText />}
+          </span>
+          <span className="sf-chat-attachment-info">
+            <strong title={item.name}>{item.name}</strong>
+            {item.detail && <small title={item.detail}>{item.detail}</small>}
           </span>
           {onRemove && (
             <Button

@@ -21,7 +21,7 @@ export function readPreviewRequest(search: string) {
     preview === "chat"
       ? (chatScenarios.find(
           ([value]) => value === query.get("scenario"),
-        )?.[0] ?? "complete")
+        )?.[0] ?? "files")
       : "complete";
   return { preview, scenario };
 }

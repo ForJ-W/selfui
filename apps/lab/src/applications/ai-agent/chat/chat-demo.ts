@@ -7,6 +7,7 @@ import type {
 import { demoReplyLength } from "./chat-demo-reply";
 
 export const chatScenarios = [
+  ["files", "多文件与附件"],
   ["complete", "完成回复"],
   ["replay", "完整过程"],
   ["thinking", "思考中"],
@@ -64,6 +65,35 @@ export const demoFile: ChatReviewFile = {
     .map((line) => line.text)
     .join("\n"),
 };
+// Each file has its own synthetic patch/source, shared by the summary and review.
+export const demoChangedFiles: readonly ChatReviewFile[] = [
+  demoFile,
+  {
+    path: "src/chat/useComposerLayout.ts",
+    lines: [
+      { kind: "remove", text: 'export const expanded = (value: string) => value.includes("\\n");', oldLine: 1 },
+      { kind: "add", text: "export const expanded = (lineCount: number) => lineCount > 1;", newLine: 1 },
+    ],
+    source: "export const expanded = (lineCount: number) => lineCount > 1;",
+  },
+  {
+    path: "src/chat/composer.css",
+    lines: [
+      { kind: "remove", text: ".composer { display: flex; }", oldLine: 1 },
+      { kind: "add", text: ".composer { display: grid; min-width: 0; }", newLine: 1 },
+      { kind: "add", text: '.composer[data-expanded="true"] { grid-template-columns: 1fr; }', newLine: 2 },
+    ],
+    source: '.composer { display: grid; min-width: 0; }\n.composer[data-expanded="true"] { grid-template-columns: 1fr; }',
+  },
+  {
+    path: "src/chat/composer.test.tsx",
+    lines: [
+      { kind: "add", text: '// Synthetic fixture, not an executed test result.', newLine: 1 },
+      { kind: "add", text: 'const cases = ["single line", "multiline", "stable editor", "attachments"];', newLine: 2 },
+    ],
+    source: '// Synthetic fixture, not an executed test result.\nconst cases = ["single line", "multiline", "stable editor", "attachments"];',
+  },
+];
 export const demoOriginalFile: ChatReviewFile = {
   path: demoFile.path,
   lines: [],

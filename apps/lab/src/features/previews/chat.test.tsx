@@ -44,3 +44,22 @@ it("updates the chosen capability from its own property controls", () => {
   );
   expect(screen.getByRole("heading", { name: "After" })).toBeVisible();
 });
+
+it("previews multiple attachments independently and removes only the chosen card", () => {
+  render(<ChatComponentPreview id="chat-attachments" />);
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  fireEvent.click(screen.getAllByRole("button", { name: /^移除 / })[0]);
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: /^移除 / }));
+  fireEvent.click(screen.getByRole("button", { name: "恢复示例附件" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+});
+it("previews a four-file summary with a review action without the Chat application", () => {
+  render(<ChatComponentPreview id="chat-change-summary" />);
+  expect(screen.getByRole("region", { name: "文件更改" })).toHaveTextContent(
+    "4 个文件已更改",
+  );
+  expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  fireEvent.click(screen.getByRole("button", { name: "查看更改" }));
+  expect(screen.getByRole("status")).toHaveTextContent("本地审阅入口");
+});

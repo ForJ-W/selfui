@@ -26,11 +26,13 @@ import {
   Square,
   SquarePen,
 } from "lucide-react";
+import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import { ChatDemoTurn, isDemoFinished } from "./ChatDemoTurn";
 import { SampleReply } from "./ChatSampleReply";
 import { useChatPreviewFrame } from "./chat-preview-channel";
 import {
   demoFile,
+  demoChangedFiles,
   initialPrompt,
   useChatDemo,
   type ChatScenario,
@@ -92,7 +94,9 @@ export default function ChatExample({
   const demo = useChatDemo(initialScenario);
   const [draft, setDraft] = useState("");
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const [attachments, setAttachments] = useState<ChatAttachment[]>(() =>
+    initialScenario === "files" ? [...chatAttachmentExamples] : [],
+  );
   const [sentAttachments, setSentAttachments] = useState<ChatAttachment[]>([]);
   const [history, setHistory] = useState<PastTurn[]>([]);
   const [dark, setDark] = useState(false);
@@ -109,6 +113,15 @@ export default function ChatExample({
     !demo.busy && (draft.trim().length > 0 || attachments.length > 0);
   const select = (scenario: ChatScenario) => {
     setReviewFile(null);
+    if (scenario === "files") {
+      // Explicitly restoring the fixture never replaces a user's draft/attachments.
+      setAttachments((current) => [
+        ...current,
+        ...chatAttachmentExamples.filter(
+          (sample) => !current.some((item) => item.id === sample.id),
+        ),
+      ]);
+    }
     demo.select(scenario);
   };
   useChatPreviewFrame(
@@ -192,6 +205,11 @@ export default function ChatExample({
           artifact={
             <ChatFileReview
               file={reviewFile}
+              files={demo.view === "files" ? demoChangedFiles : undefined}
+              onSelectFile={(path) => {
+                const file = demoChangedFiles.find((item) => item.path === path);
+                if (file) setReviewFile(file);
+              }}
               onClose={() => setReviewFile(null)}
               dock={embeddedPreview}
             />
@@ -249,7 +267,7 @@ export default function ChatExample({
           />
           <ChatThread
             key={demo.run}
-            initialPosition={demo.busy ? "end" : "start"}
+            initialPosition={demo.busy || demo.view === "files" ? "end" : "start"}
           >
             {history.map((turn) => (
               <section key={turn.id} aria-label="先前的对话">

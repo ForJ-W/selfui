@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { CodeBlock, Textarea, cn } from "@selfui/core";
+import { ChatMarkdown } from "./chat-markdown";
 
 export function ChatPage({
   appearance,
@@ -112,14 +113,17 @@ export function ChatMessage({
     </article>
   );
 }
-/** Text and fenced code only. Model output is never interpreted as HTML. */
+/** Plain/fenced text by default; opt into safe shared Markdown for model replies. */
 export function ChatContent({
   text,
   appearance,
+  format = "text",
 }: {
   text: string;
   appearance?: "agent";
+  format?: "text" | "markdown";
 }) {
+  if (format === "markdown") return <ChatMarkdown text={text} />;
   const parts = text.split(/(```[^\n]*\n[\s\S]*?(?:```|$))/g);
   return (
     <div className="sf-chat-prose">

@@ -90,9 +90,9 @@
 }
 
 .sf-chat-changes {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: 3px 8px;
   margin-top: 18px;
   padding: 9px 0 0;
@@ -101,8 +101,12 @@
   font-size: 12px;
   min-width: 0;
 }
+.sf-chat-changes-label {
+  max-width: 8em;
+}
 .sf-chat-changes-action {
-  margin-inline-start: auto;
+  justify-self: end;
+  min-width: 0;
 }
 .sf-chat-changes-action > .ui-button {
   min-height: 26px;
@@ -127,6 +131,7 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
+  flex: 1;
   min-height: 28px;
   padding: 2px 3px;
   border: 0;
@@ -135,7 +140,12 @@
   color: var(--ink);
   font: inherit;
   text-align: start;
-  overflow-wrap: anywhere;
+}
+.sf-chat-change-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sf-chat-changes li > button {
   cursor: pointer;
@@ -150,9 +160,15 @@
   color: var(--muted);
 }
 @container sf-chat (width < 600px) {
-  .sf-chat-changes li > button,
+  .sf-chat-changes {
+    font-size: 13px;
+  }
+  .sf-chat-changes li > :is(button, span[title]),
   .sf-chat-changes-action > .ui-button {
-    min-height: 40px;
+    min-height: 44px;
+  }
+  .sf-chat-changes-action > .ui-button {
+    font-size: 12px;
   }
 }
 .sf-chat-review-panel {
@@ -195,6 +211,11 @@
 }
 .sf-chat-review-dialog h2 {
   overflow-wrap: anywhere;
+}
+.sf-chat-review-content > .ui-select-wrap {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 8px;
 }
 .sf-chat-review-tools {
   display: flex;

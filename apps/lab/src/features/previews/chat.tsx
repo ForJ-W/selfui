@@ -1,4 +1,5 @@
 import { chatDocs } from "../../docs/chat";
+import { chatAttachmentExamples } from "../../fixtures/chat-attachments";
 import { useState, type ReactNode } from "react";
 import { Button } from "@selfui/core";
 import {
@@ -50,7 +51,10 @@ export function ChatComponentPreview({
   const [selected, setSelected] = useState("one");
   const [expanded, setExpanded] = useState(false);
   const [count, setCount] = useState(2);
-  const [attached, setAttached] = useState(true);
+  const [removedAttachments, setRemovedAttachments] = useState<string[]>([]);
+  const attachments = chatAttachmentExamples.filter(
+    (item) => !removedAttachments.includes(item.id),
+  );
   const [voted, setVoted] = useState(false);
   const file: ChatReviewFile = {
     path: "src/example.ts",
@@ -173,7 +177,11 @@ export function ChatComponentPreview({
     case "chat-tool-call":
       preview = (
         <ChatToolCall
-          label={<>{label} <code title="npm test">npm test</code></>}
+          label={
+            <>
+              {label} <code title="npm test">npm test</code>
+            </>
+          }
           expandedLabel={`${label} command`}
           kind="command"
           status="complete"
@@ -233,9 +241,23 @@ export function ChatComponentPreview({
     case "chat-change-summary":
       preview = (
         <ChatChangeSummary
-          files={[file]}
-          label={label}
+          files={[
+            file,
+            { ...file, path: "src/useComposerLayout.ts" },
+            { ...file, path: "src/attachmentHelpers.ts" },
+            { ...file, path: "src/composer.test.tsx" },
+          ]}
+          label={values.label ? label : undefined}
+          showCounts={false}
           onOpenFile={(path) => setNote(`选中 ${path}`)}
+          action={
+            <Button
+              size="small"
+              onClick={() => setNote("本地审阅入口；不读取文件。")}
+            >
+              查看更改
+            </Button>
+          }
         />
       );
       break;
@@ -265,13 +287,17 @@ export function ChatComponentPreview({
     case "chat-attachments":
       preview = (
         <>
-          {attached ? (
+          {attachments.length ? (
             <ChatAttachments
-              items={[{ id: "a", name: `${label}.txt`, detail: "仅元数据" }]}
-              onRemove={() => setAttached(false)}
+              items={attachments}
+              onRemove={(itemId) =>
+                setRemovedAttachments((ids) => [...ids, itemId])
+              }
             />
           ) : (
-            <Button onClick={() => setAttached(true)}>恢复示例附件</Button>
+            <Button onClick={() => setRemovedAttachments([])}>
+              恢复示例附件
+            </Button>
           )}
         </>
       );
