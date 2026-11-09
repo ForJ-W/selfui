@@ -30,9 +30,10 @@ import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import { ChatDemoTurn, isDemoFinished } from "./ChatDemoTurn";
 import { SampleReply } from "./ChatSampleReply";
 import { useChatPreviewFrame } from "./chat-preview-channel";
+import { useChatAttachmentImages } from "./use-chat-attachment-images";
 import {
   demoFile,
-  demoChangedFiles,
+  demoChangesFor,
   initialPrompt,
   useChatDemo,
   type ChatScenario,
@@ -99,6 +100,11 @@ export default function ChatExample({
   );
   const [sentAttachments, setSentAttachments] = useState<ChatAttachment[]>([]);
   const [history, setHistory] = useState<PastTurn[]>([]);
+  const imageForFile = useChatAttachmentImages([
+    ...attachments,
+    ...sentAttachments,
+    ...history.flatMap((turn) => turn.attachments),
+  ]);
   const [dark, setDark] = useState(false);
   const [model, setModel] = useState("SelfUI");
   const [effort, setEffort] = useState("High");
@@ -109,6 +115,7 @@ export default function ChatExample({
   const editor = useRef<HTMLTextAreaElement>(null);
   const sequence = useRef(0);
   const finished = isDemoFinished(demo);
+  const changedFiles = demoChangesFor(demo.scenario);
   const canSend =
     !demo.busy && (draft.trim().length > 0 || attachments.length > 0);
   const select = (scenario: ChatScenario) => {
@@ -187,7 +194,7 @@ export default function ChatExample({
           : undefined,
     };
     setHistory((previous) => [...previous, turn]);
-    setPrompt(draft.trim() || "请查看这些附件（本地演示，不读取文件内容）。");
+    setPrompt(draft.trim() || "请查看这些附件（仅本地预览，不上传文件）。");
     setSentAttachments(attachments);
     setAttachments([]);
     setDraft("");
@@ -205,9 +212,9 @@ export default function ChatExample({
           artifact={
             <ChatFileReview
               file={reviewFile}
-              files={demo.view === "files" ? demoChangedFiles : undefined}
+              files={demo.view === "files" ? changedFiles : undefined}
               onSelectFile={(path) => {
-                const file = demoChangedFiles.find((item) => item.path === path);
+                const file = changedFiles.find((item) => item.path === path);
                 if (file) setReviewFile(file);
               }}
               onClose={() => setReviewFile(null)}
@@ -305,6 +312,7 @@ export default function ChatExample({
               <ChatDemoTurn
                 demo={demo}
                 prompt={prompt}
+                changedFiles={changedFiles}
                 openFile={setReviewFile}
                 onRetry={() => select("replay")}
                 onEdit={() => edit(prompt, true)}
@@ -426,15 +434,20 @@ export default function ChatExample({
             aria-label="选择本地附件"
             onChange={(event) => {
               const files = Array.from(event.currentTarget.files ?? []);
-              if (files.length)
-                setAttachments((previous) => [
-                  ...previous,
-                  ...files.map((file) => ({
+              if (files.length) {
+                const added = files.map((file) => {
+                  const { image, previewError } = imageForFile(file);
+                  return {
                     id: `attachment-${++sequence.current}`,
                     name: file.name,
-                    detail: `${formatBytes(file.size, "zh-CN")} · 仅本地`,
-                  })),
-                ]);
+                    detail: previewError
+                      ? "图片预览不可用 · 仅本地"
+                      : `${formatBytes(file.size, "zh-CN")} · 仅本地`,
+                    image,
+                  };
+                });
+                setAttachments((previous) => [...previous, ...added]);
+              }
               event.currentTarget.value = "";
             }}
           />

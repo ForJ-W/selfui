@@ -18,14 +18,15 @@ SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 
 
 - `packages/application/src/chat.tsx`：既有聊天布局、消息、安全文本/代码内容与输入框。新增能力均为可选参数；不传 `appearance` / `layout` 时保留既有调用与外观。
 - `packages/application/src/chat-agent.css`：独立的 agent 外观、阅读宽度、响应式标题/操作栏和输入框排版；仅在选用 agent 外观或 adaptive 输入时生效。局部浅/深色 token 不修改宿主根主题。
-- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、只读终端、差异、批准、附件、回复操作及跟随阅读位置的聊天记录。
+- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、只读终端、差异、批准、回复操作及跟随阅读位置的聊天记录。
+- `packages/application/src/chat-attachments.tsx`、`chat-attachments.css`：独立公共附件条与受控图片预览；图片横排无可见文件名，普通文件保留名称，资源 URL 由宿主管理。
 - `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、会话导航、运行反馈和文件列表。
 - `packages/application/src/chat-markdown.tsx`：可选安全 Markdown/GFM 解析，共用 `.sf-chat-prose` 与 SelfUI snippet 代码块；宿主通过 `ChatContent format="markdown"` 或 `ChatMarkdown` 选择。
 - `packages/application/src/chat-tool-details.tsx`：公共探索步骤、工具参数/响应和元信息展示。
 - `packages/core/src/index.tsx`：既有 `CodeBlock` 增加独立 `snippet` 变体；通用 `panel` 模式不变。
 - `packages/application/src/chat-review.tsx`：变更摘要和文件审阅；差异与源码共用同一份宿主数据，桌面可停靠，窄视口用对话框。
 - `apps/lab/src/applications/ai-agent/chat/ChatExample.tsx`、`ChatDemoTurn.tsx`：宿主组合、内存草稿、附件元数据、演示交互和示例内容。
-- `apps/lab/src/applications/ai-agent/chat/chat-demo.ts`：仅 Lab 的合成回放时钟；十种入口状态为完成、完整过程、思考、命令、工具、流式、失败、批准、停止和丰富内容。完整过程按思考 → 探索 → 第一条命令 → 文件/工具 → 验证命令 → 流式 → 完成推进；单一虚拟毫秒时钟控制阶段、输出与各命令耗时，暂停/变速不会推进隐藏阶段，停止不会补出后续验证或成功码。
+- `apps/lab/src/applications/ai-agent/chat/chat-demo.ts`：仅 Lab 的合成回放时钟；入口状态包括多文件与附件、大量文件、完成、完整过程、思考、命令、工具、流式、失败、批准、停止和丰富内容。大量文件只替换文件清单数据，沿用多文件的已完成展示，不改变回放时钟。完整过程按思考 → 探索 → 第一条命令 → 文件/工具 → 验证命令 → 流式 → 完成推进；单一虚拟毫秒时钟控制阶段、输出与各命令耗时，暂停/变速不会推进隐藏阶段，停止不会补出后续验证或成功码。
 - `ChatSampleReply.tsx` / `chat-demo-reply.ts`：Lab 逐步送入同一份 Markdown/GFM 文本，经公共 `ChatMarkdown` 展示。流式、停止、完成和历史消息使用同一解析器与代码块组件，不从纯文本突然切换成另一套排版。Lab 时钟与文本都是合成示例，不是真正的模型流。
 - `ChatPreviewControls.tsx` 位于 iframe 外的预览工具栏；`chat-preview-channel.ts` 仅在注册的同源父子预览间传递回放状态和有限控制消息，不传草稿或文件。切换状态、主题、设备和功能标签不重建 iframe；尺寸由全应用共享的预览工具决定。
 
@@ -79,14 +80,15 @@ import "@selfui/application/styles.css";
 - `ChatFileDiff`：接收带 `kind`、文本及可选新旧行号的行数组；增删同时有符号标记，不仅依赖颜色，长行在独立滚动区内展示。
 - `ChatChangeSummary`、`ChatFileReview`：基于宿主提供的差异计算增删行；审阅可选接收 `files / onSelectFile`，在同一面板内切换多个宿主提供的文件。仅展示和复制文本，不读取文件路径、不应用补丁、不提交更改。
 - `ChatApproval`：`onDecision` 只转交 `allow-once | allow-session | deny`。`allowSession={false}` 可隐藏会话级授权；`disabled` 控制全部动作，`allowOnceDisabled` 只禁用允许动作而保留拒绝，`allowOnceLabel` 与 `details` 支持宿主保留一次性确认、快照复核和业务详情。等待异步结果时禁用全部动作并防重入；失败明确说明未确认允许执行，允许重试。成功后是否撤销卡片、持久化批准及真正执行由宿主决定；组件不生成“已获授权”的运行时事实。
-- `ChatAttachments`：纵向铺满可用宽度，每行包含缩略图/文件图标、单行省略的文件名和可选移除按钮。`id / name / detail / thumbnail` 由宿主传入；缩略图是装饰性 ReactNode 插槽，资源创建/回收归宿主。移除仅回调 ID，不读取文件、不上传。输入框内附件区有独立高度上限和纵向滚动，避免大量附件挤掉编辑区。
-- `ChatChangeSummary`：左侧计数、中间纵向文件列表、右侧审阅入口保持三列；长文件名省略，完整路径保留在 title。默认保留增删行，`showCounts={false}` 可显示参考图中的纯文件列表。
+- `ChatAttachments`：单行横向附件条，超宽只在附件区横向滚动，不拉宽页面。图片通过 `image: { src, thumbnailSrc?, alt? }` 传入，缩略图不显示文件名，点击内置公共图片预览；普通文件及旧 `thumbnail` 插槽仍保留名称。移除与预览为独立按钮，均不触发表单提交；`name` 保留在无障碍标签中。URL 由宿主创建与回收，公共组件不接收 File、不读取文件或上传。
+- `ChatAttachmentPreview`：可独立使用的受控图片对话框，`activeId / onActiveIdChange` 由宿主管理。只遍历有 image.src 的图片，大图保持比例；上一张/下一张、左右键、Escape 和焦点返回共用公共能力。失败保留附件并提供显式重试；不自动重试、不下载、不执行图片内的内容。
+- `ChatChangeSummary`：顶部一行显示文件数和可选审阅入口，下方文件列表独占全宽。每行把图标、文件名、目录和右侧增删数组成一个按钮，点击行内任意位置或使用 Enter / Space 都只向宿主传递原始路径；不提交外层表单。长文件名/目录分别省略，完整路径用于无障碍名称及 title；同名文件可用目录区分。以组件自身宽度响应，窄容器将目录放到文件名下方，行高至少 44px；公共独立预览和 Chat 应用共用同一布局。`showCounts={false}` 只隐藏行数，不改文件列表结构。列表复用公共 `ScrollArea`，少量文件自然高度，超过宽容器 16rem / 窄容器 13rem（且至多视口高度的 40%）才纵向滚动，顶部数量和审阅入口不进入滚动区。保留原生滚动链；不截断文件数组，全部条目可达。只读列表可用键盘聚焦滚动，交互列表直接通过行按钮导航。
 - `ChatMessageActions`：中性回复操作容器，复制/反馈/重试由宿主明确提供。
 - `SandboxPreview` 的 opaque-origin、CSP 和显式执行同意边界不变。
 
-完整 Chat 内联预览默认进入「多文件与附件」，直接显示 4 个各有独立差异的示例文件与 2 张缩略图附件；顶部同名按钮可恢复此场景。不新增独立预览页。公共 ChatAttachments / ChatChangeSummary 文档也各自展示多个条目，应用直接引用相同公共组件。切换设备/外观/演示状态不替换用户草稿；恢复示例附件以稳定 ID 追加，不覆盖已有本地附件。
+完整 Chat 内联预览默认进入「多文件与附件」，直接显示 4 个各有独立差异、目录和增删数的示例文件与 2 张缩略图附件；顶部同名按钮可恢复此场景；状态下拉的「大量文件（32）」复用同一文件摘要与审阅数据，验证限高滚动。公共 ChatChangeSummary 预览也可切换 4 / 32 个文件。不新增独立预览页。公共 ChatAttachments / ChatChangeSummary 文档也各自展示多个条目，应用直接引用相同公共组件。切换设备/外观/演示状态不替换用户草稿；恢复示例附件以稳定 ID 追加，不覆盖已有本地附件。
 
-Lab 的缩略图来自仓库内置的合成 SVG，不是选择器读取的真实文件内容。Lab 只读取文件选择器返回的名称/大小，不读取内容；批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
+默认示例使用仓库内置的合成 SVG。Lab 宿主为用户主动选择的本地图片创建 blob: URL，仅用于本地缩略图/大图展示，不上传、不送入模型；普通文件只展示名称/大小。资源在草稿、当前消息和历史消息之间转移时保留，仅在最后引用移除、重置或卸载后回收；资源生成失败明确显示预览不可用。该资源管理位于 Lab 的 use-chat-attachment-images.ts，不进入公共组件。批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
 
 ## 回归与维护接入点
 

@@ -13,7 +13,6 @@ import {
   ChevronRight,
   FileCode2,
   Pencil,
-  FileText,
   LoaderCircle,
   Search,
   ShieldCheck,
@@ -485,47 +484,6 @@ export function ChatApproval({
       </div>
       {error && <p role="alert">未能提交决定，请重试；未确认允许执行。</p>}
     </section>
-  );
-}
-
-export type ChatAttachment = {
-  id: string;
-  name: string;
-  detail?: string;
-  /** Host-owned decorative thumbnail; the component never reads or uploads files. */
-  thumbnail?: ReactNode;
-};
-export function ChatAttachments({
-  items,
-  onRemove,
-}: {
-  items: readonly ChatAttachment[];
-  onRemove?: (id: string) => void;
-}) {
-  return (
-    <ul className="sf-chat-attachments" aria-label="附件">
-      {items.map((item) => (
-        <li key={item.id}>
-          <span className="sf-chat-attachment-thumbnail" aria-hidden="true">
-            {item.thumbnail ?? <FileText />}
-          </span>
-          <span className="sf-chat-attachment-info">
-            <strong title={item.name}>{item.name}</strong>
-            {item.detail && <small title={item.detail}>{item.detail}</small>}
-          </span>
-          {onRemove && (
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={`移除 ${item.name}`}
-              onClick={() => onRemove(item.id)}
-            >
-              <X aria-hidden="true" />
-            </Button>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }
 

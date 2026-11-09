@@ -1,5 +1,6 @@
 import { chatDocs } from "../../docs/chat";
 import { chatAttachmentExamples } from "../../fixtures/chat-attachments";
+import { extraChatChangeExamples } from "../../fixtures/chat-changes";
 import { useState, type ReactNode } from "react";
 import { Button } from "@selfui/core";
 import {
@@ -22,6 +23,7 @@ import {
   type ChatReviewFile,
   ChatApproval,
   ChatAttachments,
+  ChatAttachmentPreview,
   ChatMessageActions,
   ChatArtifactPanel,
   SandboxPreview,
@@ -52,9 +54,17 @@ export function ChatComponentPreview({
   const [expanded, setExpanded] = useState(false);
   const [count, setCount] = useState(2);
   const [removedAttachments, setRemovedAttachments] = useState<string[]>([]);
-  const attachments = chatAttachmentExamples.filter(
-    (item) => !removedAttachments.includes(item.id),
-  );
+  const [previewAttachment, setPreviewAttachment] = useState<string | null>(null);
+  const [extraAttachmentCount, setExtraAttachmentCount] = useState(0);
+  const [manyChanges, setManyChanges] = useState(false);
+  const attachments = [
+    ...chatAttachmentExamples,
+    ...Array.from({ length: extraAttachmentCount }, (_, index) => ({
+      ...chatAttachmentExamples[index % chatAttachmentExamples.length],
+      id: `extra-image-${index}`,
+      name: `example-${index + 3}.png`,
+    })),
+  ].filter((item) => !removedAttachments.includes(item.id));
   const [voted, setVoted] = useState(false);
   const file: ChatReviewFile = {
     path: "src/example.ts",
@@ -240,25 +250,35 @@ export function ChatComponentPreview({
       break;
     case "chat-change-summary":
       preview = (
-        <ChatChangeSummary
-          files={[
-            file,
-            { ...file, path: "src/useComposerLayout.ts" },
-            { ...file, path: "src/attachmentHelpers.ts" },
-            { ...file, path: "src/composer.test.tsx" },
-          ]}
-          label={values.label ? label : undefined}
-          showCounts={false}
-          onOpenFile={(path) => setNote(`选中 ${path}`)}
-          action={
-            <Button
-              size="small"
-              onClick={() => setNote("本地审阅入口；不读取文件。")}
-            >
-              查看更改
-            </Button>
-          }
-        />
+        <>
+          <Button
+            size="small"
+            aria-pressed={manyChanges}
+            onClick={() => setManyChanges((shown) => !shown)}
+          >
+            大量文件（32）
+          </Button>
+          <ChatChangeSummary
+            files={[
+              file,
+              { ...file, path: "src/useComposerLayout.ts" },
+              { ...file, path: "src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts" },
+              { ...file, path: "tests/example.ts" },
+              ...(manyChanges ? extraChatChangeExamples : []),
+            ]}
+            label={values.label ? label : undefined}
+            onOpenFile={(path) => setNote(`选中 ${path}`)}
+            action={
+              <Button
+                size="small"
+                variant="ghost"
+                onClick={() => setNote("本地审阅入口；不读取文件。")}
+              >
+                查看更改
+              </Button>
+            }
+          />
+        </>
       );
       break;
     case "chat-file-review":
@@ -287,6 +307,12 @@ export function ChatComponentPreview({
     case "chat-attachments":
       preview = (
         <>
+          <Button
+            disabled={extraAttachmentCount >= 10}
+            onClick={() => setExtraAttachmentCount((count) => count + 1)}
+          >
+            添加示例图片
+          </Button>
           {attachments.length ? (
             <ChatAttachments
               items={attachments}
@@ -299,6 +325,22 @@ export function ChatComponentPreview({
               恢复示例附件
             </Button>
           )}
+        </>
+      );
+      break;
+    case "chat-attachment-preview":
+      preview = (
+        <>
+          <Button
+            onClick={() => setPreviewAttachment(chatAttachmentExamples[0].id)}
+          >
+            打开图片预览
+          </Button>
+          <ChatAttachmentPreview
+            items={chatAttachmentExamples}
+            activeId={previewAttachment}
+            onActiveIdChange={setPreviewAttachment}
+          />
         </>
       );
       break;

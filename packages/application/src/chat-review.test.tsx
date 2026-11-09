@@ -26,7 +26,7 @@ it("counts changes from the same patch used for review and emits only the select
   );
   expect(screen.getByText("+1")).toBeVisible();
   expect(screen.getByText("−1")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "example.ts" }));
+  fireEvent.click(screen.getByRole("button", { name: file.path }));
   expect(onOpenFile).toHaveBeenCalledExactlyOnceWith(file.path);
   rerender(<ChatChangeSummary files={[]} />);
   expect(screen.queryByRole("region", { name: "文件更改" })).toBeNull();
@@ -126,7 +126,7 @@ it("keeps a multi-file list and review action together and can hide only the lin
   expect(within(summary).getAllByRole("listitem")).toHaveLength(3);
   expect(within(summary).queryByText("+1")).toBeNull();
   fireEvent.click(
-    within(summary).getAllByRole("button", { name: "example.ts" })[1],
+    within(summary).getByRole("button", { name: "other/example.ts" }),
   );
   expect(onOpenFile).toHaveBeenCalledExactlyOnceWith("other/example.ts");
   fireEvent.click(screen.getByRole("button", { name: "查看更改" }));
@@ -166,4 +166,103 @@ it("lets the host switch files in the same review without reading paths", async 
   });
   expect(within(modal).getByText("const second = true;")).toBeVisible();
   expect(within(modal).queryByText("const ready = false;")).toBeNull();
+});
+
+
+it("places the action in a separate header and makes each full path a single review target", () => {
+  const files = [file, { ...file, path: "other/example.ts" }];
+  render(
+    <ChatChangeSummary
+      files={files}
+      label="本轮修改"
+      onOpenFile={vi.fn()}
+      action={<button type="button">查看更改</button>}
+    />,
+  );
+  const summary = screen.getByRole("region", { name: "文件更改" });
+  const header = summary.querySelector("header")!;
+  expect(header).toHaveTextContent("本轮修改");
+  expect(within(header).getByRole("button", { name: "查看更改" })).toBeVisible();
+  const listViewport = within(summary).getByRole("region", {
+    name: "更改文件列表",
+  });
+  expect(header.nextElementSibling).toBe(listViewport);
+  expect(listViewport).toHaveAttribute("data-scroll-axis", "vertical");
+  expect(listViewport).toHaveAttribute("tabindex", "-1");
+  expect(within(listViewport).getByRole("list")).toBeInTheDocument();
+  for (const item of files) {
+    const row = within(summary).getByRole("button", { name: item.path });
+    expect(row).toHaveAttribute("type", "button");
+    expect(row).toHaveAttribute("title", item.path);
+    expect(within(row).getByText("example.ts")).toBeVisible();
+    expect(within(row).getByRole("group", { name: "新增 1 行，删除 1 行" })).toBeVisible();
+  }
+  expect(within(summary).getByText("src")).toBeVisible();
+  expect(within(summary).getByText("other")).toBeVisible();
+});
+
+it("opens a whole row including its counts by click or keyboard without submitting the composer", async () => {
+  const user = userEvent.setup();
+  const open = vi.fn();
+  const submit = vi.fn();
+  render(
+    <form onSubmit={submit}>
+      <ChatChangeSummary files={[file]} onOpenFile={open} />
+    </form>,
+  );
+  const row = screen.getByRole("button", { name: file.path });
+  await user.tab();
+  expect(row).toHaveFocus();
+  await user.keyboard("{Enter}");
+  await user.keyboard(" ");
+  await user.click(within(row).getByText("+1"));
+  expect(open).toHaveBeenCalledTimes(3);
+  for (const args of open.mock.calls) expect(args).toEqual([file.path]);
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it("preserves long and Windows paths and keeps read-only rows non-interactive", () => {
+  const windowsPath = "C:\\project\\features\\same-file.ts";
+  const longName = `${"very-long-file-name-".repeat(12)}.tsx`;
+  const files = [
+    { ...file, path: windowsPath },
+    { ...file, path: `src/features/嵌套目录/${longName}` },
+    { ...file, path: "README.md" },
+  ];
+  render(<ChatChangeSummary files={files} showCounts={false} />);
+  const summary = screen.getByRole("region", { name: "文件更改" });
+  expect(within(summary).queryByRole("button")).toBeNull();
+  expect(within(summary).queryByRole("group")).toBeNull();
+  expect(within(summary).getByText("same-file.ts")).toBeVisible();
+  expect(within(summary).getByText("C:/project/features")).toBeVisible();
+  expect(
+    within(summary).getByRole("region", { name: "更改文件列表" }),
+  ).toHaveAttribute("tabindex", "0");
+  expect(within(summary).getByText(longName).closest("[title]")).toHaveAttribute(
+    "title", files[1].path,
+  );
+  const rootFile = within(summary).getByText("README.md").closest("li")!;
+  expect(rootFile.querySelector(".sf-chat-change-directory")).toBeNull();
+});
+
+it("keeps all files and the separate review action available in a large summary", () => {
+  const onOpenFile = vi.fn();
+  const files = Array.from({ length: 32 }, (_, index) => ({
+    ...file,
+    path: `src/example-${index + 1}.ts`,
+  }));
+  render(
+    <ChatChangeSummary
+      files={files}
+      onOpenFile={onOpenFile}
+      action={<button type="button">查看更改</button>}
+    />,
+  );
+  const summary = screen.getByRole("region", { name: "文件更改" });
+  const list = within(summary).getByRole("region", { name: "更改文件列表" });
+  expect(summary).toHaveTextContent("32 个文件已更改");
+  expect(within(list).getAllByRole("listitem")).toHaveLength(32);
+  expect(within(list).queryByRole("button", { name: "查看更改" })).toBeNull();
+  fireEvent.click(within(list).getByRole("button", { name: files[31].path }));
+  expect(onOpenFile).toHaveBeenCalledExactlyOnceWith(files[31].path);
 });

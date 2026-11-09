@@ -5,9 +5,11 @@ import type {
   ChatReviewFile,
 } from "@selfui/application";
 import { demoReplyLength } from "./chat-demo-reply";
+import { extraChatChangeExamples } from "../../../fixtures/chat-changes";
 
 export const chatScenarios = [
   ["files", "多文件与附件"],
+  ["many-files", "大量文件（32）"],
   ["complete", "完成回复"],
   ["replay", "完整过程"],
   ["thinking", "思考中"],
@@ -94,6 +96,14 @@ export const demoChangedFiles: readonly ChatReviewFile[] = [
     source: '// Synthetic fixture, not an executed test result.\nconst cases = ["single line", "multiline", "stable editor", "attachments"];',
   },
 ];
+const demoManyChangedFiles = [...demoChangedFiles, ...extraChatChangeExamples];
+
+export function demoChangesFor(scenario: ChatScenario): readonly ChatReviewFile[] {
+  if (scenario === "many-files") return demoManyChangedFiles;
+  if (scenario === "files") return demoChangedFiles;
+  return [demoFile];
+}
+
 export const demoOriginalFile: ChatReviewFile = {
   path: demoFile.path,
   lines: [],
@@ -134,7 +144,10 @@ const replay = {
   verify: 6600,
   reply: 9600,
 };
-type ChatView = Exclude<ChatScenario, "replay"> | "exploring" | "verifying";
+type ChatView =
+  | Exclude<ChatScenario, "replay" | "many-files">
+  | "exploring"
+  | "verifying";
 function replayView(ms: number): ChatView {
   if (ms < replay.explore) return "thinking";
   if (ms < replay.command) return "exploring";
@@ -156,12 +169,14 @@ export function useChatDemo(initial: ChatScenario = "complete") {
     at: ChatView;
     from: ChatScenario;
   }>();
+  // The large dataset uses the existing completed file-review presentation.
+  const presentation = scenario === "many-files" ? "files" : scenario;
   const view =
-    scenario === "replay"
+    presentation === "replay"
       ? replayView(elapsedMs)
-      : scenario === "streaming" && elapsedMs >= replyDuration
+      : presentation === "streaming" && elapsedMs >= replyDuration
         ? "complete"
-        : scenario;
+        : presentation;
   const busy =
     scenario === "replay"
       ? view !== "complete"

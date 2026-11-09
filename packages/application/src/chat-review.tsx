@@ -30,35 +30,55 @@ export function ChatChangeSummary({
   if (!files.length) return null;
   return (
     <section className="sf-chat-changes" aria-label="文件更改">
-      <span className="sf-chat-changes-label">{label}</span>
-      <ul>
-        {files.map(({ path, lines }) => {
-          const name = path.split(/[\\/]/u).at(-1) || path;
-          const fileLabel = (
-            <>
-              <FileCode2 aria-hidden="true" />
-              <span className="sf-chat-change-name">{name}</span>
-            </>
-          );
-          return (
-            <li key={path}>
-              {onOpenFile ? (
-                <button
-                  type="button"
-                  title={path}
-                  onClick={() => onOpenFile(path)}
-                >
-                  {fileLabel}
-                </button>
-              ) : (
-                <span title={path}>{fileLabel}</span>
-              )}
-              {showCounts && <ChatDiffCounts lines={lines} />}
-            </li>
-          );
-        })}
-      </ul>
-      {action && <div className="sf-chat-changes-action">{action}</div>}
+      <header className="sf-chat-changes-header">
+        <span className="sf-chat-changes-label">{label}</span>
+        {action && <div className="sf-chat-changes-action">{action}</div>}
+      </header>
+      <ScrollArea
+        className="sf-chat-changes-list"
+        role="region"
+        aria-label="更改文件列表"
+        tabIndex={onOpenFile ? -1 : 0}
+      >
+        <ul>
+          {files.map(({ path, lines }) => {
+            const parts = path.split(/[\\/]/u);
+            const name = parts.pop() || path;
+            const directory = parts.join("/");
+            const fileLabel = (
+              <>
+                <FileCode2 aria-hidden="true" />
+                <span className="sf-chat-change-file">
+                  <span className="sf-chat-change-name">{name}</span>
+                  {directory && (
+                    <span className="sf-chat-change-directory">{directory}</span>
+                  )}
+                </span>
+                {showCounts && <ChatDiffCounts lines={lines} />}
+              </>
+            );
+            return (
+              <li key={path}>
+                {onOpenFile ? (
+                  <button
+                    type="button"
+                    className="sf-chat-change-row"
+                    aria-label={path}
+                    title={path}
+                    onClick={() => onOpenFile(path)}
+                  >
+                    {fileLabel}
+                  </button>
+                ) : (
+                  <span className="sf-chat-change-row" title={path}>
+                    {fileLabel}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </ScrollArea>
     </section>
   );
 }

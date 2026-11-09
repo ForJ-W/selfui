@@ -258,18 +258,21 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-change-summary",
     "ChatChangeSummary",
-    "列出变更文件、从差异计算增删行，并提供审阅入口。",
+    "紧凑变更卡片：顶部摘要和审阅入口保持可见，长文件列表独立限高滚动。",
     `<ChatChangeSummary files={changedFiles} onOpenFile={openFile} action={reviewButton} />`,
     [
       prop(
         "files",
         "readonly ChatReviewFile[]",
-        "文件路径与差异；不读取磁盘。",
+        "文件路径与差异；文件名和目录分层展示，完整路径作为行按钮的无障碍名称和提示。不读取磁盘。",
         true,
       ),
       prop("onOpenFile", "(path: string) => void", "向宿主传递选中的路径。"),
-      prop("label / action", "ReactNode", "计数摘要和可选审阅按钮。"),
-      prop("showCounts", "boolean", "默认显示增删行；false 只列文件名，适用于紧凑多文件摘要。"),
+      prop("label / action", "ReactNode", "顶部计数摘要和可选审阅按钮，不再占用文件列表宽度。"),
+      prop("showCounts", "boolean", "默认在每行右侧显示增删行；false 仅隐藏行数，不隐藏目录或文件入口。"),
+    ],
+    [
+      "少量文件自然高度；列表上限为 16rem，窄容器为 13rem，且不超过视口高度的 40%。超出后可滚动到全部文件，标题与审阅入口不随列表滚动。",
     ],
   ),
   chatDoc(
@@ -313,13 +316,13 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-attachments",
     "ChatAttachments",
-    "纵向附件卡片，支持宿主缩略图、长文件名省略和精确移除。",
-    `<ChatAttachments items={[{ id: "a", name: "reference.png", thumbnail: <img src={previewUrl} alt="" /> }]} onRemove={removeAttachment} />`,
+    "横向图片缩略图，点击查看大图；普通文件保留名称和精确移除。",
+    `<ChatAttachments items={[{ id: "a", name: "reference.png", image: { src: imageUrl, alt: "布局参考" } }]} onRemove={removeAttachment} />`,
     [
       prop(
         "items",
         "readonly ChatAttachment[]",
-        "稳定 ID、名称、可选详情与 thumbnail 缩略图插槽。",
+        "稳定 ID、名称、可选详情；image 提供 src、可选 thumbnailSrc / alt，thumbnail 可自定义缩略图。图片不显示文件名，但保留无障碍名称。",
         true,
       ),
       prop(
@@ -328,7 +331,38 @@ export const chatDocs: ComponentDoc[] = [
         "仅回调选择项，不读文件或上传。",
       ),
     ],
-    ["thumbnail 由宿主提供并管理资源生命周期；组件不创建预览 URL、不读取或上传文件。"],
+    [
+      "图片横向滚动、不换行，点击内置公共图片预览；移除与预览是独立按钮。URL / thumbnail 由宿主提供并管理生命周期，组件不读文件、不创建或回收 URL、不上传。",
+    ],
+  ),
+  chatDoc(
+    "chat-attachment-preview",
+    "ChatAttachmentPreview",
+    "宿主控制选中图片的只读大图预览，支持上一张、下一张和键盘关闭。",
+    `<ChatAttachmentPreview items={attachments} activeId={selectedId} onActiveIdChange={setSelectedId} />`,
+    [
+      prop(
+        "items",
+        "readonly ChatAttachment[]",
+        "只预览具有 image.src 的图片，不读取路径。",
+        true,
+      ),
+      prop(
+        "activeId",
+        "string | null",
+        "宿主选中的图片 ID；null 或无效 ID 不展示。",
+        true,
+      ),
+      prop(
+        "onActiveIdChange",
+        "(id: string | null) => void",
+        "切换图片或请求关闭，null 表示关闭。",
+        true,
+      ),
+    ],
+    [
+      "大图按比例容纳，左右方向键切图、Escape 关闭并恢复焦点；加载失败可显式重试，不自动重试、不下载或上传。",
+    ],
   ),
   chatDoc(
     "chat-composer",

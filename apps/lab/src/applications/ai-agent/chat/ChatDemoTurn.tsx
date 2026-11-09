@@ -110,12 +110,14 @@ function DemoCommand({
 export function ChatDemoTurn({
   demo,
   prompt,
+  changedFiles,
   openFile,
   onRetry,
   onEdit,
 }: {
   demo: Demo;
   prompt: string;
+  changedFiles: readonly ChatReviewFile[];
   openFile: (file: ChatReviewFile) => void;
   onRetry: () => void;
   onEdit: () => void;
@@ -132,7 +134,8 @@ export function ChatDemoTurn({
   const duration = durationLabel(elapsed);
   const custom = prompt !== initialPrompt;
   const rich = view === "rich";
-  const changedFiles = view === "files" ? demoChangedFiles : [demoFile];
+  // The large summary is a data-only fixture, not a longer simulated tool timeline.
+  const activityFiles = view === "files" ? demoChangedFiles : [demoFile];
   const status = failed
     ? "error"
     : stopped
@@ -253,7 +256,7 @@ export function ChatDemoTurn({
         )}
         {hasPatch && (
           <>
-            {changedFiles.map((file) => (
+            {activityFiles.map((file) => (
               <ChatToolCall
                 key={file.path}
                 kind="edit"
@@ -368,13 +371,12 @@ export function ChatDemoTurn({
         <>
           <ChatChangeSummary
             files={changedFiles}
-            showCounts={view !== "files"}
             onOpenFile={(path) => {
               const file = changedFiles.find((item) => item.path === path);
               if (file) openFile(file);
             }}
             action={
-              <Button size="small" onClick={() => openFile(demoFile)}>
+              <Button size="small" variant="ghost" onClick={() => openFile(demoFile)}>
                 查看更改
               </Button>
             }

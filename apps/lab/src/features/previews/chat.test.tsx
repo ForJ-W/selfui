@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { chatDocs } from "../../docs/chat";
 import { ChatComponentPreview } from "./chat";
@@ -60,6 +60,29 @@ it("previews a four-file summary with a review action without the Chat applicati
     "4 个文件已更改",
   );
   expect(screen.getAllByRole("listitem")).toHaveLength(4);
+  const row = screen.getByRole("button", { name: "src/example.ts" });
+  expect(within(row).getByRole("group", { name: "新增 1 行，删除 1 行" })).toBeVisible();
+  fireEvent.click(row);
+  expect(screen.getByRole("status")).toHaveTextContent("选中 src/example.ts");
   fireEvent.click(screen.getByRole("button", { name: "查看更改" }));
   expect(screen.getByRole("status")).toHaveTextContent("本地审阅入口");
+});
+
+it("opens the independently documented attachment preview without a Chat application", () => {
+  render(<ChatComponentPreview id="chat-attachment-preview" />);
+  fireEvent.click(screen.getByRole("button", { name: "打开图片预览" }));
+  expect(screen.getByRole("dialog", { name: "图片预览" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "下一张图片" }));
+  expect(screen.getByRole("status", { name: "第 2 张，共 2 张" })).toBeVisible();
+});
+
+it("can exercise long-list scrolling in the independent change-summary preview", () => {
+  render(<ChatComponentPreview id="chat-change-summary" />);
+  const toggle = screen.getByRole("button", { name: "大量文件（32）" });
+  const list = screen.getByRole("region", { name: "更改文件列表" });
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-pressed", "true");
+  expect(within(list).getAllByRole("listitem")).toHaveLength(32);
+  fireEvent.click(toggle);
+  expect(within(list).getAllByRole("listitem")).toHaveLength(4);
 });

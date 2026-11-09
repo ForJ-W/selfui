@@ -7,11 +7,11 @@ export const chatAttachmentExamples: readonly ChatAttachment[] = [
   {
     id: "demo-attachment-layout",
     name: "chat-composer-attachment-reference-desktop.png",
-    thumbnail: <img src={layoutThumbnail} alt="" draggable={false} />,
+    image: { src: layoutThumbnail, alt: "聊天输入框布局参考" },
   },
   {
     id: "demo-attachment-changes",
     name: "chat-composer-second-image-mobile-20261108.png",
-    thumbnail: <img src={changesThumbnail} alt="" draggable={false} />,
+    image: { src: changesThumbnail, alt: "文件更改布局参考" },
   },
 ];

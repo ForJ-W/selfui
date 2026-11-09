@@ -54,6 +54,7 @@ export const applications: readonly ApplicationDefinition[] = [
           "chat-artifact-panel",
           "chat-approval",
           "chat-attachments",
+          "chat-attachment-preview",
           "chat-composer",
           "chat-message-actions",
           "chat-run-notice",
