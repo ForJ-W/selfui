@@ -18,6 +18,9 @@ describe("shared critical bootstrap", () => {
     expect(doc.querySelector("#app-loading-styles")?.textContent).toContain(
       "prefers-reduced-motion: reduce",
     );
+    expect(doc.querySelector("#app-loading-styles")?.textContent).toContain(
+      "font-family: var(--font-sans, system-ui, sans-serif)",
+    );
     expect(doc.querySelector("noscript")?.textContent).toContain("JavaScript");
     expect(html).not.toMatch(/<script|@import|url\(/);
     expect(selfuiBoot().transformIndexHtml.handler(entry)).toBe(html);

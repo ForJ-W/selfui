@@ -3119,7 +3119,7 @@ code,
 .ui-nav-group-head[aria-expanded="true"] { color: var(--ink); }
 .ui-nav-group-text { display: grid; min-width: 0; }
 .ui-nav-group-text strong { overflow: hidden; font-size: 13px; font-weight: var(--weight-label); text-overflow: ellipsis; white-space: nowrap; }
-.ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-sans); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .ui-nav-group-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 10px; font-weight: var(--weight-label); font-variant-numeric: tabular-nums; }
 .ui-nav-group-chevron { width: 14px; height: 14px; color: var(--muted); transition: transform var(--motion-fast) var(--ease); }
 .ui-nav-group[data-expanded] > .ui-nav-group-head > .ui-nav-group-chevron { transform: rotate(180deg); }

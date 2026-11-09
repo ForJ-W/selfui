@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { CodeBlock } from "@selfui/core";
+import { CodeBlock, ScrollArea } from "@selfui/core";
 import { ChatResponse } from "./chat-parts";
 
 // Shared display policy, not an HTML preview or a model/transport runtime.
@@ -20,6 +20,18 @@ function safeUrl(value: string) {
 // Module-level component identities preserve snippet wrap/copy state as tokens
 // arrive. Completed, partial, stopped and restored answers use the same renderer.
 const components: Components = {
+  table({ children }) {
+    return (
+      <ScrollArea
+        axis="horizontal"
+        className="sf-chat-table-scroll"
+        role="region"
+        aria-label="回复表格"
+      >
+        <table>{children}</table>
+      </ScrollArea>
+    );
+  },
   pre({ children }) {
     const child = Children.only(children);
     if (!isValidElement<ComponentProps<"code">>(child)) return null;

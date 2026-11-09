@@ -68,9 +68,9 @@ import "@selfui/application/styles.css";
 
 父容器必须有可用高度。`ChatThread` 默认从末尾展示；`initialPosition="start"` 适用于文档预览。只有读者在末尾时才自动跟随更新；向上滚动会保留位置，并显示「回到最新内容」。不要给不断更新的整段流式文字加 `aria-live`。
 
-`ChatContent` 默认仍是普通文本/代码。只有明确对助手回复使用 `format="markdown"` 才走共享 Markdown/GFM 渲染；用户消息应保持文本模式。`ChatMarkdown` 可直接展示 `text` 字符串，适合已经由宿主按消息边界存储的回复。渲染器禁用原始 HTML，链接只允许 HTTP(S)、mailto 与相对地址，拒绝控制字符、反斜线、凭据和其它协议；图片只展示替代文本，不会加载远程资源。流式未闭合代码围栏仍以同一渲染器显示。
+`ChatContent` 默认仍是普通文本/代码。只有明确对助手回复使用 `format="markdown"` 才走共享 Markdown/GFM 渲染；用户消息应保持文本模式。`ChatMarkdown` 可直接展示 `text` 字符串，适合已经由宿主按消息边界存储的回复。渲染器禁用原始 HTML，链接只允许 HTTP(S)、mailto 与相对地址，拒绝控制字符、反斜线、凭据和其它协议；图片只展示替代文本，不会加载远程资源。流式未闭合代码围栏仍以同一渲染器显示。GFM 表格保留原生表格语义；agent 外观按内容分配列宽，窄屏宽表只在独立、可键盘聚焦的横向滚动区域内滚动，不挤压整条消息或固定输入区。
 
-`ChatHeader` 提供可选 `leading`、`actions`、`subtitle` 和 `wideActions`，原 `status` 保留。用 `ChatWorkspace` 的 `artifact` 插槽放审阅面板；不因打开审阅而重建聊天列。
+`ChatHeader` 提供可选 `leading`、`actions`、`subtitle` 和 `wideActions`，原 `status` 保留。用 `ChatWorkspace` 的 `artifact` 插槽放审阅面板；不因打开审阅而重建聊天列。应用若保留 `AppShell` 侧栏，可用函数形式的 `children` 把 `mobileNavigation` 放进 `ChatHeader.leading`：窄屏省去单独的品牌顶栏，仍由同一个 AppShell 管理导航抽屉、账户和焦点；宽屏保留侧栏。使用普通节点作为 `children` 的宿主不变。
 `ChatComposer` 提供 `attachments`、`leading`、`options`、`trailing`、`footer` 及宽视图专用 `wideOptions`、`footerContext`。自适应模式按真实可用宽度测量折行，而不是切换编辑器；窄视图与有附件时展开。输入法组合和 Shift+Enter 不提交；Enter 与表单提交共同受 `submitDisabled` 约束。生成中可以继续编辑下一条草稿，停止按钮应使用 `type="button"` 并由宿主取消实际请求。编辑器及其 ref 不因换行、附件或外观切换而重建。
 
 ## 状态与安全语义

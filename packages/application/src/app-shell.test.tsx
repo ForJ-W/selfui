@@ -1,7 +1,7 @@
 import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
-import { AppShell } from "./index";
+import { AppShell, ChatHeader, ChatPage, ChatWorkspace } from "./index";
 const props = {
   brand: "Example",
   logo: "/logo.svg",
@@ -251,6 +251,35 @@ it("retains chat navigation slots in the scroll region and marks the active acco
   expect(
     within(dialog).getByRole("link", { name: "账户设置" }),
   ).toHaveAttribute("aria-current", "page");
+});
+
+it("puts the narrow navigation trigger into the chat header without a second top bar", async () => {
+  const { container } = render(
+    <AppShell {...props} layout="chat" content="workspace">
+      {({ mobileNavigation }) => (
+        <ChatPage appearance="agent">
+          <ChatWorkspace artifact={null}>
+            <ChatHeader title="当前会话" leading={mobileNavigation} />
+          </ChatWorkspace>
+        </ChatPage>
+      )}
+    </AppShell>,
+  );
+  expect(container.querySelector(".sf-shell")).toHaveAttribute(
+    "data-mobile-navigation",
+    "inline",
+  );
+  expect(container.querySelector(".sf-topbar")).toBeNull();
+  const title = screen.getByRole("heading", { name: "当前会话" });
+  const trigger = screen.getByRole("button", { name: "打开导航" });
+  expect(title.closest("header")).toContainElement(trigger);
+  trigger.focus();
+  await userEvent.keyboard("{Enter}");
+  const drawer = within(screen.getByRole("dialog", { name: "导航" }));
+  expect(drawer.getByRole("link", { name: "账户设置" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(trigger).toHaveFocus());
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("closes on a route change and restores focus after Escape", async () => {

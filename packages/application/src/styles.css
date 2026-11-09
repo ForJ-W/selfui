@@ -464,6 +464,9 @@ a.sf-account-identity:hover,
   .sf-main-scroll {
     height: calc(100dvh - 60px);
   }
+  .sf-shell[data-mobile-navigation="inline"] .sf-main-scroll {
+    height: 100dvh;
+  }
   .sf-shell {
     display: block;
   }

@@ -10,7 +10,7 @@ body {
   place-items: center;
   background: var(--canvas, #f7f9fb);
   color: var(--accent, #20252b);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans, system-ui, sans-serif);
 }
 .app-loading .sf-auth-progress {
   display: grid;

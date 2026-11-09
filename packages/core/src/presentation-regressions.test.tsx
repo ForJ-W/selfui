@@ -35,6 +35,12 @@ describe("shared typography", () => {
     );
   });
 
+  it("keeps navigation descriptions on the shared UI sans stack", () => {
+    expect(
+      declarations(core, ".ui-nav-group-text small")["font-family"],
+    ).toBe("var(--font-sans)");
+  });
+
   for (const selector of [
     ".lab-nav-heading",
     ".lab-doc-collection-heading strong",

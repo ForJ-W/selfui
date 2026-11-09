@@ -50,6 +50,30 @@ describe("shared chat Markdown", () => {
       "noopener noreferrer",
     );
   });
+  it("keeps a semantic GFM table in its own keyboard-scrollable region", () => {
+    render(
+      <ChatPage appearance="agent">
+        <ChatMarkdown
+          text={
+            "| 应用 | 访问地址 | 端口 |\n| --- | --- | --- |\n| 示例 | https://long-application-name.example.com | 8080 |"
+          }
+        />
+      </ChatPage>,
+    );
+    const region = screen.getByRole("region", { name: "回复表格" });
+    const table = screen.getByRole("table");
+    expect(region).toHaveAttribute("data-scroll-axis", "horizontal");
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).toContainElement(table);
+    expect(
+      screen.getByRole("columnheader", { name: "访问地址" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", {
+        name: "https://long-application-name.example.com",
+      }),
+    ).toHaveAttribute("rel", "noopener noreferrer");
+  });
   it("uses one renderer during incomplete fences and retains snippet controls on updates", () => {
     const { rerender } = render(
       <ChatContent text={"开头\n\n```js\nconst a ="} format="markdown" />,

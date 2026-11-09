@@ -8,7 +8,7 @@ const activity = readFileSync(
   resolve("packages/application/src/chat-activity.css"),
   "utf8",
 );
-const prose = readFileSync(
+const agent = readFileSync(
   resolve("packages/application/src/chat-agent.css"),
   "utf8",
 );
@@ -18,7 +18,7 @@ const narrowActivity = activity.slice(
   activity.indexOf(compactQuery),
   activity.indexOf(".sf-chat-spinner {"),
 );
-const rhythm = prose.slice(prose.indexOf("/* Set rhythm"));
+const rhythm = agent.slice(agent.indexOf("/* Set rhythm"));
 const wideRhythm = rhythm.slice(0, rhythm.indexOf(compactQuery));
 const narrowRhythm = rhythm.slice(rhythm.indexOf(compactQuery));
 
@@ -48,6 +48,35 @@ function declarations(css: string, selector: string) {
 }
 
 describe("shared chat presentation contracts", () => {
+  it("inherits the shared SelfUI font stack in agent appearance", () => {
+    const page = '.sf-chat-page[data-appearance="agent"]';
+    const pageRule = declarations(agent, page);
+    expect(pageRule["font-family"]).toBe("var(--font-sans)");
+    expect(pageRule).not.toHaveProperty("--font-sans");
+  });
+
+  it("leaves responsive space below the docked agent composer, not the centered welcome composer", () => {
+    const page = '.sf-chat-page[data-appearance="agent"]';
+    const stack = ".sf-chat-compose-stack";
+    const compactStart = agent.indexOf(compactQuery);
+    const wide = agent.slice(0, compactStart);
+    const narrow = agent.slice(
+      compactStart,
+      agent.indexOf("\n}", compactStart),
+    );
+    expect(declarations(wide, `${page} ${stack}`)).toMatchObject({
+      "--sf-chat-composer-bottom-gap": "24px",
+      padding:
+        "2px 0 max(var(--sf-chat-composer-bottom-gap), env(safe-area-inset-bottom))",
+    });
+    expect(declarations(narrow, `${page} ${stack}`)).toMatchObject({
+      "--sf-chat-composer-bottom-gap": "16px",
+    });
+    expect(declarations(wide, `${page} .sf-chat-home ${stack}`)).toMatchObject({
+      "--sf-chat-composer-bottom-gap": "10px",
+    });
+  });
+
   it("does not paint completed or nested tool labels with their activity's running state", () => {
     const { container } = render(
       <ChatPage appearance="agent">

@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { Menu } from "lucide-react";
+import { ArrowLeft, Menu } from "lucide-react";
 import { AppShellAccountPanel, type AppShellAccount } from "./app-shell-account";
 export type { AppShellAccount } from "./app-shell-account";
 import {
@@ -334,6 +334,9 @@ export type AppShellLink = {
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
+/** The same narrow-screen navigation sheet can be opened from a content header. */
+export type AppShellSlots = { mobileNavigation: ReactNode };
+
 export function AppShell({
   brand,
   logo,
@@ -369,7 +372,7 @@ export function AppShell({
   navigationFooter?: ReactNode;
   accountActions?: ReactNode;
   onLogout: () => Promise<void>;
-  children: ReactNode;
+  children: ReactNode | ((slots: AppShellSlots) => ReactNode);
 }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -421,6 +424,21 @@ export function AppShell({
     busy,
     onLogout: logout,
   };
+  const inlineNavigation = typeof children === "function";
+  const NavigationIcon = inlineNavigation && layout === "chat" ? ArrowLeft : Menu;
+  const mobileNavigation = (
+    <Button
+      className="sf-mobile-menu"
+      size="icon"
+      variant="ghost"
+      aria-label="打开导航"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={() => setOpen(true)}
+    >
+      <NavigationIcon aria-hidden="true" />
+    </Button>
+  );
   const nav = (
     <nav className="sf-nav" aria-label="主导航">
       {links.map((l) => (
@@ -464,7 +482,13 @@ export function AppShell({
       >
         跳到主要内容
       </a>
-      <div className="sf-shell" data-layout={layout} data-content={content} data-logo-shape={logoShape}>
+      <div
+        className="sf-shell"
+        data-layout={layout}
+        data-content={content}
+        data-logo-shape={logoShape}
+        data-mobile-navigation={inlineNavigation ? "inline" : undefined}
+      >
         <aside className="sf-sidebar" aria-label="应用侧栏">
           <a href={homeHref ?? links[0]?.href ?? "#"} className="sf-brand">
             <img src={logo} alt={brand} />
@@ -480,18 +504,12 @@ export function AppShell({
           <AppShellAccountPanel {...account} />
         </aside>
         <div className="sf-main">
-          <header className="sf-topbar">
-            <Button
-              className="sf-mobile-menu"
-              size="icon"
-              variant="ghost"
-              aria-label="打开导航"
-              onClick={() => setOpen(true)}
-            >
-              <Menu />
-            </Button>
-            <img className="sf-mobile-logo" src={logo} alt={brand} />
-          </header>
+          {!inlineNavigation && (
+            <header className="sf-topbar">
+              {mobileNavigation}
+              <img className="sf-mobile-logo" src={logo} alt={brand} />
+            </header>
+          )}
           <ScrollArea
             ref={mainScrollRef}
             className="sf-main-scroll"
@@ -505,7 +523,7 @@ export function AppShell({
                   {error}
                 </p>
               )}
-              {children}
+              {inlineNavigation ? children({ mobileNavigation }) : children}
             </main>
           </ScrollArea>
         </div>
