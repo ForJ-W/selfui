@@ -48,3 +48,10 @@ Verify the one-way package graph; inspect all new files and thin index/AppShell 
 ## Public-first catalog and application composition
 
 All reusable components/tools have one independent public entry, implementation, preview and regression before a feature references them. Application/feature navigation is not the npm package graph. `applications/registry.ts` references canonical IDs, never copies documents. `ChatResponse`, `ChatSessionNavigation`, `ChatRunNotice` and `ChatFileList` own previously example-local reusable presentation; Lab retains only synthetic data, callbacks and layout framing. See [catalog.md](./catalog.md).
+
+## AppShell navigation and account footer
+`packages/application/src/app-shell-account.tsx` owns the shared account row. Desktop and narrow navigation keep the same avatar/identity, optional account link/actions and icon logout; no host-specific CSS or new required prop is needed. The shell owns one pending/error handler, while hosts still own logout, navigation and authentication runtime. Failed logout remains actionable in the open sheet; closing the sheet exposes the same error in main content.
+
+The desktop sidebar separates its brand, bounded navigation ScrollArea and non-shrinking account footer. The sheet uses the existing Core Dialog body ScrollArea and footer slot, with a bottom safe-area inset and no duplicate separator. Navigation header/footer slots stay in the navigation region; chat composition gives nested history its remaining height in both desktop and portaled narrow layouts. Username truncation must never shrink the avatar or action targets.
+
+Regression checks cover optional account link/actions, long names/lists, chat slots, active routes, pending/failed/retried logout, selection/route/breakpoint closing and Escape focus restoration. CSS contracts guard the scroll/footer boundary; real Lab browser checks at 320/390/768/1280px must verify bottom geometry and independent scrolling. Consumers remain on released npm packages until a separately authorized stable release and dependency update.

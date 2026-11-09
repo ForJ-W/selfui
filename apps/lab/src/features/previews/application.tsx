@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import {
   Badge,
   Button,
@@ -11,6 +11,7 @@ import {
 } from "@selfui/core";
 import {
   AppShell,
+  ChatSessionNavigation,
   ErrorBoundary,
   FormDialog,
   LoadState,
@@ -38,12 +39,19 @@ export function ApplicationPreview({
     "pending" | "error" | "ready";
 
   switch (id) {
-    case "app-shell":
+    case "app-shell": {
+      const layout =
+        previewString(values, "layout", "standard") === "chat"
+          ? "chat"
+          : "standard";
+      const longNavigation = previewBoolean(values, "longNavigation");
+      const showSlots = previewBoolean(values, "showNavigationSlots");
       return (
         <ScrollArea className="docs-preview-appshell" axis="both">
           <AppShell
             brand={previewString(values, "brand", "Example")}
             logo="/favicon.svg"
+            layout={layout}
             homeHref="#/docs/app-shell"
             user={previewString(values, "user", "Example User")}
             links={[
@@ -63,6 +71,17 @@ export function ApplicationPreview({
                 label: "设置",
                 icon: <Settings aria-hidden="true" />,
               },
+              ...(longNavigation && layout === "standard"
+                ? Array.from({ length: 35 }, (_, index) => ({
+                    href: `#/docs/app-shell?resource=${index + 1}`,
+                    label: `示例资源 ${index + 1}`,
+                    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+                      event.preventDefault();
+                      toast(`示例资源 ${index + 1} 已选择`);
+                    },
+                    icon: <LayoutDashboard aria-hidden="true" />,
+                  }))
+                : []),
             ]}
             currentHref="#/docs/app-shell"
             accountLink={
@@ -70,7 +89,65 @@ export function ApplicationPreview({
                 ? { href: "#/docs/account-settings", label: "账户设置" }
                 : undefined
             }
-            onLogout={async () => toast("示例退出完成")}
+            navigationHeader={
+              showSlots && (
+                <>
+                  <Input aria-label="查找资源" placeholder="查找资源" />
+                  <Button
+                    variant="primary"
+                    onClick={() => toast("示例创建操作")}
+                  >
+                    创建资源
+                  </Button>
+                </>
+              )
+            }
+            navigationFooter={
+              showSlots &&
+              (layout === "chat" ? (
+                <div className="sf-chat-navigation">
+                  <section className="sf-chat-history" aria-label="会话历史">
+                    <h2>会话历史</h2>
+                    <ScrollArea
+                      className="sf-chat-history-scroll"
+                      axis="vertical"
+                      tabIndex={-1}
+                    >
+                      <ChatSessionNavigation
+                        items={Array.from(
+                          { length: longNavigation ? 40 : 3 },
+                          (_, index) => ({
+                            id: String(index),
+                            title: `示例会话 ${index + 1}`,
+                          }),
+                        )}
+                        onSelect={() => toast("示例会话已选择")}
+                      />
+                    </ScrollArea>
+                  </section>
+                </div>
+              ) : (
+                <span>工作区已连接</span>
+              ))
+            }
+            accountActions={
+              previewBoolean(values, "showActions") && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="安全设置"
+                  title="安全设置"
+                  onClick={() => toast("示例安全设置")}
+                >
+                  <Settings aria-hidden="true" />
+                </Button>
+              )
+            }
+            onLogout={async () => {
+              if (previewBoolean(values, "logoutFails"))
+                throw new Error("示例连接不可用，请重试");
+              toast("示例退出完成");
+            }}
           >
             <PageHeader
               title="工作区概览"
@@ -97,6 +174,7 @@ export function ApplicationPreview({
           </AppShell>
         </ScrollArea>
       );
+    }
     case "form-dialog":
       return (
         <div className="docs-preview-demo">

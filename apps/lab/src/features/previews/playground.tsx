@@ -375,6 +375,11 @@ export const previewControls: Record<string, PreviewControl[]> = {
     text("brand", "品牌", "Example"),
     text("user", "当前用户", "Example User"),
     toggle("showAccount", "显示账户入口", true),
+    toggle("showActions", "附加账户操作"),
+    toggle("showNavigationSlots", "筛选与导航插槽"),
+    toggle("longNavigation", "长导航列表"),
+    select("layout", "外壳布局", "standard", [["standard", "标准"], ["chat", "聊天"]]),
+    toggle("logoutFails", "模拟退出失败"),
   ],
   "form-dialog": [
     text("title", "标题", "创建示例资源"),

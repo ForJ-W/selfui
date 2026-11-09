@@ -9,10 +9,11 @@ import {
 } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { LogOut, Menu, Settings } from "lucide-react";
+import { Menu } from "lucide-react";
+import { AppShellAccountPanel, type AppShellAccount } from "./app-shell-account";
+export type { AppShellAccount } from "./app-shell-account";
 import {
   Button,
-  Avatar,
   Dialog,
   Field,
   Input,
@@ -333,11 +334,6 @@ export type AppShellLink = {
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
-export type AppShellAccount = {
-  href: string;
-  label?: string;
-};
-
 export function AppShell({
   brand,
   logo,
@@ -404,6 +400,27 @@ export function AppShell({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+  const logout = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onLogout();
+    } catch (e) {
+      setError("退出未完成：" + getErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const account = {
+    user,
+    avatar,
+    accountLink,
+    currentHref,
+    accountActions,
+    busy,
+    onLogout: logout,
+  };
   const nav = (
     <nav className="sf-nav" aria-label="主导航">
       {links.map((l) => (
@@ -424,6 +441,17 @@ export function AppShell({
       ))}
     </nav>
   );
+  const navigation = (
+    <div className="sf-navigation-content" data-layout={layout}>
+      {navigationHeader && (
+        <div className="sf-navigation-header">{navigationHeader}</div>
+      )}
+      {links.length > 0 && nav}
+      {navigationFooter && (
+        <div className="sf-navigation-footer">{navigationFooter}</div>
+      )}
+    </div>
+  );
   return (
     <>
       <a
@@ -437,65 +465,20 @@ export function AppShell({
         跳到主要内容
       </a>
       <div className="sf-shell" data-layout={layout} data-content={content} data-logo-shape={logoShape}>
-        <ScrollArea
-          className="sf-sidebar"
-          role="complementary"
-          aria-label="应用侧栏"
-          axis="vertical"
-          tabIndex={-1}
-        >
+        <aside className="sf-sidebar" aria-label="应用侧栏">
           <a href={homeHref ?? links[0]?.href ?? "#"} className="sf-brand">
             <img src={logo} alt={brand} />
             {showBrandName && <span className="sf-brand-name" aria-hidden="true">{brand}</span>}
           </a>
-          {navigationHeader && (
-            <div className="sf-navigation-header">{navigationHeader}</div>
-          )}
-          {links.length > 0 && nav}
-          {navigationFooter && (
-            <div className="sf-navigation-footer">{navigationFooter}</div>
-          )}
-          <div className="sf-account">
-            {accountLink ? (
-              <a
-                href={accountLink.href}
-                aria-label={accountLink.label ?? "账户设置"}
-                aria-current={
-                  currentHref === accountLink.href ? "page" : undefined
-                }
-              >
-                <Avatar name={user} src={avatar} />
-                <span>{user}</span>
-                <Settings aria-hidden="true" />
-              </a>
-            ) : (
-              <span className="sf-account-current">
-                <Avatar name={user} src={avatar} />
-                <span>{user}</span>
-              </span>
-            )}
-            {accountActions}
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label="退出登录"
-              busy={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                try {
-                  await onLogout();
-                } catch (e) {
-                  setError("退出未完成：" + getErrorMessage(e));
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <LogOut />
-            </Button>
-          </div>
-        </ScrollArea>
+          <ScrollArea
+            className="sf-navigation-scroll"
+            axis="vertical"
+            tabIndex={-1}
+          >
+            {navigation}
+          </ScrollArea>
+          <AppShellAccountPanel {...account} />
+        </aside>
         <div className="sf-main">
           <header className="sf-topbar">
             <Button
@@ -517,7 +500,7 @@ export function AppShell({
             aria-label="主要内容"
           >
             <main id="main-content" tabIndex={-1} className="sf-content">
-              {error && (
+              {error && !open && (
                 <p role="alert" className="sf-alert">
                   {error}
                 </p>
@@ -533,49 +516,15 @@ export function AppShell({
         title="导航"
         size="sheet"
         className="sf-nav-dialog"
+        footer={
+          <AppShellAccountPanel
+            {...account}
+            error={error}
+            onNavigate={() => setOpen(false)}
+          />
+        }
       >
-        {navigationHeader && (
-          <div className="sf-navigation-header">{navigationHeader}</div>
-        )}
-        {nav}
-        {navigationFooter && (
-          <div className="sf-navigation-footer">{navigationFooter}</div>
-        )}
-        {accountLink ? (
-          <a
-            className="sf-account-link"
-            href={accountLink.href}
-            aria-label={accountLink.label ?? "账户设置"}
-            aria-current={currentHref === accountLink.href ? "page" : undefined}
-            onClick={() => setOpen(false)}
-          >
-            <Avatar name={user} src={avatar} />
-            <span>{user}</span>
-            <Settings aria-hidden="true" />
-          </a>
-        ) : (
-          <span className="sf-account-link sf-account-current">
-            <Avatar name={user} src={avatar} />
-            <span>{user}</span>
-          </span>
-        )}
-        {accountActions}
-        <Button
-          busy={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await onLogout();
-            } catch (e) {
-              setError("退出未完成：" + getErrorMessage(e));
-              setOpen(false);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          退出登录
-        </Button>
+        {navigation}
       </Dialog>
     </>
   );

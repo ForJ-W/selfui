@@ -24,6 +24,8 @@ textarea {
   position: sticky;
   top: 0;
   height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 28px;
@@ -32,6 +34,7 @@ textarea {
   background: var(--surface-soft);
 }
 .sf-brand {
+  flex: none;
   display: flex;
   align-items: center;
   height: 42px;
@@ -67,16 +70,34 @@ textarea {
   color: var(--accent-ink);
   box-shadow: 0 2px 5px #18243704;
 }
-.sf-account {
-  margin-top: auto;
+.sf-navigation-scroll {
+  flex: 1;
+}
+.sf-navigation-content {
   display: flex;
-  gap: 5px;
-  align-items: center;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 100%;
+  min-width: 0;
+}
+.sf-navigation-content > * {
+  flex-shrink: 0;
+}
+.sf-account {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
-.sf-account > a,
-.sf-account-current {
+.sf-account-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.sf-account-identity {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -86,15 +107,35 @@ textarea {
   font-size: 12px;
   border-radius: 8px;
 }
-.sf-account > a > span:nth-child(2),
-.sf-account-current > span:nth-child(2) {
+.sf-account-identity > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sf-account > a > svg {
+.sf-account-identity > svg {
+  flex: none;
   width: 14px;
   color: var(--muted);
+}
+.sf-account-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.sf-account-actions > .ui-button-icon {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  min-width: 44px;
+}
+.sf-account-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .sf-avatar {
   display: grid;
@@ -369,35 +410,25 @@ textarea {
 .sf-nav-dialog {
   left: 0;
   right: auto;
-  width: 300px;
-  max-width: calc(100% - 32px);
+  width: 320px;
+  max-width: calc(100% - 24px);
+  border-radius: 0 16px 16px 0;
 }
-.sf-account-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin: 22px 0 12px;
-  padding: 8px 14px;
-  border-top: 1px solid var(--line);
-  border-radius: 8px;
+.sf-nav-dialog > .ui-dialog-heading,
+.sf-nav-dialog > .ui-dialog-body {
+  padding: 20px;
 }
-.sf-account-link > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.sf-nav-dialog > .ui-dialog-footer {
+  display: block;
+  padding: 12px 20px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
-.sf-account-link > svg {
-  flex-shrink: 0;
-  width: 16px;
-  color: var(--muted);
+.sf-nav-dialog .sf-account {
+  border-top: 0;
+  padding-top: 0;
 }
-.sf-account > a:hover,
-.sf-account > a[aria-current],
-.sf-account-link:hover,
-.sf-account-link[aria-current] {
+a.sf-account-identity:hover,
+.sf-account-identity[aria-current] {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
@@ -518,7 +549,6 @@ textarea {
 
 .sf-navigation-header, .sf-navigation-footer { display: grid; gap: 12px; min-width: 0; }
 .sf-navigation-footer { margin-top: auto; color: var(--muted); font-size: 12px; }
-.sf-navigation-footer + .sf-account { margin-top: 0; }
 
 .sf-row-main > .ui-button { height: auto; white-space: normal; justify-content: flex-start; }
 
@@ -527,7 +557,8 @@ textarea {
 .sf-shell[data-layout="chat"] .sf-brand { gap: 9px; padding-inline: 10px; }
 .sf-brand-name { margin-right: auto; color: var(--ink); font-size: 20px; font-weight: var(--weight-heading); }
 .sf-shell[data-layout="chat"] .sf-navigation-header { margin-top: -3px; }
-.sf-shell[data-layout="chat"] .sf-navigation-footer { display: flex; flex: 1; min-height: 0; margin-top: 0; }
+.sf-navigation-content[data-layout="chat"] { height: 100%; gap: 18px; }
+.sf-navigation-content[data-layout="chat"] .sf-navigation-footer { display: flex; flex: 1; min-height: 0; margin-top: 0; }
 .sf-shell[data-content="workspace"] .sf-content { height: 100%; max-width: none; padding: 0; margin: 0; }
 .sf-shell[data-content="contained-workspace"] .sf-content { height: 100%; padding-bottom: 28px; }
 @media (max-width: 899px) { .sf-shell[data-layout="chat"] { display: block; } }

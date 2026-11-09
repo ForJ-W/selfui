@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { act, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
 import { AppShell } from "./index";
@@ -88,4 +88,241 @@ it("renders host navigation slots and actions in both layouts and delegates link
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
   expect(onClick).toHaveBeenCalledTimes(2);
+});
+
+it.each([true, false])(
+  "pins a shared account row outside navigation, account link: %s",
+  async (withAccountLink) => {
+    const user = "很长的用户名-".repeat(12);
+    render(
+      <AppShell
+        {...props}
+        user={user}
+        accountLink={withAccountLink ? props.accountLink : undefined}
+        navigationHeader={<span>Find resources</span>}
+        navigationFooter={<span>Connection status</span>}
+        accountActions={<button type="button">Security</button>}
+      >
+        <h1>Resources</h1>
+      </AppShell>,
+    );
+    const sidebar = screen.getByRole("complementary", { name: "应用侧栏" });
+    const navigation = sidebar.querySelector<HTMLElement>(
+      ".sf-navigation-scroll",
+    )!;
+    const account = sidebar.querySelector<HTMLElement>(".sf-account")!;
+    expect(navigation).not.toBeNull();
+    expect(navigation).toContainElement(
+      within(sidebar).getByRole("navigation"),
+    );
+    expect(navigation).toContainElement(
+      within(sidebar).getByText("Connection status"),
+    );
+    expect(navigation).not.toContainElement(account);
+    expect(
+      account.querySelector<HTMLElement>(".sf-account-row"),
+    ).not.toBeNull();
+    expect(within(account).getByText(user)).toHaveAttribute("title", user);
+
+    await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+    const dialog = screen.getByRole("dialog", { name: "导航" });
+    const footer = dialog.querySelector<HTMLElement>(".ui-dialog-footer")!;
+    expect(footer).not.toBeNull();
+    expect(
+      dialog.querySelector<HTMLElement>(".ui-dialog-body"),
+    ).not.toContainElement(footer);
+    expect(footer.querySelector<HTMLElement>(".sf-account-row")).not.toBeNull();
+    expect(within(footer).getByText(user)).toHaveAttribute("title", user);
+    expect(
+      within(footer).getByRole("button", { name: "Security" }),
+    ).toBeVisible();
+    expect(
+      within(footer).getByRole("button", { name: "退出登录" }),
+    ).toBeVisible();
+    if (withAccountLink) {
+      expect(
+        within(footer).getByRole("link", { name: "账户设置" }),
+      ).toBeVisible();
+    } else {
+      expect(within(footer).queryByRole("link")).not.toBeInTheDocument();
+    }
+  },
+);
+
+it("keeps a failed mobile logout visible and permits retry without duplicate pending calls", async () => {
+  let reject!: (error: Error) => void;
+  const pending = new Promise<void>((_, rejectPromise) => {
+    reject = rejectPromise;
+  });
+  const onLogout = vi
+    .fn()
+    .mockImplementationOnce(() => pending)
+    .mockResolvedValue(undefined);
+  render(
+    <AppShell {...props} onLogout={onLogout}>
+      <h1>Resources</h1>
+    </AppShell>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  const drawer = within(screen.getByRole("dialog", { name: "导航" }));
+  const logout = drawer.getByRole("button", { name: "退出登录" });
+  await userEvent.click(logout);
+  expect(logout).toBeDisabled();
+  await userEvent.click(logout);
+  expect(onLogout).toHaveBeenCalledOnce();
+  reject(new Error("Network unavailable"));
+  expect(await drawer.findByRole("alert")).toHaveTextContent(
+    "退出未完成：Network unavailable",
+  );
+  expect(logout).toBeEnabled();
+  await userEvent.click(logout);
+  expect(onLogout).toHaveBeenCalledTimes(2);
+  await waitFor(() =>
+    expect(drawer.queryByRole("alert")).not.toBeInTheDocument(),
+  );
+});
+
+it("clears a previous desktop logout error before retrying", async () => {
+  let resolve!: () => void;
+  const pending = new Promise<void>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  const onLogout = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Try again"))
+    .mockImplementationOnce(() => pending);
+  render(
+    <AppShell {...props} onLogout={onLogout}>
+      <h1>Resources</h1>
+    </AppShell>,
+  );
+  const logout = screen.getByRole("button", { name: "退出登录" });
+  await userEvent.click(logout);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "退出未完成：Try again",
+  );
+  await userEvent.click(logout);
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(logout).toBeDisabled();
+  resolve();
+  await waitFor(() => expect(logout).toBeEnabled());
+});
+
+it("retains chat navigation slots in the scroll region and marks the active account", async () => {
+  render(
+    <AppShell
+      {...props}
+      layout="chat"
+      links={[]}
+      currentHref={props.accountLink.href}
+      navigationFooter={
+        <nav aria-label="Session history">
+          {Array.from({ length: 40 }, (_, index) => (
+            <a key={index} href={`#session-${index}`}>
+              Session {index}
+            </a>
+          ))}
+        </nav>
+      }
+    >
+      <h1>Chat</h1>
+    </AppShell>,
+  );
+  expect(
+    screen.queryByRole("navigation", { name: "主导航" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "账户设置" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  const dialog = screen.getByRole("dialog", { name: "导航" });
+  expect(
+    dialog.querySelector<HTMLElement>(
+      '.sf-navigation-content[data-layout="chat"]',
+    ),
+  ).not.toBeNull();
+  expect(dialog.querySelector<HTMLElement>(".ui-dialog-body")).toContainElement(
+    within(dialog).getByRole("navigation", { name: "Session history" }),
+  );
+  expect(
+    within(dialog).queryByRole("navigation", { name: "主导航" }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(dialog).getByRole("link", { name: "账户设置" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+it("closes on a route change and restores focus after Escape", async () => {
+  const view = render(
+    <AppShell {...props}>
+      <h1 tabIndex={-1}>Resources</h1>
+    </AppShell>,
+  );
+  const trigger = screen.getByRole("button", { name: "打开导航" });
+  await userEvent.click(trigger);
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(trigger).toHaveFocus();
+  await userEvent.click(trigger);
+  view.rerender(
+    <AppShell {...props} currentHref="#/other">
+      <h1 tabIndex={-1}>Other</h1>
+    </AppShell>,
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+});
+
+it("closes the narrow drawer when the desktop breakpoint is entered and cleans up the listener", async () => {
+  let update!: () => void;
+  const query = {
+    matches: false,
+    addEventListener: vi.fn((_type, listener) => {
+      update = listener;
+    }),
+    removeEventListener: vi.fn(),
+  };
+  vi.stubGlobal("matchMedia", () => query);
+  const view = render(
+    <AppShell {...props}>
+      <h1>Resources</h1>
+    </AppShell>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  expect(screen.getByRole("dialog", { name: "导航" })).toBeVisible();
+  act(() => {
+    query.matches = true;
+    update();
+  });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  view.unmount();
+  expect(query.removeEventListener).toHaveBeenCalledWith("change", update);
+});
+
+it("keeps a failed logout error accessible in main content after the sheet is closed", async () => {
+  render(
+    <AppShell
+      {...props}
+      onLogout={vi.fn().mockRejectedValue(new Error("Retry later"))}
+    >
+      <h1>Resources</h1>
+    </AppShell>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  const drawer = within(screen.getByRole("dialog", { name: "导航" }));
+  await userEvent.click(drawer.getByRole("button", { name: "退出登录" }));
+  expect(await drawer.findByRole("alert")).toHaveTextContent("Retry later");
+  await userEvent.click(drawer.getByRole("button", { name: "关闭面板" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "退出未完成：Retry later",
+  );
 });
