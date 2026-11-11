@@ -5,6 +5,7 @@ jobs:
     sequentialGroup: "@project_path@:ci"
     steps:
       - type: CheckoutStep
+        cloneDepth: 1
         name: 检出同一提交
         cloneCredential:
           type: DefaultCredential
@@ -78,7 +79,7 @@ jobs:
         optional: false
     triggers:
       - type: TagCreateTrigger
-        tags: "*.*.* -v* -*dev* -*alpha* -*beta* -*rc*"
+        tags: "release/**"
         branches: main
     retryCondition: never
     maxRetries: 1
@@ -122,10 +123,6 @@ jobs:
         artifacts: ci-artifacts/deployment-result.json
         condition: ALWAYS
         optional: false
-    triggers:
-      - type: TagCreateTrigger
-        tags: "*.*.* -v* -*dev* -*alpha* -*beta* -*rc*"
-        branches: main
     retryCondition: never
     maxRetries: 1
     retryDelay: 30

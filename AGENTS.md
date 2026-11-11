@@ -38,7 +38,7 @@ npm run release:check
 - npm scope: `@selfui`
 - OneDev registry: `https://dev.shenmo.club/ui/~npm/`
 - Keep the workspace and every package version in sync.
-- Use SemVer, no `v` prefix, and publish only from a tag matching the workspace version.
+- Use SemVer, no `v` prefix, and publish only from a `release/<version>` tag whose version matches the workspace version; deployment is manual.
 - Publish in `utils`, `core`, `application`, `auth`, `account` order.
 - Never commit npm tokens or generated credentials.
 - Never reach into consuming repositories as part of a SelfUI change.

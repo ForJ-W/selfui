@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "maintenanceBranch": "main",
+  "strategy": "main",
+  "releaseTagPrefix": "release/",
+  "releaseTagImmutable": true,
+  "automaticProductionDeployment": false,
+  "retention": {
+    "ordinaryDays": 7,
+    "successfulPerActiveJobBranch": 3,
+    "failedDays": 14,
+    "releaseBuilds": "preserve",
+    "cacheDays": 7
+  },
+  "historicalTags": "preserve; never recreate aliases",
+  "cleanup": "only reviewed merged inactive branches; no history rewrite",
+  "publishJobConfigured": true,
+  "releaseVerification": "Real publication remains a separate authorized operation; no release performed by this change."
+}

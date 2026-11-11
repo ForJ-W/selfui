@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   assertRelease,
+  assertReleaseAncestry,
   assertTagTarget,
   command,
   integrity,
@@ -51,12 +52,13 @@ try {
     [
       "ls-remote",
       "https://dev.shenmo.club/ui/selfui.git",
-      `refs/tags/${manifest.version}`,
-      `refs/tags/${manifest.version}^{}`,
+      `refs/tags/release/${manifest.version}`,
+      `refs/tags/release/${manifest.version}^{}`,
     ],
     { env: gitEnv, capture: true },
   );
   assertTagTarget(refs, manifest.version, manifest.commit);
+  assertReleaseAncestry(temporary, manifest.version, manifest.commit, gitEnv);
   const env = {
     ...process.env,
     NPM_CONFIG_USERCONFIG: config,

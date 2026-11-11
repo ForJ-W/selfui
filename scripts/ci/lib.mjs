@@ -130,8 +130,10 @@ export function assertRelease(
     commit = process.env.SELFUI_COMMIT,
   } = {},
 ) {
-  assert(stableVersion.test(tag ?? ""), "触发标签必须是无 v 前缀的正式 SemVer");
-  assert.equal(tag, manifest.version, "本次触发标签必须等于包版本");
+  assert(typeof tag === "string" && tag.startsWith("release/"), "触发标签必须使用 release/<version>");
+  const version = tag.slice("release/".length);
+  assert(stableVersion.test(version), "发布版本必须是无 v 前缀的正式 SemVer");
+  assert.equal(version, manifest.version, "标签版本必须等于包版本");
   assert.equal(commit, manifest.commit, "依赖产物必须来自本次构建的同一提交");
 }
 
@@ -144,7 +146,7 @@ export function assertTagTarget(refs, version, commit) {
       .filter(Boolean)
       .map((line) => line.trim().split(/\s+/).reverse()),
   );
-  const ref = `refs/tags/${version}`;
+  const ref = `refs/tags/release/${version}`;
   assert(entries.has(ref), "远端正式标签不存在");
   assert.equal(
     entries.get(ref + "^{}") ?? entries.get(ref),
@@ -220,4 +222,15 @@ export function sanitizedError(error) {
       if (secret) text = text.replaceAll(secret, "<redacted>");
   }
   return text;
+}
+
+export function assertReleaseAncestry(directory, version, commit, env, git = command) {
+  assert(stableVersion.test(version), "无效的正式版本");
+  assert(/^[a-f0-9]{40}$/.test(commit), "无效的源提交");
+  const repo = path.join(directory, "release-source.git");
+  git("git", ["init", "--bare", "--quiet", repo], { env });
+  git("git", ["-C", repo, "fetch", "--quiet", "--filter=blob:none", "--no-tags", "--no-recurse-submodules",
+    "https://dev.shenmo.club/ui/selfui.git",
+    "refs/heads/main:refs/heads/release-main", `refs/tags/release/${version}:refs/tags/release/${version}`], { env });
+  git("git", ["-C", repo, "merge-base", "--is-ancestor", commit, "refs/heads/release-main"], { env });
 }

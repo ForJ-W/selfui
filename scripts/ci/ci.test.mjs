@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   assertRelease,
+  assertReleaseAncestry,
   assertTagTarget,
   npm as runNpm,
   sanitizedError,
@@ -76,9 +77,13 @@ function registryFixture(manifest, existing = 0, failName) {
 
 test("正式标签、包版本和源提交必须同时匹配", () => {
   const manifest = fixture();
-  assertRelease(manifest, { tag: "0.7.1", commit });
+  assertRelease(manifest, { tag: "release/0.7.1", commit });
   for (const tag of [
+    "0.7.1",
     "v0.7.1",
+    "release/v0.7.1",
+    "release/0.7.1-rc.1",
+    "ci-release/0.7.1",
     "0.7.1-dev.1",
     "other",
     "0.7.0",
@@ -87,7 +92,7 @@ test("正式标签、包版本和源提交必须同时匹配", () => {
   ])
     assert.throws(() => assertRelease(manifest, { tag, commit }));
   assert.throws(() =>
-    assertRelease(manifest, { tag: manifest.version, commit: "b".repeat(40) }),
+    assertRelease(manifest, { tag: `release/${manifest.version}`, commit: "b".repeat(40) }),
   );
 });
 test("版本比较不允许字典顺序或大整数截断", () => {
@@ -236,14 +241,14 @@ test("Mac 发布失败/恢复与路径安全回归", () => {
 });
 
 test("正式标签必须指向提交本身而非祖先", () => {
-  assertTagTarget(`${commit}\trefs/tags/0.7.1`, "0.7.1", commit);
+  assertTagTarget(`${commit}\trefs/tags/release/0.7.1`, "0.7.1", commit);
   assertTagTarget(
-    `${"b".repeat(40)}\trefs/tags/0.7.1\n${commit}\trefs/tags/0.7.1^{}`,
+    `${"b".repeat(40)}\trefs/tags/release/0.7.1\n${commit}\trefs/tags/release/0.7.1^{}`,
     "0.7.1",
     commit,
   );
   assert.throws(() =>
-    assertTagTarget(`${"b".repeat(40)}\trefs/tags/0.7.1`, "0.7.1", commit),
+    assertTagTarget(`${"b".repeat(40)}\trefs/tags/release/0.7.1`, "0.7.1", commit),
   );
   assert.throws(() => assertTagTarget("", "0.7.1", commit));
 });
@@ -267,4 +272,14 @@ test("诊断同时隐藏发布令牌及其 Git Basic 派生形式", () => {
     if (previous === undefined) delete process.env.SELFUI_NPM_TOKEN;
     else process.env.SELFUI_NPM_TOKEN = previous;
   }
+});
+
+test("发布必须读取正式标签与 main，并验证实际祖先", () => {
+  const calls = [];
+  assertReleaseAncestry("/tmp/test-source", "0.7.1", commit, {}, (...args) => calls.push(args));
+  assert(calls[1][1].includes("--no-tags"));
+  assert(calls[1][1].includes("refs/tags/release/0.7.1:refs/tags/release/0.7.1"));
+  assert(calls[1][1].includes("refs/heads/main:refs/heads/release-main"));
+  assert(calls[2][1].includes("--is-ancestor"));
+  assert.throws(() => assertReleaseAncestry("/tmp/test-source", "v0.7.1", commit, {}, () => {}));
 });
