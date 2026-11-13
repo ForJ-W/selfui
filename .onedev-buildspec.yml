@@ -78,7 +78,7 @@ jobs:
         optional: false
     triggers:
       - type: TagCreateTrigger
-        tags: "release/**"
+        tags: '*.*.* *.*.*.* *.*.*-rc.*.*'
         branches: main
     retryCondition: never
     maxRetries: 1
