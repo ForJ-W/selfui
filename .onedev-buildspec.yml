@@ -38,7 +38,6 @@ jobs:
       - type: BranchUpdateTrigger
         branches: main
         userMatch: anyone
-      - type: PullRequestUpdateTrigger
     retryCondition: never
     maxRetries: 1
     retryDelay: 30
@@ -123,7 +122,3 @@ jobs:
         artifacts: ci-artifacts/deployment-result.json
         condition: ALWAYS
         optional: false
-    retryCondition: never
-    maxRetries: 1
-    retryDelay: 30
-    timeout: 1800

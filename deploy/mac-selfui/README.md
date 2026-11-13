@@ -4,7 +4,7 @@
 
 ## 正式更新
 
-正式版本标签触发 OneDev：完整 CI → 绑定提交和摘要的 npm 包及站点产物 → npm 实物核验 → Mac 自动部署。
+正式版本标签触发 OneDev：完整 CI → 绑定提交和摘要的 npm 包及站点产物 → npm 实物核验；Mac 部署是发布成功后的手动授权入口，不会随 tag 自动执行。
 详见 [CI 与发布维护指南](../../docs/ci-release.md)。`main` 推送本身只运行检查，不部署。
 
 Mac 使用既有 `/Users/a1/home/selfui/compose.yml`、`.env`、`nginx.conf` 和 `html/` 挂载。新发布存放于 `releases/<version>-<commit>/`，通过 `deploy.py` 的锁、路径/摘要校验、资源先上传和入口最后原子替换完成；保留旧资源及失败回退信息。

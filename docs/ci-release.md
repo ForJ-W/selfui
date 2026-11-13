@@ -1,4 +1,6 @@
-# SelfUI CI、正式发布与 Mac 自动更新
+> **分支规则（2026-11-13）：** 本仓库只保留 `main` 一个长期分支；发版只在 `main` 的精确 commit 上创建不可变版本 tag，不创建 `release/*`、版本维护分支或功能分支作为发布线。
+
+# SelfUI CI、正式发布与 Mac 静态更新
 
 ## 模块与薄接入点
 
@@ -11,9 +13,9 @@
 
 ## 触发及成功链
 
-1. `main` 更新和 PR 更新运行 `ci`：`npm ci` → `npm run audit:dependencies` → `npm run release:check` → 生成并保存产物。
-2. 仅 `release/<version>` 正式标签（版本无 `v`，无 prerelease）触发 `publish`。它成功依赖同提交的 `ci`，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用），不接受仅是标签祖先的手动运行。
-3. `deploy` 成功依赖 `publish`，消费原始站点产物及 registry 回执，经 P60 SSH 更新 Mac。**`deploy` 只允许手动执行；推送 main 或发布标签均不自动更新 Mac。**
+1. `main` 更新运行 `ci`：`npm ci` → `npm run audit:dependencies` → `npm run release:check` → 生成并保存产物。当前 BuildSpec 不监听 PR、feature、release 或其他临时分支。
+2. 仅正式版本标签（无 `v`，无 prerelease）触发 `publish`。它成功依赖同提交的 `ci`，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用），不接受仅是标签祖先的手动运行。
+3. `deploy` 成功依赖 `publish`，消费原始站点产物及 registry 回执，经 P60 SSH 更新 Mac；它没有自动 trigger，只能在正式发布成功后由用户另行明确授权并手动运行。**打 tag 只发布 npm 包，不等于生产部署。**
 4. 不移动或覆盖旧标签，也不重复发布已有但内容不同的 npm 版本。新的正式发布须有新的 SemVer。
 
 `ci` 不再恢复 OneDev 的 npm tar 缓存，避免缓存解包失败阻断真正门禁；仍允许 npm 使用本任务 `.npm` 缓存。完整门禁包括官方 npm 完整依赖树安全审计、版本、产品/依赖边界、新增 CI/部署回归、类型、全部组件测试、Lab 构建及 npm 打包。审计命令与依赖升级回归见 [依赖安全维护](dependency-security.md)。
