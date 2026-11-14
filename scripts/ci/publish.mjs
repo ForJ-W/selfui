@@ -20,7 +20,8 @@ let temporary;
 try {
   const directory = path.resolve("ci-artifacts");
   const manifest = await validateArtifacts(directory);
-  assertRelease(manifest);
+  const release = assertRelease(manifest);
+  const releaseTag = release.tag;
   assert(process.env.SELFUI_NPM_TOKEN, "缺少任务级 npm 发布凭据");
   temporary = await mkdtemp(path.join(os.tmpdir(), "selfui-npm-"));
   const config = path.join(temporary, "npmrc");
@@ -52,13 +53,13 @@ try {
     [
       "ls-remote",
       "https://dev.shenmo.club/ui/selfui.git",
-      `refs/tags/release/${manifest.version}`,
-      `refs/tags/release/${manifest.version}^{}`,
+      `refs/tags/${releaseTag}`,
+      `refs/tags/${releaseTag}^{}`,
     ],
     { env: gitEnv, capture: true },
   );
-  assertTagTarget(refs, manifest.version, manifest.commit);
-  assertReleaseAncestry(temporary, manifest.version, manifest.commit, gitEnv);
+  assertTagTarget(refs, releaseTag, manifest.commit);
+  assertReleaseAncestry(temporary, releaseTag, manifest.commit, gitEnv);
   const env = {
     ...process.env,
     NPM_CONFIG_USERCONFIG: config,
@@ -137,12 +138,12 @@ try {
   await writeFile(
     path.join(directory, "registry-report.json"),
     JSON.stringify(
-      { version: manifest.version, commit: manifest.commit, packages },
+      { version: manifest.version, tag: releaseTag, commit: manifest.commit, packages },
       null,
       2,
     ) + "\n",
   );
-  console.log(`正式发布核验完成：${manifest.version} / ${manifest.commit}`);
+  console.log(`正式发布核验完成：${releaseTag} / ${manifest.commit}`);
 } catch (error) {
   console.error(sanitizedError(error));
   process.exitCode = 1;

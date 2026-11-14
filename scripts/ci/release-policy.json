@@ -2,7 +2,7 @@
   "schema": 1,
   "maintenanceBranch": "main",
   "strategy": "main",
-  "releaseTagPrefix": "release/",
+  "releaseTagPrefix": "",
   "releaseTagImmutable": true,
   "automaticProductionDeployment": false,
   "retention": {
@@ -15,5 +15,6 @@
   "historicalTags": "preserve; never recreate aliases",
   "cleanup": "only reviewed merged inactive branches; no history rewrite",
   "publishJobConfigured": true,
-  "releaseVerification": "Real publication remains a separate authorized operation; no release performed by this change."
+  "releaseVerification": "Real publication remains a separate authorized operation; no release performed by this change.",
+  "releaseTagSequence": "append .1, .2, ...; new product version restarts at .1"
 }

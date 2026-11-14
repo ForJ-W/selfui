@@ -8,6 +8,7 @@ import path from "node:path";
 export const registry = "https://dev.shenmo.club/ui/~npm/";
 export const packageOrder = ["utils", "core", "application", "auth", "account"];
 export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+export const releaseTagPattern = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.(?:[1-9]\d*)|-rc\.(?:[1-9]\d*)(?:\.(?:[1-9]\d*))?)?$/;
 export const digest = (bytes, algorithm = "sha256") =>
   createHash(algorithm).update(bytes).digest("hex");
 export const integrity = (bytes) =>
@@ -123,6 +124,14 @@ export async function validateArtifacts(directory) {
   return manifest;
 }
 
+export function releaseProductVersion(tag) {
+  assert(
+    typeof tag === "string" && releaseTagPattern.test(tag),
+    "触发标签必须是直接版本标签，不含 release/ 前缀",
+  );
+  return tag.split("-", 1)[0].split(".").slice(0, 3).join(".");
+}
+
 export function assertRelease(
   manifest,
   {
@@ -130,15 +139,14 @@ export function assertRelease(
     commit = process.env.SELFUI_COMMIT,
   } = {},
 ) {
-  assert(typeof tag === "string" && tag.startsWith("release/"), "触发标签必须使用 release/<version>");
-  const version = tag.slice("release/".length);
-  assert(stableVersion.test(version), "发布版本必须是无 v 前缀的正式 SemVer");
-  assert.equal(version, manifest.version, "标签版本必须等于包版本");
+  const version = releaseProductVersion(tag);
+  assert.equal(version, manifest.version, "发行标签的产品版本必须等于包版本");
   assert.equal(commit, manifest.commit, "依赖产物必须来自本次构建的同一提交");
+  return { tag, version };
 }
 
-export function assertTagTarget(refs, version, commit) {
-  assert(stableVersion.test(version), "无效的正式标签");
+export function assertTagTarget(refs, tag, commit) {
+  releaseProductVersion(tag);
   const entries = new Map(
     refs
       .trim()
@@ -146,7 +154,7 @@ export function assertTagTarget(refs, version, commit) {
       .filter(Boolean)
       .map((line) => line.trim().split(/\s+/).reverse()),
   );
-  const ref = `refs/tags/release/${version}`;
+  const ref = `refs/tags/${tag}`;
   assert(entries.has(ref), "远端正式标签不存在");
   assert.equal(
     entries.get(ref + "^{}") ?? entries.get(ref),
@@ -224,13 +232,13 @@ export function sanitizedError(error) {
   return text;
 }
 
-export function assertReleaseAncestry(directory, version, commit, env, git = command) {
-  assert(stableVersion.test(version), "无效的正式版本");
+export function assertReleaseAncestry(directory, tag, commit, env, git = command) {
+  releaseProductVersion(tag);
   assert(/^[a-f0-9]{40}$/.test(commit), "无效的源提交");
   const repo = path.join(directory, "release-source.git");
   git("git", ["init", "--bare", "--quiet", repo], { env });
   git("git", ["-C", repo, "fetch", "--quiet", "--filter=blob:none", "--no-tags", "--no-recurse-submodules",
     "https://dev.shenmo.club/ui/selfui.git",
-    "refs/heads/main:refs/heads/release-main", `refs/tags/release/${version}:refs/tags/release/${version}`], { env });
+    "refs/heads/main:refs/heads/release-main", `refs/tags/${tag}:refs/tags/${tag}`], { env });
   git("git", ["-C", repo, "merge-base", "--is-ancestor", commit, "refs/heads/release-main"], { env });
 }
