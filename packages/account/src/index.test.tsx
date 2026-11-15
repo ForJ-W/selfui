@@ -13,9 +13,9 @@ import { AccountSettings, type AccountSettingsProps } from "./index";
 function props(): AccountSettingsProps {
   return {
     identity: {
-      name: "Feia",
-      username: "feia",
-      email: "feia@example.test",
+      name: "Xfei",
+      username: "xfei",
+      email: "xfei@example.test",
       role: "管理员",
       authMethod: "password",
     },
@@ -38,7 +38,7 @@ it("uses a compact account layout without empty session or technical-detail pane
   expect(screen.getByRole("region", { name: "账户信息" })).toHaveTextContent(
     "本次登录：密码",
   );
-  expect(screen.getByText("feia@example.test")).toBeInTheDocument();
+  expect(screen.getByText("xfei@example.test")).toBeInTheDocument();
   for (const text of [
     "当前会话",
     "账户会话",

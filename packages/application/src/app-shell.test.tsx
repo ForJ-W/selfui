@@ -5,8 +5,8 @@ import { AppShell, ChatHeader, ChatPage, ChatWorkspace } from "./index";
 const props = {
   brand: "Example",
   logo: "/logo.svg",
-  user: "Feia",
-  avatar: "https://images.example.test/feia.png",
+  user: "Xfei",
+  avatar: "https://images.example.test/xfei.png",
   links: [{ href: "#/users", label: "用户管理", current: true }],
   currentHref: "#/users",
   accountLink: { href: "#/account", label: "账户设置" },
@@ -38,7 +38,7 @@ it("keeps one page title and only a settings shortcut outside the primary nav", 
     "href",
     "#/account",
   );
-  expect(screen.getByRole("img", { name: "Feia的头像" })).toHaveAttribute(
+  expect(screen.getByRole("img", { name: "Xfei的头像" })).toHaveAttribute(
     "src",
     props.avatar,
   );
@@ -51,7 +51,7 @@ it("uses the same avatar/settings shortcut in the mobile drawer and closes it on
   );
   await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
   const drawer = within(screen.getByRole("dialog", { name: "导航" }));
-  expect(drawer.getByRole("img", { name: "Feia的头像" })).toHaveAttribute(
+  expect(drawer.getByRole("img", { name: "Xfei的头像" })).toHaveAttribute(
     "src",
     props.avatar,
   );

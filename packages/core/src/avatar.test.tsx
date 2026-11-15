@@ -4,8 +4,8 @@ import { Avatar, avatarSource } from "./index";
 
 describe("avatar", () => {
   it("loads HTTPS pictures without sending the page referrer", () => {
-    render(<Avatar name="Feia" src="https://images.example.test/me.png" />);
-    expect(screen.getByRole("img", { name: "Feia的头像" })).toHaveAttribute(
+    render(<Avatar name="Xfei" src="https://images.example.test/me.png" />);
+    expect(screen.getByRole("img", { name: "Xfei的头像" })).toHaveAttribute(
       "src",
       "https://images.example.test/me.png",
     );
@@ -46,9 +46,9 @@ describe("avatar", () => {
     "https://user:pass@other.test/a",
     "https://other.test/a\nb",
   ])("rejects unsafe picture %s", (src) => {
-    render(<Avatar name="Feia" src={src} />);
+    render(<Avatar name="Xfei" src={src} />);
     expect(screen.getByRole("img")).not.toHaveAttribute("src");
-    expect(screen.getByRole("img")).toHaveTextContent("F");
+    expect(screen.getByRole("img")).toHaveTextContent("X");
   });
   it("allows first-party image paths", () => {
     expect(avatarSource("/assets/avatar.png")).toBe("/assets/avatar.png");
