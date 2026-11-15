@@ -122,3 +122,4 @@ jobs:
         artifacts: ci-artifacts/deployment-result.json
         condition: ALWAYS
         optional: false
+    retryCondition: never
