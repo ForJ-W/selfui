@@ -316,6 +316,10 @@ export default function ChatExample({
                 openFile={setReviewFile}
                 onRetry={() => select("replay")}
                 onEdit={() => edit(prompt, true)}
+                onSuggestion={(suggestion) => {
+                  setDraft(suggestion);
+                  editor.current?.focus();
+                }}
               />
             </section>
           </ChatThread>

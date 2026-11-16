@@ -122,4 +122,4 @@ import "@selfui/account/styles.css";
 - Authentication → SignIn / Settings
 - Account → Settings
 
-所有应用功能均在「完整预览」中提供自适应、桌面、平板和手机视口，切换不离开当前页。Chat 的 20 项公共组件均提供独立文档和实时预览，完整交互示例由公共组件组合。页面保持本地模拟，不接模型、不执行命令。缺少能力时先实现公共组件/工具，再注册应用引用。架构、兼容路径和维护约束见 [docs/catalog.md](./docs/catalog.md)，聊天接口见 [docs/chat.md](./docs/chat.md)。
+所有应用功能均在「完整预览」中提供自适应、桌面、平板和手机视口，切换不离开当前页。Chat 的 27 项公共组件均提供独立文档和实时预览，完整交互示例由公共组件组合。页面保持本地模拟，不接模型、不执行命令。缺少能力时先实现公共组件/工具，再注册应用引用。架构、兼容路径和维护约束见 [docs/catalog.md](./docs/catalog.md)，聊天接口见 [docs/chat.md](./docs/chat.md)。

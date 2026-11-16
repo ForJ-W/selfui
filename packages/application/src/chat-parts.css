@@ -385,3 +385,106 @@ button.sf-chat-change-row:focus-visible {
     border-radius: 12px;
   }
 }
+
+.sf-chat-follow-ups {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 14px;
+}
+.sf-chat-follow-ups h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.sf-chat-follow-ups ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sf-chat-follow-ups li {
+  min-width: 0;
+}
+.sf-chat-follow-ups button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.sf-chat-follow-ups button:hover {
+  border-color: var(--line-strong);
+  background: var(--sf-chat-bubble, var(--surface-soft));
+}
+.sf-chat-follow-ups button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.sf-chat-follow-up-icon {
+  grid-column: 1;
+  display: inline-flex;
+  color: var(--muted);
+}
+.sf-chat-follow-up-icon > svg {
+  width: 16px;
+  height: 16px;
+}
+.sf-chat-follow-up-copy {
+  grid-column: 2;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sf-chat-follow-up-copy strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.sf-chat-follow-up-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.sf-chat-follow-ups button > svg {
+  grid-column: 3;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+@container sf-chat (width < 600px) {
+  .sf-chat-follow-ups {
+    margin-top: 16px;
+  }
+  .sf-chat-follow-ups h3 {
+    font-size: 12px;
+  }
+  .sf-chat-follow-ups button {
+    min-height: 56px;
+    padding: 11px 12px;
+  }
+  .sf-chat-follow-up-copy strong {
+    font-size: 13px;
+  }
+  .sf-chat-follow-up-copy small {
+    font-size: 12px;
+  }
+}

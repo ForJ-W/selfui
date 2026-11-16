@@ -19,6 +19,7 @@ import {
   ChatExploration,
   ChatToolDetails,
   ChatFileDiff,
+  ChatPlan,
   ChatThread,
   ChatToolCall,
 } from "./index";
@@ -49,6 +50,39 @@ describe("agent conversation presentation", () => {
     expect(screen.getByText("Output")).toBeVisible();
     fireEvent.click(activity);
     expect(screen.getByText("Output")).not.toBeVisible();
+  });
+
+  it("renders an expandable workflow plan with progress and explicit step status", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <ChatPlan
+        items={[
+          { id: "inspect", title: "检查输入测量", status: "complete" },
+          {
+            id: "verify",
+            title: "验证窄屏布局",
+            detail: "只更新宿主状态",
+            status: "running",
+          },
+          { id: "report", title: "整理结果", status: "pending" },
+        ]}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    const summary = screen.getByRole("button", { name: /执行计划/ });
+    expect(summary).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByRole("progressbar", { name: "执行计划进度" }),
+    ).toHaveAttribute("aria-valuenow", "1");
+    const region = screen.getByRole("region", { name: "执行计划" });
+    const activeTitle = screen.getByText("验证窄屏布局");
+    expect(region).toHaveTextContent("检查输入测量");
+    expect(region).toHaveTextContent("只更新宿主状态");
+    expect(screen.getByText("进行中", { exact: false })).toBeInTheDocument();
+    fireEvent.click(summary);
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(summary).toHaveAttribute("aria-expanded", "false");
+    expect(activeTitle).not.toBeVisible();
   });
 
   it("keeps tool timing separate from the disclosure name and retains the narrow summary", () => {

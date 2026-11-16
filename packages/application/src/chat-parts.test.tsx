@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import {
   ChatFileList,
+  ChatFollowUps,
   ChatResponse,
   ChatRunNotice,
   ChatSessionNavigation,
@@ -17,6 +18,25 @@ it("renders rich response children independently without interpreting text as HT
   expect(screen.getByRole("heading", { name: "Summary" })).toBeVisible();
   expect(container.querySelector("script")).toBeNull();
   expect(container.firstElementChild).toHaveClass("sf-chat-prose");
+});
+it("turns follow-up suggestions into callbacks without sending a prompt", () => {
+  const select = vi.fn();
+  const { rerender } = render(
+    <ChatFollowUps
+      label="继续完善"
+      items={[
+        { id: "tests", label: "补充回归测试", description: "覆盖输入法状态" },
+        { id: "mobile", label: "检查移动端预览" },
+      ]}
+      onSelect={select}
+    />,
+  );
+  expect(screen.getByRole("region", { name: "继续完善" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /补充回归测试/ }));
+  expect(select).toHaveBeenCalledExactlyOnceWith("tests");
+  expect(screen.queryByRole("button", { name: /发送/ })).toBeNull();
+  rerender(<ChatFollowUps items={[]} onSelect={select} />);
+  expect(screen.queryByRole("region", { name: "继续追问" })).toBeNull();
 });
 it("keeps session navigation controlled by callbacks and marks the active item", () => {
   const select = vi.fn(),

@@ -13,6 +13,7 @@ import {
   ChatResponse,
   ChatComposer,
   ChatActivity,
+  ChatPlan,
   ChatToolCall,
   ChatCommandOutput,
   ChatFileDiff,
@@ -30,6 +31,7 @@ import {
   ChatSessionNavigation,
   ChatRunNotice,
   ChatFileList,
+  ChatFollowUps,
 } from "@selfui/application";
 import { ArrowLeft, MoreHorizontal, ThumbsUp } from "lucide-react";
 import { previewString, type PreviewValues } from "./playground";
@@ -174,6 +176,34 @@ export function ChatComponentPreview({
           </ul>
           <blockquote>组件不包含模型运行时。</blockquote>
         </ChatResponse>
+      );
+      break;
+    case "chat-plan":
+      preview = (
+        <>
+          <ChatPlan
+            label={label}
+            items={[
+              { id: "inspect", title: "检查输入测量", status: "complete" },
+              {
+                id: "adjust",
+                title: "调整窄屏布局",
+                detail: expanded
+                  ? "尺寸与焦点检查完成"
+                  : "只更新宿主提供的状态",
+                status: expanded ? "complete" : "running",
+              },
+              {
+                id: "verify",
+                title: "运行回归测试",
+                status: expanded ? "complete" : "pending",
+              },
+            ]}
+          />
+          <Button onClick={() => setExpanded(!expanded)}>
+            {expanded ? "重置示例进度" : "标记当前步骤完成"}
+          </Button>
+        </>
       );
       break;
     case "chat-activity":
@@ -342,6 +372,28 @@ export function ChatComponentPreview({
             onActiveIdChange={setPreviewAttachment}
           />
         </>
+      );
+      break;
+    case "chat-follow-ups":
+      preview = (
+        <ChatFollowUps
+          label={label}
+          items={[
+            {
+              id: "tests",
+              label: "补充回归测试",
+              description: "覆盖输入法状态与窄屏触控",
+            },
+            {
+              id: "explain",
+              label: "解释修改差异",
+              description: "按文件说明布局调整",
+            },
+          ]}
+          onSelect={(choice) =>
+            setNote("已选择“" + choice + "”；仅回调，不自动发送。")
+          }
+        />
       );
       break;
     case "chat-composer":

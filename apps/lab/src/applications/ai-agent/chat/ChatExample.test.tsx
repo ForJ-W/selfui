@@ -76,6 +76,16 @@ describe("local chat application", () => {
     );
   });
 
+  it("fills the draft from a follow-up suggestion without sending it", () => {
+    render(<ChatExample />);
+    const input = screen.getByRole("textbox", { name: "输入演示消息" });
+    expect(input).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: /补充回归测试/ }));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("请补充输入法状态和更多窄屏尺寸的回归测试。");
+    expect(screen.queryByLabelText("先前的对话")).not.toBeInTheDocument();
+  });
+
   it("retains a streaming prefix on stop and cancels future timers", () => {
     vi.useFakeTimers();
     render(<ChatExample initialScenario="streaming" />);

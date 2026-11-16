@@ -1,10 +1,59 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { Button, cn } from "@selfui/core";
-import { FileText, MessageSquare, Plus } from "lucide-react";
+import { ArrowUpRight, FileText, MessageSquare, Plus } from "lucide-react";
 
 /** Rich React content supplied by a host, never raw HTML or a model runtime. */
 export function ChatResponse(props: ComponentProps<"div">) {
   return <div {...props} className={cn("sf-chat-prose", props.className)} />;
+}
+
+export type ChatFollowUpItem = {
+  id: string;
+  label: ReactNode;
+  description?: ReactNode;
+  icon?: ReactNode;
+};
+
+/** Suggestions only invoke a host callback; they never send or execute a prompt. */
+export function ChatFollowUps({
+  items,
+  onSelect,
+  label = "继续追问",
+  className,
+}: {
+  items: readonly ChatFollowUpItem[];
+  onSelect: (id: string) => void;
+  label?: string;
+  className?: string;
+}) {
+  const id = useId();
+  if (!items.length) return null;
+  return (
+    <section
+      className={cn("sf-chat-follow-ups", className)}
+      aria-labelledby={id}
+    >
+      <h3 id={id}>{label}</h3>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            <button type="button" onClick={() => onSelect(item.id)}>
+              {item.icon && (
+                <span className="sf-chat-follow-up-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+              )}
+              <span className="sf-chat-follow-up-copy">
+                <strong>{item.label}</strong>
+                {item.description && <small>{item.description}</small>}
+              </span>
+              <ArrowUpRight aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export type ChatSessionItem = {

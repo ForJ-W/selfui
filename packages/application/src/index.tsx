@@ -573,9 +573,9 @@ export { RecordList, RecordRow, type RecordRowProps } from "./record-list";
 
 export { DataWorkspace, FormGrid, InlineNote, MetadataSummary } from "./data-workspace";
 
-export { ChatThread, ChatActivity, ChatToolCall, ChatCommandOutput, ChatFileDiff, ChatApproval, ChatMessageActions, type ChatActivityStatus, type ChatDiffLine, type ChatApprovalDecision } from "./chat-activity";
+export { ChatThread, ChatActivity, ChatPlan, ChatToolCall, ChatCommandOutput, ChatFileDiff, ChatApproval, ChatMessageActions, type ChatActivityStatus, type ChatPlanItem, type ChatPlanItemStatus, type ChatDiffLine, type ChatApprovalDecision } from "./chat-activity";
 
-export { ChatResponse, ChatSessionNavigation, ChatRunNotice, ChatFileList, type ChatSessionItem, type ChatFileItem } from "./chat-parts";
+export { ChatResponse, ChatFollowUps, ChatSessionNavigation, ChatRunNotice, ChatFileList, type ChatFollowUpItem, type ChatSessionItem, type ChatFileItem } from "./chat-parts";
 
 export { ChatChangeSummary, ChatFileReview, type ChatReviewFile } from "./chat-review";
 

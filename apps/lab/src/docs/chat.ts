@@ -133,6 +133,28 @@ export const chatDocs: ComponentDoc[] = [
     ["不使用原始 HTML 注入，不解析执行模型提供的代码。"],
   ),
   chatDoc(
+    "chat-follow-ups",
+    "ChatFollowUps",
+    "回复后的独立追问建议；只把选择交回宿主，不自动发送。",
+    `<ChatFollowUps items={suggestions} onSelect={(id) => fillDraft(id)} />`,
+    [
+      prop(
+        "items",
+        "readonly ChatFollowUpItem[]",
+        "稳定 ID、标签、可选说明和图标。",
+        true,
+      ),
+      prop(
+        "onSelect",
+        "(id: string) => void",
+        "宿主决定填入草稿或执行其他操作。",
+        true,
+      ),
+      prop("label / className", "string / string", "分组标题和可选样式类。"),
+    ],
+    ["不会自动提交、发送、执行命令或保存建议状态。"],
+  ),
+  chatDoc(
     "chat-activity",
     "ChatActivity",
     "执行过程摘要、状态与独立折叠。",
@@ -153,6 +175,27 @@ export const chatDocs: ComponentDoc[] = [
       ),
       prop("children", "ReactNode", "过程内容。", true),
     ],
+  ),
+  chatDoc(
+    "chat-plan",
+    "ChatPlan",
+    "可折叠的执行计划、步骤状态和完成进度。",
+    `<ChatPlan items={[{ id: "inspect", title: "检查输入布局", status: "running" }]} />`,
+    [
+      prop(
+        "items",
+        "readonly ChatPlanItem[]",
+        "稳定 ID、标题、可选详情和 pending/running/complete/blocked 状态。",
+        true,
+      ),
+      prop("label", "string", "计划标题，默认“执行计划”。"),
+      prop(
+        "defaultOpen / open / onOpenChange",
+        "boolean / boolean / (open: boolean) => void",
+        "非受控初始展开或受控展开，不重建计划项。",
+      ),
+    ],
+    ["任务状态由宿主提供；组件不执行任务、不写文件，也不推断下一步。"],
   ),
   chatDoc(
     "chat-tool-call",
@@ -268,8 +311,16 @@ export const chatDocs: ComponentDoc[] = [
         true,
       ),
       prop("onOpenFile", "(path: string) => void", "向宿主传递选中的路径。"),
-      prop("label / action", "ReactNode", "顶部计数摘要和可选审阅按钮，不再占用文件列表宽度。"),
-      prop("showCounts", "boolean", "默认在每行右侧显示增删行；false 仅隐藏行数，不隐藏目录或文件入口。"),
+      prop(
+        "label / action",
+        "ReactNode",
+        "顶部计数摘要和可选审阅按钮，不再占用文件列表宽度。",
+      ),
+      prop(
+        "showCounts",
+        "boolean",
+        "默认在每行右侧显示增删行；false 仅隐藏行数，不隐藏目录或文件入口。",
+      ),
     ],
     [
       "少量文件自然高度；列表上限为 16rem，窄容器为 13rem，且不超过视口高度的 40%。超出后可滚动到全部文件，标题与审阅入口不随列表滚动。",

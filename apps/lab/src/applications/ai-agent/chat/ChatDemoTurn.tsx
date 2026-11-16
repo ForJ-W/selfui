@@ -7,12 +7,15 @@ import {
   ChatCommandOutput,
   ChatExploration,
   ChatFileDiff,
+  ChatFollowUps,
   ChatMessage,
   ChatMessageActions,
+  ChatPlan,
   ChatRunNotice,
   ChatToolCall,
   ChatToolDetails,
   type ChatActivityStatus,
+  type ChatPlanItemStatus,
   type ChatReviewFile,
 } from "@selfui/application";
 import {
@@ -114,6 +117,7 @@ export function ChatDemoTurn({
   openFile,
   onRetry,
   onEdit,
+  onSuggestion,
 }: {
   demo: Demo;
   prompt: string;
@@ -121,6 +125,7 @@ export function ChatDemoTurn({
   openFile: (file: ChatReviewFile) => void;
   onRetry: () => void;
   onEdit: () => void;
+  onSuggestion: (prompt: string) => void;
 }) {
   const [activityOpen, setActivityOpen] = useState<boolean>();
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
@@ -184,6 +189,42 @@ export function ChatDemoTurn({
     hasPatch && (progress !== "tools" || source === "tools");
   const verifyStatus =
     progress === "verifying" ? (stopped ? "stopped" : "running") : "complete";
+  const planStage =
+    progress === "thinking"
+      ? 0
+      : progress === "exploring"
+        ? 1
+        : progress === "command"
+          ? 2
+          : progress === "approval" || progress === "tools"
+            ? 3
+            : progress === "verifying"
+              ? 3
+              : progress === "streaming"
+                ? 4
+                : 5;
+  const planItems = [
+    ["reproduce", "复现换行和编辑器重建问题", "确认触发条件与现有行为"],
+    ["inspect", "检查输入测量与生命周期", "读取尺寸变化和编辑器节点"],
+    ["adjust", "调整自适应布局", "保持草稿、附件和发送行为"],
+    ["verify", "运行输入框回归测试", "检查窄屏、输入法和发送路径"],
+    ["report", "核对改动并整理结果", "保留真实命令输出和未覆盖范围"],
+  ].map(([id, title, detail], index) => {
+    const blockedStep = failed || waiting ? 3 : stopped ? planStage : undefined;
+    const blockedHere = index === blockedStep;
+    const status: ChatPlanItemStatus = blockedHere
+      ? "blocked"
+      : blockedStep !== undefined
+        ? index < blockedStep
+          ? "complete"
+          : "pending"
+        : finished || index < planStage
+          ? "complete"
+          : index === planStage
+            ? "running"
+            : "pending";
+    return { id, title, detail, status };
+  });
   return (
     <ChatMessage speaker="assistant" aria-label="助手回复" aria-busy={busy}>
       <ChatActivity
@@ -212,6 +253,7 @@ export function ChatDemoTurn({
               ? "正在准备本地回放，尚未调用工具。"
               : "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。以下过程为固定的本地模拟。"}
         </p>
+        <ChatPlan items={planItems} />
         {showExploration && (
           <ChatToolCall
             label={
@@ -382,6 +424,36 @@ export function ChatDemoTurn({
             }
           />
         </>
+      )}
+      {finished && (
+        <ChatFollowUps
+          items={[
+            {
+              id: "tests",
+              label: "补充回归测试",
+              description: "覆盖输入法状态和更多窄屏尺寸",
+            },
+            {
+              id: "explain",
+              label: "解释修改差异",
+              description: "按文件说明布局与生命周期调整",
+            },
+            {
+              id: "review",
+              label: "检查移动端预览",
+              description: "只把建议放入输入框，不自动发送",
+            },
+          ]}
+          onSelect={(choice) =>
+            onSuggestion(
+              {
+                tests: "请补充输入法状态和更多窄屏尺寸的回归测试。",
+                explain: "请按文件解释这次布局和编辑器生命周期调整。",
+                review: "请检查 390px 手机预览中的触控和内容换行。",
+              }[choice] ?? "",
+            )
+          }
+        />
       )}
       {(finished || stopped) && (
         <ChatMessageActions>

@@ -13,14 +13,15 @@ SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 
 - 桌面正文：参照 `11e93e921fb1.css` 的 Markdown 节奏（14px 字号、1.625 行高、标题行高 7 个排版单位、列表后段落 2 个单位间距），而不是对所有子元素统一加 gap。正文建立块格式化上下文，避免首尾 margin 穿透活动区。手机继续以 Mac 参考页为准，正文 15px / 1.85，工具行按触控尺寸。
 - 代码块：桌面单行 48px、窄容器单行 44px（含边框）；`snippet` 明确排除 `panel` 的手机换行工具栏规则，语言标签和复制保持同一行。普通 `panel` 继续保留原有工具栏布局。窄容器默认只显示主要复制操作，不隐式增加下载。
 - 工具详情使用结构化探索步骤、Shell 记录、文件差异、参数/响应卡，而不是把所有详情放进通用代码块。Shell 标题保留工作目录；工具状态选择器限定到所属行，外层运行不能把已完成/嵌套行也改成运行外观。摘要和耗时分别作为按钮名称与无障碍描述，计时更新不改变操作名称。样例状态和文案属于 Lab；组件不会调用外部工具。
+- 执行计划参照 2026-11-16 核对的 Codex `26.1111.2228.0` renderer 中纵向计划/任务组的连接线、状态节点与完成进度；SelfUI 只接收宿主状态，不执行任务。追问建议采用回复后的独立建议区，点击只回调宿主或填入草稿，不自动提交。
 
 ## 模块边界
 
 - `packages/application/src/chat.tsx`：既有聊天布局、消息、安全文本/代码内容与输入框。新增能力均为可选参数；不传 `appearance` / `layout` 时保留既有调用与外观。
 - `packages/application/src/chat-agent.css`：独立的 agent 外观、阅读宽度、响应式标题/操作栏和输入框排版；仅在选用 agent 外观或 adaptive 输入时生效。局部浅/深色 token 不修改宿主根主题。
-- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、只读终端、差异、批准、回复操作及跟随阅读位置的聊天记录。
+- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、执行计划、只读终端、差异、批准、回复操作及跟随阅读位置的聊天记录。
 - `packages/application/src/chat-attachments.tsx`、`chat-attachments.css`：独立公共附件条与受控图片预览；图片横排无可见文件名，普通文件保留名称，资源 URL 由宿主管理。
-- `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、会话导航、运行反馈和文件列表。
+- `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、追问建议、会话导航、运行反馈和文件列表。
 - `packages/application/src/chat-markdown.tsx`：可选安全 Markdown/GFM 解析，共用 `.sf-chat-prose` 与 SelfUI snippet 代码块；宿主通过 `ChatContent format="markdown"` 或 `ChatMarkdown` 选择。
 - `packages/application/src/chat-tool-details.tsx`：公共探索步骤、工具参数/响应和元信息展示。
 - `packages/core/src/index.tsx`：既有 `CodeBlock` 增加独立 `snippet` 变体；通用 `panel` 模式不变。
@@ -97,7 +98,7 @@ import "@selfui/application/styles.css";
 修改后检查所有新增文件及未跟踪文件，并验证：
 
 1. 原有 `patterns.test.tsx` 与全部包测试，版本/依赖方向检查、TypeScript、Lab 生产构建。
-2. 折叠的键盘语义、文本转义、失败退出码、批准异步防重/失败恢复、附件回调。
+2. 折叠的键盘语义、计划进度/状态、追问建议只回调不发送、文本转义、失败退出码、批准异步防重/失败恢复、附件回调。
 3. 输入法、换行、提交禁用、编辑器/ref 保留、自动滚动与向上阅读。
 4. 本地回放暂停/变速、探索和两条命令的阶段顺序、单命令耗时、停止保留文本、不伪造后续结果、多轮草稿与附件；流式转完成保留标题/列表/代码 DOM 和代码换行选择，丰富历史不退化成纯文本。
 5. 预览控件与浏览上下文分离、验证消息来源和载荷、设备/状态切换保持草稿。

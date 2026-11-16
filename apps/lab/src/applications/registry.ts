@@ -34,7 +34,7 @@ export const applications: readonly ApplicationDefinition[] = [
       {
         id: "chat",
         name: "Chat",
-        summary: "编程对话、流式展示、工具过程、批准与附件输入。",
+        summary: "编程对话、流式展示、执行计划、工具过程、批准与附件输入。",
         preview: "chat",
         componentIds: [
           "chat-page",
@@ -45,7 +45,9 @@ export const applications: readonly ApplicationDefinition[] = [
           "chat-message",
           "chat-content",
           "chat-response",
+          "chat-follow-ups",
           "chat-activity",
+          "chat-plan",
           "chat-tool-call",
           "chat-command-output",
           "chat-file-diff",
@@ -80,6 +82,7 @@ export const applications: readonly ApplicationDefinition[] = [
     <ChatThread>
       <ChatMessage speaker="user" actions={requestActions}>{prompt}</ChatMessage>
       <ChatMessage speaker="assistant">
+        <ChatPlan items={planItems} />
         <ChatActivity label={summary} status={status}>
           <ChatToolCall label={toolName} status={status}>
             <ChatCommandOutput command={command} output={toolOutput} exitCode={exitCode} />
@@ -87,6 +90,7 @@ export const applications: readonly ApplicationDefinition[] = [
         </ChatActivity>
         <ChatContent appearance="agent" text={reply} />
         <ChatChangeSummary files={changes} onOpenFile={openFile} />
+        <ChatFollowUps items={suggestions} onSelect={fillDraft} />
       </ChatMessage>
     </ChatThread>
     <ChatComposer

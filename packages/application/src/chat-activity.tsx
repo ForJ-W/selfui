@@ -9,9 +9,11 @@ import {
 import {
   ArrowDown,
   Check,
+  Circle,
   TriangleAlert,
   ChevronRight,
   FileCode2,
+  ListChecks,
   Pencil,
   LoaderCircle,
   Search,
@@ -25,6 +27,13 @@ import { Button, CopyValue, ScrollArea, cn } from "@selfui/core";
 
 export type ChatActivityStatus =
   "running" | "complete" | "error" | "waiting" | "stopped";
+export type ChatPlanItemStatus = "pending" | "running" | "complete" | "blocked";
+export type ChatPlanItem = {
+  id: string;
+  title: ReactNode;
+  detail?: ReactNode;
+  status?: ChatPlanItemStatus;
+};
 
 /** Follows new content only while the reader remains at the end of the transcript. */
 export function ChatThread({
@@ -158,6 +167,122 @@ function ActivityDisclosure({
       {divider && <div className="sf-chat-activity-rule" aria-hidden="true" />}
       <div id={id} className="sf-chat-disclosure-body" hidden={!open}>
         {children}
+      </div>
+    </section>
+  );
+}
+
+const planStatusLabel: Record<ChatPlanItemStatus, string> = {
+  pending: "等待中",
+  running: "进行中",
+  complete: "已完成",
+  blocked: "受阻",
+};
+
+/** Presentational workflow plan. Task state and execution remain host-owned. */
+export function ChatPlan({
+  items,
+  label = "执行计划",
+  className,
+  defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
+}: DisclosureState & {
+  items: readonly ChatPlanItem[];
+  label?: string;
+  className?: string;
+}) {
+  const [expanded, setExpanded] = useState(defaultOpen);
+  const open = controlledOpen ?? expanded;
+  const id = useId();
+  if (!items.length) return null;
+  const completed = items.filter((item) => item.status === "complete").length;
+  const running = items.some((item) => item.status === "running");
+  const blocked = items.some((item) => item.status === "blocked");
+  const allComplete = completed === items.length;
+  const status = blocked
+    ? "blocked"
+    : running
+      ? "running"
+      : allComplete
+        ? "complete"
+        : "pending";
+  return (
+    <section
+      className={cn("sf-chat-plan", className)}
+      data-status={status}
+      aria-label={label}
+    >
+      <button
+        type="button"
+        className="sf-chat-plan-summary"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => {
+          if (controlledOpen === undefined) setExpanded(!open);
+          onOpenChange?.(!open);
+        }}
+      >
+        <ListChecks aria-hidden="true" />
+        <span className="sf-chat-plan-label">{label}</span>
+        <span className="sf-chat-plan-count" aria-hidden="true">
+          {completed}/{items.length}
+        </span>
+        <span
+          className="sf-chat-plan-progress"
+          role="progressbar"
+          aria-label={`${label}进度`}
+          aria-valuemin={0}
+          aria-valuemax={items.length}
+          aria-valuenow={completed}
+        >
+          <span
+            style={{ width: `${(completed / items.length) * 100}%` }}
+            aria-hidden="true"
+          />
+        </span>
+        <ChevronRight className="sf-chat-chevron" aria-hidden="true" />
+      </button>
+      <div id={id} className="sf-chat-plan-body" hidden={!open}>
+        <ol className="sf-chat-plan-list">
+          {items.map((item, index) => {
+            const itemStatus = item.status ?? "pending";
+            const ItemIcon =
+              itemStatus === "complete"
+                ? Check
+                : itemStatus === "running"
+                  ? LoaderCircle
+                  : itemStatus === "blocked"
+                    ? TriangleAlert
+                    : Circle;
+            return (
+              <li
+                key={item.id}
+                className="sf-chat-plan-item"
+                data-status={itemStatus}
+                aria-current={itemStatus === "running" ? "step" : undefined}
+              >
+                <span className="sf-chat-plan-marker" aria-hidden="true">
+                  <ItemIcon
+                    className={cn(
+                      itemStatus === "running" && "sf-chat-spinner",
+                    )}
+                  />
+                </span>
+                <span className="sf-chat-plan-copy">
+                  <span className="sf-chat-plan-title">{item.title}</span>
+                  {item.detail && (
+                    <span className="sf-chat-plan-detail">{item.detail}</span>
+                  )}
+                  <span className="sr-only">
+                    {planStatusLabel[itemStatus]}
+                    {index === items.length - 1 ? "，最后一步" : ""}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </section>
   );
