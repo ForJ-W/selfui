@@ -15,3 +15,8 @@ Effective for new CI changes from 2026-11-14. Historical immutable releases rema
 ## This repository
 
 Maintenance branch: `main`. New release tag format: `<product-version>.<release-sequence>`. Historical tags are read-only. The tag release and npm publication do not deploy production.
+
+## Reuse of branch CI on version tags
+
+`ci` runs on `main`. `publish` never schedules that job on a tag. It accepts only the successful OneDev build from `refs/heads/main` for this project and the exact tagged commit, and records the source build number in `artifacts/source-ci.json`. The gate uses the existing OneDev job secret `access-token`. Authorize it for this release job to read the specified build and, when reused, its artifacts. Do not use production deployment credentials for the gate. Missing access, a missing or unsuccessful build, or a mismatched artifact blocks release; it never falls back to rebuilding or retesting the source.
+The tag restores the previously verified files from that build ID and verifies their digests before publication.

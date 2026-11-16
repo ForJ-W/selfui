@@ -187,8 +187,21 @@ test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 
   assert(runner.includes("npm run release:check"));
   assert(yaml.includes("bash ./scripts/ci/run.sh ci"));
   assert(yaml.includes("bash ./ci-artifacts/ci/run.sh publish"));
-  assert(yaml.includes("jobName: ci") && yaml.includes("jobName: publish"));
-  assert.equal((yaml.match(/requireSuccessful: true/g) ?? []).length, 2);
+  const publish = yaml.slice(
+    yaml.indexOf("  - name: publish\n"),
+    yaml.indexOf("  - name: deploy\n"),
+  );
+  assert(
+    publish.includes(
+      "branch_artifacts.py --project-id 80 --branch main --job ci --layout selfui",
+    ),
+  );
+  assert(publish.includes("@secret:access-token@"));
+  assert(
+    !publish.includes("jobDependencies:") && !publish.includes("run.sh ci"),
+  );
+  assert(yaml.includes("jobName: publish"));
+  assert.equal((yaml.match(/requireSuccessful: true/g) ?? []).length, 1);
   assert(
     yaml.includes('value: "@tag@"') && yaml.includes('value: "@commit_hash@"'),
   );

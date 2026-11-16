@@ -22,6 +22,7 @@ jobs:
           commands: |
             set -eu
             . ./scripts/ci/runner-env.sh
+            python3 -B -m unittest discover -s scripts/ci -p 'test_branch*.py'
             bash ./scripts/ci/run.sh ci
         envVars:
           - name: SELFUI_JOB_TOKEN
@@ -46,11 +47,38 @@ jobs:
   - name: publish
     jobExecutor: p60-termux
     sequentialGroup: "@project_path@:release"
-    jobDependencies:
-      - jobName: ci
-        requireSuccessful: true
-        artifacts: ci-artifacts/**
     steps:
+      - type: CheckoutStep
+        cloneDepth: 1
+        name: 检出同一提交
+        cloneCredential:
+          type: DefaultCredential
+        withLfs: false
+        withSubmodules: false
+        condition: SUCCESSFUL
+        optional: false
+      - type: CommandStep
+        name: 复用同一提交的分支 CI 产物（不重跑）
+        runInContainer: false
+        interpreter:
+          type: PosixInterpreter
+          shell: /data/data/com.termux/files/usr/bin/bash
+          commands: |
+            set -euo pipefail
+            . ./scripts/ci/runner-env.sh
+            python3 -B scripts/ci/branch_artifacts.py --project-id 80 --branch main --job ci --layout selfui
+        envVars:
+        - name: CI_COMMIT
+          value: '@commit_hash@'
+        - name: CI_PROJECT
+          value: '@project_path@'
+        - name: CI_REF
+          value: '@ref@'
+        - name: CI_BUILD_READ_TOKEN
+          value: '@secret:access-token@'
+        useTTY: false
+        condition: SUCCESSFUL
+        optional: false
       - type: CommandStep
         name: 校验标签、幂等发布并核验 registry 实物
         runInContainer: false
@@ -73,7 +101,7 @@ jobs:
         optional: false
       - type: PublishArtifactStep
         name: 保存正式发布回执和原始站点产物
-        artifacts: ci-artifacts/**
+        artifacts: ci-artifacts/** artifacts/source-ci.json
         condition: SUCCESSFUL
         optional: false
     triggers:
