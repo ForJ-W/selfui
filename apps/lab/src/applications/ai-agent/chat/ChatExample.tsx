@@ -428,7 +428,6 @@ export default function ChatExample({
                 </span>
               </>
             }
-            footer="本地演示 · 不连接模型、不执行命令"
           />
           <input
             ref={fileInput}
