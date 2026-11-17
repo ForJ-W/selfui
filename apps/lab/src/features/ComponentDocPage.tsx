@@ -103,12 +103,25 @@ export default function ComponentDocPage({
 
   return (
     <article className="docs-detail">
-      <div className="docs-breadcrumb">
-        <a href={publicHref()}>公共</a><span>/</span>
-        <Button size="small" variant="ghost" onClick={onOpenCollection}>
+      <nav className="docs-breadcrumb" aria-label="文档路径">
+        <a
+          className="docs-breadcrumb-back"
+          href={categoryHref(doc.category, collection.id)}
+          aria-label={`返回${category.label}`}
+          title={`返回${category.label}`}
+        >
           <ArrowLeft aria-hidden="true" />
+        </a>
+        <a className="docs-breadcrumb-link" href={publicHref()}>
+          公共
+        </a>
+        <span>/</span>
+        <a
+          className="docs-breadcrumb-link"
+          href={publicHref(collection.id)}
+        >
           {collection.label}
-        </Button>
+        </a>
         <span>/</span>
         <a
           className="docs-breadcrumb-link"
@@ -118,7 +131,7 @@ export default function ComponentDocPage({
         </a>
         <span>/</span>
         <span aria-current="page">{doc.name}</span>
-      </div>
+      </nav>
 
       <header className="ui-page-header docs-component-header">
         <div>

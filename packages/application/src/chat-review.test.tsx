@@ -186,7 +186,9 @@ it("places the action in a separate header and makes each full path a single rev
   const listViewport = within(summary).getByRole("region", {
     name: "更改文件列表",
   });
-  expect(header.nextElementSibling).toBe(listViewport);
+  const listRoot = header.nextElementSibling as HTMLElement;
+  expect(listRoot).toHaveClass("ui-scroll-area", "sf-chat-changes-list");
+  expect(listRoot).toContainElement(listViewport);
   expect(listViewport).toHaveAttribute("data-scroll-axis", "vertical");
   expect(listViewport).toHaveAttribute("tabindex", "-1");
   expect(within(listViewport).getByRole("list")).toBeInTheDocument();

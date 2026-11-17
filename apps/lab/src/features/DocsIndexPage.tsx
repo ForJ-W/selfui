@@ -15,7 +15,7 @@ import {
   type DocCategory,
   type DocCollection,
 } from "../docs";
-import { docHref, type DemoPage } from "../navigation";
+import { docHref, pageHref, type DemoPage } from "../navigation";
 import { CatalogPreview } from "./catalog/CatalogPreview";
 
 type DocsScope = "all" | DocCollection;
@@ -383,18 +383,32 @@ export default function DocsIndexPage({
   return (
     <section className="docs-index" aria-label={copy.label}>
       {parent && (
-        <div className="docs-breadcrumb">
-          <Button
-            size="small"
-            variant="ghost"
-            onClick={() => onOpenPage(parent.page)}
+        <nav className="docs-breadcrumb" aria-label="文档路径">
+          <a
+            className="docs-breadcrumb-back"
+            href={pageHref(parent.page)}
+            aria-label={`返回${parent.label}`}
+            title={`返回${parent.label}`}
+            onClick={(event) => {
+              event.preventDefault();
+              onOpenPage(parent.page);
+            }}
           >
             <ArrowLeft aria-hidden="true" />
+          </a>
+          <a
+            className="docs-breadcrumb-link"
+            href={pageHref(parent.page)}
+            onClick={(event) => {
+              event.preventDefault();
+              onOpenPage(parent.page);
+            }}
+          >
             {parent.label}
-          </Button>
+          </a>
           <span>/</span>
           <span aria-current="page">{copy.label}</span>
-        </div>
+        </nav>
       )}
       <div className="docs-index-summary">
         <div>

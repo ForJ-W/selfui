@@ -28,6 +28,20 @@ type ScrollAreaDrag = {
   trackSize: number;
   maxScroll: number;
 };
+type ScrollAreaGeometry = {
+  clientWidth: number;
+  clientHeight: number;
+  scrollWidth: number;
+  scrollHeight: number;
+  verticalOverflow: boolean;
+  horizontalOverflow: boolean;
+  verticalSize: number;
+  horizontalSize: number;
+  verticalMaximum: number;
+  horizontalMaximum: number;
+  verticalTravel: number;
+  horizontalTravel: number;
+};
 const clamp = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value));
 function assignRef<T>(ref: ForwardedRef<T>, value: T | null) {
@@ -36,81 +50,155 @@ function assignRef<T>(ref: ForwardedRef<T>, value: T | null) {
 }
 
 export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
-  const areaRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLSpanElement | null>(null);
   const verticalThumbRef = useRef<HTMLSpanElement | null>(null);
   const horizontalThumbRef = useRef<HTMLSpanElement | null>(null);
+  const geometryRef = useRef<ScrollAreaGeometry | null>(null);
   const dragRef = useRef<ScrollAreaDrag | null>(null);
   const pointerInside = useRef(false);
   const scrollingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
+
   const updateScrollbarVisibility = () => {
-    const area = areaRef.current;
-    if (!area) return;
+    const root = rootRef.current;
+    if (!root) return;
     const activeElement = document.activeElement;
-    const focusOwner =
-      activeElement instanceof Element
-        ? activeElement.closest(".ui-scroll-area")
-        : null;
-    // A pointer click also focuses the scroll host (tabIndex=0). Keep the
-    // scrollbar visible for keyboard focus, but let a pointer leave hide it
-    // after a click just like it does before the click.
     const focusVisible =
       activeElement instanceof Element &&
       activeElement.matches(":focus-visible");
     const visible =
       pointerInside.current ||
-      area.dataset.scrolling === "true" ||
-      (focusOwner === area && focusVisible);
-    area.toggleAttribute("data-scroll-visible", visible);
+      root.dataset.scrolling === "true" ||
+      (activeElement instanceof Node &&
+        root.contains(activeElement) &&
+        focusVisible);
+    root.toggleAttribute("data-scroll-visible", visible);
   };
   const markScrolling = () => {
-    const area = areaRef.current;
-    if (!area) return;
-    area.dataset.scrolling = "true";
-    area.dataset.scrollVisible = "true";
+    const root = rootRef.current;
+    if (!root) return;
+    root.dataset.scrolling = "true";
+    root.dataset.scrollVisible = "true";
     clearTimeout(scrollingTimer.current);
     scrollingTimer.current = setTimeout(() => {
-      delete area.dataset.scrolling;
+      delete root.dataset.scrolling;
       updateScrollbarVisibility();
     }, 1200);
   };
-  useEffect(() => {
-    const area = areaRef.current;
-    if (!area) return;
-    let frame = 0;
-    const sync = () => {
-      frame = 0;
-      const rail = railRef.current;
-      const verticalThumb = verticalThumbRef.current;
-      const horizontalThumb = horizontalThumbRef.current;
-      if (!rail || !verticalThumb || !horizontalThumb) return;
-      const viewport = measureScrollViewport(area, rail);
-      rail.style.transform = `translate3d(${viewport.scrollLeft}px, ${viewport.scrollTop}px, 0)`;
-      const verticalOverflow =
-        axis !== "horizontal" && viewport.scrollHeight > viewport.clientHeight + 1;
-      const horizontalOverflow =
-        axis !== "vertical" && viewport.scrollWidth > viewport.clientWidth + 1;
-      area.toggleAttribute("data-overflow-y", verticalOverflow);
-      area.toggleAttribute("data-overflow-x", horizontalOverflow);
-      if (verticalOverflow) {
-        const metrics = scrollMetrics(viewport.clientHeight, viewport.scrollHeight, horizontalOverflow, viewport.scrollTop);
-        verticalThumb.style.height = `${metrics.size}px`;
-        verticalThumb.style.transform = `translate3d(0, ${metrics.offset}px, 0)`;
-      }
-      if (horizontalOverflow) {
-        const metrics = scrollMetrics(viewport.clientWidth, viewport.scrollWidth, verticalOverflow, viewport.scrollLeft);
-        horizontalThumb.style.width = `${metrics.size}px`;
-        horizontalThumb.style.top = `${Math.max(2, viewport.clientHeight - 10)}px`;
-        horizontalThumb.style.transform = `translate3d(${metrics.offset}px, 0, 0)`;
-      }
+  const setThumbPosition = (
+    dragAxis: "vertical" | "horizontal",
+    position: number,
+  ) => {
+    const verticalThumb = verticalThumbRef.current;
+    const horizontalThumb = horizontalThumbRef.current;
+    const geometry = geometryRef.current;
+    if (!verticalThumb || !horizontalThumb || !geometry) return;
+    if (dragAxis === "vertical" && geometry.verticalOverflow) {
+      const offset =
+        geometry.verticalMaximum > 0
+          ? (clamp(position, 0, geometry.verticalMaximum) *
+              geometry.verticalTravel) /
+            geometry.verticalMaximum
+          : 0;
+      verticalThumb.style.transform = `translate3d(0, ${offset}px, 0)`;
+      return;
+    }
+    if (dragAxis === "horizontal" && geometry.horizontalOverflow) {
+      const offset =
+        geometry.horizontalMaximum > 0
+          ? (clamp(position, 0, geometry.horizontalMaximum) *
+              geometry.horizontalTravel) /
+            geometry.horizontalMaximum
+          : 0;
+      horizontalThumb.style.transform = `translate3d(${offset}px, 0, 0)`;
+    }
+  };
+  const syncThumbPosition = () => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const scrollTop = viewport.scrollTop;
+    const scrollLeft = viewport.scrollLeft;
+    setThumbPosition("vertical", scrollTop);
+    setThumbPosition("horizontal", scrollLeft);
+  };
+  const measure = () => {
+    const root = rootRef.current;
+    const viewport = viewportRef.current;
+    const rail = railRef.current;
+    const verticalThumb = verticalThumbRef.current;
+    const horizontalThumb = horizontalThumbRef.current;
+    if (!root || !viewport || !rail || !verticalThumb || !horizontalThumb)
+      return;
+    const native = measureScrollViewport(viewport);
+    // Complete every layout read before mutating the overlay so resizing the
+    // content cannot turn this into a read/write/read layout thrash.
+    const rootRect = root.getBoundingClientRect();
+    const viewportRect = viewport.getBoundingClientRect();
+    const verticalOverflow =
+      axis !== "horizontal" && native.scrollHeight > native.clientHeight + 1;
+    const horizontalOverflow =
+      axis !== "vertical" && native.scrollWidth > native.clientWidth + 1;
+    const verticalMetrics = scrollMetrics(
+      native.clientHeight,
+      native.scrollHeight,
+      horizontalOverflow,
+    );
+    const horizontalMetrics = scrollMetrics(
+      native.clientWidth,
+      native.scrollWidth,
+      verticalOverflow,
+    );
+    geometryRef.current = {
+      ...native,
+      verticalOverflow,
+      horizontalOverflow,
+      verticalSize: verticalMetrics.size,
+      horizontalSize: horizontalMetrics.size,
+      verticalMaximum: verticalMetrics.maximum,
+      horizontalMaximum: horizontalMetrics.maximum,
+      verticalTravel: verticalMetrics.travel,
+      horizontalTravel: horizontalMetrics.travel,
     };
+    root.toggleAttribute("data-overflow-y", verticalOverflow);
+    root.toggleAttribute("data-overflow-x", horizontalOverflow);
+    if (verticalOverflow) {
+      verticalThumb.style.height = `${verticalMetrics.size}px`;
+    }
+    if (horizontalOverflow) {
+      horizontalThumb.style.width = `${horizontalMetrics.size}px`;
+      horizontalThumb.style.top = `${Math.max(2, native.clientHeight - 10)}px`;
+    }
+    // The overlay is outside the scroll content. Align it with the native
+    // viewport only when geometry changes, never during scroll updates.
+    rail.style.left = `${Math.max(
+      0,
+      viewportRect.left - rootRect.left - root.clientLeft,
+    )}px`;
+    rail.style.top = `${Math.max(
+      0,
+      viewportRect.top - rootRect.top - root.clientTop,
+    )}px`;
+    rail.style.width = `${native.clientWidth}px`;
+    rail.style.height = `${native.clientHeight}px`;
+    syncThumbPosition();
+  };
+  useEffect(() => {
+    const root = rootRef.current;
+    const viewport = viewportRef.current;
+    if (!root || !viewport) return;
+    let frame = 0;
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(sync);
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          measure();
+        });
     };
     const onScroll = () => {
-      sync();
+      syncThumbPosition();
       markScrolling();
     };
     const onPointerEnter = () => {
@@ -126,7 +214,7 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       // has left the scroll host, so pointerleave is not always dispatched on
       // the host. Re-check the actual pointer position when the drag ends.
       const target = document.elementFromPoint?.(event.clientX, event.clientY);
-      if (!(target instanceof Node && area.contains(target))) {
+      if (!(target instanceof Node && root.contains(target))) {
         pointerInside.current = false;
         updateScrollbarVisibility();
       }
@@ -135,27 +223,28 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     const onFocusOut = () => {
       requestAnimationFrame(updateScrollbarVisibility);
     };
-    area.addEventListener("scroll", onScroll, { passive: true });
-    area.addEventListener("pointerenter", onPointerEnter);
-    area.addEventListener("pointerleave", onPointerLeave);
-    area.addEventListener("pointerup", onPointerUp);
-    area.addEventListener("focusin", onFocusIn);
-    area.addEventListener("focusout", onFocusOut);
+    viewport.addEventListener("scroll", onScroll, { passive: true });
+    root.addEventListener("pointerenter", onPointerEnter);
+    root.addEventListener("pointerleave", onPointerLeave);
+    root.addEventListener("pointerup", onPointerUp);
+    root.addEventListener("focusin", onFocusIn);
+    root.addEventListener("focusout", onFocusOut);
     const resizeObserver =
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(schedule);
-    resizeObserver?.observe(area);
+    resizeObserver?.observe(root);
+    resizeObserver?.observe(viewport);
     const observedContent = new Set<Element>();
     const observeContent = () => {
       if (!resizeObserver) return;
       for (const child of observedContent) {
-        if (child.parentElement === area) continue;
+        if (child.parentElement === viewport) continue;
         resizeObserver.unobserve(child);
         observedContent.delete(child);
       }
-      for (const child of area.children) {
-        if (child === railRef.current || observedContent.has(child)) continue;
+      for (const child of viewport.children) {
+        if (observedContent.has(child)) continue;
         resizeObserver.observe(child);
         observedContent.add(child);
       }
@@ -168,25 +257,24 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
             observeContent();
             schedule();
           });
-    mutationObserver?.observe(area, {
+    mutationObserver?.observe(viewport, {
       subtree: true,
       childList: true,
-      characterData: true,
     });
     schedule();
     return () => {
-      area.removeEventListener("scroll", onScroll);
-      area.removeEventListener("pointerenter", onPointerEnter);
-      area.removeEventListener("pointerleave", onPointerLeave);
-      area.removeEventListener("pointerup", onPointerUp);
-      area.removeEventListener("focusin", onFocusIn);
-      area.removeEventListener("focusout", onFocusOut);
+      viewport.removeEventListener("scroll", onScroll);
+      root.removeEventListener("pointerenter", onPointerEnter);
+      root.removeEventListener("pointerleave", onPointerLeave);
+      root.removeEventListener("pointerup", onPointerUp);
+      root.removeEventListener("focusin", onFocusIn);
+      root.removeEventListener("focusout", onFocusOut);
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
       if (frame) cancelAnimationFrame(frame);
       clearTimeout(scrollingTimer.current);
-      delete area.dataset.scrolling;
-      delete area.dataset.scrollVisible;
+      delete root.dataset.scrolling;
+      delete root.dataset.scrollVisible;
       pointerInside.current = false;
     };
   }, [axis]);
@@ -194,8 +282,11 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     (dragAxis: "vertical" | "horizontal") =>
     (event: ReactPointerEvent<HTMLSpanElement>) => {
       if (event.button !== 0) return;
-      const area = areaRef.current;
-      if (!area) return;
+      const viewport = viewportRef.current;
+      if (!viewport) return;
+      if (!geometryRef.current) measure();
+      const geometry = geometryRef.current;
+      if (!geometry) return;
       event.preventDefault();
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -204,34 +295,34 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
         axis: dragAxis,
         pointerId: event.pointerId,
         startPointer: vertical ? event.clientY : event.clientX,
-        startScroll: vertical ? area.scrollTop : area.scrollLeft,
-        thumbSize: vertical
-          ? event.currentTarget.offsetHeight
-          : event.currentTarget.offsetWidth,
+        startScroll: vertical ? viewport.scrollTop : viewport.scrollLeft,
+        thumbSize: vertical ? geometry.verticalSize : geometry.horizontalSize,
         trackSize: vertical
-          ? area.clientHeight - (area.hasAttribute("data-overflow-x") ? 14 : 4)
-          : area.clientWidth - (area.hasAttribute("data-overflow-y") ? 14 : 4),
+          ? geometry.clientHeight - (geometry.horizontalOverflow ? 14 : 4)
+          : geometry.clientWidth - (geometry.verticalOverflow ? 14 : 4),
         maxScroll: vertical
-          ? area.scrollHeight - area.clientHeight
-          : area.scrollWidth - area.clientWidth,
+          ? geometry.verticalMaximum
+          : geometry.horizontalMaximum,
       };
       markScrolling();
     };
   const moveDrag = (event: ReactPointerEvent<HTMLSpanElement>) => {
     const drag = dragRef.current;
-    const area = areaRef.current;
-    if (!drag || !area || drag.pointerId !== event.pointerId) return;
+    const viewport = viewportRef.current;
+    if (!drag || !viewport || drag.pointerId !== event.pointerId) return;
     event.preventDefault();
     const vertical = drag.axis === "vertical";
     const delta =
       (vertical ? event.clientY : event.clientX) - drag.startPointer;
-    const maximum = vertical
-      ? area.scrollHeight - area.clientHeight
-      : area.scrollWidth - area.clientWidth;
     const travel = Math.max(1, drag.trackSize - drag.thumbSize);
-    const scrollBy = (delta / travel) * Math.min(maximum, drag.maxScroll);
-    if (vertical) area.scrollTop = drag.startScroll + scrollBy;
-    else area.scrollLeft = drag.startScroll + scrollBy;
+    const scrollBy = (delta / travel) * drag.maxScroll;
+    const next = clamp(drag.startScroll + scrollBy, 0, drag.maxScroll);
+    if (vertical) viewport.scrollTop = next;
+    else viewport.scrollLeft = next;
+    // The native scroll event confirms this position. Updating the thumb
+    // immediately avoids a visible one-frame lag while dragging.
+    setThumbPosition(drag.axis, next);
+    markScrolling();
   };
   const endDrag = (event: ReactPointerEvent<HTMLSpanElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return;
@@ -263,29 +354,37 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       />
     </span>
   );
-  return { areaRef, rail };
+  return { rootRef, viewportRef, rail };
 }
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
   function ScrollArea(
-    { axis = "vertical", className, children, tabIndex = 0, ...props },
+    { axis = "vertical", className, children, tabIndex = 0, style, ...props },
     forwardedRef,
   ) {
-    const { areaRef, rail } = useScrollArea(axis);
+    const { rootRef, viewportRef, rail } = useScrollArea(axis);
     return (
       <div
-        {...props}
-        ref={(node) => {
-          areaRef.current = node;
-          assignRef(forwardedRef, node);
-        }}
-        tabIndex={tabIndex}
+        ref={rootRef}
+        style={style}
         className={cn("ui-scroll-area", `ui-scroll-area-${axis}`, className)}
         data-ui-scroll-area=""
         data-scroll-axis={axis}
       >
+        <div
+          {...props}
+          ref={(node) => {
+            viewportRef.current = node;
+            assignRef(forwardedRef, node);
+          }}
+          tabIndex={tabIndex}
+          className="ui-scroll-area-viewport"
+          data-ui-scroll-area-viewport=""
+          data-scroll-axis={axis}
+        >
+          {children}
+        </div>
         {rail}
-        {children}
       </div>
     );
   },

@@ -106,8 +106,11 @@ export function Select({
   const [localValue, setLocalValue] = useState(initialValue);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const { areaRef: viewportRef, rail: viewportRail } =
-    useScrollArea("vertical");
+  const {
+    rootRef: contentRef,
+    viewportRef,
+    rail: viewportRail,
+  } = useScrollArea("vertical");
   const currentValue = value === undefined ? localValue : String(value);
   const selected = options.find((o) => o.value === currentValue);
   useEffect(() => {
@@ -190,7 +193,10 @@ export function Select({
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal>
           <SelectPrimitive.Content
-            className="ui-select-content"
+            ref={contentRef}
+            className="ui-select-content ui-scroll-area ui-scroll-area-vertical"
+            data-ui-scroll-area=""
+            data-scroll-axis="vertical"
             data-size={size}
             position="popper"
             align="start"
@@ -200,11 +206,10 @@ export function Select({
           >
             <SelectPrimitive.Viewport
               ref={viewportRef}
-              className="ui-select-viewport ui-scroll-area ui-scroll-area-vertical"
-              data-ui-scroll-area=""
+              className="ui-select-viewport ui-scroll-area-viewport"
+              data-ui-scroll-area-viewport=""
               data-scroll-axis="vertical"
             >
-              {viewportRail}
               {sections.map((section) =>
                 section.label ? (
                   <SelectPrimitive.Group key={section.key}>
@@ -223,6 +228,7 @@ export function Select({
                 <div className="ui-select-empty">暂无可选项</div>
               )}
             </SelectPrimitive.Viewport>
+            {viewportRail}
           </SelectPrimitive.Content>
         </SelectPrimitive.Portal>
       </SelectPrimitive.Root>

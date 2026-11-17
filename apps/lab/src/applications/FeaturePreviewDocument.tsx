@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { EmptyState, LoadingRows, ToastProvider } from "@selfui/core";
+import { EmptyState, ToastProvider } from "@selfui/core";
+import AppLoadingScreen from "../components/AppLoadingScreen";
 import { readPreviewRequest, type FeaturePreview } from "./preview-request";
 import "./feature-preview-document.css";
 import { usePreviewScrollBridge } from "./preview-scroll";
@@ -27,7 +28,14 @@ export default function FeaturePreviewDocument({
         className="lab-preview-document"
         data-preview-kind={request.preview}
       >
-        <Suspense fallback={<LoadingRows label="正在加载功能预览" />}>
+        <Suspense
+          fallback={
+            <AppLoadingScreen
+              variant={request.preview === "chat" ? "chat" : "form"}
+              label="正在加载功能预览"
+            />
+          }
+        >
           {Page ? (
             <Page />
           ) : (

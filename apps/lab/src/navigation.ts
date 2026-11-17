@@ -13,6 +13,7 @@ import {
 
 export type DemoPage =
   | "home"
+  | "studio"
   | "docs"
   | "public"
   | "components"
@@ -67,6 +68,7 @@ export function routeFromHash(hash: string): AppRoute {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const first = parts[0];
   if (!first || first === "home") return { kind: "page", page: "home" };
+  if (first === "studio") return { kind: "page", page: "studio" };
   if (first === "docs")
     return parts[1]
       ? { kind: "doc", id: parts[1] }

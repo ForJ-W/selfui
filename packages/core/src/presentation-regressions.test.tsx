@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CodeBlock, ScrollArea } from "./index";
+import { CodeBlock, LoadingRows, ScrollArea } from "./index";
 
 const core = readFileSync(resolve("packages/core/src/styles.css"), "utf8");
 const lab = readFileSync(resolve("apps/lab/src/styles.css"), "utf8");
@@ -36,9 +36,9 @@ describe("shared typography", () => {
   });
 
   it("keeps navigation descriptions on the shared UI sans stack", () => {
-    expect(
-      declarations(core, ".ui-nav-group-text small")["font-family"],
-    ).toBe("var(--font-sans)");
+    expect(declarations(core, ".ui-nav-group-text small")["font-family"]).toBe(
+      "var(--font-sans)",
+    );
   });
 
   for (const selector of [
@@ -56,7 +56,9 @@ describe("shared typography", () => {
 
 describe("fenced code snippet toolbar", () => {
   it("uses a plain language label and does not add an implicit download", () => {
-    const { rerender } = render(<CodeBlock variant="snippet" code="const a = 1;" language="tsx" />);
+    const { rerender } = render(
+      <CodeBlock variant="snippet" code="const a = 1;" language="tsx" />,
+    );
     const snippet = screen.getByRole("region", { name: "代码块" });
     expect(snippet).toHaveAttribute("data-variant", "snippet");
     expect(screen.getByText("tsx")).toHaveClass("ui-code-block-language");
@@ -64,36 +66,78 @@ describe("fenced code snippet toolbar", () => {
     expect(screen.queryByRole("button", { name: /下载/ })).toBeNull();
     rerender(<CodeBlock code="const a = 1;" language="tsx" />);
     expect(snippet).not.toHaveAttribute("data-variant");
-    expect(screen.getByRole("button", { name: "下载 snippet.tsx" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "下载 snippet.tsx" }),
+    ).toBeVisible();
   });
 
   it("sets a single 48px / 44px toolbar row, separate from the legacy panel wrap", () => {
     const variant = '.ui-code-block[data-variant="snippet"]';
     const header = `${variant} .ui-code-block-header`;
-    const narrowStart = core.indexOf("@container sf-code-snippet (width < 600px)");
+    const narrowStart = core.indexOf(
+      "@container sf-code-snippet (width < 600px)",
+    );
     expect(narrowStart).toBeGreaterThan(-1);
     const wide = core.slice(0, narrowStart);
-    const narrow = core.slice(narrowStart, core.indexOf("@media (forced-colors", narrowStart));
+    const narrow = core.slice(
+      narrowStart,
+      core.indexOf("@media (forced-colors", narrowStart),
+    );
     expect(declarations(wide, header)).toMatchObject({
-      "box-sizing": "border-box", "flex-wrap": "nowrap", "block-size": "var(--ui-code-snippet-header-height)",
+      "box-sizing": "border-box",
+      "flex-wrap": "nowrap",
+      "block-size": "var(--ui-code-snippet-header-height)",
     });
-    expect(declarations(wide, variant)["--ui-code-snippet-header-height"]).toBe("48px");
-    expect(declarations(wide, `${variant} .ui-code-block-actions`).width).toBe("auto");
-    const mobilePanel = wide.slice(wide.lastIndexOf("@media (max-width: 620px)"));
-    expect(declarations(mobilePanel, ':where(.ui-code-block:not([data-variant="snippet"])) .ui-code-block-header')["flex-wrap"]).toBe("wrap");
-    expect(declarations(narrow, header)["--ui-code-snippet-header-height"]).toBe("44px");
-    expect(declarations(narrow, `${variant} .ui-code-block-tool`)).toMatchObject({
-      width: "44px", "min-width": "44px", height: "44px", "min-height": "44px", "align-self": "flex-start",
+    expect(declarations(wide, variant)["--ui-code-snippet-header-height"]).toBe(
+      "48px",
+    );
+    expect(declarations(wide, `${variant} .ui-code-block-actions`).width).toBe(
+      "auto",
+    );
+    const mobilePanel = wide.slice(
+      wide.lastIndexOf("@media (max-width: 620px)"),
+    );
+    expect(
+      declarations(
+        mobilePanel,
+        ':where(.ui-code-block:not([data-variant="snippet"])) .ui-code-block-header',
+      )["flex-wrap"],
+    ).toBe("wrap");
+    expect(
+      declarations(narrow, header)["--ui-code-snippet-header-height"],
+    ).toBe("44px");
+    expect(
+      declarations(narrow, `${variant} .ui-code-block-tool`),
+    ).toMatchObject({
+      width: "44px",
+      "min-width": "44px",
+      height: "44px",
+      "min-height": "44px",
+      "align-self": "flex-start",
     });
-    expect(declarations(narrow, `${variant} .ui-code-block-wrap`).display).toBe("none");
+    expect(declarations(narrow, `${variant} .ui-code-block-wrap`).display).toBe(
+      "none",
+    );
   });
 });
 
 describe("native nested scrolling", () => {
-  it("lets a generic area chain on either axis while keeping select menus contained", () => {
-    expect(declarations(core, ".ui-scroll-area")["overscroll-behavior"]).toBe(
+  it("keeps the overlay outside a native scroll viewport", () => {
+    expect(declarations(core, ".ui-scroll-area").overflow).toBe("hidden");
+    expect(declarations(core, ".ui-scroll-area-viewport").overflow).toBe(
       "auto",
     );
+    expect(
+      declarations(core, ".ui-scroll-area-vertical > .ui-scroll-area-viewport")[
+        "overflow-y"
+      ],
+    ).toBe("auto");
+  });
+
+  it("lets a generic area chain on either axis while keeping select menus contained", () => {
+    expect(
+      declarations(core, ".ui-scroll-area-viewport")["overscroll-behavior"],
+    ).toBe("auto");
     expect(
       declarations(core, ".ui-select-viewport")["overscroll-behavior"],
     ).toBe("contain");
@@ -139,4 +183,31 @@ describe("native nested scrolling", () => {
       expect(outerWheel).toHaveBeenCalledOnce();
     });
   }
+});
+describe("responsive skeleton loading", () => {
+  it("lets copy lines fill the available row without shrinking the icon", () => {
+    expect(declarations(core, ".ui-skeleton-list")).toMatchObject({
+      width: "100%",
+      "min-width": "0",
+    });
+    expect(declarations(core, ".ui-skeleton-icon").flex).toBe("0 0 auto");
+    expect(declarations(core, ".ui-skeleton-lines")).toMatchObject({
+      flex: "1 1 auto",
+      "min-width": "0",
+    });
+    expect(
+      declarations(core, ".ui-skeleton-lines > .ui-skeleton:last-child"),
+    ).toMatchObject({
+      width: "55%",
+      "max-width": "34rem",
+    });
+  });
+
+  it("keeps the list primitive at its natural content height", () => {
+    const { container } = render(<LoadingRows label="正在加载" />);
+    const list = screen.getByRole("status", { name: "正在加载" });
+    expect(list).not.toHaveAttribute("data-fill");
+    expect(container.querySelectorAll(".ui-skeleton-row")).toHaveLength(4);
+    expect(core).not.toContain(".ui-skeleton-list[data-fill]");
+  });
 });

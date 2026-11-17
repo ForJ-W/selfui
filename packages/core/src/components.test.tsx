@@ -329,6 +329,9 @@ describe("scroll areas", () => {
       </ScrollArea>,
     );
     const area = container.querySelector<HTMLElement>(".ui-scroll-area");
+    const viewport = area?.querySelector<HTMLElement>(
+      ".ui-scroll-area-viewport",
+    );
     expect(area).not.toBeNull();
     expect(area).toHaveClass(
       "ui-scroll-area",
@@ -336,12 +339,12 @@ describe("scroll areas", () => {
       "custom-scroll",
     );
     expect(area).toHaveAttribute("data-scroll-axis", "both");
-    expect(area).toHaveAttribute("tabindex", "0");
-    expect(area).toHaveAccessibleName("双向内容");
+    expect(viewport).toHaveAttribute("tabindex", "0");
+    expect(viewport).toHaveAccessibleName("双向内容");
     expect(area?.querySelector(".ui-scroll-area-rail")).toBeInTheDocument();
     expect(area?.querySelectorAll(".ui-scroll-area-thumb")).toHaveLength(2);
-    area?.focus();
-    expect(area).toHaveFocus();
+    viewport?.focus();
+    expect(viewport).toHaveFocus();
   });
 
   it("allows hosts with inner controls to opt out of an extra tab stop", () => {
@@ -350,10 +353,9 @@ describe("scroll areas", () => {
         <button type="button">内部按钮</button>
       </ScrollArea>,
     );
-    expect(container.querySelector(".ui-scroll-area")).toHaveAttribute(
-      "tabindex",
-      "-1",
-    );
+    expect(
+      container.querySelector(".ui-scroll-area-viewport"),
+    ).toHaveAttribute("tabindex", "-1");
   });
 
   it("gives select menus the shared custom scrollbar", async () => {
@@ -367,12 +369,12 @@ describe("scroll areas", () => {
 
     await userEvent.click(screen.getByRole("combobox", { name: "长选项" }));
     const listbox = await screen.findByRole("listbox");
-    const viewport = listbox.querySelector(".ui-scroll-area");
+    const content = listbox.closest(".ui-scroll-area");
 
-    expect(viewport).toHaveAttribute("data-scroll-axis", "vertical");
-    expect(viewport?.querySelector(".ui-scroll-area-rail")).toBeInTheDocument();
+    expect(content).toHaveAttribute("data-scroll-axis", "vertical");
+    expect(content?.querySelector(".ui-scroll-area-rail")).toBeInTheDocument();
     expect(
-      viewport?.querySelector(".ui-scroll-area-thumb-y"),
+      content?.querySelector(".ui-scroll-area-thumb-y"),
     ).toBeInTheDocument();
   });
 });

@@ -98,7 +98,7 @@
   gap: 18px;
   min-width: 0;
 }
-.ui-dialog-body > .sf-resource-details {
+.ui-dialog-body > .ui-scroll-area-viewport > .sf-resource-details {
   padding: 0;
 }
 .sf-resource-details h3 {

@@ -42,9 +42,41 @@ beforeEach(() => {
   });
 });
 
+function openStudio() {
+  window.history.replaceState(null, "", "#/studio");
+}
+
+async function findStudio() {
+  await screen.findByRole("tab", { name: "组件" });
+}
+
+it("renders a documentation-first homepage without the canvas builder", () => {
+  const { container } = render(<App />);
+
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: /界面基础/,
+    }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "SelfUI 首页" })).toBeVisible();
+  expect(container.querySelector(".selfui-home")).not.toBeNull();
+  expect(container.querySelector(".selfui-home-scroll")).toHaveClass(
+    "ui-scroll-area-vertical",
+  );
+  expect(container.querySelector(".selfui-home-scroll")).not.toHaveClass(
+    "ui-scroll-area-both",
+  );
+  expect(container.querySelector(".studio-workspace")).toBeNull();
+  expect(container.querySelector("[data-canvas-block]")).toBeNull();
+  expect(document.body).not.toHaveClass("studio-page-active");
+});
+
 it("builds a prototype canvas with direct drag, resize, overlap, and layers", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   expect(container.querySelector(".studio-route-view")).toHaveClass(
     "ui-page-transition",
@@ -291,8 +323,10 @@ it("builds a prototype canvas with direct drag, resize, overlap, and layers", as
   await user.click(screen.getByRole("button", { name: "清空" }));
   expect(container.querySelectorAll("[data-canvas-block]")).toHaveLength(0);
 });
-it("locks page-level scrolling only while the studio is mounted", () => {
+it("locks page-level scrolling only while the studio is mounted", async () => {
+  openStudio();
   const { unmount } = render(<App />);
+  await findStudio();
 
   expect(document.body).toHaveClass("studio-page-active");
 
@@ -303,7 +337,9 @@ it("locks page-level scrolling only while the studio is mounted", () => {
 
 it("edits real prototype content and selects covered layers", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   await user.click(
     screen.getByRole("button", { name: "添加 图片占位 到画布" }),
@@ -342,7 +378,9 @@ it("edits real prototype content and selects covered layers", async () => {
 });
 it("searches, configures, and changes canvas size without preset pages", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   const search = screen.getByLabelText("搜索组件");
   fireEvent.change(search, { target: { value: "分页" } });
@@ -435,7 +473,9 @@ it("searches, configures, and changes canvas size without preset pages", async (
 });
 it("expands every application template into independently editable canvas blocks", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   expect(
     screen.queryByRole("button", { name: "使用 账户中心 模板" }),
@@ -517,7 +557,9 @@ it("expands every application template into independently editable canvas blocks
 
 it("preserves a template composition while keeping its regions independent", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   await user.click(screen.getByRole("tab", { name: "模板" }));
   await user.click(screen.getByRole("button", { name: "使用 应用外壳 模板" }));
@@ -557,7 +599,9 @@ it("preserves a template composition while keeping its regions independent", asy
 
 it("renders every application template with its dedicated visual composition", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   await user.click(screen.getByRole("tab", { name: "模板" }));
 
@@ -662,11 +706,53 @@ it("keeps category breadcrumbs inside the public hierarchy", async () => {
   window.history.replaceState(null, "", "#/docs/button");
   const { container } = render(<App />);
   await screen.findByRole("heading", { level: 1, name: "Button" });
-  await user.click(within(container.querySelector(".docs-breadcrumb") as HTMLElement).getByRole("link", { name: "基础组件" }));
+  const breadcrumb = container.querySelector(".docs-breadcrumb") as HTMLElement;
+  const back = within(breadcrumb).getByRole("link", {
+    name: "返回基础组件",
+  });
+  expect(back).toBe(breadcrumb.firstElementChild);
+  expect(back).toHaveAttribute(
+    "href",
+    "#/public/components/category/core",
+  );
+  expect(back.querySelector("svg")).not.toBeNull();
+  expect(
+    within(breadcrumb).getByRole("link", { name: "公共" }).querySelector("svg"),
+  ).toBeNull();
+  expect(
+    within(breadcrumb).getByRole("link", { name: "组件" }).querySelector("svg"),
+  ).toBeNull();
+  expect(
+    within(breadcrumb)
+      .getByRole("link", { name: "基础组件" })
+      .querySelector("svg"),
+  ).toBeNull();
+  expect(within(breadcrumb).getByText("Button")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await user.click(within(breadcrumb).getByRole("link", { name: "基础组件" }));
   await screen.findByText("交互原语、表单、反馈与弹层。");
   expect(window.location.hash).toBe("#/public/components/category/core");
   expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.filter((doc) => doc.category === "core" && doc.kind === "component").length);
   expect(container.querySelector(".docs-breadcrumb")).toHaveTextContent(/组件\s*\/\s*基础组件/);
+  const categoryBreadcrumb = container.querySelector(
+    ".docs-breadcrumb",
+  ) as HTMLElement;
+  const categoryBack = within(categoryBreadcrumb).getByRole("link", {
+    name: "返回组件",
+  });
+  expect(categoryBack).toBe(categoryBreadcrumb.firstElementChild);
+  expect(categoryBack).toHaveAttribute("href", "#/public/components");
+  expect(categoryBack.querySelector("svg")).not.toBeNull();
+  expect(within(categoryBreadcrumb).getByText("基础组件")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await user.click(categoryBack);
+  await waitFor(() => {
+    expect(window.location.hash).toBe("#/public/components");
+  });
   expect(container.querySelector('.docs-index-card[data-doc-kind="hook"]')).toBeNull();
 });
 
@@ -953,7 +1039,9 @@ it("renders the AppShell preview without duplicate-key warnings", async () => {
 
 it("adds the new structural components as independently editable canvas blocks", async () => {
   const user = userEvent.setup();
+  openStudio();
   const { container } = render(<App />);
+  await findStudio();
 
   await user.click(
     screen.getByRole("button", { name: "添加 资源列表 到画布" }),

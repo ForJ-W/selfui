@@ -132,7 +132,7 @@
   border-end-start-radius: 11px;
   border-end-end-radius: 11px;
 }
-.sf-chat-changes-list > ul {
+.sf-chat-changes-list > .ui-scroll-area-viewport > ul {
   min-width: 0;
   margin: 0;
   padding: 0;
