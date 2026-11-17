@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -6,6 +7,10 @@ import {
   type Ref,
 } from "react";
 import { SegmentedControl } from "@selfui/core";
+import {
+  readPreviewScrollMessage,
+  scrollPreviewAncestor,
+} from "../applications/preview-scroll";
 import { Expand, Monitor, Smartphone, Tablet } from "lucide-react";
 import "./application-preview-viewport.css";
 
@@ -72,6 +77,27 @@ export default function ApplicationPreviewViewport({
     observer.observe(element);
     return () => observer.disconnect();
   }, [device]);
+
+  useEffect(() => {
+    const frame = stage.current?.querySelector<HTMLIFrameElement>("iframe");
+    if (!frame) return;
+    const receiveScroll = (event: MessageEvent) => {
+      if (
+        event.source !== frame.contentWindow ||
+        event.origin !== window.location.origin
+      )
+        return;
+      const delta = readPreviewScrollMessage(event.data);
+      if (!delta) return;
+      const scale =
+        frame.offsetHeight > 0
+          ? frame.getBoundingClientRect().height / frame.offsetHeight
+          : 1;
+      scrollPreviewAncestor(frame, delta.deltaX * scale, delta.deltaY * scale);
+    };
+    window.addEventListener("message", receiveScroll);
+    return () => window.removeEventListener("message", receiveScroll);
+  }, [src]);
 
   const viewport = devices[device].viewport;
   const scale =

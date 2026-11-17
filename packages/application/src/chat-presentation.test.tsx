@@ -12,6 +12,10 @@ const agent = readFileSync(
   resolve("packages/application/src/chat-agent.css"),
   "utf8",
 );
+const attachments = readFileSync(
+  resolve("packages/application/src/chat-attachments.css"),
+  "utf8",
+);
 const compactQuery = "@container sf-chat (width < 600px)";
 const wideActivity = activity.slice(0, activity.indexOf(compactQuery));
 const narrowActivity = activity.slice(
@@ -159,4 +163,23 @@ describe("shared chat presentation contracts", () => {
       "line-height": "1.85",
     });
   });
+});
+
+it("keeps Chat transcript and terminal scroll areas chainable at their edges", () => {
+  expect(
+    declarations(agent, ".sf-chat-transcript-scroll")["overscroll-behavior"],
+  ).toBe("auto");
+  expect(
+    declarations(activity, ".sf-chat-command-scroll")["overscroll-behavior"],
+  ).toBe("auto");
+  expect(
+    declarations(agent, ".sf-chat-composer-attachments")[
+      "overscroll-behavior"
+    ],
+  ).toBe("auto");
+  expect(
+    declarations(attachments, ".sf-chat-attachments")[
+      "overscroll-behavior-inline"
+    ],
+  ).toBe("auto");
 });

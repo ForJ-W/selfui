@@ -2,6 +2,7 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { EmptyState, LoadingRows, ToastProvider } from "@selfui/core";
 import { readPreviewRequest, type FeaturePreview } from "./preview-request";
 import "./feature-preview-document.css";
+import { usePreviewScrollBridge } from "./preview-scroll";
 
 const Chat = lazy(() => import("./ai-agent/chat/ChatExample"));
 const pages = {
@@ -16,6 +17,7 @@ export default function FeaturePreviewDocument({
 }: {
   search?: string;
 }) {
+  usePreviewScrollBridge();
   const request = readPreviewRequest(search);
   if (!request) return <EmptyState title="没有对应的应用预览" />;
   const Page = request.preview === "chat" ? undefined : pages[request.preview];

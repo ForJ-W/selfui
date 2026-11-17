@@ -11,7 +11,7 @@
   padding: 14px 12px;
   list-style: none;
   overflow-x: auto;
-  overscroll-behavior-inline: contain;
+  overscroll-behavior-inline: auto;
   scrollbar-width: thin;
 }
 .sf-chat-attachments > li {
