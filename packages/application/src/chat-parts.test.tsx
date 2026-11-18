@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import {
   ChatFileList,
   ChatFollowUps,
+  ChatHistorySidebar,
+  ChatPage,
   ChatResponse,
   ChatRunNotice,
   ChatSessionNavigation,
@@ -60,6 +62,50 @@ it("keeps session navigation controlled by callbacks and marks the active item",
   fireEvent.click(screen.getByRole("button", { name: "新建会话" }));
   expect(create).toHaveBeenCalledOnce();
 });
+it("composes a persistent history sidebar through ChatPage", () => {
+  const select = vi.fn();
+  const create = vi.fn();
+  const { container } = render(
+    <ChatPage
+      appearance="agent"
+      sidebar={
+        <ChatHistorySidebar
+          items={[
+            {
+              id: "one",
+              title: "First chat",
+              description: "Now",
+              current: true,
+            },
+            { id: "two", title: "Second chat", description: "Yesterday" },
+          ]}
+          onSelect={select}
+          onCreate={create}
+          description="Recent local conversations"
+          footer="Only in this demo"
+        />
+      }
+    >
+      <main>Conversation</main>
+    </ChatPage>,
+  );
+
+  expect(container.firstElementChild).toHaveAttribute("data-sidebar");
+  expect(
+    within(
+      container.querySelector(".sf-chat-page-main") as HTMLElement,
+    ).getByText("Conversation"),
+  ).toBeVisible();
+  const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
+  expect(sidebar).toHaveTextContent("2 个会话");
+  fireEvent.click(
+    within(sidebar).getByRole("button", { name: "Second chat Yesterday" }),
+  );
+  expect(select).toHaveBeenCalledExactlyOnceWith("two");
+  fireEvent.click(within(sidebar).getByRole("button", { name: "新建会话" }));
+  expect(create).toHaveBeenCalledOnce();
+});
+
 it("supports an empty session list and explicit failure versus stopped feedback", () => {
   const { rerender } = render(
     <ChatSessionNavigation items={[]} onSelect={vi.fn()} />,

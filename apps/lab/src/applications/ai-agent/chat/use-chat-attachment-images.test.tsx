@@ -114,7 +114,7 @@ it("creates one URL in StrictMode, preserves preview through sends/history, and 
   expect(revoke).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "打开会话导航" }));
   await act(async () =>
-    fireEvent.click(screen.getByRole("button", { name: "重置本地示例会话" })),
+    fireEvent.click(screen.getByRole("button", { name: "新建会话" })),
   );
   expect(revoke).toHaveBeenCalledExactlyOnceWith(
     "blob:http://localhost/test-1",

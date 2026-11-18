@@ -36,3 +36,13 @@
 .lab-chat-capability-preview .sf-chat-workspace > div {
   padding: 12px;
 }
+
+.lab-chat-public-history-sidebar {
+  height: 340px;
+  min-width: 0;
+  display: flex;
+}
+.lab-chat-public-history-sidebar > .sf-chat-history-sidebar {
+  width: min(100%, 340px);
+  height: 100%;
+}

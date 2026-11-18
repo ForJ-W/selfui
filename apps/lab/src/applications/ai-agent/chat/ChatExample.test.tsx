@@ -46,10 +46,12 @@ afterEach(() => {
 describe("local chat application", () => {
   it("uses SelfUI branding in the composer and demo model", () => {
     render(<ChatExample />);
-    expect(screen.getByPlaceholderText("Ask SelfUI to do anything")).toBeVisible();
-    expect(screen.getByRole("combobox", { name: "选择演示模型" })).toHaveTextContent(
-      "SelfUI",
-    );
+    expect(
+      screen.getByPlaceholderText("Ask SelfUI to do anything"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("combobox", { name: "选择演示模型" }),
+    ).toHaveTextContent("SelfUI");
   });
 
   it("shows the reference layout, opt-in theme, accessible actions and rich content", () => {
@@ -167,7 +169,9 @@ describe("local chat application", () => {
     render(<ChatExample initialScenario="streaming" />);
     act(() => vi.advanceTimersByTime(1700));
     const heading = screen.getByRole("heading", { name: "改动" });
-    const list = screen.getByRole("list");
+    const list = within(
+      heading.closest(".sf-chat-reply") as HTMLElement,
+    ).getByRole("list");
     const codeBlock = screen.getByRole("region", { name: "代码块" });
     const code = codeBlock.querySelector("pre code")!;
     const before = code.textContent!;
@@ -358,5 +362,69 @@ describe("local chat application", () => {
     expect(
       within(previous).getByRole("region", { name: "代码块" }),
     ).toHaveAttribute("data-variant", "snippet");
+  });
+
+  it("switches recent sessions from the persistent history rail and creates a new chat", () => {
+    render(<ChatExample />);
+    const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
+    expect(
+      within(sidebar).getByRole("navigation", { name: "会话列表" }),
+    ).toBeVisible();
+
+    fireEvent.click(
+      within(sidebar).getByRole("button", { name: /检查侧栏键盘焦点/ }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "检查侧栏键盘焦点" }),
+    ).toBeVisible();
+    expect(
+      within(sidebar).getByRole("button", { name: /检查侧栏键盘焦点/ }),
+    ).toHaveAttribute("aria-current", "page");
+
+    fireEvent.click(within(sidebar).getByRole("button", { name: "新建会话" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "新会话" }),
+    ).toBeVisible();
+    expect(
+      within(sidebar).getByRole("button", { name: /新会话.*本地示例/ }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("keeps drafts, attachments and turns isolated when changing sessions", () => {
+    vi.useFakeTimers();
+    render(<ChatExample />);
+    const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
+    const input = screen.getByRole("textbox");
+    const current = within(sidebar).getByRole("button", { current: "page" });
+    fireEvent.change(input, {
+      target: { value: "First saved conversation turn" },
+    });
+    fireEvent.submit(input.closest("form")!);
+    act(() => vi.advanceTimersByTime(20_000));
+    fireEvent.change(input, { target: { value: "Keep this draft" } });
+    fireEvent.change(screen.getByLabelText("选择本地附件"), {
+      target: { files: [new File(["contents"], "session-notes.txt")] },
+    });
+
+    fireEvent.click(current);
+    expect(input).toHaveValue("Keep this draft");
+    fireEvent.click(
+      within(sidebar).getByRole("button", { name: /检查侧栏键盘焦点/ }),
+    );
+    expect(input).toHaveValue("");
+    expect(
+      screen.queryByText("First saved conversation turn"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "移除 session-notes.txt" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(current);
+    expect(input).toHaveValue("Keep this draft");
+    expect(screen.getByText("First saved conversation turn")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "移除 session-notes.txt" }),
+    ).toBeVisible();
+    expect(screen.getByText(initialPrompt)).toBeVisible();
   });
 });

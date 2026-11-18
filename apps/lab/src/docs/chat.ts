@@ -34,13 +34,20 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-page",
     "ChatPage",
-    "对话页面的可组合根布局和局部主题。",
-    `<ChatPage appearance="agent" data-theme="light">{children}</ChatPage>`,
+    "对话页面的可组合根布局、侧栏插槽和局部主题。",
+    `<ChatPage appearance="agent" sidebar={<ChatHistorySidebar items={sessions} />}>
+  {children}
+</ChatPage>`,
     [
       prop(
         "appearance",
         '"agent"',
         "显式启用编程对话外观，不传则保留现有外观。",
+      ),
+      prop(
+        "sidebar",
+        "ReactNode",
+        "可选固定侧栏；窄屏隐藏并由 ChatHeader 的导航入口接管。",
       ),
       prop("children", "ReactNode", "组合标题、聊天记录和输入框。"),
     ],
@@ -161,7 +168,11 @@ export const chatDocs: ComponentDoc[] = [
     `<ChatActivity label="执行过程" status="running">{steps}</ChatActivity>`,
     [
       prop("label", "string", "过程摘要。", true),
-      prop("meta", "ReactNode", "可选的用时等附加信息，独立作为折叠按钮的无障碍描述。"),
+      prop(
+        "meta",
+        "ReactNode",
+        "可选的用时等附加信息，独立作为折叠按钮的无障碍描述。",
+      ),
       prop(
         "status",
         '"running" | "complete" | "error" | "waiting" | "stopped"',
@@ -272,7 +283,11 @@ export const chatDocs: ComponentDoc[] = [
     `<ChatCommandOutput command="npm test" output={output} directory={cwd} exitCode={1} />`,
     [
       prop("command / output", "string", "命令和输出作为纯文本展示。", true),
-      prop("directory", "string", "可选的工作目录标签，宽窄视图均展示；不读取实际路径。"),
+      prop(
+        "directory",
+        "string",
+        "可选的工作目录标签，宽窄视图均展示；不读取实际路径。",
+      ),
       prop("status", "ChatActivityStatus", "没有退出码时使用的状态。"),
       prop("exitCode", "number", "显式退出码；缺省时不显示任何退出码。"),
     ],
@@ -339,7 +354,11 @@ export const chatDocs: ComponentDoc[] = [
         true,
       ),
       prop("onClose", "() => void", "请求宿主关闭审阅。", true),
-      prop("files / onSelectFile", "readonly ChatReviewFile[] / (path: string) => void", "可选多文件集合和选择回调；由宿主管理当前 file，不读取路径。"),
+      prop(
+        "files / onSelectFile",
+        "readonly ChatReviewFile[] / (path: string) => void",
+        "可选多文件集合和选择回调；由宿主管理当前 file，不读取路径。",
+      ),
       prop(
         "dock",
         "boolean",
@@ -503,6 +522,28 @@ export const chatDocs: ComponentDoc[] = [
         "可选创建入口及文本，不持久化会话。",
       ),
     ],
+  ),
+  chatDoc(
+    "chat-history-sidebar",
+    "ChatHistorySidebar",
+    "聊天页的固定历史侧栏，组合会话列表、新建入口和底部说明。",
+    `<ChatHistorySidebar items={sessions} onSelect={selectSession} onCreate={createSession} />`,
+    [
+      prop(
+        "items",
+        "readonly ChatSessionItem[]",
+        "侧栏中的会话条目与当前项。",
+        true,
+      ),
+      prop("onSelect", "(id: string) => void", "选择会话。", true),
+      prop("onCreate / createLabel", "() => void / string", "新建会话入口。"),
+      prop(
+        "title / description / footer",
+        "string / string / ReactNode",
+        "侧栏标题、说明和底部补充内容。",
+      ),
+    ],
+    ["作为 ChatPage.sidebar 使用；窄屏保留 Dialog 会话导航。"],
   ),
   chatDoc(
     "chat-run-notice",

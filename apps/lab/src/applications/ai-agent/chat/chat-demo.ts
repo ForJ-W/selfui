@@ -158,6 +158,13 @@ function replayView(ms: number): ChatView {
   return "complete";
 }
 
+export type ChatDemoSnapshot = {
+  scenario: ChatScenario;
+  paused: boolean;
+  elapsedMs: number;
+  stopped?: { at: ChatView; from: ChatScenario };
+};
+
 /** All progress is synthetic. No model, tool, command, storage or network runtime. */
 export function useChatDemo(initial: ChatScenario = "complete") {
   const [scenario, setScenario] = useState<ChatScenario>(initial);
@@ -165,10 +172,7 @@ export function useChatDemo(initial: ChatScenario = "complete") {
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [stopped, setStopped] = useState<{
-    at: ChatView;
-    from: ChatScenario;
-  }>();
+  const [stopped, setStopped] = useState<ChatDemoSnapshot["stopped"]>();
   // The large dataset uses the existing completed file-review presentation.
   const presentation = scenario === "many-files" ? "files" : scenario;
   const view =
@@ -185,11 +189,11 @@ export function useChatDemo(initial: ChatScenario = "complete") {
         view === "streaming" ||
         view === "approval";
   const canPause = busy && view !== "approval";
-  const select = (next: ChatScenario) => {
-    setStopped(undefined);
-    setElapsedMs(0);
-    setScenario(next);
-    setPaused(false);
+  const restore = (snapshot: ChatDemoSnapshot) => {
+    setStopped(snapshot.stopped);
+    setElapsedMs(snapshot.elapsedMs);
+    setScenario(snapshot.scenario);
+    setPaused(snapshot.paused);
     setRun((value) => value + 1);
   };
   useEffect(() => {
@@ -237,7 +241,10 @@ export function useChatDemo(initial: ChatScenario = "complete") {
     streamLength,
     hasPartialReply:
       view === "stopped" && progress === "streaming" && streamLength > 0,
-    select,
+    snapshot: { scenario, paused, elapsedMs, stopped },
+    restore,
+    select: (next: ChatScenario) =>
+      restore({ scenario: next, paused: false, elapsedMs: 0 }),
     stop: () => {
       if (!busy) return;
       setStopped({ at: view, from: scenario });

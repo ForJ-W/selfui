@@ -6,6 +6,7 @@ import {
   ChatComposer,
   ChatFileReview,
   ChatHeader,
+  ChatHistorySidebar,
   ChatMessage,
   ChatMessageActions,
   ChatPage,
@@ -48,6 +49,61 @@ type PastTurn = {
   rich: boolean;
   visibleChars?: number;
 };
+
+type DemoSession = {
+  id: string;
+  title: string;
+  description: string;
+  scenario: ChatScenario;
+  prompt: string;
+  saved?: {
+    draft: string;
+    prompt: string;
+    attachments: ChatAttachment[];
+    sentAttachments: ChatAttachment[];
+    history: PastTurn[];
+    demo: ReturnType<typeof useChatDemo>["snapshot"];
+  };
+};
+
+function createDemoSessions(
+  currentTitle: string,
+  currentScenario: ChatScenario,
+): DemoSession[] {
+  return [
+    {
+      id: "current",
+      title: currentTitle,
+      description: "刚刚 · 当前会话",
+      scenario: currentScenario,
+      prompt: initialPrompt,
+    },
+    {
+      id: "keyboard-review",
+      title: "检查侧栏键盘焦点",
+      description: "昨天 · 可访问性",
+      scenario: "rich",
+      prompt:
+        "检查会话侧栏的键盘焦点顺序，并确认选中项、新建会话和横向滚动不会互相干扰。",
+    },
+    {
+      id: "mobile-navigation",
+      title: "优化移动端会话入口",
+      description: "11月16日 · 响应式",
+      scenario: "files",
+      prompt:
+        "整理移动端聊天页的会话入口，保留当前草稿，并确保打开历史列表时不会丢失附件状态。",
+    },
+    {
+      id: "release-notes",
+      title: "整理 0.10.1 发布说明",
+      description: "11月14日 · 发布",
+      scenario: "complete",
+      prompt:
+        "汇总 0.10.1 的聊天、文档和滚动区域改动，按用户影响整理发布说明。",
+    },
+  ];
+}
 
 function UserRequest({
   prompt,
@@ -100,6 +156,10 @@ export default function ChatExample({
   );
   const [sentAttachments, setSentAttachments] = useState<ChatAttachment[]>([]);
   const [history, setHistory] = useState<PastTurn[]>([]);
+  const [sessions, setSessions] = useState<DemoSession[]>(() =>
+    createDemoSessions(title, initialScenario),
+  );
+  const [activeSessionId, setActiveSessionId] = useState("current");
   const imageForFile = useChatAttachmentImages([
     ...attachments,
     ...sentAttachments,
@@ -114,6 +174,15 @@ export default function ChatExample({
   const fileInput = useRef<HTMLInputElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const sequence = useRef(0);
+  const sessionSequence = useRef(0);
+  const activeSession =
+    sessions.find((session) => session.id === activeSessionId) ?? sessions[0];
+  const sessionItems = sessions.map((session) => ({
+    id: session.id,
+    title: session.title,
+    description: session.description,
+    current: session.id === activeSessionId,
+  }));
   const finished = isDemoFinished(demo);
   const changedFiles = demoChangesFor(demo.scenario);
   const canSend =
@@ -130,6 +199,51 @@ export default function ChatExample({
       ]);
     }
     demo.select(scenario);
+  };
+  const activateSession = (session: DemoSession) => {
+    setNavigationOpen(false);
+    if (session.id === activeSessionId) return;
+
+    const saved = {
+      draft,
+      prompt,
+      attachments,
+      sentAttachments,
+      history,
+      demo: demo.snapshot,
+    };
+    setSessions((current) =>
+      current.map((item) =>
+        item.id === activeSessionId ? { ...item, saved } : item,
+      ),
+    );
+    setActiveSessionId(session.id);
+    setHistory(session.saved?.history ?? []);
+    setPrompt(session.saved?.prompt ?? session.prompt);
+    setSentAttachments(session.saved?.sentAttachments ?? []);
+    setDraft(session.saved?.draft ?? "");
+    setAttachments(
+      session.saved?.attachments ??
+        (session.scenario === "files" ? [...chatAttachmentExamples] : []),
+    );
+    setReviewFile(null);
+    if (session.saved) demo.restore(session.saved.demo);
+    else demo.select(session.scenario);
+  };
+  const openSession = (id: string) => {
+    const session = sessions.find((item) => item.id === id);
+    if (session) activateSession(session);
+  };
+  const createSession = () => {
+    const session: DemoSession = {
+      id: `session-${++sessionSequence.current}`,
+      title: "新会话",
+      description: "刚刚 · 本地示例",
+      scenario: "complete",
+      prompt: "开始一段新的本地示例会话。",
+    };
+    setSessions((current) => [session, ...current]);
+    activateSession(session);
   };
   useChatPreviewFrame(
     embeddedPreview,
@@ -193,8 +307,22 @@ export default function ChatExample({
             : 0
           : undefined,
     };
+    const submittedText = draft.trim();
+    if (submittedText) {
+      const nextTitle =
+        submittedText.length > 34
+          ? `${submittedText.slice(0, 34).trimEnd()}…`
+          : submittedText;
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === activeSessionId && session.title === "新会话"
+            ? { ...session, title: nextTitle, description: "刚刚 · 本地示例" }
+            : session,
+        ),
+      );
+    }
     setHistory((previous) => [...previous, turn]);
-    setPrompt(draft.trim() || "请查看这些附件（仅本地预览，不上传文件）。");
+    setPrompt(submittedText || "请查看这些附件（仅本地预览，不上传文件）。");
     setSentAttachments(attachments);
     setAttachments([]);
     setDraft("");
@@ -204,6 +332,15 @@ export default function ChatExample({
     <section className="lab-chat-example" aria-label="编程聊天交互示例">
       <ChatPage
         appearance="agent"
+        sidebar={
+          <ChatHistorySidebar
+            items={sessionItems}
+            onSelect={openSession}
+            onCreate={createSession}
+            description="选择最近会话，或开始一段新对话。"
+            footer="历史仅保留在当前页面内存中"
+          />
+        }
         data-theme={dark ? "dark" : "light"}
         data-paused={demo.paused}
       >
@@ -223,10 +360,11 @@ export default function ChatExample({
           }
         >
           <ChatHeader
-            title={title}
+            title={activeSession.title}
             subtitle={subtitle}
             leading={
               <Button
+                className="sf-chat-sidebar-trigger"
                 size="icon"
                 variant="ghost"
                 aria-label="打开会话导航"
@@ -274,7 +412,9 @@ export default function ChatExample({
           />
           <ChatThread
             key={demo.run}
-            initialPosition={demo.busy || demo.view === "files" ? "end" : "start"}
+            initialPosition={
+              demo.busy || demo.view === "files" ? "end" : "start"
+            }
           >
             {history.map((turn) => (
               <section key={turn.id} aria-label="先前的对话">
@@ -463,25 +603,10 @@ export default function ChatExample({
         description="所有内容仅保留在当前页面内存，不读取或修改真实项目。"
       >
         <ChatSessionNavigation
-          items={[
-            {
-              id: "current",
-              title,
-              description: `当前会话 · ${history.length + 1} 轮`,
-              current: true,
-            },
-          ]}
-          onSelect={() => setNavigationOpen(false)}
-          createLabel="重置本地示例会话"
-          onCreate={() => {
-            setHistory([]);
-            setPrompt(initialPrompt);
-            setSentAttachments([]);
-            setDraft("");
-            setAttachments([]);
-            select("complete");
-            setNavigationOpen(false);
-          }}
+          items={sessionItems}
+          onSelect={openSession}
+          onCreate={createSession}
+          createLabel="新建会话"
         />
       </Dialog>
     </section>

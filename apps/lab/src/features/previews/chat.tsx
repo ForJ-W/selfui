@@ -29,6 +29,7 @@ import {
   ChatArtifactPanel,
   SandboxPreview,
   ChatSessionNavigation,
+  ChatHistorySidebar,
   ChatRunNotice,
   ChatFileList,
   ChatFollowUps,
@@ -56,7 +57,9 @@ export function ChatComponentPreview({
   const [expanded, setExpanded] = useState(false);
   const [count, setCount] = useState(2);
   const [removedAttachments, setRemovedAttachments] = useState<string[]>([]);
-  const [previewAttachment, setPreviewAttachment] = useState<string | null>(null);
+  const [previewAttachment, setPreviewAttachment] = useState<string | null>(
+    null,
+  );
   const [extraAttachmentCount, setExtraAttachmentCount] = useState(0);
   const [manyChanges, setManyChanges] = useState(false);
   const attachments = [
@@ -292,7 +295,10 @@ export function ChatComponentPreview({
             files={[
               file,
               { ...file, path: "src/useComposerLayout.ts" },
-              { ...file, path: "src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts" },
+              {
+                ...file,
+                path: "src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts",
+              },
               { ...file, path: "tests/example.ts" },
               ...(manyChanges ? extraChatChangeExamples : []),
             ]}
@@ -465,6 +471,28 @@ export function ChatComponentPreview({
           onSelect={setSelected}
           onCreate={() => setCount(count + 1)}
         />
+      );
+      break;
+    case "chat-history-sidebar":
+      preview = (
+        <div className="lab-chat-public-history-sidebar">
+          <ChatHistorySidebar
+            title={label}
+            description="选择最近会话，或开始一段新对话。"
+            footer="历史仅保留在当前页面内存中"
+            items={Array.from({ length: count }, (_, index) => {
+              const id = index === 0 ? "one" : `session-${index}`;
+              return {
+                id,
+                title: `${label} ${index + 1}`,
+                description: index === 0 ? "刚刚" : "历史会话",
+                current: selected === id,
+              };
+            })}
+            onSelect={setSelected}
+            onCreate={() => setCount(count + 1)}
+          />
+        </div>
       );
       break;
     case "chat-run-notice":

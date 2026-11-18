@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { Button, cn } from "@selfui/core";
+import { Button, ScrollArea, cn } from "@selfui/core";
 import { ArrowUpRight, FileText, MessageSquare, Plus } from "lucide-react";
 
 /** Rich React content supplied by a host, never raw HTML or a model runtime. */
@@ -76,7 +76,7 @@ export function ChatSessionNavigation({
   return (
     <nav className="sf-chat-session-navigation" aria-label="会话列表">
       {onCreate && (
-        <Button onClick={onCreate}>
+        <Button className="sf-chat-new-chat" onClick={onCreate}>
           <Plus aria-hidden="true" />
           {createLabel}
         </Button>
@@ -104,6 +104,64 @@ export function ChatSessionNavigation({
         <p className="sf-chat-part-empty">暂无会话</p>
       )}
     </nav>
+  );
+}
+
+export type ChatHistorySidebarProps = {
+  items: readonly ChatSessionItem[];
+  onSelect: (id: string) => void;
+  onCreate?: () => void;
+  createLabel?: string;
+  title?: string;
+  description?: string;
+  footer?: ReactNode;
+  className?: string;
+};
+
+/** Desktop chat history rail; hosts compose it through ChatPage.sidebar. */
+export function ChatHistorySidebar({
+  items,
+  onSelect,
+  onCreate,
+  createLabel,
+  title = "聊天历史",
+  description,
+  footer,
+  className,
+}: ChatHistorySidebarProps) {
+  const headingId = useId();
+  return (
+    <aside
+      className={cn("sf-chat-history-sidebar", className)}
+      aria-labelledby={headingId}
+    >
+      <header className="sf-chat-history-sidebar-heading">
+        <span>SelfUI Chat</span>
+        <div>
+          <h2 id={headingId}>{title}</h2>
+          <small>{items.length} 个会话</small>
+        </div>
+        {description && <p>{description}</p>}
+      </header>
+      {onCreate && (
+        <div className="sf-chat-history-sidebar-create">
+          <Button className="sf-chat-new-chat" onClick={onCreate}>
+            <Plus aria-hidden="true" />
+            {createLabel ?? "新建会话"}
+          </Button>
+        </div>
+      )}
+      <ScrollArea
+        className="sf-chat-history-sidebar-scroll"
+        axis="vertical"
+        tabIndex={-1}
+      >
+        <ChatSessionNavigation items={items} onSelect={onSelect} />
+      </ScrollArea>
+      {footer && (
+        <footer className="sf-chat-history-sidebar-footer">{footer}</footer>
+      )}
+    </aside>
   );
 }
 

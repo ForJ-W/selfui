@@ -13,14 +13,28 @@ import { ChatMarkdown } from "./chat-markdown";
 
 export function ChatPage({
   appearance,
+  sidebar,
   ...props
-}: ComponentProps<"div"> & { appearance?: "agent" }) {
+}: ComponentProps<"div"> & {
+  appearance?: "agent";
+  sidebar?: ReactNode;
+}) {
   return (
     <div
       {...props}
       data-appearance={appearance}
+      data-sidebar={sidebar ? "" : undefined}
       className={cn("sf-chat-page", props.className)}
-    />
+    >
+      {sidebar ? (
+        <>
+          <div className="sf-chat-page-sidebar">{sidebar}</div>
+          <div className="sf-chat-page-main">{props.children}</div>
+        </>
+      ) : (
+        props.children
+      )}
+    </div>
   );
 }
 export function ChatHeader({
