@@ -8,7 +8,7 @@ import path from "node:path";
 export const registry = "https://dev.shenmo.club/ui/~npm/";
 export const packageOrder = ["utils", "core", "application", "auth", "account"];
 export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-export const releaseTagPattern = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:\.(?:[1-9]\d*)|-rc\.(?:[1-9]\d*)(?:\.(?:[1-9]\d*))?)?$/;
+export const releaseTagPattern = /^[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 export const digest = (bytes, algorithm = "sha256") =>
   createHash(algorithm).update(bytes).digest("hex");
 export const integrity = (bytes) =>
@@ -127,19 +127,21 @@ export async function validateArtifacts(directory) {
 export function releaseProductVersion(tag) {
   assert(
     typeof tag === "string" && releaseTagPattern.test(tag),
-    "触发标签必须是直接版本标签，不含 release/ 前缀",
+    "触发标签必须是与包版本一致的三段正式版本 X.Y.Z",
   );
-  return tag.split("-", 1)[0].split(".").slice(0, 3).join(".");
+  return tag;
 }
 
 export function assertRelease(
   manifest,
   {
     tag = process.env.SELFUI_RELEASE_TAG,
+    ref = process.env.SELFUI_REF,
     commit = process.env.SELFUI_COMMIT,
   } = {},
 ) {
   const version = releaseProductVersion(tag);
+  assert.equal(ref, `refs/tags/${tag}`, "发行标签与任务引用必须一致");
   assert.equal(version, manifest.version, "发行标签的产品版本必须等于包版本");
   assert.equal(commit, manifest.commit, "依赖产物必须来自本次构建的同一提交");
   return { tag, version };

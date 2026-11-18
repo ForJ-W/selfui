@@ -75,28 +75,33 @@ function registryFixture(manifest, existing = 0, failName) {
   };
 }
 
-test("正式标签、包版本和源提交必须同时匹配", () => {
-  const manifest = fixture();
-  assert.deepEqual(assertRelease(manifest, { tag: "0.7.1.1", commit }), {
-    tag: "0.7.1.1",
-    version: "0.7.1",
+test("正式标签、任务引用、包版本和源提交必须同时匹配", () => {
+  const manifest = { ...fixture(), version: "1.0.0" };
+  const event = (tag) => ({ tag, ref: `refs/tags/${tag}`, commit });
+  assert.deepEqual(assertRelease(manifest, event("1.0.0")), {
+    tag: "1.0.0",
+    version: "1.0.0",
   });
   for (const tag of [
-    "v0.7.1",
-    "release/0.7.1",
-    "release/0.7.1.1",
-    "release/v0.7.1",
-    "ci-release/0.7.1",
-    "0.7.1.0",
-    "0.7.1-dev.1",
+    "v1.0.0",
+    "release/1.0.0",
+    "1.0.0.1",
+    "1.0.0.0",
+    "1.0.0-rc.1",
+    "1.0.0-dev.1",
     "other",
-    "0.7.0.1",
-    "00.7.1.1",
+    "1.0.1",
+    "0.7.1",
+    "0.0.0",
+    "01.0.0",
     "1.2.3'evil",
   ])
-    assert.throws(() => assertRelease(manifest, { tag, commit }));
+    assert.throws(() => assertRelease(manifest, event(tag)));
   assert.throws(() =>
-    assertRelease(manifest, { tag: "0.7.1.1", commit: "b".repeat(40) }),
+    assertRelease(manifest, { ...event("1.0.0"), ref: "refs/heads/main" }),
+  );
+  assert.throws(() =>
+    assertRelease(manifest, { ...event("1.0.0"), commit: "b".repeat(40) }),
   );
 });
 test("版本比较不允许字典顺序或大整数截断", () => {
@@ -258,16 +263,16 @@ test("Mac 发布失败/恢复与路径安全回归", () => {
 });
 
 test("正式标签必须指向提交本身而非祖先", () => {
-  assertTagTarget(`${commit}\trefs/tags/0.7.1.1`, "0.7.1.1", commit);
+  assertTagTarget(`${commit}\trefs/tags/1.0.0`, "1.0.0", commit);
   assertTagTarget(
-    `${"b".repeat(40)}\trefs/tags/0.7.1.1\n${commit}\trefs/tags/0.7.1.1^{}`,
-    "0.7.1.1",
+    `${"b".repeat(40)}\trefs/tags/1.0.0\n${commit}\trefs/tags/1.0.0^{}`,
+    "1.0.0",
     commit,
   );
   assert.throws(() =>
-    assertTagTarget(`${"b".repeat(40)}\trefs/tags/0.7.1.1`, "0.7.1.1", commit),
+    assertTagTarget(`${"b".repeat(40)}\trefs/tags/1.0.0`, "1.0.0", commit),
   );
-  assert.throws(() => assertTagTarget("", "0.7.1.1", commit));
+  assert.throws(() => assertTagTarget("", "1.0.0", commit));
 });
 test("npm 子进程使用真实命令，不误用 Termux linker64", () => {
   assert.match(runNpm(["--version"], { capture: true }), /^\d+\.\d+\.\d+/);
@@ -293,10 +298,10 @@ test("诊断同时隐藏发布令牌及其 Git Basic 派生形式", () => {
 
 test("发布必须读取正式标签与 main，并验证实际祖先", () => {
   const calls = [];
-  assertReleaseAncestry("/tmp/test-source", "0.7.1.1", commit, {}, (...args) => calls.push(args));
+  assertReleaseAncestry("/tmp/test-source", "1.0.0", commit, {}, (...args) => calls.push(args));
   assert(calls[1][1].includes("--no-tags"));
-  assert(calls[1][1].includes("refs/tags/0.7.1.1:refs/tags/0.7.1.1"));
+  assert(calls[1][1].includes("refs/tags/1.0.0:refs/tags/1.0.0"));
   assert(calls[1][1].includes("refs/heads/main:refs/heads/release-main"));
   assert(calls[2][1].includes("--is-ancestor"));
-  assert.throws(() => assertReleaseAncestry("/tmp/test-source", "v0.7.1", commit, {}, () => {}));
+  assert.throws(() => assertReleaseAncestry("/tmp/test-source", "v1.0.0", commit, {}, () => {}));
 });

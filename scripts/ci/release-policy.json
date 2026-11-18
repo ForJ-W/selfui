@@ -16,5 +16,5 @@
   "cleanup": "only reviewed merged inactive branches; no history rewrite",
   "publishJobConfigured": true,
   "releaseVerification": "Real publication remains a separate authorized operation; no release performed by this change.",
-  "releaseTagSequence": "append .1, .2, ...; new product version restarts at .1"
+  "releaseTagSequence": "none; tag equals the committed X.Y.Z product version"
 }

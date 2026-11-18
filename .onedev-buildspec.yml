@@ -92,6 +92,8 @@ jobs:
         envVars:
           - name: SELFUI_RELEASE_TAG
             value: "@tag@"
+          - name: SELFUI_REF
+            value: "@ref@"
           - name: SELFUI_COMMIT
             value: "@commit_hash@"
           - name: SELFUI_NPM_TOKEN
@@ -106,7 +108,7 @@ jobs:
         optional: false
     triggers:
       - type: TagCreateTrigger
-        tags: '*.*.* *.*.*.* *.*.*-rc.*.*'
+        tags: '*.*.* -*.*.*.* -v* -*-* -*+* -0*'
         branches: main
     retryCondition: never
     maxRetries: 1

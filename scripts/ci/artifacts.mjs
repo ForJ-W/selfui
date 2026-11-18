@@ -18,13 +18,13 @@ import {
   jsonFile,
   npm,
   packageOrder,
-  stableVersion,
+  releaseTagPattern,
 } from "./lib.mjs";
 
 const root = process.cwd();
 const output = path.join(root, "ci-artifacts");
 const version = (await jsonFile(path.join(root, "package.json"))).version;
-assert(stableVersion.test(version), "CI 只生成正式版本的发布产物");
+assert(releaseTagPattern.test(version), "CI 只生成从 1.0.0 起的正式版本发布产物");
 const commit = command("git", ["rev-parse", "HEAD"], { capture: true });
 await mkdir(path.join(output, "packages"), { recursive: true });
 const scratch = await mkdtemp(path.join(os.tmpdir(), "selfui-pack-"));
