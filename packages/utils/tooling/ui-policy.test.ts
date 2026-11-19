@@ -92,6 +92,18 @@ describe("shared UI ownership guard", () => {
   ])("rejects skin/interaction bypass: %s", (attr) => {
     expect(audit(fixture(`<div ${attr} />`)).length).toBeGreaterThan(0);
   });
+  it("scopes the source audit without weakening the default app-wide check", () => {
+    const root = fixture("<button />", ".legacy { color: red }");
+    writeFileSync(path.join(root, "index.html"), "<html></html>");
+    const selected = auditUI(root, {
+      typescript: ts,
+      includeSource: (file) => file.startsWith("src/features/"),
+    });
+    expect(selected.map(({ file, rule }) => ({ file, rule }))).toEqual([
+      { file: "src/features/Page.tsx", rule: "native-widget" },
+    ]);
+    expect(audit(root).map(({ rule }) => rule)).toContain("private-bootstrap");
+  });
   it("rejects copied entrypoint boot UI even outside src", () => {
     const root = fixture("<div />");
     writeFileSync(

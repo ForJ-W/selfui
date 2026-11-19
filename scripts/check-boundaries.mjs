@@ -1,5 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import typescript from "typescript";
+import { auditUI } from "../packages/utils/tooling/ui-policy.mjs";
 
 const root = process.cwd();
 const scannedRoots = ["packages", "apps/lab/src"];
@@ -79,10 +81,21 @@ for (const [directory, forbiddenImports] of [
   }
 }
 
+// The actual Chat view follows the same UI-ownership policy as consumers.
+// The outer Lab scenario toolbar is a test fixture, not part of the Chat UI.
+const chatSource = "src/applications/ai-agent/chat/";
+const labToolbar = new Set(["ChatPreviewControls.tsx", "chat-preview-controls.css"]);
+for (const issue of auditUI(path.join(root, "apps/lab"), {
+  typescript,
+  includeSource: (file) => file.startsWith(chatSource) && !labToolbar.has(file.slice(chatSource.length)),
+})) {
+  errors.push(`apps/lab/${issue.file}:${issue.line} [${issue.rule}] ${issue.message}`);
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
 }
 console.log(
-  "boundaries: product-neutral packages and one-way dependencies verified",
+  "boundaries: product neutrality, one-way dependencies, and shared Chat UI verified",
 );

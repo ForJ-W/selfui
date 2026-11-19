@@ -575,7 +575,18 @@ export { DataWorkspace, FormGrid, InlineNote, MetadataSummary } from "./data-wor
 
 export { ChatThread, ChatActivity, ChatPlan, ChatToolCall, ChatCommandOutput, ChatFileDiff, ChatApproval, ChatMessageActions, type ChatActivityStatus, type ChatPlanItem, type ChatPlanItemStatus, type ChatDiffLine, type ChatApprovalDecision } from "./chat-activity";
 
-export { ChatResponse, ChatFollowUps, ChatSessionNavigation, ChatHistorySidebar, ChatRunNotice, ChatFileList, type ChatFollowUpItem, type ChatSessionItem, type ChatHistorySidebarProps, type ChatFileItem } from "./chat-parts";
+export { ChatResponse, ChatFollowUps, ChatSessionNavigation, ChatHistorySidebar, ChatRunNotice, ChatFileList, type ChatFollowUpItem, type ChatSessionItem, type ChatSessionGroup, type ChatHistorySidebarProps, type ChatFileItem } from "./chat-parts";
+export { ChatConversationSidebar, chatHistoryDefaults, type ChatConversationSidebarProps, type ChatHistoryPreferences } from "./chat-conversation-sidebar";
+export { ChatActivityViewButton } from "./chat-activity-view-button";
+export { useChatConversationActions, type ChatConversationActions, type ChatConversationCommands, type ChatConversation, type ChatConversationProject } from "./chat-conversation-actions";
+export { ChatLanding, useChatSidebarWide } from "./chat";
+export { ChatComposerRunActions, ChatMessageQueue, ChatInlineMessageEdit, useChatComposerCommands, type ChatQueuedMessage, type ChatSubmitMode, type ChatComposerCommand } from "./chat-composer-interaction";
+export { ChatComposerMenu, ChatComposerModelPicker, ChatComposerSelect, ChatComposerAttachmentsMenu, ChatComposerPlanButton, type ChatComposerMenuProps, type ChatComposerChoice } from "./chat-composer-controls";
+export { ChatHeaderActions, ChatPageNotice, ChatSidebarToggle, useChatWorkspaceControls } from "./chat-workspace-controls";
+export { ChatTurn, ChatUserMessage, ChatPlanProposal, ChatReplyActions, ChatRetryButton, type ChatReplyFeedback } from "./chat-message-controls";
+export { ChatProjectDialog } from "./chat-project-dialog";
+export { ChatCommandActivity, formatChatDuration } from "./chat-activity";
+export { useChatAttachmentImages, useChatAttachmentPicker } from "./chat-attachment-interaction";
 
 export { ChatChangeSummary, ChatFileReview, type ChatReviewFile } from "./chat-review";
 

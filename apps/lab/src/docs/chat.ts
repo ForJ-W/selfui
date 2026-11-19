@@ -35,7 +35,12 @@ export const chatDocs: ComponentDoc[] = [
     "chat-page",
     "ChatPage",
     "对话页面的可组合根布局、侧栏插槽和局部主题。",
-    `<ChatPage appearance="agent" sidebar={<ChatHistorySidebar items={sessions} />}>
+    `<ChatPage
+  appearance="agent"
+  sidebar={<ChatHistorySidebar groups={groups} />}
+  sidebarOpen={navigationOpen}
+  onSidebarOpenChange={setNavigationOpen}
+>
   {children}
 </ChatPage>`,
     [
@@ -47,9 +52,21 @@ export const chatDocs: ComponentDoc[] = [
       prop(
         "sidebar",
         "ReactNode",
-        "可选固定侧栏；窄屏隐藏并由 ChatHeader 的导航入口接管。",
+        "可选历史侧栏；宽屏固定，窄屏通过 sidebarOpen 切换为左侧抽屉。",
       ),
+      prop(
+        "sidebarOpen / onSidebarOpenChange",
+        "boolean / (open: boolean) => void",
+        "窄屏抽屉受控状态；支持遮罩点击与 Escape 关闭。",
+      ),
+      prop(
+        "sidebarCloseLabel",
+        "string",
+        "遮罩按钮的无障碍关闭文案，默认“关闭会话导航”。",
+      ),
+      prop("sidebarCollapsed / sidebarId", "boolean / string", "可选桌面折叠状态和供触发按钮引用的 ID，独立于窄屏抽屉。"),
       prop("children", "ReactNode", "组合标题、聊天记录和输入框。"),
+      prop("notice", "ReactNode", "ChatPageNotice 显示加载提示或错误，不改变侧栏布局。"),
     ],
   ),
   chatDoc(
@@ -83,8 +100,90 @@ export const chatDocs: ComponentDoc[] = [
         "独立产物插槽；提供时将子内容包在稳定的会话列中。",
       ),
       prop("children", "ReactNode", "内容和可选产物区域。"),
+      prop("onFilesDrop", "(files: readonly File[]) => void", "接收会话区域内的文件拖放；已由输入框处理的文件不会重复交付。"),
     ],
-    ["它是布局组件，不是 AI-Agent → Chat 应用本身。"],
+    ["它是布局组件，不是 AI-Agent → Chat 应用本身。useChatWorkspaceControls 将侧栏、查找、快捷键、焦点和审阅状态统一交给公共层。"],
+  ),
+  chatDoc(
+    "chat-header-actions",
+    "ChatHeaderActions",
+    "公共标题栏查找、文件审阅和更多操作；窄屏保留独立查找按钮。",
+    `<ChatHeader title={title}
+  leading={<ChatSidebarToggle {...workspace.sidebarToggle} />}
+  actions={<ChatHeaderActions find={workspace.findToggle} review={review} items={menu} />}
+/>`,
+    [
+      prop("find / review", "{ open: boolean; onToggle: () => void }", "可选受控入口。审阅还接受 disabled 和 label。"),
+      prop("items", "readonly ActionMenuItem[]", "共用会话菜单项；为空时隐藏三个点。"),
+    ],
+    ["与 useChatWorkspaceControls、ChatThread.find 和 ChatFileReview 组合。侧栏全局搜索不在标题栏菜单中。"],
+  ),
+  chatDoc(
+    "chat-user-message",
+    "ChatUserMessage",
+    "用户消息、附件、复制和行内编辑使用同一公共呈现。",
+    `<ChatUserMessage text={prompt} attachments={attachments} onEdit={replaceText} />`,
+    [
+      prop("text", "string", "用户消息文本。", true),
+      prop("attachments", "readonly ChatAttachment[]", "关联的附件。"),
+      prop("onEdit / allowEditing", "((text: string) => void) / boolean", "宿主确认并提交编辑；组件管理输入、取消与焦点。"),
+      prop("steeringLabel", "string", "可选的引导消息标签。"),
+    ],
+    ["ChatTurn 提供语义分组，包含用户消息、回复和执行过程。"],
+  ),
+  chatDoc(
+    "chat-reply-actions",
+    "ChatReplyActions",
+    "回复的复制、互斥反馈、重试、分支与审阅入口。",
+    `<ChatReplyActions copy={reply} allowFeedback onRetry={retry} onFork={fork} />`,
+    [
+      prop("copy", "string", "有内容才显示复制按钮。"),
+      prop("allowFeedback / feedback / onFeedbackChange", "boolean / ChatReplyFeedback / callback", "可使用本地反馈状态，也可由宿主控制。"),
+      prop("onRetry / onFork / onRestorePrompt / onReview", "() => void", "只显示已提供的动作；不会自行重试、分支或写入草稿。"),
+    ],
+  ),
+  chatDoc(
+    "chat-project-dialog",
+    "ChatProjectDialog",
+    "添加聊天项目的表单、即时校验和提交反馈，不访问文件系统。",
+    `{open && <ChatProjectDialog onCreate={createProject} onClose={close} validate={validateName} />}`,
+    [
+      prop("onCreate", "(title: string) => void | Promise<void>", "宿主创建项目；拒绝 Promise 会保留输入并显示错误。", true),
+      prop("onClose", "() => void", "取消或成功时由宿主卸载弹窗。", true),
+      prop("validate / description", "((title: string) => string | undefined) / string", "可选的宿主命名策略与说明。"),
+    ],
+  ),
+  chatDoc(
+    "chat-command-activity",
+    "ChatCommandActivity",
+    "命令状态和用时摘要、折叠以及 Shell 输出统一呈现。",
+    `<ChatCommandActivity command={command} output={output} status={status} durationMs={elapsed} />`,
+    [
+      prop("command / output", "string", "命令和输出均只显示为文本。", true),
+      prop("status / durationMs / exitCode / directory", "ChatActivityStatus / number / number / string", "提供宿主事实，不执行命令；手动折叠优先于状态建议。"),
+    ],
+  ),
+  chatDoc(
+    "chat-composer-select",
+    "ChatComposerSelect",
+    "项目、执行位置和权限的公共单选菜单与图标。",
+    `<ChatComposerSelect label="选择项目" kind="project" value={id} options={choices} onValueChange={select} />`,
+    [
+      prop("label / kind", "string / project | local | worktree | restricted | full-access", "只能选择外观与无障碍标签；不授予权限。", true),
+      prop("value / options / onValueChange", "string / readonly ChatComposerChoice[] / callback", "由宿主提供受控的当前值、可选项和回调。", true),
+      prop("summary / description / showChevron", "ReactNode / string / boolean", "可选的按钮摘要、菜单说明与显示策略。"),
+    ],
+    ["ChatComposerAttachmentsMenu 提供附件入口及扩展项；ChatComposerPlanButton 提供计划模式状态和关闭操作。"],
+  ),
+  chatDoc(
+    "chat-plan-proposal",
+    "ChatPlanProposal",
+    "助手的建议计划和可选实施动作。",
+    `<ChatPlanProposal items={plan} note={summary} onApply={requestImplementation} />`,
+    [
+      prop("items", "readonly ChatPlanItem[]", "建议步骤。", true),
+      prop("note / onApply / applyDisabled", "ReactNode / (() => void) / boolean", "可选说明和由宿主管控的实施入口。"),
+    ],
   ),
   chatDoc(
     "chat-thread",
@@ -94,6 +193,7 @@ export const chatDocs: ComponentDoc[] = [
     [
       prop("children", "ReactNode", "消息内容。", true),
       prop("initialPosition", '"start" | "end"', "初次展示位置，默认 end。"),
+      prop("find", "{ open: boolean; onClose: () => void }", "查找当前可见记录，标注命中并支持上下定位和 Escape。"),
     ],
     ["读者向上滚动后不强制跟随新增内容。"],
   ),
@@ -437,8 +537,8 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-composer",
     "ChatComposer",
-    "单行紧凑、多行或窄屏展开，切换布局时保留编辑器身份和输入法状态。",
-    `<ChatComposer layout="adaptive" aria-label="消息" value={draft} onValueChange={setDraft} onSubmit={send} submitDisabled={busy} trailing={sendButton} />`,
+    "提供固定两排面板和可在单行与多行间切换的输入框，保留编辑器身份和输入法状态。",
+    `<ChatComposer layout="panel" aria-label="消息" value={draft} onValueChange={setDraft} onSubmit={send} submitDisabled={busy} trailing={sendButton} />`,
     [
       prop(
         "value / onValueChange",
@@ -449,8 +549,8 @@ export const chatDocs: ComponentDoc[] = [
       prop("onSubmit", "FormEventHandler<HTMLFormElement>", "提交回调。", true),
       prop(
         "layout",
-        '"stacked" | "adaptive"',
-        "自适应模式按可用宽度、实际折行和附件调整布局与高度。",
+        '"stacked" | "adaptive" | "panel"',
+        "panel 固定上方编辑、下方操作；adaptive 按实际折行、宽度与附件切换单行和展开形态。",
       ),
       prop(
         "submitDisabled",
@@ -460,14 +560,84 @@ export const chatDocs: ComponentDoc[] = [
       prop(
         "attachments / leading / options / trailing / footer",
         "ReactNode",
-        "附件、前置操作、选项、提交操作和底部说明插槽。",
+        "附件在编辑区上方；展开时前置操作在左，选项在右，主操作在最右。",
       ),
       prop(
         "wideOptions / footerContext",
         "ReactNode",
         "窄视图省略的附加选择项和工作上下文。",
       ),
+      prop("queue", "ReactNode", "在表单外组合队列。panel 搭配 ChatMessageQueue 的 dock 形态贴在编辑区上缘。"),
+      prop("before", "ReactNode", "表单上方的命令建议或其他上下文。"),
+      prop("onFilesDrop / onFilesPaste", "(files: readonly File[]) => void", "接收拖放或粘贴的附件；混合粘贴保留文字，文件验证和使用由宿主负责。"),
     ],
+  ),
+  chatDoc(
+    "chat-composer-menu",
+    "ChatComposerMenu",
+    "聊天编辑区的轻量菜单，支持纯图标或图标加当前值，优先向上打开。",
+    `<ChatComposerMenu label="选择环境" icon={<Folder />} summary="本机" items={environmentActions} />`,
+    [
+      prop("label", "string", "按钮的可访问名称。", true),
+      prop("items", "readonly ActionMenuItem[]", "宿主提供菜单选项和动作。", true),
+      prop("icon / summary", "ReactNode", "可选图标和当前值；窄输入区优先保留图标。"),
+      prop("tone / showChevron", '"default" | "warning" / boolean', "可选警示色和下拉箭头；不会更改权限或提交草稿。"),
+      prop("open / onOpenChange", "boolean / (open: boolean) => void", "可选受控开关。"),
+    ],
+  ),
+  chatDoc(
+    "chat-composer-model-picker",
+    "ChatComposerModelPicker",
+    "用一个触发器展示当前模型及推理强度，支持键盘选择和禁用项。",
+    `<ChatComposerModelPicker models={models} efforts={efforts} model={model} effort={effort} onModelChange={setModel} onEffortChange={setEffort} />`,
+    [
+      prop("models / efforts", "readonly ChatComposerChoice[]", "宿主给定可选模型和推理强度。", true),
+      prop("model / effort", "string", "当前选中值。", true),
+      prop("contextUsage", "{ used: number; limit: number; label?: string }", "可选的上下文用量环。数值来自宿主；没有有效统计时不显示。"),
+      prop("onModelChange / onEffortChange", "(value: string) => void", "只更新选择，不提交草稿。", true),
+    ],
+  ),
+  chatDoc(
+    "chat-composer-run-actions",
+    "ChatComposerRunActions",
+    "根据当前运行状态显示发送、排队、引导或停止。",
+    `<ChatComposer trailing={<ChatComposerRunActions mode={action} canSubmit={hasDraft} onStop={running ? stop : undefined} />} />`,
+    [
+      prop("mode", '"send" | "queue" | "steer"', "决定提交动作名称；实际提交仍由表单宿主处理。"),
+      prop("canSubmit", "boolean", "是否可提交当前草稿。", true),
+      prop("onStop", "() => void", "仅有可中断的运行时提供。停止不会提交表单。"),
+    ],
+  ),
+  chatDoc(
+    "chat-message-queue",
+    "ChatMessageQueue",
+    "可预览、编辑、删除、引导、重试及继续发送的受控消息队列。",
+    `<ChatMessageQueue items={pending} paused={paused} onResume={resume} onEdit={edit} onRemove={remove} onSteer={steer} />`,
+    [
+      prop("items", "readonly ChatQueuedMessage[]", "消息文本、附件和发送状态；previewAttachment 可为 dock 行提供缩略图。", true),
+      prop("layout", '"inline" | "dock"', "dock 展示直接删除和紧凑行布局；可放在 ChatComposer.queue。"),
+      prop("paused / onResume", "boolean / () => void", "宿主管理中断和恢复；界面不会自动出队。"),
+      prop("onEdit / onRemove / onSteer / onRetry", "callbacks", "只展示宿主已接入的队列动作。"),
+      prop("onEditingChange", "(id: string | null) => void", "用稳定回调暂停正在编辑的条目，关闭编辑器后释放。"),
+    ],
+  ),
+  chatDoc(
+    "chat-inline-message-edit",
+    "ChatInlineMessageEdit",
+    "用户消息原地编辑，不覆盖主输入框草稿。",
+    `<ChatInlineMessageEdit initialValue={original} onCancel={cancelEdit} onSubmit={replaceMessage} />`,
+    [
+      prop("initialValue", "string", "待编辑消息的原始文本；用消息 ID 作为 React key。", true),
+      prop("onCancel / onSubmit", "() => void / (text: string) => void", "取消或确认修改；宿主管理历史、冲突和重新执行。", true),
+      prop("allowEmpty / confirmLabel / children", "boolean / string / ReactNode", "可允许只保留附件的消息、设置确认文案和显示关联内容。"),
+    ],
+  ),
+  chatDoc(
+    "chat-landing",
+    "ChatLanding",
+    "在第一条消息之前显示欢迎文案和居中输入框。",
+    `<ChatLanding title="接下来要做什么？">{composer}</ChatLanding>`,
+    [prop("title / description", "string / ReactNode", "欢迎标题和可选说明。", true), prop("children", "ReactNode", "输入框及项目、执行位置等上下文。", true)],
   ),
   chatDoc(
     "chat-message-actions",
@@ -506,14 +676,13 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-session-navigation",
     "ChatSessionNavigation",
-    "受控的会话列表、当前项和新建动作。",
-    `<ChatSessionNavigation items={sessions} onSelect={selectSession} onCreate={createSession} />`,
+    "受控的紧凑会话分组、当前项和新建动作。",
+    `<ChatSessionNavigation groups={groups} onSelect={selectSession} onCreate={createSession} />`,
     [
       prop(
-        "items",
-        "readonly ChatSessionItem[]",
-        "稳定 ID、标题、描述和 current 状态。",
-        true,
+        "items / groups",
+        "readonly ChatSessionItem[] / ChatSessionGroup[]",
+        "二选一。分组可承载优先事项、项目、右侧动作、空状态和折叠状态；条目支持 description、context、current、unread、leading 和 trailing。",
       ),
       prop("onSelect", "(id: string) => void", "选择会话。", true),
       prop(
@@ -526,24 +695,72 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-history-sidebar",
     "ChatHistorySidebar",
-    "聊天页的固定历史侧栏，组合会话列表、新建入口和底部说明。",
-    `<ChatHistorySidebar items={sessions} onSelect={selectSession} onCreate={createSession} />`,
+    "参考桌面编码应用的固定历史侧栏，以置顶和项目分组呈现紧凑会话列表。",
+    `<ChatHistorySidebar groups={groups} onSelect={selectSession} onCreate={createSession} createLabel="新聊天" />`,
     [
       prop(
-        "items",
-        "readonly ChatSessionItem[]",
-        "侧栏中的会话条目与当前项。",
-        true,
+        "items / groups",
+        "readonly ChatSessionItem[] / ChatSessionGroup[]",
+        "二选一。groups 用于优先事项、置顶、项目和自定义会话分区，并支持子分组、折叠、折叠状态摘要及区内操作。",
       ),
       prop("onSelect", "(id: string) => void", "选择会话。", true),
-      prop("onCreate / createLabel", "() => void / string", "新建会话入口。"),
       prop(
-        "title / description / footer",
-        "string / string / ReactNode",
-        "侧栏标题、说明和底部补充内容。",
+        "onCreate / createLabel",
+        "() => void / string",
+        "紧凑的新建对话入口。",
+      ),
+      prop(
+        "title / brand / footer",
+        "string / ReactNode / ReactNode",
+        "无障碍标题、顶部品牌位和可选底部内容。",
+      ),
+      prop("brandMenu", "{ label: string; items: readonly ActionMenuItem[] }", "宿主提供可切换的视图时，把纯文字或非交互品牌节点作为菜单触发内容。"),
+      prop(
+        "headerActions / toolbar",
+        "ReactNode / ReactNode",
+        "顶部活动视图、搜索与关闭动作，以及可选工具栏。",
       ),
     ],
-    ["作为 ChatPage.sidebar 使用；窄屏保留 Dialog 会话导航。"],
+    [
+      "作为 ChatPage.sidebar 使用；窄屏复用同一分组数据打开左侧抽屉，搜索由宿主提供为独立命令面板。",
+      "组件只呈现宿主提供的标题、摘要、上下文、未读状态和回调，不读取本机会话。",
+    ],
+  ),
+  chatDoc(
+    "chat-activity-view-button",
+    "ChatActivityViewButton",
+    "用铃铛打开侧栏活动视图；待处理状态可独立于选中状态提示。",
+    `<ChatActivityViewButton active={showActivity} needsAttention={hasUnread} onActiveChange={setShowActivity} />`,
+    [
+      prop("active", "boolean", "当前是否显示活动视图。", true),
+      prop("needsAttention", "boolean", "显示提示点与无障碍状态；不请求系统通知权限。"),
+      prop("onActiveChange", "(active: boolean) => void", "由宿主切换视图。", true),
+    ],
+  ),
+  chatDoc(
+    "chat-conversation-sidebar",
+    "ChatConversationSidebar",
+    "共享一份数据的活动、分组会话和搜索侧栏。",
+    `const actions = useChatConversationActions({ conversations, projects, commands });
+<ChatConversationSidebar
+  conversations={conversations} projects={projects} actions={actions} currentId={activeId}
+  preferences={preferences} onPreferencesChange={setPreferences}
+  onSelect={select} onCreate={create} searchOpen={searchOpen} onSearchOpenChange={setSearchOpen}
+/>
+{actions.dialogs}`,
+    [
+      prop("conversations / projects / currentId", "ChatConversation[] / ChatConversationProject[] / string", "按稳定 ID 识别聊天、项目和当前会话。", true),
+      prop("actions", "ChatConversationActions", "与标题栏共享可选命令、复制、重命名和删除确认弹层。", true),
+      prop("viewSwitcherLabel", "string", "启用公共的项目/列表切换入口；自定义 brandMenu 优先。"),
+      prop("preferences / onPreferencesChange", "ChatHistoryPreferences / (next) => void", "受控活动视图、分组、排序和折叠状态。", true),
+      prop("onSelect / onCreate / onAddProject", "callbacks", "选择、在项目中新建聊天，以及进入宿主的项目添加流程。"),
+      prop("searchOpen / onSearchOpenChange", "boolean / (open: boolean) => void", "可连接宿主快捷键，搜索标题、摘要、项目和可选 searchText。", true),
+      prop("extraActions", "(chat) => readonly ActionMenuItem[]", "宿主自己的分支、复制、打开窗口等动作。"),
+    ],
+    [
+      "「项目」与「最近」独立折叠。「最近」选项可调整组织方式和排序；没有常驻底栏。",
+      "不发送模型请求、不写入存储、不读取本机 Codex 聊天。删除由宿主校验权限并提交。",
+    ],
   ),
   chatDoc(
     "chat-run-notice",

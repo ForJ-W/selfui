@@ -19,20 +19,25 @@ export function ChatChangeSummary({
   label = `${files.length} 个文件已更改`,
   onOpenFile,
   action,
+  onReview,
   showCounts = true,
 }: {
   files: readonly ChatReviewFile[];
   label?: ReactNode;
   onOpenFile?: (path: string) => void;
   action?: ReactNode;
+  onReview?: () => void;
   showCounts?: boolean;
 }) {
   if (!files.length) return null;
+  const headerAction = action ?? (onReview && (
+    <Button size="small" variant="ghost" onClick={onReview}>查看更改</Button>
+  ));
   return (
     <section className="sf-chat-changes" aria-label="文件更改">
       <header className="sf-chat-changes-header">
         <span className="sf-chat-changes-label">{label}</span>
-        {action && <div className="sf-chat-changes-action">{action}</div>}
+        {headerAction && <div className="sf-chat-changes-action">{headerAction}</div>}
       </header>
       <ScrollArea
         className="sf-chat-changes-list"

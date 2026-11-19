@@ -5,6 +5,7 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   ArrowDown,
@@ -13,6 +14,7 @@ import {
   TriangleAlert,
   ChevronRight,
   FileCode2,
+  Globe,
   ListChecks,
   Pencil,
   LoaderCircle,
@@ -24,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { Button, CopyValue, ScrollArea, cn } from "@selfui/core";
+import { ChatTranscriptFind } from "./chat-transcript-find";
 
 export type ChatActivityStatus =
   "running" | "complete" | "error" | "waiting" | "stopped";
@@ -40,8 +43,16 @@ export function ChatThread({
   children,
   className,
   initialPosition = "end",
+  find,
   ...props
-}: ComponentProps<"div"> & { initialPosition?: "start" | "end" }) {
+}: ComponentProps<"div"> & {
+  initialPosition?: "start" | "end";
+  find?: {
+    open: boolean;
+    onClose: () => void;
+    inputRef?: RefObject<HTMLInputElement | null>;
+  };
+}) {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(initialPosition === "end");
@@ -77,6 +88,14 @@ export function ChatThread({
           {children}
         </div>
       </ScrollArea>
+      {find?.open && (
+        <ChatTranscriptFind
+          content={content}
+          viewport={viewport}
+          inputRef={find.inputRef}
+          onClose={find.onClose}
+        />
+      )}
       {away && (
         <Button
           className="sf-chat-jump"
@@ -101,6 +120,11 @@ type DisclosureState = {
   onOpenChange?: (open: boolean) => void;
 };
 
+type ActivityDisclosureState = DisclosureState & {
+  /** Follow this suggestion until the user changes the disclosure. */
+  autoOpen?: boolean;
+};
+
 function ActivityDisclosure({
   label,
   expandedLabel,
@@ -109,12 +133,13 @@ function ActivityDisclosure({
   className,
   status = "complete",
   defaultOpen = false,
+  autoOpen,
   open: controlledOpen,
   onOpenChange,
   icon,
   indicator,
   meta,
-}: DisclosureState & {
+}: ActivityDisclosureState & {
   label: ReactNode;
   expandedLabel?: ReactNode;
   divider?: boolean;
@@ -125,8 +150,9 @@ function ActivityDisclosure({
   indicator?: ReactNode;
   meta?: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(defaultOpen);
-  const open = controlledOpen ?? expanded;
+  const initialOpen = useRef(defaultOpen);
+  const [expanded, setExpanded] = useState<boolean>();
+  const open = controlledOpen ?? expanded ?? autoOpen ?? initialOpen.current;
   const id = useId();
   return (
     <section className={className} data-status={status}>
@@ -291,21 +317,28 @@ export function ChatPlan({
 export function ChatActivity({
   status = "complete",
   defaultOpen = status !== "complete",
+  announcement,
   ...props
-}: DisclosureState & {
+}: ActivityDisclosureState & {
   label: string;
   meta?: ReactNode;
+  announcement?: ReactNode;
   status?: ChatActivityStatus;
   children: ReactNode;
 }) {
   return (
-    <ActivityDisclosure
-      {...props}
-      className="sf-chat-activity"
-      divider
-      status={status}
-      defaultOpen={defaultOpen}
-    />
+    <>
+      <ActivityDisclosure
+        {...props}
+        className="sf-chat-activity"
+        divider
+        status={status}
+        defaultOpen={defaultOpen}
+      />
+      {announcement !== undefined && (
+        <span className="sr-only" role="status">{announcement}</span>
+      )}
+    </>
   );
 }
 
@@ -317,10 +350,10 @@ export function ChatToolCall({
   patch,
   icon,
   ...props
-}: DisclosureState & {
+}: ActivityDisclosureState & {
   label: ReactNode;
   expandedLabel?: ReactNode;
-  kind?: "command" | "search" | "edit" | "tool";
+  kind?: "command" | "search" | "edit" | "tool" | "network" | "approval";
   status?: ChatActivityStatus;
   meta?: ReactNode;
   patch?: readonly ChatDiffLine[];
@@ -332,6 +365,8 @@ export function ChatToolCall({
     search: Search,
     edit: Pencil,
     tool: Wrench,
+    network: Globe,
+    approval: ShieldCheck,
   }[kind];
   const StatusIcon = {
     running: LoaderCircle,
@@ -371,6 +406,32 @@ export function ChatToolCall({
         ) : undefined
       }
     />
+  );
+}
+
+export function formatChatDuration(seconds: number) {
+  const elapsed = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return elapsed >= 60 ? `${Math.floor(elapsed / 60)}m ${elapsed % 60}s` : `${elapsed}s`;
+}
+
+/** Command summary and expandable output. This never launches a process. */
+export function ChatCommandActivity({ durationMs, status, ...props }: ComponentProps<typeof ChatCommandOutput> & {
+  durationMs?: number;
+}) {
+  const state = props.exitCode === undefined ? status ?? "complete" : props.exitCode === 0 ? "complete" : "error";
+  const verbs = { running: "Running", stopped: "Stopped", error: "Failed", complete: "Ran", waiting: "Waiting to run" };
+  const verb = verbs[state];
+  const prefix = state === "running" ? "for" : state === "stopped" ? "after" : "in";
+  return (
+    <ChatToolCall
+      label={<>{verb} <code title={props.command}>{props.command}</code></>}
+      expandedLabel={`${verb} command`}
+      status={state}
+      meta={durationMs === undefined ? undefined : `${prefix} ${formatChatDuration(durationMs / 1000)}`}
+      autoOpen={state !== "complete"}
+    >
+      <ChatCommandOutput {...props} status={state} />
+    </ChatToolCall>
   );
 }
 

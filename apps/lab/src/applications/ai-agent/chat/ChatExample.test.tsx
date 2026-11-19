@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ChatExample from "./ChatExample";
 import {
@@ -47,10 +48,10 @@ describe("local chat application", () => {
   it("uses SelfUI branding in the composer and demo model", () => {
     render(<ChatExample />);
     expect(
-      screen.getByPlaceholderText("Ask SelfUI to do anything"),
+      screen.getByPlaceholderText("和 SelfUI 一起工作"),
     ).toBeVisible();
     expect(
-      screen.getByRole("combobox", { name: "选择演示模型" }),
+      screen.getByRole("button", { name: /^演示模型和推理强度/ }),
     ).toHaveTextContent("SelfUI");
   });
 
@@ -269,14 +270,16 @@ describe("local chat application", () => {
     expect(screen.getByRole("button", { name: "停止当前演示" })).toBeVisible();
   });
 
-  it("edits the displayed request, reviews a fixture and keeps the editor node on close", async () => {
+  it("edits the displayed request in place without overwriting the composer, then reviews a fixture", async () => {
     render(<ChatExample />);
     const input = screen.getByRole("textbox", { name: "输入演示消息" });
     fireEvent.click(
-      screen.getByRole("button", { name: "把用户消息放入输入框" }),
+      screen.getByRole("button", { name: "编辑消息" }),
     );
-    expect(input).toHaveValue(initialPrompt);
-    expect(input).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "编辑消息" })).toHaveValue(initialPrompt);
+    expect(input).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    fireEvent.change(input, { target: { value: "保持草稿" } });
     fireEvent.click(screen.getByRole("button", { name: "查看更改" }));
     const review = await screen.findByRole("dialog", {
       name: /文件审阅：src\/chat\/composer/,
@@ -289,7 +292,7 @@ describe("local chat application", () => {
     ).toBeVisible();
     fireEvent.click(within(review).getByRole("button", { name: "关闭面板" }));
     expect(screen.getByRole("textbox", { name: "输入演示消息" })).toBe(input);
-    expect(input).toHaveValue(initialPrompt);
+    expect(input).toHaveValue("保持草稿");
   });
 
   it("renders the fixture's ordered tool summaries and uses type-specific details", () => {
@@ -372,22 +375,137 @@ describe("local chat application", () => {
     ).toBeVisible();
 
     fireEvent.click(
-      within(sidebar).getByRole("button", { name: /检查侧栏键盘焦点/ }),
+      within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "检查侧栏键盘焦点" }),
     ).toBeVisible();
     expect(
-      within(sidebar).getByRole("button", { name: /检查侧栏键盘焦点/ }),
+      within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
     ).toHaveAttribute("aria-current", "page");
 
-    fireEvent.click(within(sidebar).getByRole("button", { name: "新建会话" }));
+    fireEvent.click(within(sidebar).getByRole("button", { name: "新聊天" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "新会话" }),
     ).toBeVisible();
+    expect(within(sidebar).queryByRole("button", { name: /^新会话/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: "接下来要做什么？" })).toBeVisible();
+    expect(screen.queryByLabelText("当前对话")).toBeNull();
+  });
+
+  it("opens the same history rail as a controlled drawer and closes it with Escape", () => {
+    const { container } = render(<ChatExample />);
+    const page = container.querySelector(".sf-chat-page");
+    const trigger = screen.getByRole("button", { name: "打开会话导航" });
+
+    expect(page).not.toHaveAttribute("data-sidebar-open");
+    fireEvent.click(trigger);
+    expect(page).toHaveAttribute("data-sidebar-open");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(page).not.toHaveAttribute("data-sidebar-open");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("searches rich session titles, summaries and project context in a command palette", () => {
+    render(<ChatExample />);
+    const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
+
     expect(
-      within(sidebar).getByRole("button", { name: /新会话.*本地示例/ }),
-    ).toHaveAttribute("aria-current", "page");
+      within(sidebar).queryByText(/排查 WSL 构建机缺少 linux\/arm64 平台/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(sidebar).getByRole("button", { name: "搜索聊天" }));
+    const dialog = screen.getByRole("dialog", { name: "搜索聊天" });
+    const search = within(dialog).getByRole("combobox", {
+      name: "搜索聊天",
+    });
+    fireEvent.change(search, { target: { value: "linux/arm64" } });
+
+    expect(
+      within(dialog).getByRole("option", {
+        name: /修复 WSL AUS Agent 构建失败/,
+      }),
+    ).toBeVisible();
+    expect(
+      within(dialog).queryByRole("option", { name: /检查侧栏键盘焦点/ }),
+    ).toBeNull();
+
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(
+      screen.queryByRole("dialog", { name: "搜索聊天" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "修复 WSL AUS Agent 构建失败",
+      }),
+    ).toBeVisible();
+  });
+
+  it("keeps activity controls reachable, updates filters and bulk-read state", async () => {
+    const user = userEvent.setup();
+    render(<ChatExample />);
+    const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
+    await user.click(within(sidebar).getByRole("button", { name: /^查看活动/ }));
+    await user.click(
+      within(sidebar).getByRole("button", { name: "活动视图选项" }),
+    );
+
+    const menu = screen.getByRole("menu");
+    const priorityOption = within(menu).getByRole("menuitemcheckbox", {
+      name: "优先事项部分",
+    });
+    expect(priorityOption).toHaveAttribute("aria-checked", "true");
+    await user.click(priorityOption);
+    expect(priorityOption).toHaveAttribute("aria-checked", "false");
+    expect(within(sidebar).getByText("无需关注的内容")).toBeVisible();
+
+    await user.click(
+      within(screen.getByRole("menu")).getByRole("menuitem", {
+        name: "恢复默认设置",
+      }),
+    );
+    await user.click(
+      within(sidebar).getByRole("button", { name: "活动视图选项" }),
+    );
+    expect(
+      within(screen.getByRole("menu")).getByRole("menuitemcheckbox", {
+        name: "优先事项部分",
+      }),
+    ).toHaveAttribute("aria-checked", "true");
+
+    await user.click(
+      within(screen.getByRole("menu")).getByRole("menuitem", {
+        name: "全部标为已读",
+      }),
+    );
+    expect(within(sidebar).getByRole("status")).toHaveTextContent(
+      "所有聊天均已标为已读",
+    );
+  });
+
+  it("clears read chats without offering archive in the activity controls", async () => {
+    const user = userEvent.setup();
+    render(<ChatExample />);
+    const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
+    await user.click(within(sidebar).getByRole("button", { name: /^查看活动/ }));
+
+    await user.click(
+      within(sidebar).getByRole("button", { name: "清除已读聊天" }),
+    );
+    expect(within(sidebar).queryByText("已从活动视图清除已读聊天")).toBeNull();
+    expect(sidebar.querySelector(".sf-chat-history-sidebar-footer")).toBeNull();
+    expect(
+      within(sidebar).queryByRole("region", { name: "今天" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(sidebar).getByRole("button", { name: "活动视图选项" }),
+    );
+    const options = within(screen.getByRole("menu"));
+    expect(options.queryByRole("menuitem", { name: /归档/ })).toBeNull();
+    expect(options.getByRole("menuitem", { name: "全部标为已读" })).toBeVisible();
   });
 
   it("keeps drafts, attachments and turns isolated when changing sessions", () => {
@@ -409,7 +527,7 @@ describe("local chat application", () => {
     fireEvent.click(current);
     expect(input).toHaveValue("Keep this draft");
     fireEvent.click(
-      within(sidebar).getByRole("button", { name: /检查侧栏键盘焦点/ }),
+      within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
     );
     expect(input).toHaveValue("");
     expect(

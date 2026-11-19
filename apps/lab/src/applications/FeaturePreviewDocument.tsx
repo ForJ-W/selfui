@@ -39,7 +39,7 @@ export default function FeaturePreviewDocument({
           {Page ? (
             <Page />
           ) : (
-            <Chat initialScenario={request.scenario} embeddedPreview />
+            <Chat initialScenario={request.scenario} embeddedPreview rememberPreview={!new URLSearchParams(search).has("scenario")} />
           )}
         </Suspense>
       </main>

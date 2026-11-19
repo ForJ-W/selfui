@@ -2,16 +2,35 @@ import { chatDocs } from "../../docs/chat";
 import { chatAttachmentExamples } from "../../fixtures/chat-attachments";
 import { extraChatChangeExamples } from "../../fixtures/chat-changes";
 import { useState, type ReactNode } from "react";
-import { Button } from "@selfui/core";
+import { ActionMenu, Button } from "@selfui/core";
 import {
   ChatPage,
   ChatHeader,
+  ChatHeaderActions,
   ChatWorkspace,
+  ChatUserMessage,
+  ChatReplyActions,
+  ChatProjectDialog,
+  ChatCommandActivity,
+  ChatComposerSelect,
+  ChatPlanProposal,
   ChatThread,
   ChatMessage,
   ChatContent,
   ChatResponse,
   ChatComposer,
+  ChatComposerMenu,
+  ChatComposerModelPicker,
+  ChatComposerRunActions,
+  ChatActivityViewButton,
+  ChatConversationSidebar,
+  ChatInlineMessageEdit,
+  ChatLanding,
+  ChatMessageQueue,
+  chatHistoryDefaults,
+  useChatConversationActions,
+  type ChatConversation,
+  type ChatQueuedMessage,
   ChatActivity,
   ChatPlan,
   ChatToolCall,
@@ -34,9 +53,90 @@ import {
   ChatFileList,
   ChatFollowUps,
 } from "@selfui/application";
-import { ArrowLeft, MoreHorizontal, ThumbsUp } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  Eraser,
+  Folder,
+  MoreHorizontal,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  ThumbsUp,
+} from "lucide-react";
 import { previewString, type PreviewValues } from "./playground";
 import "./chat.css";
+
+function ConversationSidebarPreview() {
+  const projects = [{ id: "sample", title: "项目示例" }];
+  const [conversations, setConversations] = useState<ChatConversation[]>([
+    { id: "unread", title: "待查看的聊天", projectId: "sample", unread: true },
+    { id: "pinned", title: "已置顶的聊天", projectId: "sample", pinned: true },
+  ]);
+  const [current, setCurrent] = useState("unread");
+  const [search, setSearch] = useState(false);
+  const [preferences, setPreferences] = useState(chatHistoryDefaults);
+  const patch = (ids: readonly string[], values: Partial<ChatConversation>) =>
+    setConversations((previous) =>
+      previous.map((chat) =>
+        ids.includes(chat.id) ? { ...chat, ...values } : chat,
+      ),
+    );
+  const actions = useChatConversationActions({
+    conversations,
+    projects,
+    commands: {
+      rename: (id, title) => patch([id], { title }),
+      pin: (id, pinned) => patch([id], { pinned }),
+      setUnread: (ids, unread) => patch(ids, { unread }),
+    },
+  });
+  return (
+    <div className="lab-chat-public-history-sidebar">
+      <ChatConversationSidebar
+        conversations={conversations}
+        projects={projects}
+        currentId={current}
+        actions={actions}
+        preferences={preferences}
+        onPreferencesChange={setPreferences}
+        onSelect={(id) => {
+          setCurrent(id);
+          patch([id], { unread: false });
+        }}
+        searchOpen={search}
+        onSearchOpenChange={setSearch}
+      />
+      {actions.dialogs}
+    </div>
+  );
+}
+
+function MessageQueuePreview() {
+  const [paused, setPaused] = useState(true);
+  const [items, setItems] = useState<ChatQueuedMessage[]>([
+    { id: "one", text: "检查这两处布局改动。" },
+    { id: "two", text: "补充相关的回归测试。" },
+  ]);
+  const remove = (id: string) =>
+    setItems((previous) => previous.filter((item) => item.id !== id));
+  return items.length ? (
+    <ChatMessageQueue
+      items={items}
+      paused={paused}
+      onResume={() => setPaused(false)}
+      onEdit={(id, text) =>
+        setItems((previous) =>
+          previous.map((item) => (item.id === id ? { ...item, text } : item)),
+        )
+      }
+      onRemove={remove}
+      onSteer={remove}
+    />
+  ) : (
+    <p role="status">没有等待发送的消息。</p>
+  );
+}
 
 /** Each public preview exercises one capability, never embeds the Chat application. */
 export function ChatComponentPreview({
@@ -62,6 +162,14 @@ export function ChatComponentPreview({
   );
   const [extraAttachmentCount, setExtraAttachmentCount] = useState(0);
   const [manyChanges, setManyChanges] = useState(false);
+  const [historySearchOpen, setHistorySearchOpen] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyActivity, setHistoryActivity] = useState(true);
+  const [composerModel, setComposerModel] = useState("standard");
+  const [composerEffort, setComposerEffort] = useState("balanced");
+  const [showPriority, setShowPriority] = useState(true);
+  const [showPinned, setShowPinned] = useState(true);
+  const [showScheduled, setShowScheduled] = useState(true);
   const attachments = [
     ...chatAttachmentExamples,
     ...Array.from({ length: extraAttachmentCount }, (_, index) => ({
@@ -79,8 +187,58 @@ export function ChatComponentPreview({
     ],
     source: "const ready = true;",
   };
+  const modelPicker = (
+    <ChatComposerModelPicker
+      models={[
+        { value: "standard", label: "标准模型" },
+        { value: "fast", label: "快速模型" },
+      ]}
+      efforts={[
+        { value: "balanced", label: "均衡" },
+        { value: "deep", label: "深入" },
+      ]}
+      model={composerModel}
+      effort={composerEffort}
+      onModelChange={setComposerModel}
+      onEffortChange={setComposerEffort}
+    />
+  );
   let preview: ReactNode;
   switch (id) {
+    case "chat-header-actions":
+      preview = <ChatHeader title={label} actions={<ChatHeaderActions
+        find={{ open: expanded, onToggle: () => setExpanded(!expanded) }}
+        review={{ open: Boolean(note), onToggle: () => setNote(note ? "" : "文件审阅已打开") }}
+        items={[{ label: "重命名聊天", onSelect: () => setNote("选择了重命名") }]}
+      />} />;
+      break;
+    case "chat-user-message":
+      preview = <ChatUserMessage text={note || label} onEdit={setNote} attachments={chatAttachmentExamples.slice(0, 1)} />;
+      break;
+    case "chat-reply-actions":
+      preview = <ChatReplyActions copy={label} allowFeedback onRetry={() => setNote("选择了重试，不发送请求")} />;
+      break;
+    case "chat-project-dialog":
+      preview = <>
+        <Button onClick={() => setExpanded(true)}>添加示例项目</Button>
+        {expanded && <ChatProjectDialog onClose={() => setExpanded(false)} onCreate={(name) => setNote(`已添加 ${name}`)} />}
+      </>;
+      break;
+    case "chat-command-activity":
+      preview = <ChatCommandActivity command="test --example" status="complete" output="检查完成（静态输出）" durationMs={1200} exitCode={0} />;
+      break;
+    case "chat-composer-select":
+      preview = <ChatComposerSelect
+        label="选择工作环境"
+        kind={expanded ? "worktree" : "local"}
+        value={expanded ? "worktree" : "local"}
+        options={[{ value: "local", label: "本机" }, { value: "worktree", label: "示例工作树" }]}
+        onValueChange={(value) => setExpanded(value === "worktree")}
+      />;
+      break;
+    case "chat-plan-proposal":
+      preview = <ChatPlanProposal items={[{ id: "inspect", title: "检查现状" }, { id: "verify", title: "验证结果" }]} onApply={() => setNote("选择了实施，不执行命令")} />;
+      break;
     case "chat-page":
       preview = (
         <div className="lab-chat-public-page">
@@ -137,7 +295,7 @@ export function ChatComponentPreview({
     case "chat-thread":
       preview = (
         <div className="lab-chat-public-thread">
-          <ChatThread>
+          <ChatThread find={{ open: expanded, onClose: () => setExpanded(false) }}>
             {Array.from({ length: count }, (_, index) => (
               <ChatMessage
                 key={index}
@@ -147,6 +305,7 @@ export function ChatComponentPreview({
               </ChatMessage>
             ))}
           </ChatThread>
+          <Button onClick={() => setExpanded(true)}>在此聊天中查找</Button>
           <Button onClick={() => setCount(count + 1)}>追加示例消息</Button>
         </div>
       );
@@ -407,6 +566,8 @@ export function ChatComponentPreview({
         <ChatComposer
           aria-label={label}
           layout="adaptive"
+          rows={1}
+          placeholder="输入消息…"
           value={draft}
           onValueChange={setDraft}
           onSubmit={(event) => {
@@ -415,14 +576,39 @@ export function ChatComponentPreview({
             setDraft("");
           }}
           submitDisabled={!draft.trim()}
-          footer="仅本地输入示例"
-          trailing={
-            <Button type="submit" disabled={!draft.trim()}>
-              发送
-            </Button>
+          leading={
+            <ChatComposerMenu
+              label="添加上下文"
+              icon={<Plus aria-hidden="true" />}
+              align="start"
+              items={[{
+                label: "插入示例上下文",
+                onSelect: () => setDraft((current) => `${current}${current ? "\n" : ""}请检查输入框排版。`),
+              }]}
+            />
           }
+          options={modelPicker}
+          footer="仅本地输入示例"
+          trailing={<ChatComposerRunActions canSubmit={Boolean(draft.trim())} />}
         />
       );
+      break;
+    case "chat-composer-menu":
+      preview = (
+        <ChatComposerMenu
+          label="选择工作环境"
+          summary={expanded ? "示例工作树" : "本机"}
+          icon={<Folder aria-hidden="true" />}
+          align="start"
+          items={[
+            { label: "本机", onSelect: () => setExpanded(false) },
+            { label: "示例工作树", onSelect: () => setExpanded(true) },
+          ]}
+        />
+      );
+      break;
+    case "chat-composer-model-picker":
+      preview = modelPicker;
       break;
     case "chat-message-actions":
       preview = (
@@ -473,28 +659,201 @@ export function ChatComponentPreview({
         />
       );
       break;
-    case "chat-history-sidebar":
+    case "chat-conversation-sidebar":
+      preview = <ConversationSidebarPreview />;
+      break;
+    case "chat-activity-view-button":
+      preview = (
+        <>
+          <ChatActivityViewButton active={historyActivity} needsAttention={expanded} onActiveChange={setHistoryActivity} />
+          <Button variant="ghost" aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
+            有待处理聊天
+          </Button>
+        </>
+      );
+      break;
+    case "chat-message-queue":
+      preview = <MessageQueuePreview />;
+      break;
+    case "chat-inline-message-edit":
+      preview = <ChatInlineMessageEdit key={count} initialValue={note || "等待编辑的示例消息。"}
+        onSubmit={(text) => { setNote(text); setCount(count + 1); }} onCancel={() => setCount(count + 1)} />;
+      break;
+    case "chat-landing":
+      preview = <ChatLanding title={label} description="聊天记录在第一条消息之后创建。"><Button onClick={() => setNote("已聚焦新聊天入口")}>开始聊天</Button></ChatLanding>;
+      break;
+    case "chat-composer-run-actions":
+      preview = <ChatComposer layout="adaptive" value={draft} aria-label="消息" onValueChange={setDraft} submitDisabled={!draft.trim()}
+        onSubmit={(event) => { event.preventDefault(); setNote(expanded ? "已加入示例队列" : "已开始示例回复"); setDraft(""); setExpanded(true); }}
+        trailing={<ChatComposerRunActions mode={expanded ? "queue" : "send"} canSubmit={Boolean(draft.trim())} onStop={expanded ? () => { setExpanded(false); setNote("已停止示例回复"); } : undefined} />} />;
+      break;
+    case "chat-history-sidebar": {
+      const sessionExamples = [
+        {
+          title: "修复 WSL AUS Agent 构建失败",
+          description:
+            "排查 WSL 构建机缺少 linux/arm64 平台的问题，并核对 OneDev OCI 镜像门禁。",
+          context: "selfing-net",
+        },
+        {
+          title: "修复输入框的换行布局",
+          description:
+            "单行保持紧凑，换行后切换上下布局，同时保留草稿和附件状态。",
+          context: "main",
+        },
+        {
+          title: "检查侧栏键盘焦点",
+          description:
+            "核对打开、Escape 关闭、遮罩点击，以及选择会话后的焦点恢复。",
+          context: "main",
+        },
+        {
+          title: "优化移动端会话入口",
+          description: "窄屏下用左侧抽屉承载会话列表，并保留草稿与附件状态。",
+          context: "main",
+        },
+        {
+          title: "整理 0.10.1 发布说明",
+          description: "汇总聊天、文档和滚动区域改动，按用户影响整理发布说明。",
+          context: "main",
+        },
+        {
+          title: "校对组件使用说明",
+          description: "核对文档中的组件用法与预览交互。",
+          context: "docs-site",
+        },
+      ];
+      const items = Array.from({ length: Math.max(count, 6) }, (_, index) => {
+        const id = index === 0 ? "one" : `session-${index}`;
+        const sample = sessionExamples[index % sessionExamples.length];
+        return {
+          id,
+          title:
+            index < sessionExamples.length
+              ? sample.title
+              : `${label} ${index + 1}`,
+          description: sample.description,
+          context: sample.context,
+          current: selected === id,
+          unread: index === 2,
+        };
+      }).filter((item) =>
+        `${item.title} ${item.description} ${item.context}`
+          .toLocaleLowerCase("zh-CN")
+          .includes(historyQuery.trim().toLocaleLowerCase("zh-CN")),
+      );
       preview = (
         <div className="lab-chat-public-history-sidebar">
           <ChatHistorySidebar
             title={label}
-            description="选择最近会话，或开始一段新对话。"
-            footer="历史仅保留在当前页面内存中"
-            items={Array.from({ length: count }, (_, index) => {
-              const id = index === 0 ? "one" : `session-${index}`;
-              return {
-                id,
-                title: `${label} ${index + 1}`,
-                description: index === 0 ? "刚刚" : "历史会话",
-                current: selected === id,
-              };
-            })}
+            brand={
+              <>
+                <span>SelfUI</span>
+                <ChevronDown aria-hidden="true" />
+              </>
+            }
+            headerActions={
+              <>
+                <ChatActivityViewButton
+                  active={historyActivity}
+                  needsAttention={items.some((item) => item.unread)}
+                  onActiveChange={setHistoryActivity}
+                />
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="搜索聊天"
+                  aria-expanded={historySearchOpen}
+                  onClick={() => setHistorySearchOpen((open) => !open)}
+                >
+                  <Search aria-hidden="true" />
+                </Button>
+              </>
+            }
+            toolbar={
+              historySearchOpen ? (
+                <label className="sf-chat-history-sidebar-search">
+                  <Search aria-hidden="true" />
+                  <input
+                    aria-label="搜索聊天"
+                    placeholder="搜索聊天"
+                    value={historyQuery}
+                    onChange={(event) => setHistoryQuery(event.target.value)}
+                  />
+                </label>
+              ) : undefined
+            }
+            groups={[
+              {
+                id: "priority",
+                title: "优先事项",
+                actions: (
+                  <>
+                    <ActionMenu
+                      trigger={<SlidersHorizontal aria-hidden="true" />}
+                      label="活动视图选项"
+                      items={[
+                        {
+                          kind: "checkbox",
+                          label: "优先事项部分",
+                          checked: showPriority,
+                          onCheckedChange: setShowPriority,
+                        },
+                        {
+                          kind: "checkbox",
+                          label: "已置顶",
+                          checked: showPinned,
+                          onCheckedChange: setShowPinned,
+                        },
+                        {
+                          kind: "checkbox",
+                          label: "定时任务",
+                          checked: showScheduled,
+                          onCheckedChange: setShowScheduled,
+                        },
+                        { kind: "separator" },
+                        {
+                          kind: "item",
+                          label: "全部标为已读",
+                          onSelect: () => setNote("已触发全部标为已读示例"),
+                        },
+                      ]}
+                    />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="清除已读聊天"
+                      onClick={() => setNote("已触发清除已读聊天示例")}
+                    >
+                      <Eraser aria-hidden="true" />
+                    </Button>
+                  </>
+                ),
+                items: showPriority ? items.slice(0, 2) : [],
+              },
+              {
+                id: "selfing-net",
+                title: "selfing-net",
+                icon: <Folder aria-hidden="true" />,
+                items: items.slice(historyActivity ? 2 : 0, 5),
+              },
+              {
+                id: "docs-site",
+                title: "docs-site",
+                icon: <Folder aria-hidden="true" />,
+                items: items.slice(5),
+              },
+            ].filter((group) =>
+              group.id === "priority" ? historyActivity : group.items.length > 0,
+            )}
             onSelect={setSelected}
             onCreate={() => setCount(count + 1)}
+            createLabel="新对话"
           />
         </div>
       );
       break;
+    }
     case "chat-run-notice":
       preview = (
         <ChatRunNotice

@@ -1,43 +1,35 @@
-import { useState } from "react";
-import { ActionMenu, Button, CopyValue } from "@selfui/core";
 import {
   ChatActivity,
   ChatApproval,
   ChatChangeSummary,
-  ChatCommandOutput,
+  ChatCommandActivity,
   ChatExploration,
   ChatFileDiff,
   ChatFollowUps,
   ChatMessage,
-  ChatMessageActions,
+  ChatReplyActions,
+  ChatRetryButton,
   ChatPlan,
   ChatRunNotice,
   ChatToolCall,
   ChatToolDetails,
+  formatChatDuration,
   type ChatActivityStatus,
   type ChatPlanItemStatus,
   type ChatReviewFile,
 } from "@selfui/application";
-import {
-  Ellipsis,
-  Globe,
-  RotateCcw,
-  ShieldCheck,
-  ThumbsDown,
-  ThumbsUp,
-} from "lucide-react";
 import {
   demoExploration,
   demoExploredFiles,
   demoFile,
   demoChangedFiles,
   initialPrompt,
-  type useChatDemo,
+  type getChatDemo,
 } from "./chat-demo";
 import { demoReplyText } from "./chat-demo-reply";
 import { SampleReply } from "./ChatSampleReply";
 
-type Demo = ReturnType<typeof useChatDemo>;
+type Demo = ReturnType<typeof getChatDemo>;
 export function isDemoFinished({ view, busy }: Demo) {
   return (
     view === "complete" ||
@@ -57,11 +49,6 @@ const testOutput =
   "✓ single-line layout\n✓ multiline layout\n✓ stable editor identity\n✓ attachments retained\n\n4 passed (simulated)";
 const terminalProgress = (ms: number) =>
   terminalLines.slice(0, Math.floor(ms / 500) + 1).join("\n");
-function durationLabel(seconds: number) {
-  return seconds >= 60
-    ? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
-    : `${seconds}s`;
-}
 function DemoCommand({
   command = demoTestCommand,
   status,
@@ -73,40 +60,15 @@ function DemoCommand({
   durationMs: number;
   output: string;
 }) {
-  const [userOpen, setUserOpen] = useState<boolean>();
-  const verb =
-    status === "running"
-      ? "Running"
-      : status === "stopped"
-        ? "Stopped"
-        : status === "error"
-          ? "Failed"
-          : "Ran";
-  const elapsedPrefix =
-    status === "running" ? "for" : status === "stopped" ? "after" : "in";
   return (
-    <ChatToolCall
-      label={
-        <>
-          {verb} <code title={command}>{command}</code>
-        </>
-      }
-      expandedLabel={`${verb} command`}
+    <ChatCommandActivity
+      command={command}
+      directory="/workspace/chat-ui"
       status={status}
-      meta={`${elapsedPrefix} ${durationLabel(Math.floor(durationMs / 1000))}`}
-      open={userOpen ?? status !== "complete"}
-      onOpenChange={setUserOpen}
-    >
-      <ChatCommandOutput
-        command={command}
-        directory="/workspace/chat-ui"
-        status={status}
-        output={output}
-        exitCode={
-          status === "error" ? 1 : status === "complete" ? 0 : undefined
-        }
-      />
-    </ChatToolCall>
+      durationMs={durationMs}
+      output={output}
+      exitCode={status === "error" ? 1 : status === "complete" ? 0 : undefined}
+    />
   );
 }
 
@@ -116,6 +78,9 @@ export function ChatDemoTurn({
   changedFiles,
   openFile,
   onRetry,
+  onStop,
+  onApprove,
+  onFork,
   onEdit,
   onSuggestion,
 }: {
@@ -123,12 +88,13 @@ export function ChatDemoTurn({
   prompt: string;
   changedFiles: readonly ChatReviewFile[];
   openFile: (file: ChatReviewFile) => void;
-  onRetry: () => void;
-  onEdit: () => void;
-  onSuggestion: (prompt: string) => void;
+  onRetry?: () => void;
+  onStop?: () => void;
+  onApprove?: (decision: "allow-once" | "allow-session") => void;
+  onFork?: () => void;
+  onEdit?: () => void;
+  onSuggestion?: (prompt: string) => void;
 }) {
-  const [activityOpen, setActivityOpen] = useState<boolean>();
-  const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
   const { view, progress, source, elapsed, busy, paused } = demo;
   const stopped = view === "stopped";
   const failed = view === "failed";
@@ -136,7 +102,7 @@ export function ChatDemoTurn({
   const showExploration = progress !== "thinking" && source !== "command";
   const finished = isDemoFinished(demo);
   const streaming = view === "streaming";
-  const duration = durationLabel(elapsed);
+  const duration = formatChatDuration(elapsed);
   const custom = prompt !== initialPrompt;
   const rich = view === "rich";
   // The large summary is a data-only fixture, not a longer simulated tool timeline.
@@ -237,14 +203,8 @@ export function ChatDemoTurn({
           )
         }
         status={status}
-        open={
-          activityOpen ??
-          (view !== "complete" &&
-            view !== "rich" &&
-            view !== "files" &&
-            !streaming)
-        }
-        onOpenChange={setActivityOpen}
+        autoOpen={view !== "complete" && view !== "rich" && view !== "files" && !streaming}
+        announcement={`${activityLabel}${paused ? "，已暂停" : ""}`}
       >
         <p>
           {waiting
@@ -319,8 +279,7 @@ export function ChatDemoTurn({
               </ChatToolCall>
             ))}
             <ChatToolCall
-              kind="tool"
-              icon={<Globe />}
+              kind="network"
               label={
                 <>
                   Called <code>docs.search</code>
@@ -370,16 +329,15 @@ export function ChatDemoTurn({
                 Approval requested <code>git push origin main</code>
               </>
             }
-            icon={<ShieldCheck />}
+            kind="approval"
             status="waiting"
             defaultOpen
           >
             <ChatApproval
               description="该操作会向远程仓库推送提交。这里仅演示批准流程，不会连接网络或执行 Git。"
               command="git push origin main"
-              onDecision={(decision) =>
-                decision === "deny" ? demo.stop() : onRetry()
-              }
+              disabled={!onApprove || !onStop}
+              onDecision={(decision) => decision === "deny" ? onStop?.() : onApprove?.(decision)}
             />
           </ChatToolCall>
         )}
@@ -387,12 +345,7 @@ export function ChatDemoTurn({
       {failed && (
         <ChatRunNotice
           status="error"
-          action={
-            <Button size="small" onClick={onRetry}>
-              <RotateCcw aria-hidden="true" />
-              重试本地回放
-            </Button>
-          }
+          action={onRetry && <ChatRetryButton label="重试本地回放" onRetry={onRetry} />}
         >
           模拟命令执行失败。没有修改真实文件，也不会自动重试。
         </ChatRunNotice>
@@ -410,22 +363,16 @@ export function ChatDemoTurn({
         </ChatRunNotice>
       )}
       {finished && (
-        <>
-          <ChatChangeSummary
-            files={changedFiles}
-            onOpenFile={(path) => {
-              const file = changedFiles.find((item) => item.path === path);
-              if (file) openFile(file);
-            }}
-            action={
-              <Button size="small" variant="ghost" onClick={() => openFile(demoFile)}>
-                查看更改
-              </Button>
-            }
-          />
-        </>
+        <ChatChangeSummary
+          files={changedFiles}
+          onOpenFile={(path) => {
+            const file = changedFiles.find((item) => item.path === path);
+            if (file) openFile(file);
+          }}
+          onReview={() => openFile(demoFile)}
+        />
       )}
-      {finished && (
+      {finished && onSuggestion && (
         <ChatFollowUps
           items={[
             {
@@ -456,60 +403,20 @@ export function ChatDemoTurn({
         />
       )}
       {(finished || stopped) && (
-        <ChatMessageActions>
-          {(finished || demo.hasPartialReply) && (
-            <CopyValue
-              value={demoReplyText({
-                custom,
-                rich,
-                visibleChars: stopped ? demo.streamLength : undefined,
-              })}
-              label="复制回复"
-              display="action"
-            />
-          )}
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="有帮助"
-            aria-pressed={feedback === "up"}
-            onClick={() => setFeedback(feedback === "up" ? null : "up")}
-          >
-            <ThumbsUp aria-hidden="true" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="没有帮助"
-            aria-pressed={feedback === "down"}
-            onClick={() => setFeedback(feedback === "down" ? null : "down")}
-          >
-            <ThumbsDown aria-hidden="true" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="重新演示回复"
-            onClick={onRetry}
-          >
-            <RotateCcw aria-hidden="true" />
-          </Button>
-          <ActionMenu
-            trigger={<Ellipsis aria-hidden="true" />}
-            label="更多回复操作"
-            items={[
-              { label: "把当前问题放入输入框", onSelect: onEdit },
-              ...(finished
-                ? [{ label: "查看更改", onSelect: () => openFile(demoFile) }]
-                : []),
-            ]}
-          />
-        </ChatMessageActions>
+        <ChatReplyActions
+          allowFeedback
+          copy={finished || demo.hasPartialReply ? demoReplyText({
+            custom,
+            rich,
+            visibleChars: stopped ? demo.streamLength : undefined,
+          }) : undefined}
+          onRetry={onRetry}
+          retryLabel="重新演示回复"
+          onFork={onFork}
+          onRestorePrompt={onEdit}
+          onReview={finished ? () => openFile(demoFile) : undefined}
+        />
       )}
-      <span className="sr-only" role="status">
-        {activityLabel}
-        {paused ? "，已暂停" : ""}
-      </span>
     </ChatMessage>
   );
 }

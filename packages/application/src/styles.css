@@ -2,7 +2,10 @@
 @import "./chat-activity.css";
 @import "./chat-attachments.css";
 @import "./chat-agent.css";
+@import "./chat-composer.css";
 @import "./chat-parts.css";
+@import "./chat-conversation-sidebar.css";
+@import "./chat-composer-interaction.css";
 @import "./resource-workspace.css";
 @import "./record-list.css";
 @import "./data-workspace.css";

@@ -21,7 +21,7 @@ function isImage(item: ChatAttachment): item is ImageAttachment {
   return Boolean(item.image?.src.trim());
 }
 
-function AttachmentThumbnail({ item }: { item: ChatAttachment }) {
+export function AttachmentThumbnail({ item }: { item: ChatAttachment }) {
   const [failed, setFailed] = useState(false);
   if (item.thumbnail) return <>{item.thumbnail}</>;
   if (!isImage(item)) return <FileText />;

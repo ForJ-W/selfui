@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import type {
   ChatDiffLine,
   ChatExplorationStep,
@@ -134,7 +133,8 @@ export const demoExploration: readonly ChatExplorationStep[] = [
 ];
 // Milliseconds on a synthetic clock. Pausing or changing speed does not
 // advance the clock; each tool becomes visible only after its own start.
-const tickMs = 50;
+export const demoTickMs = 50;
+const tickMs = demoTickMs;
 const replyCharsPerTick = 5;
 const replyDuration = Math.ceil(demoReplyLength / replyCharsPerTick) * tickMs;
 const replay = {
@@ -165,14 +165,10 @@ export type ChatDemoSnapshot = {
   stopped?: { at: ChatView; from: ChatScenario };
 };
 
-/** All progress is synthetic. No model, tool, command, storage or network runtime. */
-export function useChatDemo(initial: ChatScenario = "complete") {
-  const [scenario, setScenario] = useState<ChatScenario>(initial);
-  const [run, setRun] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [stopped, setStopped] = useState<ChatDemoSnapshot["stopped"]>();
+export const startChatDemo = (scenario: ChatScenario): ChatDemoSnapshot => ({ scenario, paused: false, elapsedMs: 0 });
+
+/** All progress is synthetic; derive each turn independently of which chat is on screen. */
+export function getChatDemo({ scenario, paused, elapsedMs, stopped }: ChatDemoSnapshot) {
   // The large dataset uses the existing completed file-review presentation.
   const presentation = scenario === "many-files" ? "files" : scenario;
   const view =
@@ -189,27 +185,6 @@ export function useChatDemo(initial: ChatScenario = "complete") {
         view === "streaming" ||
         view === "approval";
   const canPause = busy && view !== "approval";
-  const restore = (snapshot: ChatDemoSnapshot) => {
-    setStopped(snapshot.stopped);
-    setElapsedMs(snapshot.elapsedMs);
-    setScenario(snapshot.scenario);
-    setPaused(snapshot.paused);
-    setRun((value) => value + 1);
-  };
-  useEffect(() => {
-    if (!canPause || paused) return;
-    const end =
-      scenario === "replay"
-        ? replay.reply + replyDuration
-        : scenario === "streaming"
-          ? replyDuration
-          : Infinity;
-    const clock = setInterval(
-      () => setElapsedMs((ms) => Math.min(ms + tickMs, end)),
-      tickMs / speed,
-    );
-    return () => clearInterval(clock);
-  }, [canPause, paused, scenario, speed, run]);
   const source = stopped?.from ?? scenario;
   const progress = view === "stopped" ? (stopped?.at ?? "command") : view;
   const streamStart = source === "replay" ? replay.reply : 0;
@@ -224,7 +199,6 @@ export function useChatDemo(initial: ChatScenario = "complete") {
     source,
     view,
     progress,
-    run,
     busy,
     canPause,
     elapsed: Math.floor(elapsedMs / 1000),
@@ -237,21 +211,19 @@ export function useChatDemo(initial: ChatScenario = "complete") {
         ? Math.max(0, Math.min(elapsedMs, replay.reply) - replay.verify)
         : 4000,
     paused,
-    speed,
     streamLength,
     hasPartialReply:
       view === "stopped" && progress === "streaming" && streamLength > 0,
-    snapshot: { scenario, paused, elapsedMs, stopped },
-    restore,
-    select: (next: ChatScenario) =>
-      restore({ scenario: next, paused: false, elapsedMs: 0 }),
-    stop: () => {
-      if (!busy) return;
-      setStopped({ at: view, from: scenario });
-      setScenario("stopped");
-      setPaused(false);
-    },
-    togglePause: () => setPaused((value) => !value),
-    cycleSpeed: () => setSpeed((value) => (value === 2 ? 0.5 : value * 2)),
   };
+}
+
+export function advanceChatDemo(snapshot: ChatDemoSnapshot): ChatDemoSnapshot {
+  if (snapshot.paused || !getChatDemo(snapshot).canPause) return snapshot;
+  return { ...snapshot, elapsedMs: snapshot.elapsedMs + tickMs };
+}
+
+export function stopChatDemo(snapshot: ChatDemoSnapshot): ChatDemoSnapshot {
+  const { busy, view } = getChatDemo(snapshot);
+  if (!busy) return snapshot;
+  return { ...snapshot, scenario: "stopped", stopped: { at: view, from: snapshot.scenario }, paused: false };
 }

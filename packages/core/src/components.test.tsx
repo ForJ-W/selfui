@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
+  ActionMenu,
   Badge,
   Button,
   CapabilityStatusList,
@@ -946,6 +947,50 @@ describe("code and tabs accessibility", () => {
       await screen.findByRole("button", { name: "复制" }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent("手动选中");
+  });
+
+  it("keeps checkbox menu options open and exposes section reset actions", async () => {
+    const user = userEvent.setup();
+    const onCheckedChange = vi.fn();
+    const onRestoreDefaults = vi.fn();
+    render(
+      <ActionMenu
+        label="视图选项"
+        trigger={<span aria-hidden="true">…</span>}
+        items={[
+          {
+            kind: "label",
+            label: "显示",
+            action: {
+              label: "恢复默认设置",
+              onSelect: onRestoreDefaults,
+            },
+          },
+          {
+            kind: "checkbox",
+            label: "优先事项",
+            checked: true,
+            onCheckedChange,
+          },
+          { kind: "separator" },
+          { label: "归档聊天", onSelect: vi.fn() },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "视图选项" }));
+    const priority = screen.getByRole("menuitemcheckbox", {
+      name: "优先事项",
+    });
+    expect(priority).toHaveAttribute("aria-checked", "true");
+    await user.click(priority);
+    expect(onCheckedChange).toHaveBeenCalledWith(false);
+    expect(screen.getByRole("menu")).toBeVisible();
+
+    await user.click(
+      screen.getByRole("menuitem", { name: "恢复默认设置" }),
+    );
+    expect(onRestoreDefaults).toHaveBeenCalledOnce();
   });
 });
 

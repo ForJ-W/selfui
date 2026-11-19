@@ -1,0 +1,826 @@
+import { useCallback, useEffect, useState } from "react";
+import type {
+  ChatAttachment,
+  ChatConversation,
+  ChatConversationCommands,
+  ChatConversationProject,
+  ChatSubmitMode,
+} from "@selfui/application";
+import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
+import {
+  advanceChatDemo,
+  demoTickMs,
+  getChatDemo,
+  initialPrompt,
+  startChatDemo,
+  stopChatDemo,
+  type ChatDemoSnapshot,
+  type ChatScenario,
+} from "./chat-demo";
+
+export type DemoChatSettings = {
+  model: string;
+  effort: string;
+  location: "Local" | "Worktree";
+  permissions: "ask" | "session";
+  plan: boolean;
+};
+const defaultSettings: DemoChatSettings = {
+  model: "SelfUI",
+  effort: "High",
+  location: "Local",
+  permissions: "ask",
+  plan: false,
+};
+type DemoDraft = { text: string; attachments: ChatAttachment[] };
+const emptyDraft = (): DemoDraft => ({ text: "", attachments: [] });
+type DemoMessage = DemoDraft & { id: string; settings: DemoChatSettings };
+export type DemoTurn = DemoMessage & {
+  snapshot: ChatDemoSnapshot;
+  revision: number;
+  steers: DemoMessage[];
+  planOnly?: boolean;
+};
+export type DemoSession = ChatConversation & {
+  draft: DemoDraft;
+  turns: DemoTurn[];
+  queue: DemoMessage[];
+  queuePaused: boolean;
+  queueEditingId?: string;
+  queueFollowUps: boolean;
+  settings: DemoChatSettings;
+  transient?: boolean;
+};
+type DemoSeed = ChatConversation & { prompt: string; scenario: ChatScenario };
+
+function createDemoSeeds(
+  currentTitle: string,
+  currentScenario: ChatScenario,
+): DemoSeed[] {
+  return [
+    {
+      id: "release-agent-build",
+      title: "修复 WSL AUS Agent 构建失败",
+      description:
+        "排查 WSL 构建机缺少 linux/arm64 平台的问题，并核对 OneDev OCI 镜像门禁。",
+      scenario: "replay",
+      prompt:
+        "排查 WSL 中 AUS OneDev Agent 缺少 linux/arm64 平台导致 OCI 镜像 CI gate 失败。",
+      projectId: "selfing-net",
+      unread: true,
+    },
+    {
+      id: "current",
+      title: currentTitle,
+      description:
+        "已经改成 Codex App 风格的会话列表，保留优先事项、项目分组和未读状态。",
+      scenario: currentScenario,
+      prompt: initialPrompt,
+      projectId: "selfing-net",
+      pinned: true,
+    },
+    {
+      id: "keyboard-review",
+      title: "检查侧栏键盘焦点",
+      description:
+        "核对打开、Escape 关闭、遮罩点击，以及选择会话后的焦点恢复。",
+      scenario: "rich",
+      prompt:
+        "检查会话侧栏的键盘焦点顺序，并确认选中项、新建会话和横向滚动不会互相干扰。",
+      projectId: "selfing-net",
+    },
+    {
+      id: "mobile-navigation",
+      title: "优化移动端会话入口",
+      description: "窄屏下用左侧抽屉承载同一份会话列表，并保留草稿与附件状态。",
+      scenario: "files",
+      prompt:
+        "整理移动端聊天页的会话入口，保留当前草稿，并确保打开历史列表时不会丢失附件状态。",
+      projectId: "selfing-net",
+    },
+    {
+      id: "release-notes",
+      title: "整理 0.10.1 发布说明",
+      description: "汇总聊天、文档和滚动区域改动，按用户影响整理发布说明。",
+      scenario: "complete",
+      prompt:
+        "汇总 0.10.1 的聊天、文档和滚动区域改动，按用户影响整理发布说明。",
+      projectId: "selfing-net",
+    },
+    {
+      id: "object-storage-cleanup",
+      title: "查找后端对象存储文件清理功能",
+      description:
+        "检查服务端是否已有对象存储文件清理任务，以及无引用文件的处理方式。",
+      scenario: "files",
+      prompt:
+        "检查服务端是否已有对象存储文件清理任务，以及它如何处理无引用文件。",
+      projectId: "docs-site",
+    },
+    {
+      id: "login-error",
+      title: "排查登录时报错",
+      description:
+        "排查登录期间 Redis 消息反序列化失败，并收窄允许反序列化的类型边界。",
+      scenario: "rich",
+      prompt:
+        "排查登录期间 Redis 消息反序列化失败，并检查允许反序列化的类型边界。",
+      projectId: "docs-site",
+    },
+    {
+      id: "chat-notes",
+      title: "整理聊天体验反馈",
+      description: "汇总不绑定项目的工作区使用笔记。",
+      scenario: "complete",
+      prompt: "整理聊天工作台的体验笔记及后续检查项。",
+    },
+  ];
+}
+
+const demoProjects: ChatConversationProject[] = [
+  { id: "selfing-net", title: "selfing-net", connection: "本机" },
+  { id: "docs-site", title: "docs-site", connection: "示例远程连接" },
+];
+
+export type DemoWorkspace = {
+  sessions: DemoSession[];
+  projects: ChatConversationProject[];
+  activeId: string;
+  sequence: number;
+};
+const newSession = (
+  id: string,
+  time: number,
+  projectId?: string,
+): DemoSession => ({
+  id,
+  projectId,
+  title: "新会话",
+  transient: true,
+  createdAt: time,
+  updatedAt: time,
+  draft: emptyDraft(),
+  turns: [],
+  queue: [],
+  queuePaused: false,
+  queueFollowUps: true,
+  settings: { ...defaultSettings },
+});
+function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
+  const now = Date.now();
+  const yesterday = new Date(now);
+  yesterday.setHours(12, 0, 0, 0);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const sessions = createDemoSeeds(title, initialScenario).map(
+    ({ prompt, scenario, ...chat }, index): DemoSession => {
+      const time =
+        index > 4 ? yesterday.getTime() - index * 60_000 : now - index * 100;
+      return {
+        ...newSession(chat.id, time, chat.projectId),
+        ...chat,
+        transient: false,
+        unread: chat.id !== "current" && chat.unread,
+        createdAt: time - (index % 3) * 86_400_000,
+        manualOrder: index,
+        pinOrder: chat.id === "current" ? 0 : index + 1,
+        draft: {
+          ...emptyDraft(),
+          attachments: scenario === "files" ? [...chatAttachmentExamples] : [],
+        },
+        turns: [
+          {
+            id: `${chat.id}-seed`,
+            text: prompt,
+            attachments: [],
+            settings: defaultSettings,
+            snapshot: startChatDemo(scenario),
+            revision: 0,
+            steers: [],
+          },
+        ],
+      };
+    },
+  );
+  return { sessions, projects: demoProjects, activeId: "current", sequence: 0 };
+}
+
+export const latestTurn = (session: DemoSession) => session.turns.at(-1);
+const phase = (session: DemoSession) => {
+  const last = latestTurn(session);
+  return last && getChatDemo(last.snapshot);
+};
+const isBusy = (session: DemoSession) => Boolean(phase(session)?.busy);
+const canSteer = (session: DemoSession) =>
+  isBusy(session) && phase(session)?.view !== "approval";
+export function demoSubmitMode(session: DemoSession): ChatSubmitMode {
+  const busy = isBusy(session);
+  if (session.queue.length && (session.queuePaused || !busy)) return "queue";
+  if (!busy) return "send";
+  return session.queueFollowUps || !canSteer(session) ? "queue" : "steer";
+}
+const editLast = (
+  session: DemoSession,
+  update: (turn: DemoTurn) => DemoTurn,
+): DemoSession => {
+  const last = latestTurn(session);
+  if (!last) return session;
+  const next = update(last);
+  return next === last
+    ? session
+    : { ...session, turns: [...session.turns.slice(0, -1), next] };
+};
+function appendTurn(
+  session: DemoSession,
+  message: DemoMessage,
+  time: number,
+): DemoSession {
+  const { text, attachments, settings } = message;
+  if (!text && !attachments.length) return session;
+  const title = Array.from(text.replace(/\s+/g, " "));
+  return {
+    ...session,
+    transient: false,
+    title: session.transient
+      ? title.length
+        ? `${title.slice(0, 36).join("")}${title.length > 36 ? "…" : ""}`
+        : attachments[0].name
+      : session.title,
+    description: session.transient
+      ? text || attachments[0].name
+      : session.description,
+    updatedAt: time,
+    unread: false,
+    turns: [
+      ...session.turns,
+      {
+        ...message,
+        steers: [],
+        revision: 0,
+        planOnly: settings.plan,
+        snapshot: startChatDemo(settings.plan ? "complete" : "replay"),
+      },
+    ],
+  };
+}
+function dequeue(session: DemoSession, time: number) {
+  if (
+    !session.queue.length ||
+    session.queuePaused ||
+    session.queue[0].id === session.queueEditingId ||
+    isBusy(session)
+  )
+    return session;
+  return appendTurn(
+    { ...session, queue: session.queue.slice(1) },
+    session.queue[0],
+    time,
+  );
+}
+function tick(state: DemoWorkspace, time: number): DemoWorkspace {
+  let changed = false;
+  const sessions = state.sessions.map((session) => {
+    const advanced = editLast(session, (turn) => {
+      const snapshot = advanceChatDemo(turn.snapshot);
+      return snapshot === turn.snapshot ? turn : { ...turn, snapshot };
+    });
+    const finished =
+      advanced !== session && isBusy(session) && !isBusy(advanced);
+    const next = dequeue(
+      finished
+        ? {
+            ...advanced,
+            updatedAt: time,
+            unread: session.id !== state.activeId,
+          }
+        : advanced,
+      time,
+    );
+    if (next !== session) changed = true;
+    return next;
+  });
+  return changed ? { ...state, sessions } : state;
+}
+function afterRemoval(
+  state: DemoWorkspace,
+  sessions: DemoSession[],
+  time: number,
+  affected: readonly string[],
+) {
+  if (!affected.includes(state.activeId)) return { ...state, sessions };
+  const remaining = [...sessions].sort(
+    (a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0),
+  );
+  if (remaining.length) {
+    const id = remaining[0].id;
+    return {
+      ...state,
+      activeId: id,
+      sessions: sessions.map((session) =>
+        session.id === id ? { ...session, unread: false } : session,
+      ),
+    };
+  }
+  const id = `chat-${state.sequence + 1}`;
+  return {
+    ...state,
+    sessions: [...sessions, newSession(id, time)],
+    sequence: state.sequence + 1,
+    activeId: id,
+  };
+}
+const retiredSampleProject = "new-api";
+const retiredSampleIds = new Set([
+  "request-plugin",
+  "stream-disconnect",
+  "compression-limit",
+  "scheduled-route-audit",
+]);
+
+/** Drop only the retired fixtures, not user chats or content added to them. */
+export function removeRetiredChatPreviewSamples(
+  state: DemoWorkspace,
+): DemoWorkspace {
+  const ids: string[] = [];
+  const sessions = state.sessions.filter((chat) => {
+    const isSample =
+      retiredSampleIds.has(chat.id) &&
+      !chat.draft.text &&
+      !chat.draft.attachments.length &&
+      !chat.queue.length &&
+      chat.turns.every(
+        (turn) =>
+          turn.id === `${chat.id}-seed` &&
+          turn.revision === 0 &&
+          !turn.steers.length &&
+          !turn.attachments.length,
+      );
+    if (isSample) ids.push(chat.id);
+    return !isSample;
+  });
+  const projects = sessions.some((chat) => chat.projectId === retiredSampleProject)
+    ? state.projects
+    : state.projects.filter((project) => project.id !== retiredSampleProject);
+  return afterRemoval({ ...state, projects }, sessions, Date.now(), ids);
+}
+
+const prepared = (
+  session: DemoSession,
+  id: string,
+  text = session.draft.text,
+): DemoMessage => ({
+  id,
+  text: text.trim(),
+  attachments: session.draft.attachments,
+  settings: session.settings,
+});
+
+/** The Lab host owns its data and runs only local, synthetic fixtures. No CLI or model is called. */
+export function useChatDemoWorkspace(
+  title: string,
+  scenario: ChatScenario,
+  speed: number,
+  initial?: DemoWorkspace,
+) {
+  const [state, setState] = useState(() => initial ?? seed(title, scenario));
+  const session = state.sessions.find(({ id }) => id === state.activeId)!;
+  const ticking = state.sessions.some(
+    (chat) =>
+      (phase(chat)?.canPause && !phase(chat)?.paused) ||
+      (!isBusy(chat) &&
+        !chat.queuePaused &&
+        chat.queue.length &&
+        chat.queue[0].id !== chat.queueEditingId),
+  );
+  useEffect(() => {
+    if (!ticking) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setState((current) => tick(current, now));
+    }, demoTickMs / speed);
+    return () => clearInterval(timer);
+  }, [speed, ticking]);
+  const editSessions = (update: (chat: DemoSession) => DemoSession) =>
+    setState((current) => ({
+      ...current,
+      sessions: current.sessions.map(update),
+    }));
+  const editSession = (
+    id: string,
+    update: (chat: DemoSession) => DemoSession,
+  ) => editSessions((chat) => (chat.id === id ? update(chat) : chat));
+  const editActive = (update: (chat: DemoSession) => DemoSession) =>
+    editSession(session.id, update);
+  const setQueueEditing = useCallback(
+    (id: string | null) =>
+      setState((current) => ({
+        ...current,
+        sessions: current.sessions.map((chat) =>
+          chat.id === session.id
+            ? { ...chat, queueEditingId: id ?? undefined }
+            : chat,
+        ),
+      })),
+    [session.id],
+  );
+  const open = (id: string) =>
+    setState((current) =>
+      current.sessions.some((chat) => chat.id === id)
+        ? {
+            ...current,
+            activeId: id,
+            sessions: current.sessions.map((chat) =>
+              chat.id === id ? { ...chat, unread: false } : chat,
+            ),
+          }
+        : current,
+    );
+  const create = (projectId?: string) => {
+    const time = Date.now();
+    setState((current) => {
+      const draft = current.sessions.find((chat) => chat.transient);
+      if (draft)
+        return {
+          ...current,
+          activeId: draft.id,
+          sessions:
+            projectId === undefined
+              ? current.sessions
+              : current.sessions.map((chat) =>
+                  chat.id === draft.id ? { ...chat, projectId } : chat,
+                ),
+        };
+      const id = `chat-${current.sequence + 1}`;
+      return {
+        ...current,
+        sessions: [
+          ...current.sessions,
+          newSession(id, time, projectId ?? session.projectId),
+        ],
+        activeId: id,
+        sequence: current.sequence + 1,
+      };
+    });
+  };
+  const submit = (text?: string, implementation = false) => {
+    const time = Date.now();
+    setState((current) => {
+      const chat = current.sessions.find((item) => item.id === session.id);
+      if (!chat) return current;
+      const sequence = current.sequence + 1;
+      const id = `message-${sequence}`;
+      const message = implementation
+        ? {
+            id,
+            text: text!,
+            attachments: [],
+            settings: { ...chat.settings, plan: false },
+          }
+        : prepared(chat, id, text);
+      if (!message.text && !message.attachments.length) return current;
+      const mode = demoSubmitMode(chat);
+      if (implementation && mode !== "send") return current;
+      const next = implementation
+        ? { ...chat, settings: { ...chat.settings, plan: false } }
+        : { ...chat, draft: emptyDraft() };
+      const submitted =
+        mode === "queue"
+          ? { ...next, queue: [...next.queue, message] }
+          : mode === "steer"
+            ? editLast(next, (turn) => ({
+                ...turn,
+                steers: [...turn.steers, message],
+              }))
+            : appendTurn(next, message, time);
+      return {
+        ...current,
+        sequence,
+        sessions: current.sessions.map((item) =>
+          item.id === chat.id ? submitted : item,
+        ),
+      };
+    });
+  };
+  const stop = () =>
+    editActive((chat) => {
+      if (!isBusy(chat) || latestTurn(chat)?.id !== latestTurn(session)?.id)
+        return chat;
+      const next = editLast(chat, (turn) => ({
+        ...turn,
+        snapshot: stopChatDemo(turn.snapshot),
+      }));
+      return { ...next, queuePaused: next.queue.length > 0 };
+    });
+  const runAgain = (
+    turnId: string,
+    decision?: "allow-once" | "allow-session",
+  ) =>
+    editActive((chat) => {
+      const last = latestTurn(chat);
+      if (
+        !last ||
+        last.id !== turnId ||
+        (isBusy(chat) && phase(chat)?.view !== "approval")
+      )
+        return chat;
+      const settings =
+        decision === "allow-session"
+          ? { ...chat.settings, permissions: "session" as const }
+          : chat.settings;
+      return editLast({ ...chat, settings }, (turn) => ({
+        ...turn,
+        revision: turn.revision + 1,
+        snapshot: startChatDemo("replay"),
+        planOnly: false,
+      }));
+    });
+  const editTurn = (chatId: string, turnId: string, text: string) => {
+    const time = Date.now();
+    editSession(chatId, (chat) => {
+      if (isBusy(chat)) return chat;
+      const index = chat.turns.findIndex(({ id }) => id === turnId);
+      if (index < 0) return chat;
+      const turn = chat.turns[index];
+      if (!text && !turn.attachments.length) return chat;
+      const result = appendTurn(
+        { ...chat, turns: chat.turns.slice(0, index) },
+        {
+          id: turn.id,
+          text,
+          attachments: turn.attachments,
+          settings: chat.settings,
+        },
+        time,
+      );
+      return editLast(result, (edited) => ({
+        ...edited,
+        revision: turn.revision + 1,
+      }));
+    });
+  };
+  const fork = (chatId: string, turnId?: string) => {
+    const time = Date.now();
+    setState((current) => {
+      const source = current.sessions.find((chat) => chat.id === chatId);
+      if (!source) return current;
+      const last = turnId
+        ? source.turns.findIndex((turn) => turn.id === turnId)
+        : source.turns.length - 1;
+      if (last < 0) return current;
+      const id = `chat-${current.sequence + 1}`;
+      const chat: DemoSession = {
+        ...newSession(id, time, source.projectId),
+        transient: false,
+        title: `${source.title}（分支）`,
+        description: source.description,
+        settings: { ...source.settings, permissions: "ask" },
+        turns: source.turns
+          .slice(0, last + 1)
+          .map((turn) => ({ ...turn, snapshot: stopChatDemo(turn.snapshot) })),
+      };
+      return {
+        ...current,
+        sessions: [...current.sessions, chat],
+        sequence: current.sequence + 1,
+        activeId: id,
+      };
+    });
+  };
+  const addProject = (title: string) => {
+    setState((current) => {
+      if (
+        current.projects.some(
+          (project) =>
+            project.title.toLocaleLowerCase() === title.toLocaleLowerCase(),
+        )
+      )
+        return current;
+      const id = `project-${current.sequence + 1}`;
+      return {
+        ...current,
+        sequence: current.sequence + 1,
+        projects: [...current.projects, { id, title, connection: "本机" }],
+      };
+    });
+  };
+  const commands: ChatConversationCommands = {
+    rename: (id, title) => editSession(id, (chat) => ({ ...chat, title })),
+    pin: (id, pinned) => {
+      setState((current) => {
+        const first = Math.min(
+          0,
+          ...current.sessions
+            .filter((chat) => chat.pinned)
+            .map((chat) => chat.pinOrder ?? 0),
+        );
+        return {
+          ...current,
+          sessions: current.sessions.map((chat) =>
+            chat.id === id
+              ? { ...chat, pinned, pinOrder: pinned ? first - 1 : undefined }
+              : chat,
+          ),
+        };
+      });
+    },
+    setUnread: (ids, unread) =>
+      editSessions((chat) =>
+        ids.includes(chat.id) ? { ...chat, unread } : chat,
+      ),
+    move: (id, projectId) =>
+      editSession(id, (chat) => ({ ...chat, projectId })),
+    reorder: (source, target, scope) => {
+      setState((current) => {
+        const key = scope === "pinned" ? "pinOrder" : "manualOrder";
+        const ordered = current.sessions
+          .filter(
+            (chat) =>
+              !chat.transient &&
+              (scope === "pinned" ? chat.pinned : !chat.pinned),
+          )
+          .sort(
+            (a, b) =>
+              (a[key] ?? Number.MAX_SAFE_INTEGER) -
+              (b[key] ?? Number.MAX_SAFE_INTEGER),
+          );
+        const from = ordered.findIndex((chat) => chat.id === source);
+        const to = ordered.findIndex((chat) => chat.id === target);
+        if (from < 0 || to < 0 || from === to) return current;
+        ordered.splice(to, 0, ordered.splice(from, 1)[0]);
+        const ranks = new Map(ordered.map((chat, index) => [chat.id, index]));
+        return {
+          ...current,
+          sessions: current.sessions.map((chat) =>
+            ranks.has(chat.id) ? { ...chat, [key]: ranks.get(chat.id) } : chat,
+          ),
+        };
+      });
+    },
+    delete: (ids) => {
+      const time = Date.now();
+      setState((current) =>
+        afterRemoval(
+          current,
+          current.sessions.filter((chat) => !ids.includes(chat.id)),
+          time,
+          ids,
+        ),
+      );
+    },
+  };
+  const chats: ChatConversation[] = state.sessions
+    .filter((chat) => !chat.transient)
+    .map((chat) => {
+      const current = phase(chat);
+      return {
+        id: chat.id,
+        title: chat.title,
+        description: chat.description,
+        projectId: chat.projectId,
+        connection: chat.connection,
+        createdAt: chat.createdAt,
+        updatedAt: chat.updatedAt,
+        manualOrder: chat.manualOrder,
+        pinOrder: chat.pinOrder,
+        unread: chat.unread,
+        pinned: chat.pinned,
+        scheduled: chat.scheduled,
+        status: current?.view === "approval"
+          ? "waiting"
+          : current?.busy
+            ? "running"
+            : current?.view === "failed"
+              ? "error"
+              : undefined,
+        searchText: chat.turns
+          .flatMap((turn) => [
+            turn.text,
+            ...turn.steers.map((followUp) => followUp.text),
+          ])
+          .join("\n"),
+      };
+    });
+  const selectFixture = (scenario: ChatScenario) => {
+    editActive((chat) => {
+      const next =
+        scenario === "files"
+          ? {
+              ...chat,
+              draft: {
+                ...chat.draft,
+                attachments: [
+                  ...chat.draft.attachments,
+                  ...chatAttachmentExamples.filter(
+                    (sample) =>
+                      !chat.draft.attachments.some(
+                        (attachment) => attachment.id === sample.id,
+                      ),
+                  ),
+                ],
+              },
+            }
+          : chat;
+      if (!latestTurn(next))
+        return {
+          ...next,
+          transient: false,
+          title: "本地演示",
+          turns: [
+            {
+              id: `${chat.id}-fixture`,
+              text: initialPrompt,
+              attachments: [],
+              settings: defaultSettings,
+              snapshot: startChatDemo(scenario),
+              revision: 0,
+              steers: [],
+            },
+          ],
+        };
+      return editLast(next, (turn) => ({
+        ...turn,
+        snapshot: startChatDemo(scenario),
+        revision: turn.revision + 1,
+        planOnly: false,
+      }));
+    });
+  };
+  return {
+    state,
+    session,
+    chats,
+    commands,
+    open,
+    create,
+    submit,
+    stop,
+    runAgain,
+    editTurn,
+    fork,
+    addProject,
+    selectFixture,
+    setQueueEditing,
+    setSettings: (settings: Partial<DemoChatSettings>) =>
+      editActive((chat) => ({
+        ...chat,
+        settings: { ...chat.settings, ...settings },
+      })),
+    setProject: (projectId?: string) =>
+      editActive((chat) => (chat.transient ? { ...chat, projectId } : chat)),
+    setDraft: (text: string) =>
+      editActive((chat) => ({ ...chat, draft: { ...chat.draft, text } })),
+    setAttachments: (update: (list: ChatAttachment[]) => ChatAttachment[]) =>
+      editActive((chat) => ({
+        ...chat,
+        draft: { ...chat.draft, attachments: update(chat.draft.attachments) },
+      })),
+    togglePause: () =>
+      editActive((chat) =>
+        editLast(chat, (turn) => ({
+          ...turn,
+          snapshot: { ...turn.snapshot, paused: !turn.snapshot.paused },
+        })),
+      ),
+    toggleQueue: () =>
+      editActive((chat) => ({ ...chat, queueFollowUps: !chat.queueFollowUps })),
+    editQueued: (id: string, text: string) =>
+      editActive((chat) => ({
+        ...chat,
+        queue: chat.queue.map((item) =>
+          item.id === id && (text.trim() || item.attachments.length)
+            ? { ...item, text: text.trim() }
+            : item,
+        ),
+      })),
+    removeQueued: (id: string) =>
+      editActive((chat) => {
+        const queue = chat.queue.filter((item) => item.id !== id);
+        return {
+          ...chat,
+          queue,
+          queuePaused: chat.queuePaused && queue.length > 0,
+        };
+      }),
+    steerQueued: (id: string) =>
+      editActive((chat) => {
+        const message = chat.queue.find((item) => item.id === id);
+        if (!message || chat.queuePaused || !canSteer(chat)) return chat;
+        return editLast(
+          { ...chat, queue: chat.queue.filter((item) => item.id !== id) },
+          (turn) => ({ ...turn, steers: [...turn.steers, message] }),
+        );
+      }),
+    resumeQueue: () => {
+      const time = Date.now();
+      editActive((chat) => dequeue({ ...chat, queuePaused: false }, time));
+    },
+    allAttachments: state.sessions.flatMap((chat) => [
+      ...chat.draft.attachments,
+      ...chat.turns.flatMap((turn) => [
+        ...turn.attachments,
+        ...turn.steers.flatMap((message) => message.attachments),
+      ]),
+      ...chat.queue.flatMap((item) => item.attachments),
+    ]),
+    canSteer: canSteer(session),
+  };
+}

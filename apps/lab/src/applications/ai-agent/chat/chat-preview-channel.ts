@@ -103,6 +103,17 @@ export function useChatPreviewFrame(
   onCommand: (command: ChatPreviewCommand) => void,
 ) {
   const handle = useEffectEvent(onCommand);
+  // The preview owns its iframe, including the theme for dialogs portalled to its body.
+  useLayoutEffect(() => {
+    if (!enabled || window.parent === window) return;
+    const html = document.documentElement;
+    const original = html.dataset.mode;
+    html.dataset.mode = dark ? "dark" : "light";
+    return () => {
+      if (original === undefined) delete html.dataset.mode;
+      else html.dataset.mode = original;
+    };
+  }, [enabled, dark]);
   useEffect(() => {
     if (!enabled || window.parent === window) return;
     const receive = (event: MessageEvent) => {

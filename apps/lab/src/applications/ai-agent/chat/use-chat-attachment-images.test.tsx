@@ -8,8 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { ChatAttachment } from "@selfui/application";
-import { useChatAttachmentImages } from "./use-chat-attachment-images";
+import { useChatAttachmentImages, type ChatAttachment } from "@selfui/application";
 import ChatExample from "./ChatExample";
 
 function blobURLs() {
@@ -74,7 +73,7 @@ it("cleans pending resources on unmount and marks preview creation failures expl
   expect(revoke).toHaveBeenCalledExactlyOnceWith(image.src);
 });
 
-it("creates one URL in StrictMode, preserves preview through sends/history, and releases it on reset", async () => {
+it("retains image URLs while a chat is in history and releases them on unmount", async () => {
   const { create, revoke } = blobURLs();
   const { unmount } = render(
     <StrictMode>
@@ -114,13 +113,13 @@ it("creates one URL in StrictMode, preserves preview through sends/history, and 
   expect(revoke).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "打开会话导航" }));
   await act(async () =>
-    fireEvent.click(screen.getByRole("button", { name: "新建会话" })),
+    fireEvent.click(screen.getByRole("button", { name: "新聊天" })),
   );
-  expect(revoke).toHaveBeenCalledExactlyOnceWith(
-    "blob:http://localhost/test-1",
-  );
+  expect(revoke).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /^修复输入框的换行布局，/ }));
+  expect(screen.getByRole("button", { name: "预览 local.png" })).toBeVisible();
   unmount();
-  expect(revoke).toHaveBeenCalledOnce();
+  expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:http://localhost/test-1");
 });
 
 it("keeps the file with an explicit message if the browser cannot create its local preview", () => {

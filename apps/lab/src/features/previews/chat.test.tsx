@@ -15,7 +15,7 @@ it.each(chatDocs)(
     expect(
       view.container.querySelector(`[data-public-capability="${doc.id}"]`),
     ).not.toBeNull();
-    expect(view.container.querySelector(".lab-chat-example")).toBeNull();
+    expect(view.container.querySelector('[role="region"][aria-label="编程聊天交互示例"]')).toBeNull();
     expect(view.container.querySelector(".lab-chat-controls")).toBeNull();
     view.unmount();
   },
@@ -30,7 +30,7 @@ it("lets a public composer submit locally without requiring a Chat application",
   fireEvent.change(screen.getByRole("textbox", { name: "Public draft" }), {
     target: { value: "Standalone" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "发送" }));
+  fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
   expect(screen.getByRole("status")).toHaveTextContent("本地提交：Standalone");
   expect(screen.getByRole("textbox")).toHaveValue("");
 });

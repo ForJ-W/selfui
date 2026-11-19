@@ -70,18 +70,29 @@ it("composes a persistent history sidebar through ChatPage", () => {
       appearance="agent"
       sidebar={
         <ChatHistorySidebar
-          items={[
+          groups={[
             {
-              id: "one",
-              title: "First chat",
-              description: "Now",
-              current: true,
+              id: "pinned",
+              title: "Pinned",
+              items: [
+                {
+                  id: "one",
+                  title: "First chat",
+                  description: "Now",
+                  current: true,
+                },
+              ],
             },
-            { id: "two", title: "Second chat", description: "Yesterday" },
+            {
+              id: "project",
+              title: "Project",
+              items: [
+                { id: "two", title: "Second chat", description: "Yesterday" },
+              ],
+            },
           ]}
           onSelect={select}
           onCreate={create}
-          description="Recent local conversations"
           footer="Only in this demo"
         />
       }
@@ -97,13 +108,142 @@ it("composes a persistent history sidebar through ChatPage", () => {
     ).getByText("Conversation"),
   ).toBeVisible();
   const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
-  expect(sidebar).toHaveTextContent("2 个会话");
+  expect(sidebar).toHaveTextContent("SelfUI");
+  expect(within(sidebar).getByRole("region", { name: "Pinned" })).toBeVisible();
+  expect(
+    within(sidebar).getByRole("region", { name: "Project" }),
+  ).toBeVisible();
   fireEvent.click(
     within(sidebar).getByRole("button", { name: "Second chat Yesterday" }),
   );
   expect(select).toHaveBeenCalledExactlyOnceWith("two");
   fireEvent.click(within(sidebar).getByRole("button", { name: "新建会话" }));
   expect(create).toHaveBeenCalledOnce();
+});
+
+it("collapses project groups from their icon without adding a permanent arrow", () => {
+  render(
+    <ChatSessionNavigation
+      groups={[
+        {
+          id: "project",
+          title: "Project",
+          icon: <span data-testid="project-icon">▣</span>,
+          collapsible: true,
+          items: [{ id: "one", title: "First chat" }],
+        },
+      ]}
+      onSelect={vi.fn()}
+    />,
+  );
+
+  const collapse = screen.getByRole("button", { name: "折叠Project" });
+  expect(collapse).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByTestId("project-icon")).toBeVisible();
+  fireEvent.click(collapse);
+  expect(collapse).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("button", { name: "First chat" })).toBeNull();
+  fireEvent.click(collapse);
+  expect(screen.getByRole("button", { name: "First chat" })).toBeVisible();
+});
+
+it("exposes sidebar header tools and closes the controlled narrow-screen drawer", () => {
+  const close = vi.fn();
+  const { container } = render(
+    <ChatPage
+      appearance="agent"
+      sidebarOpen
+      onSidebarOpenChange={close}
+      sidebarCloseLabel="Close drawer"
+      sidebar={
+        <ChatHistorySidebar
+          brand={<span>Workspace</span>}
+          headerActions={<button>Theme</button>}
+          toolbar={
+            <label>
+              Search chats
+              <input />
+            </label>
+          }
+          groups={[
+            {
+              id: "pinned",
+              title: "Pinned",
+              actions: <button>Filter pinned</button>,
+              items: [
+                {
+                  id: "one",
+                  title: "First chat",
+                  context: "app",
+                  description: "A visible summary",
+                  current: true,
+                },
+              ],
+            },
+          ]}
+          onSelect={vi.fn()}
+        />
+      }
+    >
+      <main>Conversation</main>
+    </ChatPage>,
+  );
+
+  expect(container.firstElementChild).toHaveAttribute("data-sidebar-open");
+  expect(screen.getByText("Workspace")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Theme" })).toBeVisible();
+  expect(screen.getByText("Search chats")).toBeVisible();
+  const pinned = screen.getByRole("region", { name: "Pinned" });
+  expect(
+    within(pinned).getByRole("button", { name: "Filter pinned" }),
+  ).toBeVisible();
+  expect(
+    within(pinned).getByRole("button", {
+      name: "First chat，app A visible summary",
+    }),
+  ).toHaveAttribute("aria-current", "page");
+
+  const scrim = container.querySelector<HTMLButtonElement>(
+    ".sf-chat-page-sidebar-scrim",
+  );
+  expect(scrim).not.toBeNull();
+  fireEvent.click(scrim!);
+  expect(close).toHaveBeenCalledWith(false);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(close).toHaveBeenCalledTimes(2);
+});
+
+it("keeps drawer focus stable when the host rerenders with a new close handler", () => {
+  const originalHandler = vi.fn();
+  const latestHandler = vi.fn();
+  const page = (open: boolean, onChange: (open: boolean) => void) => (
+    <ChatPage
+      sidebarOpen={open}
+      onSidebarOpenChange={onChange}
+      sidebar={
+        <>
+          <button type="button" data-sidebar-initial-focus="">Start</button>
+          <button type="button">Another chat</button>
+        </>
+      }
+    >
+      <button type="button">Open sidebar</button>
+    </ChatPage>
+  );
+  const { rerender } = render(page(false, originalHandler));
+  const opener = screen.getByRole("button", { name: "Open sidebar" });
+  opener.focus();
+  rerender(page(true, originalHandler));
+  expect(screen.getByRole("button", { name: "Start" })).toHaveFocus();
+  const row = screen.getByRole("button", { name: "Another chat" });
+  row.focus();
+  rerender(page(true, latestHandler));
+  expect(row).toHaveFocus();
+  fireEvent.keyDown(row, { key: "Escape" });
+  expect(latestHandler).toHaveBeenCalledExactlyOnceWith(false);
+  expect(originalHandler).not.toHaveBeenCalled();
+  rerender(page(false, latestHandler));
+  expect(opener).toHaveFocus();
 });
 
 it("supports an empty session list and explicit failure versus stopped feedback", () => {

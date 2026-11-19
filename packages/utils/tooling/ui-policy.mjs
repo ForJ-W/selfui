@@ -35,7 +35,7 @@ const walk = (dir) =>
       });
 
 /** Enforces implementation ownership, not a product-specific allowlist or baseline. */
-export function auditUI(root, { typescript } = {}) {
+export function auditUI(root, { typescript, includeSource } = {}) {
   const require = createRequire(path.join(root, "package.json"));
   const ts = typescript ?? require("typescript-parser");
   const errors = [];
@@ -82,8 +82,10 @@ export function auditUI(root, { typescript } = {}) {
         `Import controls from SelfUI, not ${name}`,
       );
   }
+  const included = (file) =>
+    !includeSource || includeSource(path.relative(root, file).replaceAll("\\", "/"));
   const files = walk(path.join(root, "src")).filter(
-    (file) => !testFile.test(file),
+    (file) => !testFile.test(file) && included(file),
   );
   for (const file of files) {
     const text = fs.readFileSync(file, "utf8");
@@ -247,7 +249,7 @@ export function auditUI(root, { typescript } = {}) {
     visit(source);
   }
   const entry = path.join(root, "index.html");
-  if (fs.existsSync(entry)) {
+  if (included(entry) && fs.existsSync(entry)) {
     const html = fs.readFileSync(entry, "utf8");
     for (const marker of ["boot-styles", "boot-screen", "boot-noscript"]) {
       if (html.split(`<!-- selfui:${marker} -->`).length !== 2)

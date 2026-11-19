@@ -1,269 +1,336 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@selfui/utils";
-import { ActionMenu, Button, CopyValue, Dialog, Select } from "@selfui/core";
+import { ConfirmDialog, Dialog, KeyValue, type ActionMenuItem } from "@selfui/core";
 import {
   ChatAttachments,
   ChatComposer,
+  ChatComposerAttachmentsMenu,
+  ChatComposerModelPicker,
+  ChatComposerPlanButton,
+  ChatComposerRunActions,
+  ChatComposerSelect,
+  ChatConversationSidebar,
   ChatFileReview,
   ChatHeader,
-  ChatHistorySidebar,
-  ChatMessage,
-  ChatMessageActions,
+  ChatHeaderActions,
+  ChatLanding,
+  ChatMessageQueue,
   ChatPage,
-  ChatResponse,
-  ChatSessionNavigation,
+  ChatPageNotice,
+  ChatPlanProposal,
+  ChatProjectDialog,
+  ChatSidebarToggle,
   ChatThread,
+  ChatTurn,
+  ChatUserMessage,
   ChatWorkspace,
-  type ChatAttachment,
-  type ChatReviewFile,
+  chatHistoryDefaults,
+  useChatAttachmentImages,
+  useChatAttachmentPicker,
+  useChatComposerCommands,
+  useChatConversationActions,
+  useChatWorkspaceControls,
+  type ChatHistoryPreferences,
 } from "@selfui/application";
-import {
-  ArrowLeft,
-  ArrowUp,
-  Ellipsis,
-  FileDiff,
-  GitBranch,
-  Plus,
-  Square,
-  SquarePen,
-} from "lucide-react";
-import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import { ChatDemoTurn, isDemoFinished } from "./ChatDemoTurn";
-import { SampleReply } from "./ChatSampleReply";
 import { useChatPreviewFrame } from "./chat-preview-channel";
-import { useChatAttachmentImages } from "./use-chat-attachment-images";
 import {
-  demoFile,
   demoChangesFor,
+  demoFile,
+  getChatDemo,
   initialPrompt,
-  useChatDemo,
+  startChatDemo,
   type ChatScenario,
 } from "./chat-demo";
-import "./chat-example.css";
+import { demoReplyText } from "./chat-demo-reply";
+import {
+  demoSubmitMode,
+  latestTurn,
+  useChatDemoWorkspace,
+  type DemoSession,
+  type DemoTurn,
+} from "./chat-demo-workspace";
+import {
+  snapshotChatPreview,
+  useChatPreviewStorage,
+  type SavedChatPreview,
+} from "./chat-preview-store";
 
-type PastTurn = {
-  id: number;
-  prompt: string;
-  attachments: ChatAttachment[];
-  status: "failed" | "stopped" | "complete";
-  rich: boolean;
-  visibleChars?: number;
-};
+const demoModels = [
+  { value: "SelfUI", label: "SelfUI" },
+  { value: "Assistant", label: "Assistant" },
+];
+const demoEfforts = ["Low", "Medium", "High"].map((value) => ({
+  value,
+  label: value,
+}));
+const demoPermissions = [
+  { value: "ask", label: "请求批准" },
+  { value: "session", label: "本次会话允许（模拟）" },
+];
+const demoLocations = [
+  { value: "Local", label: "本机" },
+  { value: "Worktree", label: "新工作树" },
+];
 
-type DemoSession = {
-  id: string;
-  title: string;
-  description: string;
-  scenario: ChatScenario;
-  prompt: string;
-  saved?: {
-    draft: string;
-    prompt: string;
-    attachments: ChatAttachment[];
-    sentAttachments: ChatAttachment[];
-    history: PastTurn[];
-    demo: ReturnType<typeof useChatDemo>["snapshot"];
-  };
-};
-
-function createDemoSessions(
-  currentTitle: string,
-  currentScenario: ChatScenario,
-): DemoSession[] {
+const proposedPlan = [
+  { id: "inspect", title: "确认现状和验收条件" },
+  { id: "design", title: "确定最小改动与回归范围" },
+  { id: "verify", title: "实施后检查结果与未覆盖范围" },
+];
+function exportTranscript(session: DemoSession) {
   return [
-    {
-      id: "current",
-      title: currentTitle,
-      description: "刚刚 · 当前会话",
-      scenario: currentScenario,
-      prompt: initialPrompt,
-    },
-    {
-      id: "keyboard-review",
-      title: "检查侧栏键盘焦点",
-      description: "昨天 · 可访问性",
-      scenario: "rich",
-      prompt:
-        "检查会话侧栏的键盘焦点顺序，并确认选中项、新建会话和横向滚动不会互相干扰。",
-    },
-    {
-      id: "mobile-navigation",
-      title: "优化移动端会话入口",
-      description: "11月16日 · 响应式",
-      scenario: "files",
-      prompt:
-        "整理移动端聊天页的会话入口，保留当前草稿，并确保打开历史列表时不会丢失附件状态。",
-    },
-    {
-      id: "release-notes",
-      title: "整理 0.10.1 发布说明",
-      description: "11月14日 · 发布",
-      scenario: "complete",
-      prompt:
-        "汇总 0.10.1 的聊天、文档和滚动区域改动，按用户影响整理发布说明。",
-    },
-  ];
+    `# ${session.title}`,
+    ...session.turns.flatMap((turn) => {
+      const demo = getChatDemo(turn.snapshot);
+      const draft = (message: Pick<DemoTurn, "text" | "attachments">) =>
+        [
+          message.text,
+          ...message.attachments.map((file) => `- 附件：${file.name}`),
+        ]
+          .filter(Boolean)
+          .join("\n");
+      const reply = turn.planOnly
+        ? proposedPlan
+            .map(({ title }, index) => `${index + 1}. ${title}`)
+            .join("\n")
+        : isDemoFinished(demo) ||
+            demo.hasPartialReply ||
+            demo.view === "streaming"
+          ? demoReplyText({
+              custom: turn.text !== initialPrompt,
+              rich: demo.view === "rich",
+              visibleChars: isDemoFinished(demo)
+                ? undefined
+                : demo.streamLength,
+            })
+          : demo.view === "failed"
+            ? "模拟运行失败。"
+            : demo.view === "stopped"
+              ? "模拟运行已停止。"
+              : "尚未完成。";
+      return [
+        `## 用户\n\n${draft(turn)}`,
+        ...turn.steers.map((message) => `## 用户（引导）\n\n${draft(message)}`),
+        `## 助手\n\n${reply}`,
+      ];
+    }),
+  ].join("\n\n");
 }
 
-function UserRequest({
-  prompt,
-  attachments,
-  onEdit,
-}: {
-  prompt: string;
-  attachments: readonly ChatAttachment[];
-  onEdit: () => void;
-}) {
-  return (
-    <ChatMessage
-      speaker="user"
-      actions={
-        <ChatMessageActions aria-label="用户消息操作">
-          <CopyValue value={prompt} label="复制用户消息" display="action" />
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="把用户消息放入输入框"
-            onClick={onEdit}
-          >
-            <SquarePen aria-hidden="true" />
-          </Button>
-        </ChatMessageActions>
-      }
-    >
-      {prompt}
-      {attachments.length > 0 && <ChatAttachments items={attachments} />}
-    </ChatMessage>
-  );
-}
-
-export default function ChatExample({
-  title = "修复输入框的换行布局",
-  subtitle = "chat-ui · main",
-  initialScenario = "complete",
-  embeddedPreview = false,
-}: {
+type ChatExampleProps = {
   title?: string;
   subtitle?: string;
   initialScenario?: ChatScenario;
   embeddedPreview?: boolean;
-}) {
-  const demo = useChatDemo(initialScenario);
-  const [draft, setDraft] = useState("");
-  const [prompt, setPrompt] = useState(initialPrompt);
-  const [attachments, setAttachments] = useState<ChatAttachment[]>(() =>
-    initialScenario === "files" ? [...chatAttachmentExamples] : [],
-  );
-  const [sentAttachments, setSentAttachments] = useState<ChatAttachment[]>([]);
-  const [history, setHistory] = useState<PastTurn[]>([]);
-  const [sessions, setSessions] = useState<DemoSession[]>(() =>
-    createDemoSessions(title, initialScenario),
-  );
-  const [activeSessionId, setActiveSessionId] = useState("current");
-  const imageForFile = useChatAttachmentImages([
-    ...attachments,
-    ...sentAttachments,
-    ...history.flatMap((turn) => turn.attachments),
-  ]);
-  const [dark, setDark] = useState(false);
-  const [model, setModel] = useState("SelfUI");
-  const [effort, setEffort] = useState("High");
-  const [location, setLocation] = useState("Local");
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const [reviewFile, setReviewFile] = useState<ChatReviewFile | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const editor = useRef<HTMLTextAreaElement>(null);
-  const sequence = useRef(0);
-  const sessionSequence = useRef(0);
-  const activeSession =
-    sessions.find((session) => session.id === activeSessionId) ?? sessions[0];
-  const sessionItems = sessions.map((session) => ({
-    id: session.id,
-    title: session.title,
-    description: session.description,
-    current: session.id === activeSessionId,
-  }));
-  const finished = isDemoFinished(demo);
-  const changedFiles = demoChangesFor(demo.scenario);
-  const canSend =
-    !demo.busy && (draft.trim().length > 0 || attachments.length > 0);
-  const select = (scenario: ChatScenario) => {
-    setReviewFile(null);
-    if (scenario === "files") {
-      // Explicitly restoring the fixture never replaces a user's draft/attachments.
-      setAttachments((current) => [
-        ...current,
-        ...chatAttachmentExamples.filter(
-          (sample) => !current.some((item) => item.id === sample.id),
-        ),
-      ]);
-    }
-    demo.select(scenario);
-  };
-  const activateSession = (session: DemoSession) => {
-    setNavigationOpen(false);
-    if (session.id === activeSessionId) return;
+  rememberPreview?: boolean;
+};
 
-    const saved = {
-      draft,
-      prompt,
-      attachments,
-      sentAttachments,
-      history,
-      demo: demo.snapshot,
-    };
-    setSessions((current) =>
-      current.map((item) =>
-        item.id === activeSessionId ? { ...item, saved } : item,
-      ),
+export default function ChatExample(props: ChatExampleProps) {
+  const storage = useChatPreviewStorage(Boolean(props.rememberPreview));
+  if (!storage.ready)
+    return (
+      <ChatPage>
+        <ChatPageNotice>正在加载本地聊天记录…</ChatPageNotice>
+      </ChatPage>
     );
-    setActiveSessionId(session.id);
-    setHistory(session.saved?.history ?? []);
-    setPrompt(session.saved?.prompt ?? session.prompt);
-    setSentAttachments(session.saved?.sentAttachments ?? []);
-    setDraft(session.saved?.draft ?? "");
-    setAttachments(
-      session.saved?.attachments ??
-        (session.scenario === "files" ? [...chatAttachmentExamples] : []),
-    );
-    setReviewFile(null);
-    if (session.saved) demo.restore(session.saved.demo);
-    else demo.select(session.scenario);
+  return <ChatExampleView {...props} storage={storage} />;
+}
+
+function ChatExampleView({
+  title = "修复输入框的换行布局",
+  subtitle = "chat-ui · main",
+  initialScenario = "complete",
+  embeddedPreview = false,
+  storage,
+}: ChatExampleProps & {
+  storage: ReturnType<typeof useChatPreviewStorage>;
+}) {
+  const [speed, setSpeed] = useState(1);
+  const host = useChatDemoWorkspace(
+    title,
+    initialScenario,
+    speed,
+    storage.store?.initial?.workspace,
+  );
+  const { session, state } = host;
+  const activeTurn = latestTurn(session);
+  const demo = getChatDemo(activeTurn?.snapshot ?? startChatDemo("complete"));
+  const [dark, setDark] = useState(false);
+  const [preferences, setPreferences] = useState<ChatHistoryPreferences>(
+    () => storage.store?.initial?.preferences ?? chatHistoryDefaults,
+  );
+  const [edit, setEdit] = useState<{
+    session: string;
+    turn: string;
+    text: string;
+  } | null>(null);
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [showStatus, setShowStatus] = useState(false);
+  const fileSequence = useRef(0);
+  const lastSaved = useRef<string | undefined>(undefined);
+  const imageForFile = useChatAttachmentImages(host.allAttachments);
+  const workspace = useChatWorkspaceControls({
+    conversationId: session.id,
+    canFind: Boolean(activeTurn),
+    onCreate: () => newChat(),
+  });
+  const actions = useChatConversationActions({
+    conversations: host.chats,
+    projects: state.projects,
+    commands: { ...host.commands, fork: (id) => fork(id) },
+    canFork: (chat) =>
+      Boolean(state.sessions.find(({ id }) => id === chat.id)?.turns.length),
+    clipboard: {
+      copyId: true,
+      getTranscript: (chat) => {
+        const target = state.sessions.find(({ id }) => id === chat.id);
+        if (!target) throw new Error("找不到该聊天。");
+        return exportTranscript(target);
+      },
+    },
+  });
+  const project = state.projects.find(({ id }) => id === session.projectId);
+  const finished = activeTurn && !activeTurn.planOnly && isDemoFinished(demo);
+  const currentFiles = activeTurn
+    ? demoChangesFor(activeTurn.snapshot.scenario)
+    : [];
+  const reviewChanges = () => {
+    if (workspace.reviewOpen) workspace.closeReview();
+    else workspace.openReview(demoFile, demo.view === "files" ? currentFiles : undefined);
   };
-  const openSession = (id: string) => {
-    const session = sessions.find((item) => item.id === id);
-    if (session) activateSession(session);
-  };
-  const createSession = () => {
-    const session: DemoSession = {
-      id: `session-${++sessionSequence.current}`,
-      title: "新会话",
-      description: "刚刚 · 本地示例",
-      scenario: "complete",
-      prompt: "开始一段新的本地示例会话。",
+  const canSend = Boolean(
+    session.draft.text.trim() || session.draft.attachments.length,
+  );
+  const mode = demoSubmitMode(session);
+  const { store, error: storageError, setError: setStorageError } = storage;
+  const snapshot =
+    store && !storageError
+      ? JSON.stringify(snapshotChatPreview(state, preferences))
+      : undefined;
+  useEffect(() => {
+    if (!store || !snapshot || lastSaved.current === snapshot) return;
+    const save = () => {
+      if (lastSaved.current === snapshot) return;
+      lastSaved.current = snapshot;
+      void store
+        .write(JSON.parse(snapshot) as SavedChatPreview)
+        .catch((error) =>
+          setStorageError(
+            error instanceof Error ? error.message : "无法保存聊天数据。",
+          ),
+        );
     };
-    setSessions((current) => [session, ...current]);
-    activateSession(session);
+    const timer = window.setTimeout(save, 160);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [snapshot, store, setStorageError]);
+  const selectChat = (id: string) => {
+    workspace.reset();
+    host.open(id);
   };
+  const newChat = (projectId?: string) => {
+    workspace.reset();
+    host.create(projectId);
+    workspace.focusComposer(true);
+  };
+  const fork = (id: string, turn?: string) => {
+    workspace.reset();
+    host.fork(id, turn);
+    workspace.focusComposer(true);
+  };
+  const setDraft = (text: string) => {
+    host.setDraft(text);
+    workspace.focusComposer();
+  };
+  const addFiles = (files: readonly File[]) => {
+    if (!files.length) return;
+    const additions = files.map((file) => {
+      const { image, previewError } = imageForFile(file);
+      return {
+        id: `attachment-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${++fileSequence.current}`}`,
+        name: file.name,
+        detail: previewError
+          ? "图片预览不可用 · 仅本地"
+          : `${formatBytes(file.size, "zh-CN")} · 仅本地`,
+        image,
+      };
+    });
+    host.setAttachments((current) => [...current, ...additions]);
+  };
+  const filePicker = useChatAttachmentPicker(addFiles);
+  const activeChat = host.chats.find(({ id }) => id === session.id);
+  const picker = useChatComposerCommands(session.draft.text, [
+    {
+      id: "plan",
+      label: session.settings.plan ? "关闭计划模式" : "开启计划模式",
+      onSelect: () => {
+        host.setDraft("");
+        host.setSettings({ plan: !session.settings.plan });
+      },
+    },
+    ...(activeChat
+      ? [
+          {
+            id: "rename",
+            label: "重命名聊天",
+            onSelect: () => {
+              host.setDraft("");
+              actions.rename(session.id);
+            },
+          },
+          {
+            id: "pin",
+            label: session.pinned ? "取消置顶" : "置顶聊天",
+            onSelect: () => {
+              host.setDraft("");
+              actions.run(() =>
+                host.commands.pin!(session.id, !session.pinned),
+              );
+            },
+          },
+          {
+            id: "fork",
+            label: "分支聊天",
+            onSelect: () => {
+              host.setDraft("");
+              fork(session.id);
+            },
+          },
+        ]
+      : []),
+    {
+      id: "status",
+      label: "查看聊天状态",
+      onSelect: () => {
+        host.setDraft("");
+        setShowStatus(true);
+      },
+    },
+  ]);
   useChatPreviewFrame(
     embeddedPreview,
     {
       scenario: demo.scenario,
       canPause: demo.canPause,
       paused: demo.paused,
-      speed: demo.speed,
+      speed,
       dark,
     },
     (command) => {
       switch (command.action) {
         case "select":
-          select(command.scenario);
+          workspace.closeReview();
+          host.selectFixture(command.scenario);
           break;
         case "pause":
-          if (demo.canPause) demo.togglePause();
+          if (demo.canPause) host.togglePause();
           break;
         case "speed":
-          demo.cycleSpeed();
+          setSpeed((value) => (value === 2 ? 0.5 : value * 2));
           break;
         case "theme":
           setDark((value) => !value);
@@ -271,344 +338,331 @@ export default function ChatExample({
       }
     },
   );
-  useLayoutEffect(() => {
-    if (!embeddedPreview || window.parent === window) return;
-    // Same document for dropdowns/dialogs rendered via portals; never theme the parent Lab.
-    const html = document.documentElement;
-    const original = html.dataset.mode;
-    html.dataset.mode = dark ? "dark" : "light";
-    return () => {
-      if (original === undefined) delete html.dataset.mode;
-      else html.dataset.mode = original;
-    };
-  }, [dark, embeddedPreview]);
-
-  const edit = (text: string, fromMenu = false) => {
-    setDraft(text);
-    if (fromMenu) requestAnimationFrame(() => editor.current?.focus());
-    else editor.current?.focus();
-  };
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSend) return;
-    const turn: PastTurn = {
-      id: ++sequence.current,
-      prompt,
-      attachments: sentAttachments,
-      status:
-        demo.view === "failed" || demo.view === "stopped"
-          ? demo.view
-          : "complete",
-      rich: demo.view === "rich",
-      visibleChars:
-        demo.view === "stopped"
-          ? demo.hasPartialReply
-            ? demo.streamLength
-            : 0
-          : undefined,
-    };
-    const submittedText = draft.trim();
-    if (submittedText) {
-      const nextTitle =
-        submittedText.length > 34
-          ? `${submittedText.slice(0, 34).trimEnd()}…`
-          : submittedText;
-      setSessions((current) =>
-        current.map((session) =>
-          session.id === activeSessionId && session.title === "新会话"
-            ? { ...session, title: nextTitle, description: "刚刚 · 本地示例" }
-            : session,
-        ),
-      );
-    }
-    setHistory((previous) => [...previous, turn]);
-    setPrompt(submittedText || "请查看这些附件（仅本地预览，不上传文件）。");
-    setSentAttachments(attachments);
-    setAttachments([]);
-    setDraft("");
-    select("replay");
-  };
+  const attachmentMenu: ActionMenuItem[] = [
+    {
+      kind: "checkbox",
+      label: "排队后续消息",
+      checked: session.queueFollowUps,
+      onCheckedChange: host.toggleQueue,
+    },
+    {
+      kind: "checkbox",
+      label: "计划模式",
+      checked: session.settings.plan,
+      onCheckedChange: (plan) => host.setSettings({ plan }),
+    },
+  ];
+  const composer = (
+    <ChatComposer
+      ref={workspace.composerRef}
+      layout="panel"
+      value={session.draft.text}
+      rows={1}
+      placeholder="和 SelfUI 一起工作"
+      aria-label="输入演示消息"
+      spellCheck={false}
+      {...picker.editorProps}
+      onValueChange={(value) => {
+        picker.reset();
+        host.setDraft(value);
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (canSend) {
+          host.submit();
+          workspace.focusComposer(true);
+        }
+      }}
+      onFilesPaste={addFiles}
+      onFilesDrop={addFiles}
+      submitDisabled={!canSend}
+      before={picker.picker}
+      queue={
+        session.queue.length > 0 ? (
+          <ChatMessageQueue
+            key={session.id}
+            layout="dock"
+            paused={session.queuePaused}
+            onResume={host.resumeQueue}
+            onEdit={host.editQueued}
+            onEditingChange={host.setQueueEditing}
+            onRemove={host.removeQueued}
+            onSteer={host.canSteer ? host.steerQueued : undefined}
+            items={session.queue.map((entry) => ({
+              id: entry.id,
+              text: entry.text,
+              attachmentCount: entry.attachments.length,
+              previewAttachment: entry.attachments[0],
+              attachments:
+                entry.attachments.length > 0 ? (
+                  <ChatAttachments items={entry.attachments} />
+                ) : undefined,
+            }))}
+          />
+        ) : undefined
+      }
+      attachments={
+        session.draft.attachments.length > 0 ? (
+          <ChatAttachments
+            items={session.draft.attachments}
+            onRemove={(id) =>
+              host.setAttachments((items) =>
+                items.filter((item) => item.id !== id),
+              )
+            }
+          />
+        ) : undefined
+      }
+      leading={
+        <>
+          <ChatComposerAttachmentsMenu onChooseFiles={filePicker.open} items={attachmentMenu} />
+          <ChatComposerSelect
+            label="演示权限"
+            kind={session.settings.permissions === "session" ? "full-access" : "restricted"}
+            summary={session.settings.permissions === "ask" ? "请求批准" : "完全访问"}
+            description="仅演示，不改变系统权限"
+            showChevron={false}
+            value={session.settings.permissions}
+            options={demoPermissions}
+            onValueChange={(value) => host.setSettings({ permissions: value === "session" ? "session" : "ask" })}
+          />
+          <ChatComposerPlanButton active={session.settings.plan} onActiveChange={(plan) => host.setSettings({ plan })} />
+        </>
+      }
+      options={
+        <ChatComposerModelPicker
+          label="演示模型和推理强度"
+          models={demoModels}
+          efforts={demoEfforts}
+          model={session.settings.model}
+          effort={session.settings.effort}
+          contextUsage={
+            activeTurn && {
+              used: session.turns.reduce(
+                (total, turn) =>
+                  total + turn.text.length +
+                  turn.steers.reduce((length, steer) => length + steer.text.length, 0),
+                0,
+              ),
+              limit: 4096,
+              label: "演示上下文用量（按已发送文本估算）",
+            }
+          }
+          onModelChange={(model) => host.setSettings({ model })}
+          onEffortChange={(effort) => host.setSettings({ effort })}
+        />
+      }
+      trailing={
+        <ChatComposerRunActions
+          mode={mode}
+          canSubmit={canSend}
+          onStop={demo.busy ? host.stop : undefined}
+          sendLabel="发送演示消息"
+          stopLabel="停止当前演示"
+        />
+      }
+      footerContext={
+        session.transient ? (
+          <>
+            <ChatComposerSelect
+              label="选择项目"
+              kind="project"
+              summary={project?.title ?? "没有项目"}
+              value={session.projectId ?? ""}
+              options={[
+                { value: "", label: "没有项目" },
+                ...state.projects.map(({ id, title }) => ({ value: id, label: title })),
+              ]}
+              onValueChange={(id) => host.setProject(id || undefined)}
+            />
+            <ChatComposerSelect
+              label="选择演示执行位置"
+              kind={session.settings.location === "Worktree" ? "worktree" : "local"}
+              value={session.settings.location}
+              options={demoLocations}
+              onValueChange={(location) => host.setSettings({ location: location === "Worktree" ? "Worktree" : "Local" })}
+            />
+          </>
+        ) : undefined
+      }
+    />
+  );
   return (
-    <section className="lab-chat-example" aria-label="编程聊天交互示例">
+    <>
       <ChatPage
         appearance="agent"
-        sidebar={
-          <ChatHistorySidebar
-            items={sessionItems}
-            onSelect={openSession}
-            onCreate={createSession}
-            description="选择最近会话，或开始一段新对话。"
-            footer="历史仅保留在当前页面内存中"
-          />
+        role="region"
+        aria-label="编程聊天交互示例"
+        {...workspace.pageProps}
+        notice={
+          storageError && <ChatPageNotice status="error">{storageError}</ChatPageNotice>
         }
         data-theme={dark ? "dark" : "light"}
         data-paused={demo.paused}
+        sidebar={
+          <ChatConversationSidebar
+            conversations={host.chats}
+            projects={state.projects}
+            currentId={session.id}
+            viewSwitcherLabel="切换 SelfUI 工作台视图"
+            {...workspace.sidebarProps}
+            actions={actions}
+            preferences={preferences}
+            onPreferencesChange={setPreferences}
+            onSelect={selectChat}
+            onCreate={newChat}
+            onAddProject={() => setProjectOpen(true)}
+          />
+        }
       >
         <ChatWorkspace
-          artifactOpen={embeddedPreview && reviewFile !== null}
-          artifact={
-            <ChatFileReview
-              file={reviewFile}
-              files={demo.view === "files" ? changedFiles : undefined}
-              onSelectFile={(path) => {
-                const file = changedFiles.find((item) => item.path === path);
-                if (file) setReviewFile(file);
-              }}
-              onClose={() => setReviewFile(null)}
-              dock={embeddedPreview}
-            />
-          }
+          artifactOpen={embeddedPreview && workspace.reviewOpen}
+          artifact={<ChatFileReview {...workspace.reviewProps} dock={embeddedPreview} />}
+          onFilesDrop={addFiles}
         >
           <ChatHeader
-            title={activeSession.title}
-            subtitle={subtitle}
-            leading={
-              <Button
-                className="sf-chat-sidebar-trigger"
-                size="icon"
-                variant="ghost"
-                aria-label="打开会话导航"
-                onClick={() => setNavigationOpen(true)}
-              >
-                <ArrowLeft aria-hidden="true" />
-              </Button>
+            title={session.title}
+            subtitle={
+              session.transient
+                ? undefined
+                : embeddedPreview
+                  ? `${project?.title ?? "没有项目"} · ${session.settings.location === "Worktree" ? "示例工作树" : "main"}`
+                  : subtitle
             }
-            wideActions={
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="查看演示文件差异"
-                title="查看更改"
-                disabled={!finished}
-                aria-expanded={reviewFile !== null}
-                onClick={() =>
-                  setReviewFile((current) => (current ? null : demoFile))
-                }
-              >
-                <FileDiff aria-hidden="true" />
-              </Button>
-            }
-            actions={
-              <ActionMenu
-                trigger={<Ellipsis aria-hidden="true" />}
-                label="会话菜单"
-                items={[
-                  {
-                    label: "把当前问题放入输入框",
-                    onSelect: () => edit(prompt, true),
-                  },
-                  {
-                    label: `切换${dark ? "浅色" : "深色"}外观`,
-                    onSelect: () => setDark(!dark),
-                  },
-                  {
-                    label: "查看示例更改",
-                    onSelect: () => setReviewFile(demoFile),
-                    disabled: !finished,
-                  },
-                ]}
-              />
-            }
-          />
-          <ChatThread
-            key={demo.run}
-            initialPosition={
-              demo.busy || demo.view === "files" ? "end" : "start"
-            }
-          >
-            {history.map((turn) => (
-              <section key={turn.id} aria-label="先前的对话">
-                <UserRequest
-                  prompt={turn.prompt}
-                  attachments={turn.attachments}
-                  onEdit={() => edit(turn.prompt)}
-                />
-                <ChatMessage speaker="assistant">
-                  {turn.status !== "failed" && turn.visibleChars !== 0 && (
-                    <SampleReply
-                      custom={turn.prompt !== initialPrompt}
-                      rich={turn.rich}
-                      visibleChars={turn.visibleChars}
-                    />
-                  )}
-                  {turn.status !== "complete" && (
-                    <ChatResponse>
-                      <p>
-                        {turn.status === "failed"
-                          ? "模拟命令执行失败，退出码 1。"
-                          : "已停止，未继续执行。"}
-                      </p>
-                    </ChatResponse>
-                  )}
-                </ChatMessage>
-              </section>
-            ))}
-            <section aria-label="当前对话">
-              <UserRequest
-                prompt={prompt}
-                attachments={sentAttachments}
-                onEdit={() => edit(prompt)}
-              />
-              <ChatDemoTurn
-                demo={demo}
-                prompt={prompt}
-                changedFiles={changedFiles}
-                openFile={setReviewFile}
-                onRetry={() => select("replay")}
-                onEdit={() => edit(prompt, true)}
-                onSuggestion={(suggestion) => {
-                  setDraft(suggestion);
-                  editor.current?.focus();
+            leading={<ChatSidebarToggle {...workspace.sidebarToggle} />}
+            actions={(activeTurn || activeChat) && (
+              <ChatHeaderActions
+                find={workspace.findToggle}
+                review={activeTurn && {
+                  open: workspace.reviewOpen,
+                  disabled: !finished,
+                  onToggle: reviewChanges,
+                  label: "查看演示文件差异",
                 }}
+                items={activeChat && actions.itemsFor(activeChat)}
               />
-            </section>
-          </ChatThread>
-          <ChatComposer
-            ref={editor}
-            layout="adaptive"
-            value={draft}
-            rows={1}
-            placeholder="Ask SelfUI to do anything"
-            aria-label="输入演示消息"
-            spellCheck={false}
-            onValueChange={setDraft}
-            onSubmit={submit}
-            submitDisabled={!canSend}
-            attachments={
-              attachments.length > 0 ? (
-                <ChatAttachments
-                  items={attachments}
-                  onRemove={(id) =>
-                    setAttachments((items) =>
-                      items.filter((item) => item.id !== id),
-                    )
-                  }
-                />
-              ) : undefined
-            }
-            leading={
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="添加附件"
-                onClick={() => fileInput.current?.click()}
-              >
-                <Plus aria-hidden="true" />
-              </Button>
-            }
-            options={
-              <>
-                <Select
-                  aria-label="选择演示模型"
-                  size="small"
-                  value={model}
-                  onValueChange={setModel}
-                >
-                  <option value="SelfUI">SelfUI</option>
-                  <option value="Assistant">Assistant</option>
-                </Select>
-                <Select
-                  aria-label="选择演示推理强度"
-                  size="small"
-                  value={effort}
-                  onValueChange={setEffort}
-                >
-                  {["Low", "Medium", "High"].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </Select>
-              </>
-            }
-            wideOptions={
-              <Select
-                aria-label="选择演示执行位置"
-                size="small"
-                value={location}
-                onValueChange={setLocation}
-              >
-                <option value="Local">Local</option>
-                <option value="Worktree">Worktree</option>
-              </Select>
-            }
-            trailing={
-              demo.busy ? (
-                <Button
-                  size="icon"
-                  variant="primary"
-                  aria-label="停止当前演示"
-                  onClick={demo.stop}
-                >
-                  <Square
-                    aria-hidden="true"
-                    width={12}
-                    height={12}
-                    fill="currentColor"
-                  />
-                </Button>
-              ) : (
-                <Button
-                  size="icon"
-                  variant="primary"
-                  type="submit"
-                  aria-label="发送演示消息"
-                  disabled={!canSend}
-                >
-                  <ArrowUp aria-hidden="true" />
-                </Button>
-              )
-            }
-            footerContext={
-              <>
-                <GitBranch aria-hidden="true" />
-                <span>
-                  main ·{" "}
-                  {location === "Worktree"
-                    ? "/workspace/chat-ui-worktree"
-                    : "/workspace/chat-ui"}
-                </span>
-              </>
-            }
+            )}
           />
-          <input
-            ref={fileInput}
-            type="file"
-            multiple
-            hidden
-            aria-label="选择本地附件"
-            onChange={(event) => {
-              const files = Array.from(event.currentTarget.files ?? []);
-              if (files.length) {
-                const added = files.map((file) => {
-                  const { image, previewError } = imageForFile(file);
-                  return {
-                    id: `attachment-${++sequence.current}`,
-                    name: file.name,
-                    detail: previewError
-                      ? "图片预览不可用 · 仅本地"
-                      : `${formatBytes(file.size, "zh-CN")} · 仅本地`,
-                    image,
+          {activeTurn ? (
+            <>
+              <ChatThread
+                key={session.id}
+                initialPosition={
+                  session.turns.length > 1 || demo.busy || demo.view === "files"
+                    ? "end"
+                    : "start"
+                }
+                find={workspace.find}
+              >
+                {session.turns.map((turn, index) => {
+                  const recent = index === session.turns.length - 1;
+                  const turnDemo = recent ? demo : getChatDemo(turn.snapshot);
+                  const files = demoChangesFor(turn.snapshot.scenario);
+                  const editable = !demo.busy;
+                  const onEdit = (text: string) => {
+                    if (recent) host.editTurn(session.id, turn.id, text);
+                    else setEdit({ session: session.id, turn: turn.id, text });
                   };
-                });
-                setAttachments((previous) => [...previous, ...added]);
-              }
-              event.currentTarget.value = "";
-            }}
-          />
+                  return (
+                    <ChatTurn
+                      key={`${turn.id}-${turn.revision}`}
+                      label={recent ? "当前对话" : "先前的对话"}
+                    >
+                      <ChatUserMessage
+                        text={turn.text}
+                        attachments={turn.attachments}
+                        onEdit={onEdit}
+                        allowEditing={editable}
+                      />
+                      {turn.steers.map((message) => (
+                        <ChatUserMessage
+                          key={message.id}
+                          text={message.text}
+                          attachments={message.attachments}
+                          steeringLabel="引导消息"
+                        />
+                      ))}
+                      {turn.planOnly ? (
+                        <ChatPlanProposal
+                          items={proposedPlan}
+                          note="这是本地示例计划；尚未执行任何操作。"
+                          applyDisabled={mode !== "send"}
+                          onApply={recent ? () => host.submit("请实施此计划。", true) : undefined}
+                        />
+                      ) : (
+                        <ChatDemoTurn
+                          demo={turnDemo}
+                          prompt={turn.text}
+                          changedFiles={files}
+                          openFile={(file) => workspace.openReview(file, turnDemo.view === "files" ? files : undefined)}
+                          onRetry={
+                            recent ? () => host.runAgain(turn.id) : undefined
+                          }
+                          onStop={recent ? host.stop : undefined}
+                          onApprove={
+                            recent
+                              ? (decision) => host.runAgain(turn.id, decision)
+                              : undefined
+                          }
+                          onFork={() => fork(session.id, turn.id)}
+                          onEdit={() => setDraft(turn.text)}
+                          onSuggestion={recent ? setDraft : undefined}
+                        />
+                      )}
+                    </ChatTurn>
+                  );
+                })}
+              </ChatThread>
+              {composer}
+            </>
+          ) : (
+            <ChatLanding
+              title="接下来要做什么？"
+              description="本地演示 · 不会调用模型或执行命令"
+            >
+              {composer}
+            </ChatLanding>
+          )}
+          {filePicker.input}
         </ChatWorkspace>
       </ChatPage>
-      <Dialog
-        open={navigationOpen}
-        onOpenChange={setNavigationOpen}
-        title="会话导航"
-        description="所有内容仅保留在当前页面内存，不读取或修改真实项目。"
-      >
-        <ChatSessionNavigation
-          items={sessionItems}
-          onSelect={openSession}
-          onCreate={createSession}
-          createLabel="新建会话"
+      {actions.dialogs}
+      <ConfirmDialog
+        open={Boolean(edit)}
+        onOpenChange={(open) => {
+          if (!open) setEdit(null);
+        }}
+        title="从这条消息重新开始？"
+        description="重新发送会替换这条消息，并移除本聊天中它之后的消息。需要保留原记录时，可先分支聊天。"
+        confirmLabel="重新发送"
+        onConfirm={async () => {
+          if (edit) host.editTurn(edit.session, edit.turn, edit.text);
+        }}
+      />
+      {projectOpen && (
+        <ChatProjectDialog
+          description="为本地示例创建聊天分组；不会打开或修改系统文件夹。"
+          onClose={() => setProjectOpen(false)}
+          validate={(name) =>
+            state.projects.some(({ title }) => title.toLocaleLowerCase() === name.toLocaleLowerCase())
+              ? "已存在同名项目。"
+              : undefined
+          }
+          onCreate={(name) => {
+            host.addProject(name);
+            setPreferences((current) => ({ ...current, activity: false, grouping: "project" }));
+          }}
         />
+      )}
+      <Dialog open={showStatus} onOpenChange={setShowStatus} title="聊天状态">
+        <KeyValue items={[
+          { label: "聊天 ID", value: session.id },
+          { label: "项目", value: project?.title ?? "没有项目" },
+          { label: "模型 / 推理强度", value: `${session.settings.model} / ${session.settings.effort}` },
+          { label: "模式", value: session.settings.plan ? "计划" : "普通" },
+          { label: "等待发送", value: `${session.queue.length} 条` },
+        ]} />
       </Dialog>
-    </section>
+    </>
   );
 }

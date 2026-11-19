@@ -7,11 +7,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ButtonHTMLAttributes,
   type ComponentProps,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Slot } from "@radix-ui/react-slot";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -71,7 +71,7 @@ export function Button({
   asChild,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> &
+}: ComponentProps<"button"> &
   VariantProps<typeof buttonStyle> & { busy?: boolean; asChild?: boolean }) {
   const Comp = asChild ? Slot : "button";
   return (
@@ -814,6 +814,12 @@ export function Meter({
     </div>
   );
 }
+/** Writes text as part of a user action; the caller owns success and failure feedback. */
+export async function copyText(value: string) {
+  const clipboard = globalThis.navigator?.clipboard;
+  if (!clipboard?.writeText) throw new Error("当前环境无法访问剪贴板。");
+  await clipboard.writeText(value);
+}
 function useCopyFeedback(value: string) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
@@ -827,10 +833,7 @@ function useCopyFeedback(value: string) {
   const copy = async () => {
     clearTimeout(timeout.current);
     try {
-      if (!navigator.clipboard?.writeText) {
-        throw new Error("Clipboard API is unavailable");
-      }
-      await navigator.clipboard.writeText(value);
+      await copyText(value);
       setCopied(true);
       setError(false);
       timeout.current = setTimeout(() => setCopied(false), 2000);
@@ -1471,6 +1474,7 @@ export function Dialog({
   busy = false,
   dismissible = true,
   className,
+  initialFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -1482,6 +1486,7 @@ export function Dialog({
   busy?: boolean;
   dismissible?: boolean;
   className?: string;
+  initialFocus?: RefObject<HTMLElement | null>;
 }) {
   const returnFocus = useRef<HTMLElement | null>(null);
   return (
@@ -1496,8 +1501,12 @@ export function Dialog({
         <DialogPrimitive.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
           className={cn("ui-dialog", size === "sheet" && "ui-sheet", className)}
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             returnFocus.current = dialogReturnTarget();
+            if (initialFocus?.current) {
+              event.preventDefault();
+              initialFocus.current.focus({ preventScroll: true });
+            }
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
@@ -1619,51 +1628,200 @@ export function ConfirmDialog({
     </AlertPrimitive.Root>
   );
 }
+export type ActionMenuItem =
+  | {
+      kind?: "item";
+      label: string;
+      icon?: ReactNode;
+      onSelect: () => void;
+      danger?: boolean;
+      disabled?: boolean;
+    }
+  | {
+      kind: "checkbox";
+      label: string;
+      checked: boolean;
+      onCheckedChange: (checked: boolean) => void;
+      disabled?: boolean;
+    }
+  | {
+      kind: "radio-group";
+      label: string;
+      value: string;
+      onValueChange: (value: string) => void;
+      options: readonly { value: string; label: string; disabled?: boolean }[];
+    }
+  | { kind: "separator" }
+  | {
+      kind: "submenu";
+      label: string;
+      icon?: ReactNode;
+      items: readonly ActionMenuItem[];
+      disabled?: boolean;
+    }
+  | {
+      kind: "label";
+      label: ReactNode;
+      action?: {
+        label: string;
+        icon?: ReactNode;
+        onSelect: () => void;
+      };
+    };
+
 export function ActionMenu({
   trigger,
+  triggerProps,
   label,
   items,
+  align = "end",
+  side,
+  sideOffset = 6,
+  contentClassName,
+  open,
+  onOpenChange,
+  modal,
 }: {
   trigger: ReactNode;
+  triggerProps?: Pick<
+    ComponentProps<typeof Button>,
+    "className" | "disabled" | "ref" | "size" | "title"
+  >;
   label: string;
-  items: {
-    label: string;
-    icon?: ReactNode;
-    onSelect: () => void;
-    danger?: boolean;
-    disabled?: boolean;
-  }[];
+  items: readonly ActionMenuItem[];
+  align?: "start" | "center" | "end";
+  side?: ComponentProps<typeof MenuPrimitive.Content>["side"];
+  sideOffset?: number;
+  contentClassName?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  modal?: boolean;
 }) {
+  const renderItems = (entries: readonly ActionMenuItem[]): ReactNode =>
+    entries.map((item, index) => {
+      if (item.kind === "radio-group") {
+        return (
+          <MenuPrimitive.RadioGroup
+            key={`radio-${index}`}
+            aria-label={item.label}
+            value={item.value}
+            onValueChange={item.onValueChange}
+          >
+            {item.options.map((option) => (
+              <MenuPrimitive.RadioItem
+                key={option.value}
+                className="ui-menu-item ui-menu-radio"
+                value={option.value}
+                disabled={option.disabled}
+              >
+                <span>{option.label}</span>
+                <MenuPrimitive.ItemIndicator className="ui-menu-check-indicator">
+                  <Check aria-hidden="true" />
+                </MenuPrimitive.ItemIndicator>
+              </MenuPrimitive.RadioItem>
+            ))}
+          </MenuPrimitive.RadioGroup>
+        );
+      }
+      if (item.kind === "submenu") {
+        return (
+          <MenuPrimitive.Sub key={`sub-${index}-${item.label}`}>
+            <MenuPrimitive.SubTrigger
+              className="ui-menu-item ui-menu-submenu"
+              disabled={item.disabled}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+              <ChevronRight aria-hidden="true" />
+            </MenuPrimitive.SubTrigger>
+            <MenuPrimitive.Portal>
+              <MenuPrimitive.SubContent
+                className={cn("ui-menu", contentClassName)}
+                sideOffset={4}
+                collisionPadding={12}
+              >
+                {renderItems(item.items)}
+              </MenuPrimitive.SubContent>
+            </MenuPrimitive.Portal>
+          </MenuPrimitive.Sub>
+        );
+      }
+      if (item.kind === "separator") {
+        return (
+          <MenuPrimitive.Separator
+            className="ui-menu-separator"
+            key={`separator-${index}`}
+          />
+        );
+      }
+      if (item.kind === "label") {
+        return (
+          <div className="ui-menu-label" key={`label-${index}`}>
+            <span>{item.label}</span>
+            {item.action && (
+              <MenuPrimitive.Item
+                className="ui-menu-label-action"
+                aria-label={item.action.label}
+                title={item.action.label}
+                onSelect={item.action.onSelect}
+              >
+                {item.action.icon}
+              </MenuPrimitive.Item>
+            )}
+          </div>
+        );
+      }
+      if (item.kind === "checkbox") {
+        return (
+          <MenuPrimitive.CheckboxItem
+            className="ui-menu-item ui-menu-checkbox"
+            key={`checkbox-${index}`}
+            checked={item.checked}
+            disabled={item.disabled}
+            onCheckedChange={item.onCheckedChange}
+            onSelect={(event) => event.preventDefault()}
+          >
+            <span>{item.label}</span>
+            <MenuPrimitive.ItemIndicator className="ui-menu-check-indicator">
+              <Check aria-hidden="true" />
+            </MenuPrimitive.ItemIndicator>
+          </MenuPrimitive.CheckboxItem>
+        );
+      }
+      return (
+        <MenuPrimitive.Item
+          className={cn("ui-menu-item", item.danger && "danger")}
+          key={`item-${index}-${item.label}`}
+          disabled={item.disabled}
+          onSelect={item.onSelect}
+        >
+          {item.icon}
+          {item.label}
+        </MenuPrimitive.Item>
+      );
+    });
   return (
-    <MenuPrimitive.Root>
+    <MenuPrimitive.Root open={open} onOpenChange={onOpenChange} modal={modal}>
       <MenuPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon" aria-label={label}>
+        <Button variant="ghost" size="icon" {...triggerProps} aria-label={label}>
           {trigger}
         </Button>
       </MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
         <MenuPrimitive.Content
-          className="ui-menu"
-          sideOffset={6}
+          className={cn("ui-menu", contentClassName)}
+          side={side}
+          sideOffset={sideOffset}
           collisionPadding={12}
-          align="end"
+          align={align}
         >
-          {items.map((item) => (
-            <MenuPrimitive.Item
-              className={cn("ui-menu-item", item.danger && "danger")}
-              key={item.label}
-              disabled={item.disabled}
-              onSelect={item.onSelect}
-            >
-              {item.icon}
-              {item.label}
-            </MenuPrimitive.Item>
-          ))}
+          {renderItems(items)}
         </MenuPrimitive.Content>
       </MenuPrimitive.Portal>
     </MenuPrimitive.Root>
   );
 }
+
 export function Tabs({
   value,
   onValueChange,

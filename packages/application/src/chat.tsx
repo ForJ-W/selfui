@@ -1,9 +1,11 @@
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type FormEventHandler,
   type ReactNode,
@@ -11,25 +13,135 @@ import {
 import { CodeBlock, Textarea, cn } from "@selfui/core";
 import { ChatMarkdown } from "./chat-markdown";
 
+const sidebarDesktopMedia = "(min-width: 900px)";
+const getWideSidebar = () =>
+  globalThis.matchMedia?.(sidebarDesktopMedia).matches ?? false;
+const subscribeWideSidebar = (notify: () => void) => {
+  const media = globalThis.matchMedia?.(sidebarDesktopMedia);
+  media?.addEventListener?.("change", notify);
+  return () => media?.removeEventListener?.("change", notify);
+};
+export function useChatSidebarWide() {
+  return useSyncExternalStore(
+    subscribeWideSidebar,
+    getWideSidebar,
+    () => false,
+  );
+}
+
 export function ChatPage({
   appearance,
   sidebar,
+  sidebarOpen = false,
+  sidebarCollapsed,
+  sidebarId,
+  onSidebarOpenChange,
+  sidebarCloseLabel = "关闭会话导航",
+  notice,
   ...props
 }: ComponentProps<"div"> & {
   appearance?: "agent";
   sidebar?: ReactNode;
+  sidebarOpen?: boolean;
+  /** When provided, allows a desktop rail to be collapsed independently of the narrow drawer. */
+  sidebarCollapsed?: boolean;
+  sidebarId?: string;
+  onSidebarOpenChange?: (open: boolean) => void;
+  sidebarCloseLabel?: string;
+  notice?: ReactNode;
 }) {
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const onSidebarChange = useRef(onSidebarOpenChange);
+  useLayoutEffect(() => {
+    onSidebarChange.current = onSidebarOpenChange;
+  }, [onSidebarOpenChange]);
+  const wide = useChatSidebarWide();
+  const drawer = Boolean(sidebar && sidebarOpen && !wide);
+  useEffect(() => {
+    if (!drawer || !sidebarRef.current) return;
+    const previous =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const panel = sidebarRef.current;
+    const focusable = () =>
+      [
+        ...panel.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex='-1'])",
+        ),
+      ].filter(
+        (item) => item.tabIndex >= 0 && !item.closest("[hidden], [inert]"),
+      );
+    (
+      panel.querySelector<HTMLElement>("[aria-current='page']") ??
+      panel.querySelector<HTMLElement>("[data-sidebar-initial-focus]") ??
+      focusable()[0]
+    )?.focus({ preventScroll: true });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      const inDrawer =
+        event.target instanceof Node && panel.contains(event.target);
+      if (
+        event.key === "Escape" &&
+        (inDrawer ||
+          event.target === document ||
+          event.target === document.body)
+      ) {
+        event.preventDefault();
+        onSidebarChange.current?.(false);
+      } else if (event.key === "Tab" && inDrawer) {
+        const tabs = focusable();
+        const first = tabs[0];
+        const last = tabs.at(-1);
+        if (event.target === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previous?.focus({ preventScroll: true });
+    };
+  }, [drawer]);
   return (
     <div
       {...props}
       data-appearance={appearance}
       data-sidebar={sidebar ? "" : undefined}
+      data-sidebar-open={drawer ? "" : undefined}
+      data-sidebar-collapsible={
+        sidebar && sidebarCollapsed !== undefined ? "" : undefined
+      }
+      data-sidebar-collapsed={sidebar && sidebarCollapsed ? "" : undefined}
       className={cn("sf-chat-page", props.className)}
     >
+      {notice}
       {sidebar ? (
         <>
-          <div className="sf-chat-page-sidebar">{sidebar}</div>
-          <div className="sf-chat-page-main">{props.children}</div>
+          <div
+            ref={sidebarRef}
+            id={sidebarId}
+            className="sf-chat-page-sidebar"
+            role={drawer ? "dialog" : undefined}
+            aria-modal={drawer ? true : undefined}
+            aria-label={drawer ? "会话导航" : undefined}
+          >
+            {sidebar}
+          </div>
+          {drawer && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className="sf-chat-page-sidebar-scrim"
+              aria-label={sidebarCloseLabel}
+              onClick={() => onSidebarOpenChange?.(false)}
+            />
+          )}
+          <div className="sf-chat-page-main" inert={drawer}>
+            {props.children}
+          </div>
         </>
       ) : (
         props.children
@@ -37,6 +149,7 @@ export function ChatPage({
     </div>
   );
 }
+
 export function ChatHeader({
   title,
   status,
@@ -60,13 +173,13 @@ export function ChatHeader({
         {subtitle && <div className="sf-chat-subtitle">{subtitle}</div>}
         {status}
       </div>
-      {wideActions ? (
+      {(wideActions || actions) && (
         <div className="sf-chat-header-actions">
-          <div className="sf-chat-header-wide-actions">{wideActions}</div>
+          {wideActions && (
+            <div className="sf-chat-header-wide-actions">{wideActions}</div>
+          )}
           {actions}
         </div>
-      ) : (
-        actions
       )}
     </header>
   );
@@ -75,16 +188,32 @@ export function ChatWorkspace({
   artifactOpen,
   artifact,
   children,
+  onFilesDrop,
+  onDragOver,
+  onDrop,
   ...props
 }: ComponentProps<"div"> & {
   artifactOpen?: boolean;
   artifact?: ReactNode;
+  /** Files dropped outside the composer. A nested handler can claim the drop first. */
+  onFilesDrop?: (files: readonly File[]) => void;
 }) {
   return (
     <div
       {...props}
       className={cn("sf-chat-workspace", props.className)}
       data-source={artifactOpen ? "open" : undefined}
+      onDragOver={onFilesDrop ? (event) => {
+        onDragOver?.(event);
+        if (!event.defaultPrevented && event.dataTransfer.types.includes("Files"))
+          event.preventDefault();
+      } : onDragOver}
+      onDrop={onFilesDrop ? (event) => {
+        onDrop?.(event);
+        if (event.defaultPrevented || !event.dataTransfer.files.length) return;
+        event.preventDefault();
+        onFilesDrop(Array.from(event.dataTransfer.files));
+      } : onDrop}
     >
       {artifact !== undefined ? (
         <>
@@ -97,6 +226,28 @@ export function ChatWorkspace({
     </div>
   );
 }
+
+/** The empty/new chat has its own composer, before any transcript exists. */
+export function ChatLanding({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="sf-chat-home">
+      <div className="sf-chat-welcome">
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function ChatMessage({
   speaker,
   actions,
@@ -182,25 +333,38 @@ export type ChatComposerProps = Omit<
 > & {
   onSubmit: FormEventHandler<HTMLFormElement>;
   onValueChange: (value: string) => void;
+  /** Opt in to dropping files on the entire composer, not only the text field. */
+  onFilesDrop?: (files: readonly File[]) => void;
+  /** Collect pasted files without discarding any accompanying plain text. */
+  onFilesPaste?: (files: readonly File[]) => void;
   leading?: ReactNode;
   options?: ReactNode;
   wideOptions?: ReactNode;
   trailing?: ReactNode;
   attachments?: ReactNode;
+  /** A queue above the editor; ChatMessageQueue in dock layout tucks under a panel. */
+  queue?: ReactNode;
+  before?: ReactNode;
   footer?: ReactNode;
   footerContext?: ReactNode;
-  layout?: "stacked" | "adaptive";
+  /** Panel keeps editing and actions on separate rows; adaptive can use a single row. */
+  layout?: "stacked" | "adaptive" | "panel";
   submitDisabled?: boolean;
 };
 /** Shared composer owns IME-safe Enter/Shift+Enter and visual control treatment. */
 export function ChatComposer({
   onSubmit,
   onValueChange,
+  onFilesDrop,
+  onFilesPaste,
+  onPaste,
   leading,
   options,
   wideOptions,
   trailing,
   attachments,
+  queue,
+  before,
   footer,
   footerContext,
   layout = "stacked",
@@ -215,13 +379,23 @@ export function ChatComposer({
   const startRef = useRef<HTMLDivElement>(null);
   const optionsRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const fileDragDepth = useRef(0);
+  const [fileDragActive, setFileDragActive] = useState(false);
   useImperativeHandle(forwardedRef, () => inputRef.current!, []);
   const [expanded, setExpanded] = useState(false);
   const hasAttachments = Boolean(attachments);
   const measure = useCallback(() => {
     const input = inputRef.current;
     const form = formRef.current;
-    if (!input || !form || layout !== "adaptive") return;
+    if (!input || !form || layout === "stacked") return;
+
+    if (layout === "panel") {
+      const scrollTop = input.scrollTop;
+      input.style.height = "0px";
+      input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
+      input.scrollTop = scrollTop;
+      return;
+    }
 
     const formStyle = getComputedStyle(form);
     const width = form.clientWidth;
@@ -229,6 +403,7 @@ export function ChatComposer({
       width -
       (parseFloat(formStyle.paddingLeft) || 0) -
       (parseFloat(formStyle.paddingRight) || 0) -
+      3 * (parseFloat(formStyle.columnGap) || 0) -
       (startRef.current?.offsetWidth ?? 0) -
       (optionsRef.current?.offsetWidth ?? 0) -
       (endRef.current?.offsetWidth ?? 0);
@@ -258,7 +433,7 @@ export function ChatComposer({
   }, [hasAttachments, layout]);
   useLayoutEffect(() => {
     const input = inputRef.current;
-    if (!input || layout !== "adaptive") return;
+    if (!input || layout === "stacked") return;
     const originalHeight = input.style.height;
     let frame: number | null = null;
     // Sizing mutates the observed form; defer it outside observer delivery.
@@ -284,16 +459,49 @@ export function ChatComposer({
       observer?.disconnect();
       if (frame !== null) window.cancelAnimationFrame(frame);
       if (!observer) window.removeEventListener("resize", measure);
-      // Adaptive sizing is opt-in; restore the caller's height when leaving it.
+      // Measured layouts are opt-in; restore the caller's height when leaving them.
       input.style.height = originalHeight;
     };
   }, [layout, measure]);
   useLayoutEffect(measure, [measure, props.value, expanded]);
-  const blocked = submitDisabled || props.disabled || props.readOnly;
+  const editingBlocked = props.disabled || props.readOnly;
+  const blocked = submitDisabled || editingBlocked;
   return (
-    <div className="sf-chat-compose-stack">
+    <div
+      className="sf-chat-compose-stack"
+      data-composer-layout={layout === "panel" ? layout : undefined}
+    >
+      {queue && <div className="sf-chat-compose-queue">{queue}</div>}
+      {before && <div className="sf-chat-compose-before">{before}</div>}
       <form
         ref={formRef}
+        onDragEnter={onFilesDrop && ((event) => {
+          if (event.defaultPrevented || !event.dataTransfer.types.includes("Files"))
+            return;
+          event.preventDefault();
+          if (!editingBlocked) {
+            fileDragDepth.current++;
+            setFileDragActive(true);
+          }
+        })}
+        onDragOver={onFilesDrop && ((event) => {
+          if (event.defaultPrevented || !event.dataTransfer.types.includes("Files"))
+            return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = editingBlocked ? "none" : "copy";
+        })}
+        onDragLeave={onFilesDrop && (() => {
+          fileDragDepth.current = Math.max(0, fileDragDepth.current - 1);
+          if (!fileDragDepth.current) setFileDragActive(false);
+        })}
+        onDrop={onFilesDrop && ((event) => {
+          fileDragDepth.current = 0;
+          setFileDragActive(false);
+          const files = Array.from(event.dataTransfer.files);
+          if (event.defaultPrevented || !files.length) return;
+          event.preventDefault();
+          if (!editingBlocked) onFilesDrop(files);
+        })}
         onSubmit={(event) => {
           if (blocked) {
             event.preventDefault();
@@ -302,12 +510,17 @@ export function ChatComposer({
           onSubmit(event);
         }}
         className="sf-chat-composer"
+        data-drag-active={
+          onFilesDrop && !editingBlocked && fileDragActive ? "" : undefined
+        }
         data-layout={
           layout === "adaptive"
             ? expanded || hasAttachments
               ? "expanded"
               : "compact"
-            : undefined
+            : layout === "panel"
+              ? layout
+              : undefined
         }
       >
         {attachments && (
@@ -317,6 +530,12 @@ export function ChatComposer({
           ref={inputRef}
           {...props}
           className={cn("sf-chat-prompt", className)}
+          onPaste={onFilesPaste ? (event) => {
+            onPaste?.(event);
+            if (editingBlocked || event.defaultPrevented || !event.clipboardData.files.length) return;
+            if (!event.clipboardData.getData("text/plain")) event.preventDefault();
+            onFilesPaste(Array.from(event.clipboardData.files));
+          } : onPaste}
           onChange={(event) => {
             onValueChange(event.target.value);
             measure();
@@ -340,11 +559,13 @@ export function ChatComposer({
           <div className="sf-chat-composer-start" ref={startRef}>
             {leading}
           </div>
-          {(layout === "adaptive" || options || wideOptions) && (
+          {(layout !== "stacked" || options || wideOptions) && (
             <div className="sf-chat-composer-options" ref={optionsRef}>
               {options}
               {wideOptions && (
-                <div className="sf-chat-composer-wide-options">{wideOptions}</div>
+                <div className="sf-chat-composer-wide-options">
+                  {wideOptions}
+                </div>
               )}
             </div>
           )}

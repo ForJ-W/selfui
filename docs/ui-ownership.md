@@ -6,6 +6,8 @@ Consumer applications own APIs, schemas, permissions, routing, authentication ru
 
 Do not add per-product branches, storage keys or business endpoints to the UI packages. Do not copy components into applications, edit node_modules or override package internals using descendant selectors, inline styles, Tailwind colors/borders/shadows, or private CSS. Missing capabilities are implemented and tested here first.
 
+The Lab Chat application is an example of this boundary: the inner Chat view has no Lab-specific widgets or styles. Its host supplies data, storage and callbacks, while the public packages own keyboard/focus, menus, attachment interaction, review and other reusable behavior. `check:boundaries` applies the ownership audit to this view; the outer Lab-only playback toolbar is not part of it.
+
 ## Added capabilities
 
 - `@selfui/core`: `Disclosure` (native details semantics, accessible summary, optional icon/meta/activity treatment). `downloadResource` owns the browser anchor interaction while hosts obtain/authorize resource URLs. `CodeEditor` and table min-width/column-width options remove host editor/table skins. `CheckboxGroup.hideLabel` preserves its accessible legend without host selectors.

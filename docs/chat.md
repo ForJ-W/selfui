@@ -7,8 +7,34 @@
 
 SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 标题栏、48rem 阅读列和紧凑/展开输入布局。手机采用 Mac 上的 390px 参考页：64px 标题栏、16px 正文边距和适合触控的双行输入工具区；这不是官方移动端界面。两份参考都只用于对照，不嵌入页面、不拷贝应用产物。
 
+## 桌面交互对照
+
+交互以本机 Windows Codex `26.1111.2228.0` 的安装包界面资源及快捷键声明为参考。复刻范围是左侧会话导航与中央会话；公共组件不绑定 Codex 应用或其数据。
+
+| 区域 | SelfUI / Lab 的可操作流程 |
+| --- | --- |
+| 会话侧栏 | 活动与优先事项、置顶、定时任务状态、按日期显示最近聊天；普通视图可按项目、连接或单列表组织。支持排序、手动拖动/上移/下移、折叠和显示更多。 |
+| 会话管理 | 行右键或 `…` 打开菜单。可重命名、置顶、标记已读/未读、移至项目和批量选择；永久删除须单独确认。Chat 不提供归档入口或归档视图。 |
+| 打开与查找 | 新会话先进入空白输入页，可选项目、执行位置；首次发送后才写入列表。侧栏搜索按钮或 `Ctrl/⌘+K` 搜索全部聊天；标题栏放大镜或 `Ctrl/⌘+F` 在当前已展开的记录内查找并跳到命中位置。侧栏也可收起，窄屏使用同一份数据的抽屉。 |
+| 编辑与回复 | 草稿、附件、历史、队列和运行状态按会话隔离；后台运行不随切换暂停。行内编辑不会覆盖输入框草稿，重发旧消息会在确认后替换后续记录。可分支聊天或从某条回复分支、复制消息和导出 Markdown。 |
+| 输入与运行 | 粘贴/拖放/选择附件，模型、推理强度、计划模式、执行位置及权限选择；可在运行中排队或向当前回复发送引导。排队消息可预览、编辑或删除，中断后须明确恢复。`/plan`、`/status`、`/rename` 等命令与普通发送分离。 |
+
+`ChatConversationSidebar` 和标题栏可共享 `useChatConversationActions`。宿主把操作绑定到 `ChatConversationCommands`、传入最新会话和偏好；缺少宿主回调的变更不会出现。异步命令失败必须拒绝 Promise，组件保留入口显示错误。渲染 `actions.dialogs` 一次，独立菜单可复用 `actions.itemsFor(chat)`。「项目」「最近」独立折叠；用 `preferences.collapsedSections` 保存折叠状态，区内选项承载组织方式与排序。操作反馈与多选只在需要时出现在工具栏，不占据侧栏底部。可选 `brandMenu` 接入宿主自己的视图切换。`ChatMessageQueue` 由宿主存储和分派；`onEditingChange` 通知宿主保留编辑中的队首，停止与引导不会自动执行其他项。`useChatComposerCommands(value, commands)` 返回 `editorProps`（传给 `ChatComposer`）和 `picker`（放在 `before`），不要让选中命令同时提交表单。
+
+完整 Lab 内嵌预览使用浏览器 IndexedDB，仅保存本站点示例的文字、草稿、会话记录、队列和侧栏偏好，不导入本机 Codex 历史，也不上传或保存用户文件的字节。刷新后用户附件仅保留名称/详情，未结束的本地回放按中断恢复，排队消息不会自动发送；实例间检测到旧快照时不会覆盖已有记录。旧版本标记为归档的聊天按普通聊天载入；下线的 `new-api` 样例会话不再显示，用户创建的会话和用户补充的消息、附件与草稿不受影响。显式场景和画板模板使用内存态。模型推理、工具执行、文件授权、真实工作树、SSH/云端交接、定时调度、原生窗口/IDE 集成均需宿主另行接入，当前 Lab 不执行这些动作。
+
+## UI 归属
+
+Lab 的实际 Chat 页只组合 `@selfui/application` 与 `@selfui/core`，不维护聊天专属样式或原生控件。公共包负责标题栏、侧栏切换与焦点、Ctrl/⌘ 快捷键、审阅选择、消息编辑和反馈、附件选择/拖放/粘贴、输入区选择器、菜单及项目弹窗。聊天行的三个点继承行表面，不单独绘制底色；菜单和键盘焦点仍可用。
+
+`useChatWorkspaceControls` 返回 `pageProps`、`sidebarProps`、`sidebarToggle`、`find` 和 `reviewProps`，分别连接布局、侧栏、标题栏、聊天记录和审阅。用 `reset()` 在切换会话时清理临时视图。`useChatConversationActions` 可选接收宿主的 `fork`、`canFork` 和 Markdown 文本提供方；公共层拥有菜单、剪贴板交互和反馈。`useChatAttachmentPicker` 负责浏览器选择动作，`ChatComposer.onFilesPaste/onFilesDrop` 与 `ChatWorkspace.onFilesDrop` 交付文件；`useChatAttachmentImages` 只管理传入的本地缩略图引用。宿主仍决定文件校验、上传、数据持久化、会话操作的权限和实际命令执行。
+
+`npm run check:boundaries` 对 Chat 源码运行公共 UI 归属检查，阻止私有样式、原生控件和本地剪贴板/预览实现回流。Lab 外层的设备/演示工具、回放状态、示例数据、iframe 协议和存储不属于 Chat 公共交互。
+
 ## 样式对照
 
+- 输入区：按本机 Windows 版的独立底板重做；浅色使用白底和细边线/阴影，agent 深色使用 `#282828`。宽视图短草稿可单行，换行或带附件时把编辑区移到工具行上方；附件在草稿上方，添加/权限在左，模型/推理与发送在右。新会话可在输入区下方提供项目和执行位置，现有会话不重复显示新建选项。
+- 活动入口：使用铃铛和独立的待处理提示点，不是系统通知开关。未读、等待用户处理或失败时显示提示点；单纯运行仍在活动列表里，但不会点亮铃铛。选中状态只表示当前正在看活动视图。
 - 桌面：核对安装包 renderer 的 `getw`/`XSEO` 活动分隔、`BI7J`/`hCjf` 工具摘要、`tHoD` 分组间距、`O3Io` 命令摘要和 `PuGl` Shell 卡片。桌面摘要按内容宽度布局，耗时与箭头紧跟摘要，展开命令后不在宽视图重复完整命令；分组间隔 4px。
 - 桌面正文：参照 `11e93e921fb1.css` 的 Markdown 节奏（14px 字号、1.625 行高、标题行高 7 个排版单位、列表后段落 2 个单位间距），而不是对所有子元素统一加 gap。正文建立块格式化上下文，避免首尾 margin 穿透活动区。手机继续以 Mac 参考页为准，正文 15px / 1.85，工具行按触控尺寸。
 - 代码块：桌面单行 48px、窄容器单行 44px（含边框）；`snippet` 明确排除 `panel` 的手机换行工具栏规则，语言标签和复制保持同一行。普通 `panel` 继续保留原有工具栏布局。窄容器默认只显示主要复制操作，不隐式增加下载。
@@ -18,15 +44,20 @@ SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 
 ## 模块边界
 
 - `packages/application/src/chat.tsx`：既有聊天布局、消息、安全文本/代码内容与输入框。新增能力均为可选参数；不传 `appearance` / `layout` 时保留既有调用与外观。
-- `packages/application/src/chat-agent.css`：独立的 agent 外观、阅读宽度、响应式标题/操作栏和输入框排版；仅在选用 agent 外观或 adaptive 输入时生效。局部浅/深色 token 不修改宿主根主题。
+- `packages/application/src/chat-agent.css`、`chat-composer.css`：局部 agent 主题与独立的编辑底板、工具区和自适应布局，不修改宿主根主题。
+- `packages/application/src/chat-composer-controls.tsx`：公共输入工具菜单和模型/推理选择器；复用 `@selfui/core` 的 `ActionMenu` 单选组、子菜单、文字触发器和定位。
+- `packages/application/src/chat-activity-view-button.tsx`：受控活动入口和待处理提示点；高阶侧栏从会话状态计算提示，应用不需要重画图标。
 - `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、执行计划、只读终端、差异、批准、回复操作及跟随阅读位置的聊天记录。
 - `packages/application/src/chat-attachments.tsx`、`chat-attachments.css`：独立公共附件条与受控图片预览；图片横排无可见文件名，普通文件保留名称，资源 URL 由宿主管理。
 - `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、追问建议、会话导航、运行反馈和文件列表。
+- `packages/application/src/chat-conversation-sidebar.tsx`、`chat-conversation-actions.tsx`：可复用的侧栏、搜索、排序及共用会话操作；不包含存储或权限运行时。
+- `packages/application/src/chat-composer-interaction.tsx`、`chat-transcript-find.tsx`：受控队列、行内编辑、提交状态、斜杠提示和当前记录搜索。
 - `packages/application/src/chat-markdown.tsx`：可选安全 Markdown/GFM 解析，共用 `.sf-chat-prose` 与 SelfUI snippet 代码块；宿主通过 `ChatContent format="markdown"` 或 `ChatMarkdown` 选择。
 - `packages/application/src/chat-tool-details.tsx`：公共探索步骤、工具参数/响应和元信息展示。
 - `packages/core/src/index.tsx`：既有 `CodeBlock` 增加独立 `snippet` 变体；通用 `panel` 模式不变。
 - `packages/application/src/chat-review.tsx`：变更摘要和文件审阅；差异与源码共用同一份宿主数据，桌面可停靠，窄视口用对话框。
-- `apps/lab/src/applications/ai-agent/chat/ChatExample.tsx`、`ChatDemoTurn.tsx`：宿主组合、内存草稿、附件元数据、演示交互和示例内容。
+- `packages/application/src/chat-workspace-controls.tsx`、`chat-message-controls.tsx`、`chat-attachment-interaction.tsx`、`chat-project-dialog.tsx`：公共会话视图控制、消息动作、附件交互和项目弹窗。
+- `apps/lab/src/applications/ai-agent/chat/ChatExample.tsx`、`ChatDemoTurn.tsx`：组合公共能力，传入草稿、附件元数据、演示状态、动作回调和示例内容。
 - `apps/lab/src/applications/ai-agent/chat/chat-demo.ts`：仅 Lab 的合成回放时钟；入口状态包括多文件与附件、大量文件、完成、完整过程、思考、命令、工具、流式、失败、批准、停止和丰富内容。大量文件只替换文件清单数据，沿用多文件的已完成展示，不改变回放时钟。完整过程按思考 → 探索 → 第一条命令 → 文件/工具 → 验证命令 → 流式 → 完成推进；单一虚拟毫秒时钟控制阶段、输出与各命令耗时，暂停/变速不会推进隐藏阶段，停止不会补出后续验证或成功码。
 - `ChatSampleReply.tsx` / `chat-demo-reply.ts`：Lab 逐步送入同一份 Markdown/GFM 文本，经公共 `ChatMarkdown` 展示。流式、停止、完成和历史消息使用同一解析器与代码块组件，不从纯文本突然切换成另一套排版。Lab 时钟与文本都是合成示例，不是真正的模型流。
 - `ChatPreviewControls.tsx` 位于 iframe 外的预览工具栏；`chat-preview-channel.ts` 仅在注册的同源父子预览间传递回放状态和有限控制消息，不传草稿或文件。切换状态、主题、设备和功能标签不重建 iframe；尺寸由全应用共享的预览工具决定。
@@ -36,10 +67,9 @@ SelfUI Chat 的桌面聊天区参照已核对的桌面应用发布样式：46px 
 ## 组合方式
 
 ```tsx
-import { Button } from "@selfui/core";
 import {
   ChatPage, ChatHeader, ChatThread, ChatMessage, ChatActivity,
-  ChatToolCall, ChatCommandOutput, ChatComposer,
+  ChatToolCall, ChatCommandOutput, ChatComposer, ChatComposerRunActions,
 } from "@selfui/application";
 import "@selfui/application/styles.css";
 
@@ -56,13 +86,13 @@ import "@selfui/application/styles.css";
     </ChatMessage>
   </ChatThread>
   <ChatComposer
-    layout="adaptive"
+    layout="panel"
     aria-label="消息"
     value={draft}
     onValueChange={setDraft}
     onSubmit={send}
     submitDisabled={busy || !draft.trim()}
-    trailing={<Button type="submit" disabled={busy || !draft.trim()}>发送</Button>}
+    trailing={<ChatComposerRunActions canSubmit={!busy && Boolean(draft.trim())} />}
   />
 </ChatPage>
 ```
@@ -72,7 +102,7 @@ import "@selfui/application/styles.css";
 `ChatContent` 默认仍是普通文本/代码。只有明确对助手回复使用 `format="markdown"` 才走共享 Markdown/GFM 渲染；用户消息应保持文本模式。`ChatMarkdown` 可直接展示 `text` 字符串，适合已经由宿主按消息边界存储的回复。渲染器禁用原始 HTML，链接只允许 HTTP(S)、mailto 与相对地址，拒绝控制字符、反斜线、凭据和其它协议；图片只展示替代文本，不会加载远程资源。流式未闭合代码围栏仍以同一渲染器显示。GFM 表格保留原生表格语义；agent 外观按内容分配列宽，窄屏宽表只在独立、可键盘聚焦的横向滚动区域内滚动，不挤压整条消息或固定输入区。
 
 `ChatHeader` 提供可选 `leading`、`actions`、`subtitle` 和 `wideActions`，原 `status` 保留。用 `ChatWorkspace` 的 `artifact` 插槽放审阅面板；不因打开审阅而重建聊天列。应用若保留 `AppShell` 侧栏，可用函数形式的 `children` 把 `mobileNavigation` 放进 `ChatHeader.leading`：窄屏省去单独的品牌顶栏，仍由同一个 AppShell 管理导航抽屉、账户和焦点；宽屏保留侧栏。使用普通节点作为 `children` 的宿主不变。
-`ChatComposer` 提供 `attachments`、`leading`、`options`、`trailing`、`footer` 及宽视图专用 `wideOptions`、`footerContext`。自适应模式按真实可用宽度测量折行，而不是切换编辑器；窄视图与有附件时展开。输入法组合和 Shift+Enter 不提交；Enter 与表单提交共同受 `submitDisabled` 约束。生成中可以继续编辑下一条草稿，停止按钮应使用 `type="button"` 并由宿主取消实际请求。编辑器及其 ref 不因换行、附件或外观切换而重建。
+`ChatComposer` 提供 `attachments`、`leading`、`options`、`trailing`、`footer`、`wideOptions`、`footerContext`。在 `leading` 放 `ChatComposerMenu`，在 `options` 放 `ChatComposerModelPicker`，在 `trailing` 放 `ChatComposerRunActions`；这些操作都可以由宿主的普通控件替代。`layout="panel"` 始终把文字和控件分成两排，草稿增高时保留同一个编辑器。`queue={<ChatMessageQueue layout="dock" … />}` 将队列贴在编辑卡上缘，支持附件缩略图、引导及直接删除；`before` 继续放命令建议。有建议时不重叠。`layout="adaptive"` 仍可按实际可用宽度折行，窄视图或有附件时展开。`onFilesDrop` 可接收落在表单任意位置的本地文件，文件类型校验、预览、上传等均由宿主决定。接收文件不等于提交消息，选择菜单和停止也不会触发表单提交。输入法组合及 Shift+Enter 不提交，Enter 与表单提交共同受 `submitDisabled` 约束。编辑器及其 ref 不因换行、附件或外观切换而重建。
 
 ## 状态与安全语义
 
@@ -87,9 +117,9 @@ import "@selfui/application/styles.css";
 - `ChatMessageActions`：中性回复操作容器，复制/反馈/重试由宿主明确提供。
 - `SandboxPreview` 的 opaque-origin、CSP 和显式执行同意边界不变。
 
-完整 Chat 内联预览默认进入「多文件与附件」，直接显示 4 个各有独立差异、目录和增删数的示例文件与 2 张缩略图附件；顶部同名按钮可恢复此场景；状态下拉的「大量文件（32）」复用同一文件摘要与审阅数据，验证限高滚动。公共 ChatChangeSummary 预览也可切换 4 / 32 个文件。不新增独立预览页。公共 ChatAttachments / ChatChangeSummary 文档也各自展示多个条目，应用直接引用相同公共组件。切换设备/外观/演示状态不替换用户草稿；恢复示例附件以稳定 ID 追加，不覆盖已有本地附件。
+完整 Chat 内联预览在没有已保存记录时默认进入「多文件与附件」，直接显示 4 个各有独立差异、目录和增删数的示例文件与 2 张缩略图附件；顶部同名按钮可恢复此场景；状态下拉的「大量文件（32）」复用同一文件摘要与审阅数据，验证限高滚动。公共 ChatChangeSummary 预览也可切换 4 / 32 个文件。不新增独立预览页。公共 ChatAttachments / ChatChangeSummary 文档也各自展示多个条目，应用直接引用相同公共组件。切换设备/外观/演示状态不替换用户草稿；恢复示例附件以稳定 ID 追加，不覆盖已有本地附件。
 
-默认示例使用仓库内置的合成 SVG。Lab 宿主为用户主动选择的本地图片创建 blob: URL，仅用于本地缩略图/大图展示，不上传、不送入模型；普通文件只展示名称/大小。资源在草稿、当前消息和历史消息之间转移时保留，仅在最后引用移除、重置或卸载后回收；资源生成失败明确显示预览不可用。该资源管理位于 Lab 的 use-chat-attachment-images.ts，不进入公共组件。批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
+默认示例使用仓库内置的合成 SVG。Lab 宿主调用公共 `useChatAttachmentImages` 为用户主动选择的本地图片创建 blob: URL，仅用于本地缩略图/大图展示，不上传、不送入模型；普通文件只展示名称/大小。资源在草稿、当前消息和历史消息之间转移时保留，仅在最后引用移除、重置或卸载后回收；资源生成失败明确显示预览不可用。公共 hook 只管理预览资源的生命周期；附件选择、保留及业务处理由宿主决定。批准卡片不会调用 Git。回放暂停/停止会取消后续计时，停止保留已产生的文本，也不会补造尚未发生的工具或成功退出码。任意输入都明确标注为固定模拟回复，不冒充模型生成。
 
 ## 回归与维护接入点
 
@@ -103,6 +133,7 @@ import "@selfui/application/styles.css";
 4. 本地回放暂停/变速、探索和两条命令的阶段顺序、单命令耗时、停止保留文本、不伪造后续结果、多轮草稿与附件；流式转完成保留标题/列表/代码 DOM 和代码换行选择，丰富历史不退化成纯文本。
 5. 预览控件与浏览上下文分离、验证消息来源和载荷、设备/状态切换保持草稿。
 6. 内置浏览器中的 320 / 390 / 768 / 1440 响应式、主题、长行、菜单和实际点击。
+7. 行菜单、重命名、标题栏内查找、批量删除确认、空聊首次发送才出现、后台切换、消息队列编辑/引导/中断、分支与历史编辑、刷新快照还原。
 
 样式契约回归检查桌面/窄容器规则和选择器归属，不把 jsdom 当成浏览器测量。
 

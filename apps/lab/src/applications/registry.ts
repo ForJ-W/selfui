@@ -34,22 +34,32 @@ export const applications: readonly ApplicationDefinition[] = [
       {
         id: "chat",
         name: "Chat",
-        summary: "编程对话、流式展示、执行计划、工具过程、批准与附件输入。",
+        summary: "会话管理、历史搜索、消息排队与流式执行示例。完整预览只在浏览器保留聊天文字，不连接模型或执行命令。",
         preview: "chat",
         componentIds: [
           "chat-page",
           "chat-header",
+          "chat-header-actions",
           "chat-workspace",
           "chat-session-navigation",
+          "chat-history-sidebar",
+          "chat-conversation-sidebar",
+          "chat-project-dialog",
+          "chat-activity-view-button",
+          "chat-landing",
           "chat-thread",
           "chat-message",
+          "chat-user-message",
+          "chat-reply-actions",
           "chat-content",
           "chat-response",
           "chat-follow-ups",
           "chat-activity",
           "chat-plan",
+          "chat-plan-proposal",
           "chat-tool-call",
           "chat-command-output",
+          "chat-command-activity",
           "chat-file-diff",
           "chat-change-summary",
           "chat-file-review",
@@ -58,6 +68,12 @@ export const applications: readonly ApplicationDefinition[] = [
           "chat-attachments",
           "chat-attachment-preview",
           "chat-composer",
+          "chat-composer-menu",
+          "chat-composer-select",
+          "chat-composer-model-picker",
+          "chat-composer-run-actions",
+          "chat-message-queue",
+          "chat-inline-message-edit",
           "chat-message-actions",
           "chat-run-notice",
           "chat-exploration",
@@ -68,19 +84,42 @@ export const applications: readonly ApplicationDefinition[] = [
           "tabs",
           "select",
           "dialog",
+          "key-value",
           "code-block",
           "scroll-area",
           "textarea",
         ],
         toolIds: ["format-bytes"],
-        composition: `<ChatPage appearance="agent">
+        composition: `const actions = useChatConversationActions({ conversations, projects, commands });
+const workspace = useChatWorkspaceControls({ conversationId: currentId, canFind: true, onCreate: createSession });
+
+<ChatPage
+  appearance="agent"
+  {...workspace.pageProps}
+  sidebar={
+    <ChatConversationSidebar
+      conversations={conversations}
+      projects={projects}
+      currentId={currentId}
+      actions={actions}
+      preferences={preferences}
+      onPreferencesChange={setPreferences}
+      onSelect={openSession}
+      onCreate={createSession}
+      {...workspace.sidebarProps}
+    />
+  }
+>
   <ChatWorkspace
-    artifactOpen={selectedFile !== null}
-    artifact={<ChatFileReview file={selectedFile} onClose={() => setSelectedFile(null)} dock />}
+    artifactOpen={workspace.reviewOpen}
+    artifact={<ChatFileReview {...workspace.reviewProps} dock />}
   >
-    <ChatHeader title={title} subtitle={project} wideActions={reviewButton} />
-    <ChatThread>
-      <ChatMessage speaker="user" actions={requestActions}>{prompt}</ChatMessage>
+    <ChatHeader title={title} subtitle={project}
+      leading={<ChatSidebarToggle {...workspace.sidebarToggle} />}
+      actions={<ChatHeaderActions find={workspace.findToggle} items={actions.itemsFor(current)} />}
+    />
+    <ChatThread find={workspace.find}>
+      <ChatUserMessage text={prompt} attachments={attachments} onEdit={editMessage} />
       <ChatMessage speaker="assistant">
         <ChatPlan items={planItems} />
         <ChatActivity label={summary} status={status}>
@@ -99,15 +138,17 @@ export const applications: readonly ApplicationDefinition[] = [
       value={draft}
       onValueChange={setDraft}
       options={modelAndEffort}
-      submitDisabled={busy || !draft.trim()}
-      trailing={sendOrStop}
+      before={<ChatMessageQueue items={queued} paused={queuePaused} onResume={resume} />}
+      submitDisabled={!draft.trim()}
+      trailing={<ChatComposerRunActions mode={submitMode} canSubmit={!!draft.trim()} onStop={busy ? stop : undefined} />}
       onSubmit={(event) => {
         event.preventDefault();
-        send(draft);
+        submit(draft, submitMode);
       }}
     />
   </ChatWorkspace>
-</ChatPage>`,
+</ChatPage>
+{actions.dialogs}`,
       },
     ],
   },

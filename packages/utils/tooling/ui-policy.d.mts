@@ -6,7 +6,11 @@ export type UIFinding = {
 };
 export function auditUI(
   root: string,
-  options?: { typescript?: unknown },
+  options?: {
+    typescript?: unknown;
+    /** Select source paths relative to the audited package, using forward slashes. */
+    includeSource?: (file: string) => boolean;
+  },
 ): UIFinding[];
 export function verifyUIInstallation(root: string): string[];
 export function checkUI(root: string): void;

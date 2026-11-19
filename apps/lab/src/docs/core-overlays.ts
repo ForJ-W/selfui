@@ -152,13 +152,22 @@ export const coreOverlayDocs: ComponentDoc[] = [
     kind: "component",
     summary: "把次要操作收纳进可访问的下拉菜单。",
     description:
-      "使用 Radix Dropdown Menu，支持图标、禁用和危险菜单项，并在打开弹层前恢复合理焦点。",
+      "使用 Radix Dropdown Menu，支持普通项、复选项、单选组、分组标签、分隔线和右侧快捷操作，并在打开弹层前恢复合理焦点。",
     importStatement: 'import { ActionMenu } from "@selfui/core";',
-    usage: `<ActionMenu
+    usage: `const [showDone, setShowDone] = useState(false);
+
+<ActionMenu
   label="更多操作"
   trigger={<MoreHorizontal />}
   items={[
     { label: "编辑", onSelect: edit },
+    {
+      kind: "checkbox",
+      label: "显示已完成",
+      checked: showDone,
+      onCheckedChange: setShowDone,
+    },
+    { kind: "separator" },
     { label: "删除", danger: true, onSelect: remove },
   ]}
 />`,
@@ -177,12 +186,44 @@ export const coreOverlayDocs: ComponentDoc[] = [
       },
       {
         name: "items",
-        type: "ActionItem[]",
+        type: "readonly ActionMenuItem[]",
         required: true,
-        description: "label、icon、onSelect、danger、disabled。",
+        description:
+          "普通项、checkbox、radio-group、submenu、label 与 separator；标签项可附带右侧 action。",
+      },
+      {
+        name: "triggerProps / side",
+        type: "按钮展示参数 / 菜单方向",
+        description: "可使用文本按钮并改变菜单优先打开方向；默认仍为图标按钮。",
+      },
+      {
+        name: "align",
+        type: '"start" | "center" | "end"',
+        defaultValue: '"end"',
+        description: "菜单相对触发按钮的对齐方式。",
+      },
+      {
+        name: "sideOffset",
+        type: "number",
+        defaultValue: "6",
+        description: "菜单与触发按钮的间距。",
+      },
+      {
+        name: "contentClassName",
+        type: "string",
+        description: "宿主菜单宽度、间距或业务样式。",
+      },
+      {
+        name: "open / onOpenChange / modal",
+        type: "boolean / (open: boolean) => void / boolean",
+        description: "可受控打开（例如右键触发），并可显式选择非模态。",
       },
     ],
-    notes: ["菜单项最小触点为 44px。", "危险菜单项使用文字和颜色双重提示。"],
+    notes: [
+      "菜单项最小触点为 44px。",
+      "复选项切换后菜单保持打开，适合连续调整视图。",
+      "危险菜单项使用文字和颜色双重提示。",
+    ],
   },
   {
     id: "tabs",

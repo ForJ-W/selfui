@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import type { ChatAttachment, ChatAttachmentImage } from "@selfui/application";
+import type { ChatAttachment, ChatAttachmentImage } from "./chat-attachments";
 
 type LocalImage = { image?: ChatAttachmentImage; previewError?: boolean };
 
-/** Lab host only: own local blob URLs while the draft or any displayed turn retains them. */
+/** Own only local preview URLs, for as long as the host retains their attachment references. */
 export function useChatAttachmentImages(retained: readonly ChatAttachment[]) {
   const owned = useRef(new Map<string, boolean>());
   useEffect(() => {
@@ -34,5 +34,39 @@ export function useChatAttachmentImages(retained: readonly ChatAttachment[]) {
       // The host still adds the file and explicitly identifies the unavailable preview.
       return { previewError: true };
     }
+  };
+}
+
+/** Native file picking only. The host validates and handles the selected files. */
+export function useChatAttachmentPicker(
+  onFiles: (files: readonly File[]) => void,
+  {
+    accept,
+    multiple = true,
+    label = "选择本地附件",
+  }: {
+    accept?: string;
+    multiple?: boolean;
+    label?: string;
+  } = {},
+) {
+  const ref = useRef<HTMLInputElement>(null);
+  return {
+    open: () => ref.current?.click(),
+    input: (
+      <input
+        ref={ref}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        hidden
+        aria-label={label}
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+          event.currentTarget.value = "";
+          if (files.length) onFiles(files);
+        }}
+      />
+    ),
   };
 }
