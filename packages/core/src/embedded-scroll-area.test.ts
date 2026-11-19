@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 // @ts-expect-error jsdom is a test-only dependency without bundled types.
 import { JSDOM } from "jsdom";
@@ -61,16 +63,16 @@ describe("embedded shared scroll area", () => {
     expect(rail).toHaveAttribute("aria-hidden", "true");
     expect(root).toHaveAttribute("data-preview-scrollbars");
     expect(thumb.style.display).toBe("block");
-    expect(parseFloat(thumb.style.height)).toBeCloseTo(132);
+    expect(parseFloat(thumb.style.height)).toBeCloseTo(400 / 3);
     thumb.dispatchEvent(pointer(dom, "pointerdown", 0));
-    thumb.dispatchEvent(pointer(dom, "pointermove", 264));
-    thumb.dispatchEvent(pointer(dom, "pointerup", 264));
+    thumb.dispatchEvent(pointer(dom, "pointermove", 400));
+    thumb.dispatchEvent(pointer(dom, "pointerup", 400));
     expect(root.scrollTop).toBe(800);
-    expect(thumb.style.transform).toContain("264px");
+    expect(parseFloat(thumb.style.transform.split(",")[1])).toBeCloseTo(800 / 3);
     root.scrollTop = 200;
     root.ownerDocument.dispatchEvent(new dom.window.Event("scroll"));
     expect(root.scrollTop).toBe(200);
-    expect(thumb.style.transform).toContain("66px");
+    expect(parseFloat(thumb.style.transform.split(",")[1])).toBeCloseTo(200 / 3);
   });
 
   it("does not show a scrollbar when content fits", () => {
@@ -107,22 +109,53 @@ describe("embedded shared scroll area", () => {
       '[data-preview-scrollbar-thumb="y"]',
     )!;
     expect(thumb.style.display).toBe("block");
-    expect(parseFloat(thumb.style.height)).toBeCloseTo(99);
+    expect(parseFloat(thumb.style.height)).toBeCloseTo(100);
   });
+
+  it("shares edge-origin paint without widening the hit box or importing frame assets", () => {
+    const readStyle = (file: string) =>
+      readFileSync(resolve("packages/core/src", file), "utf8").replace(
+        /\r\n?/g,
+        "\n",
+      );
+    const thumbStyles = readStyle("scrollbar-thumb.css");
+    expect(readStyle("styles.css")).toContain('@import "./scrollbar-thumb.css";');
+    expect(styles).toContain(thumbStyles);
+    expect(styles).not.toMatch(/@import|url\s*\(/);
+    expect(thumbStyles).toContain("--_scrollbar-origin: right center;");
+    expect(thumbStyles).toContain("--_scrollbar-origin: center bottom;");
+    expect(thumbStyles).toMatch(
+      /radial-gradient\(\s*ellipse farthest-side at var\(--_scrollbar-origin\),\s*currentColor 12%,\s*transparent\s*\)/,
+    );
+    expect(thumbStyles).toMatch(/::before \{[^}]*pointer-events: none;/s);
+    expect(thumbStyles).toContain("top: 0;\n  right: 0;\n  width: 6px;");
+    expect(thumbStyles).toContain("bottom: 0;\n  left: 0;\n  height: 6px;");
+  });
+
   it("keeps an accessible static/forced-colors fallback and reduced motion", () => {
     expect(styles).toContain("scrollbar-width: thin");
     expect(styles).toContain("forced-colors: active");
     expect(styles).toContain("prefers-reduced-motion: reduce");
   });
   it("uses one bounded geometry calculation for both adapters", () => {
-    expect(scrollMetrics(400, 1200, false, 800)).toEqual({
-      maximum: 800,
-      size: 132,
-      travel: 264,
-      offset: 264,
+    const single = scrollMetrics(400, 1200, false, 800);
+    expect(single.maximum).toBe(800);
+    expect(single.offset).toBeCloseTo(single.travel);
+    expect(single.size + single.offset).toBeCloseTo(400);
+    expect(scrollMetrics(400, 800, true, 400)).toEqual({
+      maximum: 400,
+      size: 196,
+      travel: 196,
+      offset: 196,
     });
-    expect(scrollMetrics(10, 1200, true, -5)).toEqual({
+    expect(scrollMetrics(10, 1200, true, 2)).toEqual({
       maximum: 1190,
+      size: 2,
+      travel: 0,
+      offset: 0,
+    });
+    expect(scrollMetrics(6, 1200, true, -5)).toEqual({
+      maximum: 1194,
       size: 0,
       travel: 0,
       offset: 0,

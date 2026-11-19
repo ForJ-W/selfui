@@ -42,9 +42,9 @@ export const coreDataDocs: ComponentDoc[] = [
     name: "ScrollArea",
     category: "core",
     kind: "component",
-    summary: "统一的可聚焦滚动容器，使用无箭头、按需显示的滚动条。",
+    summary: "统一的可聚焦滚动容器，使用贴边渐隐、按需显示的滚动条。",
     description:
-      "封装纵向、横向和双向滚动，保留原生滚轮与键盘行为。滚动条默认透明，指针进入、区域聚焦或内部控件聚焦时显示，离焦移出后隐藏。",
+      "封装纵向、横向和双向滚动，保留原生滚轮与键盘行为。半透明颜色从右边或底边向内容和两端晕开；滚动、指针进入或键盘聚焦时显示。",
     importStatement: 'import { ScrollArea } from "@selfui/core";',
     usage: `<ScrollArea axis="vertical" aria-label="成员列表">
   <MemberList />
@@ -75,8 +75,8 @@ export const coreDataDocs: ComponentDoc[] = [
       },
     ],
     notes: [
-      "桌面精细指针下统一为细窄的无箭头自绘滚动条。",
-      "滚动条默认透明，悬停、聚焦或拖动时显示，并预留稳定槽位避免布局抖动。",
+      "无可见轨道；滑块按可见内容比例伸缩，悬停和拖动时加深但不加宽。",
+      "覆盖式滚动条不占用内容空间，内容没有溢出时不显示。",
       "触屏和强制色彩模式保留系统原生滚动行为。",
       "嵌套区域到顶、到底或当前方向没有溢出时，继续滚动会交给外层，无需移开鼠标。",
     ],

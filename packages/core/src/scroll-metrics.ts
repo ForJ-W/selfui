@@ -5,7 +5,8 @@ export function scrollMetrics(
   crossOverflow: boolean,
   position = 0,
 ) {
-  const track = Math.max(0, viewport - (crossOverflow ? 14 : 4));
+  // With both axes visible, stop 2px before the perpendicular 6px thumb.
+  const track = Math.max(0, viewport - (crossOverflow ? 8 : 0));
   const size = Math.min(
     track,
     Math.max(28, (track * viewport) / Math.max(1, total)),

@@ -292,7 +292,7 @@ export function CorePreviewB({
             </div>
           </ScrollArea>
           <p className="docs-preview-copy">
-            无箭头滚动条在指针移入或区域获得焦点时显示，移出并离焦后隐藏。
+            颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。
           </p>
         </div>
       );

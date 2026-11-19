@@ -41,38 +41,14 @@ html[data-preview-scrollbars] > body::-webkit-scrollbar {
 [data-preview-scrollbar-thumb] {
   position: absolute !important;
   display: none;
-  border-radius: 999px !important;
-  background: #a0a7b0 !important;
-  opacity: 0;
+  background: transparent !important;
   pointer-events: auto !important;
   touch-action: none !important;
   user-select: none !important;
   cursor: default !important;
   transition:
     opacity 200ms ease,
-    background-color 120ms ease;
-}
-[data-preview-scrollbar-thumb="y"] {
-  top: 2px;
-  right: 2px;
-  width: 6px;
-}
-[data-preview-scrollbar-thumb="x"] {
-  bottom: 2px;
-  left: 2px;
-  height: 6px;
-}
-html:hover [data-preview-scrollbar-thumb],
-html:focus-within [data-preview-scrollbar-thumb],
-html[data-preview-scrolling] [data-preview-scrollbar-thumb] {
-  opacity: 0.78;
-}
-[data-preview-scrollbar-thumb]:hover {
-  opacity: 0.92 !important;
-  background: #737b85 !important;
-}
-[data-preview-scrollbar-thumb]:active {
-  background: #4f5761 !important;
+    color 120ms ease;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-preview-scrollbar-thumb] {

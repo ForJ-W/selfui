@@ -1,3 +1,5 @@
+@import "./scrollbar-thumb.css";
+
 :root {
   --canvas: #f7f9fb;
   --surface: #fff;
@@ -28,8 +30,8 @@
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --shadow: 0 18px 52px #11182716;
   --scrollbar-thumb: #a0a7b0;
-  --scrollbar-thumb-hover: #737b85;
-  --scrollbar-thumb-active: #4f5761;
+  --scrollbar-thumb-hover: #87929f;
+  --scrollbar-thumb-active: #6e7a89;
   --font-cjk:
     "Noto Sans SC Variable", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
     "Microsoft YaHei UI";
@@ -120,15 +122,14 @@
 .ui-scroll-area-thumb {
   position: absolute;
   display: none;
-  border-radius: 999px;
-  background: var(--scrollbar-thumb);
-  opacity: 0;
   pointer-events: auto;
+  cursor: default;
+  touch-action: none;
   transform: translate3d(0, 0, 0);
   will-change: transform;
   transition:
     opacity var(--motion-base) var(--ease),
-    background-color var(--motion-fast) var(--ease);
+    color var(--motion-fast) var(--ease);
 }
 .ui-scroll-area[data-overflow-y]
   > .ui-scroll-area-rail
@@ -137,33 +138,6 @@
   > .ui-scroll-area-rail
   > .ui-scroll-area-thumb-x {
   display: block;
-}
-.ui-scroll-area-thumb-y {
-  top: 2px;
-  right: 2px;
-  width: 6px;
-  min-height: 28px;
-  cursor: default;
-  touch-action: none;
-}
-.ui-scroll-area-thumb-x {
-  left: 2px;
-  height: 6px;
-  min-width: 28px;
-  cursor: default;
-  touch-action: none;
-}
-.ui-scroll-area[data-scroll-visible]
-  > .ui-scroll-area-rail
-  > .ui-scroll-area-thumb {
-  opacity: 0.78;
-}
-.ui-scroll-area-thumb:hover {
-  opacity: 0.92 !important;
-  background: var(--scrollbar-thumb-hover);
-}
-.ui-scroll-area-thumb:active {
-  background: var(--scrollbar-thumb-active);
 }
 .ui-scroll-area[data-scrolling="true"] {
   user-select: none;
@@ -3173,7 +3147,7 @@ code,
   --accent-ink: #d7e6fa; --on-accent: #152135;
   --success: #79d4ac; --success-soft: #183d30; --danger: #ff9da8; --danger-soft: #48262d;
   --warning: #ecc47e; --warning-soft: #42351f;
-  --scrollbar-thumb: #65758b; --scrollbar-thumb-hover: #91a1b6; --scrollbar-thumb-active: #bac8db;
+  --scrollbar-thumb: #8492a5; --scrollbar-thumb-hover: #91a1b6; --scrollbar-thumb-active: #bac8db;
 }
 
 .ui-disclosure[data-variant="activity"] {

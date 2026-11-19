@@ -75,6 +75,50 @@ describe("native scroll viewport measurement", () => {
     expect(currentTarget).toBe(viewport);
   });
 
+  it("drags both flush thumbs using the same travel that positions them", async () => {
+    const view = render(
+      <ScrollArea axis="both" aria-label="双向滚动">
+        <div>内容</div>
+      </ScrollArea>,
+    );
+    const root = view.container.firstElementChild as HTMLElement;
+    const viewport = view.getByLabelText("双向滚动");
+    Object.defineProperties(viewport, {
+      clientWidth: { value: 308 },
+      clientHeight: { value: 208 },
+      scrollWidth: { value: 616 },
+      scrollHeight: { value: 832 },
+    });
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-overflow-y");
+      expect(root).toHaveAttribute("data-overflow-x");
+    });
+    const vertical = root.querySelector<HTMLElement>(".ui-scroll-area-thumb-y")!;
+    const horizontal = root.querySelector<HTMLElement>(".ui-scroll-area-thumb-x")!;
+    expect(vertical.style.height).toBe("50px");
+    expect(horizontal.style.width).toBe("150px");
+    expect(horizontal.style.top).toBe("");
+
+    for (const thumb of [vertical, horizontal]) {
+      const capture = vi.fn();
+      const release = vi.fn();
+      Object.defineProperties(thumb, {
+        setPointerCapture: { value: capture },
+        hasPointerCapture: { value: () => true },
+        releasePointerCapture: { value: release },
+      });
+      fireEvent.pointerDown(thumb, { pointerId: 1, button: 0 });
+      fireEvent.pointerMove(thumb, { pointerId: 1, clientX: 150, clientY: 150 });
+      fireEvent.pointerUp(thumb, { pointerId: 1, clientX: 150, clientY: 150 });
+      expect(capture).toHaveBeenCalledWith(1);
+      expect(release).toHaveBeenCalledWith(1);
+    }
+    expect(viewport.scrollTop).toBe(624);
+    expect(viewport.scrollLeft).toBe(308);
+    expect(vertical.style.transform).toBe("translate3d(0, 150px, 0)");
+    expect(horizontal.style.transform).toBe("translate3d(150px, 0, 0)");
+  });
+
   it("updates the thumb from cached geometry and tracks replaced content", async () => {
     const instances: Array<{
       callback: () => void;

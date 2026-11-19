@@ -24,19 +24,12 @@ type ScrollAreaDrag = {
   pointerId: number;
   startPointer: number;
   startScroll: number;
-  thumbSize: number;
-  trackSize: number;
+  travel: number;
   maxScroll: number;
 };
 type ScrollAreaGeometry = {
-  clientWidth: number;
-  clientHeight: number;
-  scrollWidth: number;
-  scrollHeight: number;
   verticalOverflow: boolean;
   horizontalOverflow: boolean;
-  verticalSize: number;
-  horizontalSize: number;
   verticalMaximum: number;
   horizontalMaximum: number;
   verticalTravel: number;
@@ -152,11 +145,8 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       verticalOverflow,
     );
     geometryRef.current = {
-      ...native,
       verticalOverflow,
       horizontalOverflow,
-      verticalSize: verticalMetrics.size,
-      horizontalSize: horizontalMetrics.size,
       verticalMaximum: verticalMetrics.maximum,
       horizontalMaximum: horizontalMetrics.maximum,
       verticalTravel: verticalMetrics.travel,
@@ -169,7 +159,6 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     }
     if (horizontalOverflow) {
       horizontalThumb.style.width = `${horizontalMetrics.size}px`;
-      horizontalThumb.style.top = `${Math.max(2, native.clientHeight - 10)}px`;
     }
     // The overlay is outside the scroll content. Align it with the native
     // viewport only when geometry changes, never during scroll updates.
@@ -296,10 +285,7 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
         pointerId: event.pointerId,
         startPointer: vertical ? event.clientY : event.clientX,
         startScroll: vertical ? viewport.scrollTop : viewport.scrollLeft,
-        thumbSize: vertical ? geometry.verticalSize : geometry.horizontalSize,
-        trackSize: vertical
-          ? geometry.clientHeight - (geometry.horizontalOverflow ? 14 : 4)
-          : geometry.clientWidth - (geometry.verticalOverflow ? 14 : 4),
+        travel: vertical ? geometry.verticalTravel : geometry.horizontalTravel,
         maxScroll: vertical
           ? geometry.verticalMaximum
           : geometry.horizontalMaximum,
@@ -314,7 +300,7 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     const vertical = drag.axis === "vertical";
     const delta =
       (vertical ? event.clientY : event.clientX) - drag.startPointer;
-    const travel = Math.max(1, drag.trackSize - drag.thumbSize);
+    const travel = Math.max(1, drag.travel);
     const scrollBy = (delta / travel) * drag.maxScroll;
     const next = clamp(drag.startScroll + scrollBy, 0, drag.maxScroll);
     if (vertical) viewport.scrollTop = next;

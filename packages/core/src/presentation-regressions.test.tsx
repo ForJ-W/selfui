@@ -13,6 +13,7 @@ function declarations(css: string, selector: string) {
   const result: Record<string, string> = {};
   const rules = css
     .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/@import\s+[^;]+;/g, "")
     .matchAll(/([^{}]+)\{([^{}]*)\}/g);
   for (const [, selectors, body] of rules) {
     if (!selectors.split(",").some((item) => item.trim() === selector))
@@ -122,6 +123,13 @@ describe("fenced code snippet toolbar", () => {
 });
 
 describe("native nested scrolling", () => {
+  it("paints the Lab example frame underneath the scrollbar bloom", () => {
+    expect(declarations(lab, ".docs-preview-scrollarea-stage")).toMatchObject({
+      "box-shadow": "inset 0 0 0 1px var(--line)",
+      border: "1px solid CanvasText",
+    });
+  });
+
   it("keeps the overlay outside a native scroll viewport", () => {
     expect(declarations(core, ".ui-scroll-area").overflow).toBe("hidden");
     expect(declarations(core, ".ui-scroll-area-viewport").overflow).toBe(
