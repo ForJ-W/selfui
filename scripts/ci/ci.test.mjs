@@ -207,10 +207,21 @@ test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 
   );
   assert(yaml.includes("jobName: publish"));
   assert.equal((yaml.match(/requireSuccessful: true/g) ?? []).length, 1);
-  assert(
-    yaml.includes('value: "@tag@"') && yaml.includes('value: "@commit_hash@"'),
-  );
-  const deploy = yaml.slice(yaml.indexOf("  - name: deploy"));
+  const deploy = yaml.slice(yaml.indexOf("  - name: deploy\n"));
+  assert(deploy.includes("bash ./ci-artifacts/ci/run.sh deploy"));
+  assert.doesNotMatch(deploy, /^    triggers:/m, "部署必须由用户手动触发");
+  for (const [name, value] of [
+    ["SELFUI_RELEASE_TAG", "@tag@"],
+    ["SELFUI_REF", "@ref@"],
+    ["SELFUI_COMMIT", "@commit_hash@"],
+  ]) {
+    const binding = new RegExp(
+      `^[ ]+- name: ${name}\n[ ]+value: (["'])${value}\\1$`,
+      "m",
+    );
+    assert.match(publish, binding, `publish 缺少 ${name} 的 OneDev 绑定`);
+    assert.match(deploy, binding, `deploy 缺少 ${name} 的 OneDev 绑定`);
+  }
   assert(
     !deploy.includes("access-token") && !deploy.includes("SELFUI_NPM_TOKEN"),
   );

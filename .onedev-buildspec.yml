@@ -136,6 +136,8 @@ jobs:
         envVars:
           - name: SELFUI_RELEASE_TAG
             value: "@tag@"
+          - name: SELFUI_REF
+            value: "@ref@"
           - name: SELFUI_COMMIT
             value: "@commit_hash@"
           - name: SELFUI_DEPLOY_HOST
