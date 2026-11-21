@@ -96,37 +96,166 @@ describe("shared chat presentation contracts", () => {
   it("uses a distinct raised surface and moves controls below the prompt when expanded", () => {
     const page = '.sf-chat-page[data-appearance="agent"]';
     expect(declarations(agent, page)["--surface"]).toBe("#fff");
-    expect(declarations(agent, `${page}[data-theme="dark"]`)["--sf-chat-composer-surface"]).toBe("#282828");
-    expect(declarations(composer, `:where(${page}) .sf-chat-composer, .sf-chat-composer[data-layout]`)).toMatchObject({
+    expect(
+      declarations(agent, `${page}[data-theme="dark"]`)[
+        "--sf-chat-composer-surface"
+      ],
+    ).toBe("#282828");
+    expect(
+      declarations(
+        composer,
+        `:where(${page}) .sf-chat-composer, .sf-chat-composer[data-layout]`,
+      ),
+    ).toMatchObject({
       background: "var(--sf-chat-composer-surface, var(--surface))",
       "border-radius": "22px",
     });
-    expect(declarations(composer, '.sf-chat-composer[data-layout="compact"]')["border-radius"]).toBe("999px");
-    expect(declarations(composer, '.sf-chat-composer[data-layout="expanded"], .sf-chat-composer[data-layout="panel"]')["grid-template-areas"]).toBe(
+    expect(
+      declarations(composer, '.sf-chat-composer[data-layout="compact"]')[
+        "border-radius"
+      ],
+    ).toBe("999px");
+    expect(
+      declarations(
+        composer,
+        '.sf-chat-composer[data-layout="expanded"], .sf-chat-composer[data-layout="panel"]',
+      )["grid-template-areas"],
+    ).toBe(
       '"attachments attachments attachments" "prompt prompt prompt" "leading options trailing"',
     );
-    expect(declarations(composer, '.sf-chat-composer[data-layout="panel"]')).toMatchObject({
+    expect(
+      declarations(composer, '.sf-chat-composer[data-layout="panel"]'),
+    ).toMatchObject({
       "border-radius": "24px",
-      padding: "8px",
+      padding: "var(--sf-chat-composer-panel-inset)",
     });
-    expect(declarations(composer, '.sf-chat-composer[data-layout="panel"] .sf-chat-prompt')["min-height"]).toBe("54px");
-    expect(declarations(composer, ".sf-chat-composer[data-layout] .sf-chat-composer-options")["justify-self"]).toBe("end");
+    expect(
+      declarations(
+        composer,
+        '.sf-chat-composer[data-layout="panel"] .sf-chat-prompt',
+      )["min-height"],
+    ).toBe("44px");
+    expect(
+      declarations(
+        composer,
+        ".sf-chat-composer[data-layout] .sf-chat-composer-options",
+      )["justify-self"],
+    ).toBe("end");
+    expect(
+      declarations(composer, ".ui-menu.sf-chat-composer-model-menu"),
+    ).toMatchObject({
+      "inline-size": "min(254px, calc(100vw - 24px))",
+      "max-block-size":
+        "min( 390px, var(--radix-dropdown-menu-content-available-height, calc(100dvh - 24px)) )",
+      overflow: "hidden",
+    });
+    expect(
+      declarations(composer, ".sf-chat-composer-model-trigger.ui-button"),
+    ).toMatchObject({
+      "max-width": "min(100%, 256px)",
+      height: "30px",
+      "border-radius": "8px",
+    });
+    expect(
+      declarations(composer, ".sf-chat-composer-model-trigger-content"),
+    ).toMatchObject({
+      display: "inline-flex",
+      gap: "4px",
+      "white-space": "nowrap",
+    });
+    expect(
+      declarations(composer, ".sf-chat-composer-model-panel-body")["padding"],
+    ).toBe("4px 4px 12px");
+    expect(
+      declarations(
+        composer,
+        '.sf-chat-composer-model-viewport[data-view="slider"]',
+      ),
+    ).toMatchObject({ "min-height": "0" });
+    expect(
+      declarations(composer, ".sf-chat-composer-model-viewport")["overflow"],
+    ).toBe("visible");
+    expect(
+      declarations(
+        composer,
+        '.sf-chat-composer-model-viewport[data-view="slider"] > .sf-chat-composer-model-panel[data-active="true"]',
+      )["position"],
+    ).toBe("relative");
+    expect(
+      declarations(composer, ".sf-chat-composer-model-slider-fill")[
+        "background"
+      ],
+    ).toBe("var(--accent, #1688ff)");
+    expect(
+      declarations(composer, ".sf-chat-composer-model-slider-fill"),
+    ).toHaveProperty("transition", "width var(--motion-fast) var(--ease-out)");
+    expect(
+      declarations(composer, ".sf-chat-composer-model-slider-ticks"),
+    ).toMatchObject({ "inset-block": "0", "inset-inline": "6px" });
+    expect(
+      declarations(composer, ".sf-chat-composer-model-slider-thumb"),
+    ).toMatchObject({
+      left: "var(--sf-chat-composer-effort-progress, 0%)",
+      transition: "left var(--motion-fast) var(--ease-out)",
+    });
   });
 
+  it("keeps command rows and the shell transcript compact and Codex-aligned", () => {
+    expect(
+      declarations(
+        activity,
+        ".sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure",
+      ),
+    ).toMatchObject({
+      "font-size": "14px",
+      "line-height": "1.5",
+    });
+    expect(declarations(activity, ".sf-chat-tool-icon-command")).toMatchObject({
+      width: "14px",
+      height: "14px",
+    });
+    expect(declarations(activity, ".sf-chat-command")).toMatchObject({
+      "border-radius": "8px",
+    });
+    expect(declarations(activity, ".sf-chat-command-heading")).toMatchObject({
+      "min-height": "28px",
+      padding: "4px 8px",
+      "font-size": "14px",
+    });
+    expect(
+      declarations(activity, ".sf-chat-command-line-toggle > code")["font"],
+    ).toBe("13px/1.55 var(--font-mono)");
+  });
   it("scopes the compact rail width and queue overlap to the composed chat variants", () => {
-    expect(declarations(sidebar, ".sf-chat-page:has(> .sf-chat-page-sidebar > .sf-chat-conversation-sidebar)")).toMatchObject({
+    expect(
+      declarations(
+        sidebar,
+        ".sf-chat-page:has(> .sf-chat-page-sidebar > .sf-chat-conversation-sidebar)",
+      ),
+    ).toMatchObject({
       "--sf-chat-sidebar-width": "300px",
     });
     const stack = '.sf-chat-compose-stack[data-composer-layout="panel"]';
-    expect(declarations(agent, `.sf-chat-page[data-appearance="agent"] ${stack}`)).toMatchObject({
+    expect(
+      declarations(agent, `.sf-chat-page[data-appearance="agent"] ${stack}`),
+    ).toMatchObject({
       "--sf-chat-composer-max-width": "46rem",
     });
-    expect(declarations(interaction, `${stack} > .sf-chat-compose-queue:has(> .sf-chat-queue[data-layout="dock"])`)).toMatchObject({
+    expect(
+      declarations(
+        interaction,
+        `${stack} > .sf-chat-compose-queue:has(> .sf-chat-queue[data-layout="dock"])`,
+      ),
+    ).toMatchObject({
       "--sf-chat-queue-underlap": "14px",
       "margin-inline": "14px",
       "margin-block-end": "calc(-1 * var(--sf-chat-queue-underlap))",
     });
-    expect(declarations(interaction, '.sf-chat-queue[data-layout="dock"]')["padding-block-end"]).toBe("var(--sf-chat-queue-underlap, 0px)");
+    expect(
+      declarations(interaction, '.sf-chat-queue[data-layout="dock"]')[
+        "padding-block-end"
+      ],
+    ).toBe("var(--sf-chat-queue-underlap, 0px)");
   });
 
   it("does not paint completed or nested tool labels with their activity's running state", () => {
@@ -160,18 +289,67 @@ describe("shared chat presentation contracts", () => {
       display: "inline-flex",
       gap: "4px",
       "min-height": "22px",
-      "line-height": "1.625",
+      "line-height": "1.5",
     });
     expect(summary.width).toBeUndefined();
     const timing = declarations(wideActivity, ".sf-chat-disclosure-meta");
     expect(timing["margin-inline-start"]).not.toBe("auto");
     expect(timing["font-size"]).toBe("12px");
     expect(
-      declarations(wideActivity, ".sf-chat-activity > .sf-chat-disclosure-body")
-        .gap,
+      declarations(
+        wideActivity,
+        ".sf-chat-activity > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content",
+      ).gap,
     ).toBe("4px");
   });
 
+  it("animates tool and command disclosures without leaving closed content interactive", () => {
+    const body = declarations(wideActivity, ".sf-chat-disclosure-body");
+    expect(body).toMatchObject({
+      display: "grid",
+      "grid-template-rows": "0fr",
+      opacity: "0",
+      visibility: "hidden",
+    });
+    expect(body.transition).toContain(
+      "grid-template-rows var(--motion-base) var(--ease-out)",
+    );
+    expect(
+      declarations(wideActivity, '.sf-chat-disclosure-body[data-state="open"]'),
+    ).toMatchObject({
+      "grid-template-rows": "1fr",
+      opacity: "1",
+      visibility: "visible",
+      "transition-delay": "0s",
+    });
+    expect(
+      declarations(wideActivity, ".sf-chat-disclosure-body-content"),
+    ).toMatchObject({
+      "min-height": "0",
+      overflow: "hidden",
+      transform: "translateY(-2px)",
+    });
+    expect(
+      declarations(
+        wideActivity,
+        '.sf-chat-disclosure-body[data-state="open"] > .sf-chat-disclosure-body-content',
+      ).transform,
+    ).toBe("none");
+    const reducedMotion = rules(activity).find(
+      ({ selector, declarations }) =>
+        selector.includes(".sf-chat-disclosure-body") &&
+        declarations.transition === "none",
+    );
+    expect(reducedMotion).toBeDefined();
+  });
+  it("matches the Codex Shell card radius and unruled title row", () => {
+    expect(declarations(activity, ".sf-chat-command")).toMatchObject({
+      "border-radius": "8px",
+    });
+    expect(
+      declarations(activity, ".sf-chat-command-heading")["border-bottom"],
+    ).toBe("0");
+  });
   it("retains full-width touch rows and 11px timing in a narrow chat container", () => {
     expect(declarations(narrowActivity, ".sf-chat-disclosure")).toMatchObject({
       "min-height": "44px",
@@ -213,6 +391,36 @@ describe("shared chat presentation contracts", () => {
   });
 });
 
+it("uses a black attachment remove control without an extra backing surface", () => {
+  expect(
+    declarations(
+      attachments,
+      ".sf-chat-attachments .sf-chat-attachment-remove",
+    ),
+  ).toMatchObject({
+    background: "transparent",
+    "box-shadow": "none",
+  });
+  expect(
+    declarations(
+      attachments,
+      ".sf-chat-attachments .sf-chat-attachment-remove:is( :hover:not(:disabled), :focus-visible )",
+    ),
+  ).toMatchObject({
+    background: "transparent",
+    "box-shadow": "none",
+  });
+  expect(
+    declarations(
+      attachments,
+      ".sf-chat-attachments .sf-chat-attachment-remove > svg",
+    ),
+  ).toMatchObject({
+    background: "#171717",
+    color: "#fff",
+    "border-radius": "50%",
+  });
+});
 it("keeps Chat transcript and terminal scroll areas chainable at their edges", () => {
   expect(
     declarations(agent, ".sf-chat-transcript-scroll")["overscroll-behavior"],
@@ -230,4 +438,68 @@ it("keeps Chat transcript and terminal scroll areas chainable at their edges", (
       "overscroll-behavior-inline"
     ],
   ).toBe("auto");
+});
+
+it("keeps transient Chat surfaces and the find counter animated without width jumps", () => {
+  expect(declarations(interaction, ".sf-chat-transcript-find")).toMatchObject({
+    opacity: "0",
+    visibility: "hidden",
+    "pointer-events": "none",
+  });
+  expect(
+    declarations(interaction, ".sf-chat-transcript-find[data-open]"),
+  ).toMatchObject({
+    opacity: "1",
+    visibility: "visible",
+    transform: "none",
+  });
+  const counter = declarations(interaction, ".sf-chat-transcript-find output");
+  expect(counter).toMatchObject({
+    width: "0",
+    opacity: "0",
+  });
+  expect(counter.transition).toContain("width var(--motion-fast)");
+  expect(
+    declarations(interaction, ".sf-chat-transcript-find output[data-visible]"),
+  ).toMatchObject({
+    width: "4.5em",
+    opacity: "1",
+  });
+  expect(
+    declarations(interaction, ".sf-chat-suggestion-picker[data-open]")
+      .animation,
+  ).toContain("sf-chat-suggestion-picker-in");
+  expect(declarations(interaction, ".sf-chat-suggestion-picker")).toMatchObject(
+    {
+      opacity: "0",
+      visibility: "hidden",
+    },
+  );
+  expect(declarations(agent, ".sf-chat-jump[data-visible]")).toMatchObject({
+    opacity: "1",
+    visibility: "visible",
+  });
+});
+it("uses the shared top dialog and one common scroll viewport for chat search", () => {
+  const dialog = ".ui-dialog.sf-chat-search-dialog";
+  const dialogRule = declarations(sidebar, dialog);
+  expect(dialogRule).not.toHaveProperty("top");
+  expect(dialogRule).not.toHaveProperty("transform");
+  expect(dialogRule).not.toHaveProperty("left");
+  expect(
+    declarations(
+      sidebar,
+      ".sf-chat-search-dialog .ui-dialog-body > .ui-scroll-area-viewport",
+    )["overflow"],
+  ).toBe("hidden");
+  expect(declarations(sidebar, ".sf-chat-search-results")).not.toHaveProperty(
+    "overflow-y",
+  );
+  expect(
+    declarations(sidebar, ".sf-chat-search-results > .ui-scroll-area-viewport"),
+  ).toMatchObject({
+    display: "grid",
+    "align-content": "start",
+    "overscroll-behavior": "contain",
+  });
 });

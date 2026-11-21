@@ -1,25 +1,23 @@
 import {
-  ChatActivity,
   ChatApproval,
   ChatChangeSummary,
   ChatCommandActivity,
-  ChatExploration,
+  ChatExecutionGroup,
   ChatFileDiff,
   ChatFollowUps,
+  ChatImageActivity,
   ChatMessage,
   ChatReplyActions,
   ChatRetryButton,
-  ChatPlan,
   ChatRunNotice,
+  ChatTaskRun,
   ChatToolCall,
-  ChatToolDetails,
-  formatChatDuration,
+  formatChatTaskDuration,
   type ChatActivityStatus,
-  type ChatPlanItemStatus,
   type ChatReviewFile,
 } from "@selfui/application";
+import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import {
-  demoExploration,
   demoExploredFiles,
   demoFile,
   demoChangedFiles,
@@ -38,7 +36,6 @@ export function isDemoFinished({ view, busy }: Demo) {
     (view === "tools" && !busy)
   );
 }
-
 const terminalLines = [
   "RUN composer.test.tsx (simulated)",
   "✓ single-line layout",
@@ -54,20 +51,22 @@ function DemoCommand({
   status,
   durationMs,
   output,
+  defaultOpen,
 }: {
   command?: string;
   status: ChatActivityStatus;
   durationMs: number;
   output: string;
+  defaultOpen?: boolean;
 }) {
   return (
     <ChatCommandActivity
       command={command}
-      directory="/workspace/chat-ui"
       status={status}
       durationMs={durationMs}
       output={output}
       exitCode={status === "error" ? 1 : status === "complete" ? 0 : undefined}
+      defaultOpen={defaultOpen}
     />
   );
 }
@@ -99,15 +98,15 @@ export function ChatDemoTurn({
   const stopped = view === "stopped";
   const failed = view === "failed";
   const waiting = view === "approval";
-  const showExploration = progress !== "thinking" && source !== "command";
   const finished = isDemoFinished(demo);
   const streaming = view === "streaming";
-  const duration = formatChatDuration(elapsed);
   const custom = prompt !== initialPrompt;
   const rich = view === "rich";
-  // The large summary is a data-only fixture, not a longer simulated tool timeline.
-  const activityFiles = view === "files" ? demoChangedFiles : [demoFile];
-  const status = failed
+  const taskDurationMs = finished
+    ? 23 * 60_000 + 15_000
+    : Math.max(0, elapsed * 1000);
+  const taskDuration = formatChatTaskDuration(taskDurationMs);
+  const status: ChatActivityStatus = failed
     ? "error"
     : stopped
       ? "stopped"
@@ -116,33 +115,19 @@ export function ChatDemoTurn({
         : busy
           ? "running"
           : "complete";
-  const activityLabel = failed
-    ? "Execution failed"
-    : stopped
-      ? `Stopped after ${duration}`
-      : waiting
-        ? "Approval requested"
-        : view === "thinking"
-          ? "Thinking…"
-          : view === "exploring"
-            ? "Exploring…"
-            : view === "command"
-              ? "Running command…"
-              : view === "verifying"
-                ? "Verifying changes…"
-                : streaming
-                  ? "Writing response…"
-                  : busy
-                    ? "Working…"
-                    : `Worked for ${elapsed ? duration : "42s"}`;
-  const testStatus =
-    progress === "command"
-      ? stopped
-        ? "stopped"
-        : "running"
-      : failed
-        ? "error"
-        : "complete";
+  const taskLabel = paused
+    ? `已暂停 · 用时 ${taskDuration}`
+    : failed
+      ? `执行失败 · 用时 ${taskDuration}`
+      : stopped
+        ? `已停止 · 用时 ${taskDuration}`
+        : waiting
+          ? `等待操作 · 用时 ${taskDuration}`
+          : busy
+            ? `正在处理 · ${taskDuration}`
+            : `用时 ${taskDuration}`;
+  const showReads = progress !== "thinking";
+  const showCommand = !["thinking", "exploring", "approval"].includes(progress);
   const hasPatch = [
     "tools",
     "verifying",
@@ -152,59 +137,114 @@ export function ChatDemoTurn({
     "files",
   ].includes(progress);
   const showVerification =
-    hasPatch && (progress !== "tools" || source === "tools");
-  const verifyStatus =
+    progress === "verifying" ||
+    progress === "streaming" ||
+    progress === "complete" ||
+    progress === "rich" ||
+    progress === "files";
+  const testStatus: ChatActivityStatus =
+    progress === "command"
+      ? stopped
+        ? "stopped"
+        : "running"
+      : failed
+        ? "error"
+        : "complete";
+  const verifyStatus: ChatActivityStatus =
     progress === "verifying" ? (stopped ? "stopped" : "running") : "complete";
-  const planStage =
-    progress === "thinking"
-      ? 0
-      : progress === "exploring"
-        ? 1
-        : progress === "command"
-          ? 2
-          : progress === "approval" || progress === "tools"
-            ? 3
-            : progress === "verifying"
-              ? 3
-              : progress === "streaming"
-                ? 4
-                : 5;
-  const planItems = [
-    ["reproduce", "复现换行和编辑器重建问题", "确认触发条件与现有行为"],
-    ["inspect", "检查输入测量与生命周期", "读取尺寸变化和编辑器节点"],
-    ["adjust", "调整自适应布局", "保持草稿、附件和发送行为"],
-    ["verify", "运行输入框回归测试", "检查窄屏、输入法和发送路径"],
-    ["report", "核对改动并整理结果", "保留真实命令输出和未覆盖范围"],
-  ].map(([id, title, detail], index) => {
-    const blockedStep = failed || waiting ? 3 : stopped ? planStage : undefined;
-    const blockedHere = index === blockedStep;
-    const status: ChatPlanItemStatus = blockedHere
-      ? "blocked"
-      : blockedStep !== undefined
-        ? index < blockedStep
-          ? "complete"
-          : "pending"
-        : finished || index < planStage
-          ? "complete"
-          : index === planStage
-            ? "running"
-            : "pending";
-    return { id, title, detail, status };
-  });
+  const commandDurationMs = failed
+    ? 1000
+    : source === "replay" || progress === "command"
+      ? demo.commandMs
+      : 5000;
+  const activityFiles = view === "files" ? demoChangedFiles : [demoFile];
+  const executionStatus: ChatActivityStatus =
+    failed ? "error" : stopped ? "stopped" : waiting ? "waiting" : busy ? "running" : "complete";
+  const primaryGroupLabel =
+    showReads && showCommand
+      ? "已读取文件运行了命令"
+      : showReads
+        ? "已读取文件"
+        : "运行了命令";
+  const primaryGroupStatus = showCommand ? executionStatus : "complete";
+  const primaryGroupKind = showReads && showCommand
+    ? "tool"
+    : showReads
+      ? "file"
+      : "command";
+  const secondaryGroupLabel =
+    hasPatch && showVerification
+      ? "已编辑文件运行了验证"
+      : hasPatch
+        ? "已编辑文件"
+        : "运行了验证";
+  const readRows = demoExploredFiles.map((file) => (
+    <ChatToolCall
+      key={file.path}
+      kind="file"
+      status="complete"
+      label={
+        <>
+          已读取 <code>{file.path.split("/").at(-1)}</code>
+        </>
+      }
+    >
+      <p>已读取 {file.path}（固定本地演示，不访问磁盘）。</p>
+    </ChatToolCall>
+  ));
+  const commandRow = (
+    <DemoCommand
+      command={failed ? "pnpm test -- --run" : demoTestCommand}
+      status={testStatus}
+      durationMs={commandDurationMs}
+      defaultOpen={finished || progress === "command"}
+      output={
+        failed
+          ? "FAIL composer.test.tsx\nExpected: editor identity preserved\nReceived: editor recreated\n\n1 failed, 3 passed (simulated)"
+          : progress === "command"
+            ? terminalProgress(demo.commandMs)
+            : testOutput
+      }
+    />
+  );
+  const editRows = activityFiles.map((file) => (
+    <ChatToolCall
+      key={file.path}
+      kind="edit"
+      label={
+        <>
+          已编辑 <code>{file.path.split("/").at(-1)}</code>
+        </>
+      }
+      status="complete"
+      patch={file.lines}
+      defaultOpen={view === "tools"}
+    >
+      <ChatFileDiff
+        filename={file.path}
+        lines={file.lines}
+        onOpenFile={() => openFile(file)}
+      />
+    </ChatToolCall>
+  ));
+  const verificationRow = (
+    <DemoCommand
+      status={verifyStatus}
+      durationMs={demo.verifyMs}
+      output={
+        verifyStatus === "complete"
+          ? testOutput
+          : terminalProgress(demo.verifyMs)
+      }
+    />
+  );
   return (
     <ChatMessage speaker="assistant" aria-label="助手回复" aria-busy={busy}>
-      <ChatActivity
-        label={activityLabel}
-        meta={
-          demo.canPause && (
-            <span aria-hidden="true">
-              {paused ? `已暂停 · ${duration}` : duration}
-            </span>
-          )
-        }
+      <ChatTaskRun
+        label={taskLabel}
         status={status}
-        autoOpen={view !== "complete" && view !== "rich" && view !== "files" && !streaming}
-        announcement={`${activityLabel}${paused ? "，已暂停" : ""}`}
+        durationMs={taskDurationMs}
+        defaultOpen
       >
         <p>
           {waiting
@@ -213,120 +253,42 @@ export function ChatDemoTurn({
               ? "正在准备本地回放，尚未调用工具。"
               : "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。以下过程为固定的本地模拟。"}
         </p>
-        <ChatPlan items={planItems} />
-        {showExploration && (
-          <ChatToolCall
-            label={
-              <>
-                Explored <code>3 files, 2 searches</code>
-              </>
-            }
-            kind="search"
+        {showReads && (
+          <ChatImageActivity
+            items={chatAttachmentExamples.slice(0, 1)}
             status="complete"
+            defaultOpen
+          />
+        )}
+        {(showReads || showCommand) && (
+          <ChatExecutionGroup
+            label={primaryGroupLabel}
+            status={primaryGroupStatus}
+            kind={primaryGroupKind}
+            defaultOpen
           >
-            <ChatExploration
-              steps={demoExploration}
-              onOpenFile={(path) => {
-                const file =
-                  hasPatch && path === demoFile.path
-                    ? demoFile
-                    : demoExploredFiles.find((item) => item.path === path);
-                if (file) openFile(file);
-              }}
-            />
-          </ChatToolCall>
+            {showCommand && commandRow}
+            {readRows}
+          </ChatExecutionGroup>
         )}
-        {!["thinking", "exploring", "approval"].includes(progress) && (
-          <DemoCommand
-            command={failed ? "pnpm test -- --run" : demoTestCommand}
-            status={testStatus}
-            durationMs={
-              failed
-                ? 1000
-                : source === "replay" || progress === "command"
-                  ? demo.commandMs
-                  : 5000
+        {(hasPatch || showVerification) && (
+          <ChatExecutionGroup
+            label={secondaryGroupLabel}
+            status={
+              failed ? "error" : showVerification ? verifyStatus : "complete"
             }
-            output={
-              failed
-                ? "FAIL composer.test.tsx\nExpected: editor identity preserved\nReceived: editor recreated\n\n1 failed, 3 passed (simulated)"
-                : progress === "command"
-                  ? terminalProgress(demo.commandMs)
-                  : testOutput
-            }
-          />
-        )}
-        {hasPatch && (
-          <>
-            {activityFiles.map((file) => (
-              <ChatToolCall
-                key={file.path}
-                kind="edit"
-                label={
-                  <>
-                    Edited <code>{file.path.split("/").at(-1)}</code>
-                  </>
-                }
-                status="complete"
-                patch={file.lines}
-                defaultOpen={view === "tools"}
-              >
-                <ChatFileDiff
-                  filename={file.path}
-                  lines={file.lines}
-                  onOpenFile={() => openFile(file)}
-                />
-              </ChatToolCall>
-            ))}
-            <ChatToolCall
-              kind="network"
-              label={
-                <>
-                  Called <code>docs.search</code>
-                </>
-              }
-              status="complete"
-              meta="0.4s"
-              defaultOpen={view === "tools"}
-            >
-              <ChatToolDetails
-                sections={[
-                  {
-                    label: "Arguments",
-                    value:
-                      '{\n  "query": "textarea measured lines and scrollHeight",\n  "limit": 2\n}',
-                    format: "code",
-                  },
-                  {
-                    label: "Response",
-                    value:
-                      "Found 2 documentation sections (simulated)\nHTMLElement.scrollHeight · CSS line-height",
-                  },
-                ]}
-                metadata={[
-                  { label: "server", value: "docs" },
-                  { label: "tool", value: "search" },
-                ]}
-              />
-            </ChatToolCall>
-          </>
-        )}
-        {showVerification && (
-          <DemoCommand
-            status={verifyStatus}
-            durationMs={demo.verifyMs}
-            output={
-              verifyStatus === "complete"
-                ? testOutput
-                : terminalProgress(demo.verifyMs)
-            }
-          />
+            kind={hasPatch && showVerification ? "tool" : hasPatch ? "edit" : "command"}
+            defaultOpen
+          >
+            {hasPatch && editRows}
+            {showVerification && verificationRow}
+          </ChatExecutionGroup>
         )}
         {waiting && (
           <ChatToolCall
             label={
               <>
-                Approval requested <code>git push origin main</code>
+                等待批准 <code>git push origin main</code>
               </>
             }
             kind="approval"
@@ -337,11 +299,13 @@ export function ChatDemoTurn({
               description="该操作会向远程仓库推送提交。这里仅演示批准流程，不会连接网络或执行 Git。"
               command="git push origin main"
               disabled={!onApprove || !onStop}
-              onDecision={(decision) => decision === "deny" ? onStop?.() : onApprove?.(decision)}
+              onDecision={(decision) =>
+                decision === "deny" ? onStop?.() : onApprove?.(decision)
+              }
             />
           </ChatToolCall>
         )}
-      </ChatActivity>
+      </ChatTaskRun>
       {failed && (
         <ChatRunNotice
           status="error"

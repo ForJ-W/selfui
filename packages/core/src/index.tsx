@@ -1471,6 +1471,7 @@ export function Dialog({
   children,
   footer,
   size = "dialog",
+  placement = "center",
   busy = false,
   dismissible = true,
   className,
@@ -1483,6 +1484,7 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   size?: "dialog" | "sheet";
+  placement?: "center" | "top";
   busy?: boolean;
   dismissible?: boolean;
   className?: string;
@@ -1500,6 +1502,7 @@ export function Dialog({
         <DialogPrimitive.Overlay className="ui-overlay" />
         <DialogPrimitive.Content
           {...(!description ? { "aria-describedby": undefined } : {})}
+          data-placement={size === "sheet" ? undefined : placement}
           className={cn("ui-dialog", size === "sheet" && "ui-sheet", className)}
           onOpenAutoFocus={(event) => {
             returnFocus.current = dialogReturnTarget();
@@ -1628,10 +1631,20 @@ export function ConfirmDialog({
     </AlertPrimitive.Root>
   );
 }
+export type ActionMenuOption = {
+  value: string;
+  label: string;
+  description?: ReactNode;
+  trailing?: ReactNode;
+  disabled?: boolean;
+};
+
 export type ActionMenuItem =
   | {
       kind?: "item";
       label: string;
+      description?: ReactNode;
+      trailing?: ReactNode;
       icon?: ReactNode;
       onSelect: () => void;
       danger?: boolean;
@@ -1649,7 +1662,12 @@ export type ActionMenuItem =
       label: string;
       value: string;
       onValueChange: (value: string) => void;
-      options: readonly { value: string; label: string; disabled?: boolean }[];
+      options: readonly ActionMenuOption[];
+    }
+  | {
+      kind: "custom";
+      content: ReactNode;
+      className?: string;
     }
   | { kind: "separator" }
   | {
@@ -1669,6 +1687,19 @@ export type ActionMenuItem =
       };
     };
 
+function menuAccessibleLabel(
+  label: string,
+  description?: ReactNode,
+  trailing?: ReactNode,
+) {
+  return [
+    label,
+    typeof description === "string" ? description : undefined,
+    typeof trailing === "string" ? trailing : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
 export function ActionMenu({
   trigger,
   triggerProps,
@@ -1712,15 +1743,44 @@ export function ActionMenu({
                 key={option.value}
                 className="ui-menu-item ui-menu-radio"
                 value={option.value}
+                aria-label={menuAccessibleLabel(
+                  option.label,
+                  option.description,
+                  option.trailing,
+                )}
                 disabled={option.disabled}
               >
-                <span>{option.label}</span>
-                <MenuPrimitive.ItemIndicator className="ui-menu-check-indicator">
-                  <Check aria-hidden="true" />
-                </MenuPrimitive.ItemIndicator>
+                <span className="ui-menu-item-copy">
+                  <span className="ui-menu-item-title">{option.label}</span>
+                  {option.description != null && (
+                    <span className="ui-menu-item-description">
+                      {option.description}
+                    </span>
+                  )}
+                </span>
+                <span className="ui-menu-item-end">
+                  {option.trailing != null && (
+                    <span className="ui-menu-item-trailing">
+                      {option.trailing}
+                    </span>
+                  )}
+                  <MenuPrimitive.ItemIndicator className="ui-menu-check-indicator">
+                    <Check aria-hidden="true" />
+                  </MenuPrimitive.ItemIndicator>
+                </span>
               </MenuPrimitive.RadioItem>
             ))}
           </MenuPrimitive.RadioGroup>
+        );
+      }
+      if (item.kind === "custom") {
+        return (
+          <div
+            className={cn("ui-menu-custom", item.className)}
+            key={`custom-${index}`}
+          >
+            {item.content}
+          </div>
         );
       }
       if (item.kind === "submenu") {
@@ -1792,11 +1852,26 @@ export function ActionMenu({
         <MenuPrimitive.Item
           className={cn("ui-menu-item", item.danger && "danger")}
           key={`item-${index}-${item.label}`}
+          aria-label={menuAccessibleLabel(
+            item.label,
+            item.description,
+            item.trailing,
+          )}
           disabled={item.disabled}
           onSelect={item.onSelect}
         >
           {item.icon}
-          {item.label}
+          <span className="ui-menu-item-copy">
+            <span className="ui-menu-item-title">{item.label}</span>
+            {item.description != null && (
+              <span className="ui-menu-item-description">
+                {item.description}
+              </span>
+            )}
+          </span>
+          {item.trailing != null && (
+            <span className="ui-menu-item-trailing">{item.trailing}</span>
+          )}
         </MenuPrimitive.Item>
       );
     });

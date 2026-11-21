@@ -173,3 +173,61 @@ it("finds literal text across inline markup, excludes closed details, and cycles
   fireEvent.keyDown(field, { key: "Escape" });
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("exposes archived recovery, new-window and temporary lifecycle actions", async () => {
+  const user = userEvent.setup();
+  const setArchived = vi.fn();
+  const openInNewWindow = vi.fn();
+  const createTemporary = vi.fn();
+  const conversations: ChatConversation[] = [
+    { id: "active", title: "活跃聊天", temporary: true },
+    { id: "archived", title: "已归档聊天", archived: true },
+  ];
+  function Sidebar() {
+    const [preferences, setPreferences] = useState(chatHistoryDefaults);
+    const actions = useChatConversationActions({
+      conversations,
+      commands: { setArchived, openInNewWindow },
+    });
+    return (
+      <>
+        <ChatConversationSidebar
+          conversations={conversations}
+          actions={actions}
+          preferences={preferences}
+          onPreferencesChange={setPreferences}
+          onCreate={() => {}}
+          onCreateTemporary={createTemporary}
+          onSelect={() => {}}
+          searchOpen={false}
+          onSearchOpenChange={() => {}}
+        />
+        {actions.dialogs}
+      </>
+    );
+  }
+  render(<Sidebar />);
+  const archived = within(screen.getByRole("region", { name: "已归档" }));
+  const archivedRow = archived.getByRole("button", {
+    name: "已归档聊天",
+  });
+  fireEvent.contextMenu(archivedRow);
+  let menu = within(screen.getByRole("menu"));
+  expect(menu.getByRole("menuitem", { name: "恢复聊天" })).toBeVisible();
+  expect(menu.queryByRole("menuitem", { name: "置顶聊天" })).toBeNull();
+  await user.click(menu.getByRole("menuitem", { name: "恢复聊天" }));
+  expect(setArchived).toHaveBeenCalledWith(["archived"], false);
+
+  const activeRow = screen.getByRole("button", {
+    name: "活跃聊天",
+  });
+  expect(activeRow).toHaveTextContent("临时");
+  fireEvent.contextMenu(activeRow);
+  menu = within(screen.getByRole("menu"));
+  expect(menu.getByRole("menuitem", { name: "在新窗口打开" })).toBeVisible();
+  expect(menu.queryByRole("menuitem", { name: "归档聊天" })).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "聊天侧栏选项" }));
+  await user.click(screen.getByRole("menuitem", { name: "新建临时聊天" }));
+  expect(createTemporary).toHaveBeenCalledOnce();
+});

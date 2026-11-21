@@ -10,6 +10,7 @@ import {
   ActionMenu,
   Button,
   Dialog,
+  ScrollArea,
   type ActionMenuItem,
 } from "@selfui/core";
 import {
@@ -41,13 +42,14 @@ import type {
   ChatConversationProject,
 } from "./chat-conversation-actions";
 
-type HistorySection = "pinned" | "projects" | "recent";
+type HistorySection = "pinned" | "projects" | "recent" | "archived";
 
 export type ChatHistoryPreferences = {
   activity: boolean;
   showPriority: boolean;
   showPinned: boolean;
   showScheduled: boolean;
+  showArchived?: boolean;
   grouping: "project" | "connection" | "list";
   order: "updated" | "created" | "manual";
   pinnedOrder: "updated" | "manual";
@@ -59,6 +61,7 @@ export const chatHistoryDefaults: ChatHistoryPreferences = {
   showPriority: true,
   showPinned: true,
   showScheduled: true,
+  showArchived: true,
   grouping: "project",
   order: "updated",
   pinnedOrder: "manual",
@@ -73,6 +76,7 @@ export type ChatConversationSidebarProps = {
   onPreferencesChange: (next: ChatHistoryPreferences) => void;
   onSelect: (id: string) => void;
   onCreate?: (projectId?: string) => void;
+  onCreateTemporary?: () => void;
   onAddProject?: () => void;
   brand?: ReactNode;
   brandMenu?: ChatHistorySidebarProps["brandMenu"];
@@ -139,6 +143,7 @@ function ChatSearch({
       open={open}
       onOpenChange={onOpenChange}
       title="搜索聊天"
+      placement="top"
       className="sf-chat-search-dialog"
       initialFocus={field}
     >
@@ -189,9 +194,10 @@ function ChatSearch({
             <kbd>Esc</kbd>
           </Button>
         </div>
-        <div
+        <ScrollArea
           ref={list}
           id={id}
+          tabIndex={-1}
           className="sf-chat-search-results"
           role="listbox"
           aria-label="聊天搜索结果"
@@ -219,7 +225,7 @@ function ChatSearch({
               )}
             </button>
           ))}
-        </div>
+        </ScrollArea>
         {!results.length && (
           <p className="sf-chat-search-empty">没有找到聊天</p>
         )}
@@ -341,6 +347,7 @@ export function ChatConversationSidebar({
   onPreferencesChange,
   onSelect,
   onCreate,
+  onCreateTemporary,
   onAddProject,
   brand,
   brandMenu,
@@ -369,17 +376,21 @@ export function ChatConversationSidebar({
       ? projectById.get(chat.projectId)?.connection
       : undefined) ??
     "本机";
-  const sorted = [...conversations].sort(orderBy(preferences.order));
-  const priority = conversations
+  const archived = conversations
+    .filter((chat) => chat.archived)
+    .sort(newest);
+  const activeConversations = conversations.filter((chat) => !chat.archived);
+  const sorted = [...activeConversations].sort(orderBy(preferences.order));
+  const priority = activeConversations
     .filter((chat) => !chat.pinned && !chat.scheduled && inPriority(chat))
     .sort(newest);
-  const pinned = conversations
+  const pinned = activeConversations
     .filter((chat) => chat.pinned)
     .sort(orderBy(preferences.pinnedOrder, true));
-  const scheduled = conversations
+  const scheduled = activeConversations
     .filter((chat) => chat.scheduled && !chat.pinned)
     .sort(newest);
-  const recent = conversations
+  const recent = activeConversations
     .filter((chat) => !chat.pinned && !chat.scheduled && !inPriority(chat))
     .sort(newest);
   const visibleRecent = recent.filter(
@@ -502,7 +513,16 @@ export function ChatConversationSidebar({
           current: currentId === chat.id,
           selected: selection ? selection.has(chat.id) : undefined,
           unread: chat.unread,
-          trailing: chat.status && <ChatRowStatus status={chat.status} />,
+          trailing: (
+            <>
+              {chat.temporary && (
+                <span className="sf-chat-session-tag" data-kind="temporary">
+                  临时
+                </span>
+              )}
+              {chat.status && <ChatRowStatus status={chat.status} />}
+            </>
+          ),
           statusLabel: chat.status && sidebarStatusLabels[chat.status],
           actions: menu,
           reorder: reorderRows
@@ -523,7 +543,7 @@ export function ChatConversationSidebar({
         label: "恢复默认设置",
         icon: <RotateCcw aria-hidden="true" />,
         onSelect: () => {
-          set({ showPriority: true, showPinned: true, showScheduled: true });
+          set({ showPriority: true, showPinned: true, showScheduled: true, showArchived: true });
           setHiddenRead(new Map());
         },
       },
@@ -545,6 +565,12 @@ export function ChatConversationSidebar({
       label: "定时任务",
       checked: preferences.showScheduled,
       onCheckedChange: (showScheduled) => set({ showScheduled }),
+    },
+    {
+      kind: "checkbox",
+      label: "已归档",
+      checked: preferences.showArchived ?? true,
+      onCheckedChange: (showArchived) => set({ showArchived }),
     },
     ...(actions.commands.setUnread
       ? [
@@ -775,6 +801,9 @@ export function ChatConversationSidebar({
               ...(preferences.grouping === "list" && onAddProject
                 ? [{ label: "添加项目", onSelect: onAddProject }]
                 : []),
+              ...(onCreateTemporary
+                ? [{ label: "新建临时聊天", onSelect: onCreateTemporary }]
+                : []),
               {
                 label: "选择聊天",
                 onSelect: () => {
@@ -803,7 +832,7 @@ export function ChatConversationSidebar({
     collapsedStatus: sectionStatus(recentChats),
   };
 
-  const groups = preferences.activity
+  const baseGroups: ChatSessionGroup[] = preferences.activity
     ? [
         group({
           id: "priority",
@@ -870,6 +899,21 @@ export function ChatConversationSidebar({
         ...(preferences.grouping === "list" ? [] : [historyProjects]),
         historyRecent,
       ];
+  const archivedGroup: ChatSessionGroup | undefined =
+    preferences.showArchived ?? true
+      ? {
+          ...group({
+            id: "section:archived",
+            title: "已归档",
+            items: archived,
+            emptyLabel: "暂无已归档聊天",
+          }),
+          ...disclosure("archived"),
+        }
+      : undefined;
+  const groups = archivedGroup
+    ? [...baseGroups, archivedGroup]
+    : baseGroups;
   const onRowSelect = (id: string, event: MouseEvent<HTMLButtonElement>) => {
     if (!(selection || event.ctrlKey || event.metaKey || event.shiftKey)) {
       anchor.current = id;
@@ -963,7 +1007,7 @@ export function ChatConversationSidebar({
           <>
             <ChatActivityViewButton
               active={preferences.activity}
-              needsAttention={conversations.some(needsAttention)}
+              needsAttention={activeConversations.some(needsAttention)}
               onActiveChange={(activity) => {
                 clearSelection();
                 set({ activity });

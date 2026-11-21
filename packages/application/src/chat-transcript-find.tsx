@@ -61,11 +61,13 @@ function transcriptMatches(root: HTMLDivElement, query: string): Range[] {
 }
 
 export function ChatTranscriptFind({
+  open,
   content,
   viewport,
   inputRef,
   onClose,
 }: {
+  open: boolean;
   content: RefObject<HTMLDivElement | null>;
   viewport: RefObject<HTMLDivElement | null>;
   inputRef?: RefObject<HTMLInputElement | null>;
@@ -79,15 +81,23 @@ export function ChatTranscriptFind({
   });
   const localInput = useRef<HTMLInputElement>(null);
   const input = inputRef ?? localInput;
+  const restoreFocus = useRef<HTMLElement | null>(null);
   const jump = useRef(false);
   useLayoutEffect(() => {
-    const previous = document.activeElement;
-    input.current?.focus();
-    return () => {
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus({ preventScroll: true });
-    };
-  }, [input]);
+    if (!open) return;
+    restoreFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    input.current?.focus({ preventScroll: true });
+  }, [input, open]);
+  useLayoutEffect(() => {
+    if (open) return;
+    const previous = restoreFocus.current;
+    if (!previous) return;
+    restoreFocus.current = null;
+    if (previous.isConnected) previous.focus({ preventScroll: true });
+  }, [open]);
   useLayoutEffect(() => {
     const root = content.current;
     if (!root) return;
@@ -109,7 +119,7 @@ export function ChatTranscriptFind({
   const current = Math.min(index, matches.length - 1);
   const selected = current < 0 ? undefined : matches[current];
   useEffect(() => {
-    if (!selected) return;
+    if (!open || !selected) return;
     const registry = globalThis.CSS?.highlights;
     const canHighlight = registry && typeof Highlight === "function";
     const mark = canHighlight ? new Highlight() : undefined;
@@ -128,9 +138,9 @@ export function ChatTranscriptFind({
         registry?.delete("sf-chat-find-current");
       if (!canHighlight) focused?.removeAttribute("data-chat-find-current");
     };
-  }, [matches, selected]);
+  }, [matches, open, selected]);
   useEffect(() => {
-    if (!selected || !viewport.current || !jump.current) return;
+    if (!open || !selected || !viewport.current || !jump.current) return;
     jump.current = false;
     const bounds = viewport.current.getBoundingClientRect();
     const position = selected.getBoundingClientRect?.();
@@ -141,7 +151,7 @@ export function ChatTranscriptFind({
       selected.startContainer.parentElement?.scrollIntoView?.({
         block: "center",
       });
-  }, [query, selected, viewport]);
+  }, [open, query, selected, viewport]);
   const move = (offset: number) => {
     if (!matches.length) return;
     if (matches.length === 1) {
@@ -157,6 +167,9 @@ export function ChatTranscriptFind({
     <form
       className="sf-chat-transcript-find"
       aria-label="在此聊天中查找"
+      aria-hidden={!open}
+      data-open={open ? "" : undefined}
+      inert={!open}
       onSubmit={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -190,7 +203,11 @@ export function ChatTranscriptFind({
           move(event.shiftKey ? -1 : 1);
         }}
       />
-      <output aria-live="polite">
+      <output
+        aria-live="polite"
+        aria-atomic="true"
+        data-visible={query.trim() ? "" : undefined}
+      >
         {query.trim() ? `${current + 1} / ${matches.length}` : ""}
       </output>
       <Button

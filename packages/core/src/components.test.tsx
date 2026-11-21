@@ -195,6 +195,18 @@ describe("shared interactive primitives", () => {
     );
     await waitFor(() => expect(opener).toHaveFocus());
   });
+  it("exposes top placement while retaining the shared scroll body", () => {
+    render(
+      <Dialog title="搜索" placement="top" open onOpenChange={() => {}}>
+        <span>内容</span>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "搜索" });
+    expect(dialog).toHaveAttribute("data-placement", "top");
+    expect(dialog.querySelector(".ui-dialog-body")).toHaveClass(
+      "ui-scroll-area",
+    );
+  });
   it("keeps failed confirmations open and allows retry", async () => {
     const user = userEvent.setup();
     const confirm = vi.fn().mockRejectedValue(new Error("模拟失败"));
@@ -973,7 +985,12 @@ describe("code and tabs accessibility", () => {
             onCheckedChange,
           },
           { kind: "separator" },
-          { label: "归档聊天", onSelect: vi.fn() },
+          {
+            label: "显示快捷键",
+            description: "辅助说明",
+            trailing: "⌘K",
+            onSelect: vi.fn(),
+          },
         ]}
       />,
     );
@@ -986,11 +1003,64 @@ describe("code and tabs accessibility", () => {
     await user.click(priority);
     expect(onCheckedChange).toHaveBeenCalledWith(false);
     expect(screen.getByRole("menu")).toBeVisible();
+    const structured = screen.getByRole("menuitem", {
+      name: /显示快捷键.*辅助说明.*⌘K/,
+    });
+    expect(within(structured).getByText("辅助说明")).toBeVisible();
+    expect(within(structured).getByText("⌘K")).toBeVisible();
 
     await user.click(
       screen.getByRole("menuitem", { name: "恢复默认设置" }),
     );
     expect(onRestoreDefaults).toHaveBeenCalledOnce();
+  });
+
+  it("renders custom interactive menu content without dismissing the menu", async () => {
+    const user = userEvent.setup();
+    const onCustomAction = vi.fn();
+    const onRangeChange = vi.fn();
+    render(
+      <ActionMenu
+        label="自定义菜单"
+        trigger={<span aria-hidden="true">…</span>}
+        items={[
+          {
+            kind: "custom",
+            className: "custom-menu-probe",
+            content: (
+              <div>
+                <button type="button" onClick={onCustomAction}>
+                  自定义动作
+                </button>
+                <label>
+                  自定义强度
+                  <input
+                    type="range"
+                    min={0}
+                    max={2}
+                    defaultValue={1}
+                    onChange={onRangeChange}
+                  />
+                </label>
+              </div>
+            ),
+          },
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "自定义菜单" }));
+    const menu = screen.getByRole("menu");
+    expect(menu.querySelector(".ui-menu-custom.custom-menu-probe")).not.toBeNull();
+    fireEvent.change(screen.getByRole("slider", { name: "自定义强度" }), {
+      target: { value: "2" },
+    });
+    expect(onRangeChange).toHaveBeenCalledOnce();
+    expect(screen.getByRole("menu")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "自定义动作" }));
+    expect(onCustomAction).toHaveBeenCalledOnce();
+    expect(screen.getByRole("menu")).toBeVisible();
   });
 });
 

@@ -282,6 +282,133 @@ export function auditUI(root, { typescript, includeSource } = {}) {
   return errors;
 }
 
+/** Application feature modules must compose public runtime exports instead of forking UI. */
+export function auditApplicationReuse(
+  root,
+  { typescript, sourceRoot = "src", includeSource } = {},
+) {
+  const require = createRequire(path.join(root, "package.json"));
+  const ts = typescript ?? require("typescript-parser");
+  const sourceDirectory = path.resolve(root, sourceRoot);
+  const packagesDirectory = path.resolve(root, "packages");
+  const errors = [];
+  const report = (file, line, rule, message) =>
+    errors.push({
+      file: path.relative(root, file).replaceAll("\\", "/"),
+      line,
+      rule,
+      message,
+    });
+  const included = (file) =>
+    !includeSource ||
+    includeSource(path.relative(root, file).replaceAll("\\", "/"));
+  const inside = (parent, candidate) => {
+    const relative = path.relative(parent, candidate);
+    return (
+      relative === "" ||
+      (relative !== ".." &&
+        !relative.startsWith(`..${path.sep}`) &&
+        !path.isAbsolute(relative))
+    );
+  };
+  const inspectModule = (file, line, specifier, hasRuntimeBinding) => {
+    const normalized = specifier.replaceAll("\\", "/").split("?")[0];
+    if (!normalized.startsWith("@selfui/")) {
+      if (
+        inside(packagesDirectory, path.resolve(path.dirname(file), normalized))
+      )
+        report(
+          file,
+          line,
+          "package-internal-import",
+          "Application code must import @selfui public package entries, not workspace package source.",
+        );
+      return false;
+    }
+    if (/^@selfui\/[^/]+\/(?:src|dist)(?:\/|$)/.test(normalized))
+      report(
+        file,
+        line,
+        "package-internal-import",
+        "Application code must import a public @selfui package entry, not source or build internals.",
+      );
+    return hasRuntimeBinding && !/\.css$/i.test(normalized);
+  };
+  const files = walk(sourceDirectory).filter(
+    (file) =>
+      /\.[cm]?[jt]sx?$/.test(file) && !testFile.test(file) && included(file),
+  );
+  for (const file of files) {
+    const source = ts.createSourceFile(
+      file,
+      fs.readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    const line = (node) =>
+      source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    let jsxLine = 0;
+    let hasPublicRuntimeImport = false;
+    const inspect = (node, specifier, runtime) => {
+      if (inspectModule(file, line(node), specifier, runtime))
+        hasPublicRuntimeImport = true;
+    };
+    const importHasRuntimeBindings = (node) => {
+      const clause = node.importClause;
+      if (!clause) return true;
+      if (clause.isTypeOnly) return false;
+      if (clause.name) return true;
+      const bindings = clause.namedBindings;
+      if (!bindings) return false;
+      if (ts.isNamespaceImport(bindings)) return true;
+      return bindings.elements.some((element) => !element.isTypeOnly);
+    };
+    const visit = (node) => {
+      if (
+        !jsxLine &&
+        (ts.isJsxElement(node) ||
+          ts.isJsxSelfClosingElement(node) ||
+          ts.isJsxFragment(node))
+      )
+        jsxLine = line(node);
+      if (
+        ts.isImportDeclaration(node) &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      )
+        inspect(
+          node,
+          node.moduleSpecifier.text,
+          importHasRuntimeBindings(node),
+        );
+      if (
+        ts.isExportDeclaration(node) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      )
+        inspect(node, node.moduleSpecifier.text, !node.isTypeOnly);
+      if (
+        ts.isCallExpression(node) &&
+        node.arguments[0] &&
+        ts.isStringLiteral(node.arguments[0]) &&
+        (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+          node.expression.getText(source) === "require")
+      )
+        inspect(node, node.arguments[0].text, true);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    if (jsxLine && !hasPublicRuntimeImport)
+      report(
+        file,
+        jsxLine,
+        "application-public-import",
+        "Application JSX must compose a runtime @selfui/* component, hook, or utility; local-only UI implementations are forbidden.",
+      );
+  }
+  return errors;
+}
+
 /** Consumers install one stable published release; no local source or archive fallback. */
 export function verifyUIInstallation(root) {
   const errors = [];

@@ -19,7 +19,7 @@ import {
   Input,
   Textarea,
   Select,
-  Checkbox,
+  CheckboxField,
   KeyValue,
   CopyValue,
   LoadingRows,
@@ -193,29 +193,30 @@ export function FormDialog({
             .map((f) => {
               const fieldId = id + "-" + f.name,
                 message = String(form.formState.errors[f.name]?.message || "");
+              const registration = form.register(f.name);
               const props = {
-                ...(f.type === "select" ? {} : form.register(f.name)),
+                ...(f.type === "select" ? {} : registration),
                 id: fieldId,
                 "aria-invalid": !!message,
                 "aria-describedby": message ? fieldId + "-error" : undefined,
                 disabled: busy || f.disabled,
               };
               return f.type === "checkbox" ? (
-                <div key={f.name}>
-                  <Checkbox
-                    label={f.label}
-                    checked={Boolean(values[f.name])}
-                    onChange={(e) => form.setValue(f.name, e.target.checked)}
-                    disabled={busy || f.disabled}
-                  />
-                  <span>{f.label}</span>
-                  {message && (
-                    <p className="ui-field-error" role="alert">
-                      {message}
-                    </p>
-                  )}
-                  {f.hint && <small className="muted">{f.hint}</small>}
-                </div>
+                <CheckboxField
+                  key={f.name}
+                  {...registration}
+                  id={fieldId}
+                  label={f.label}
+                  description={f.hint}
+                  error={message || undefined}
+                  checked={Boolean(values[f.name])}
+                  onChange={(event) =>
+                    form.setValue(f.name, event.currentTarget.checked, {
+                      shouldDirty: true,
+                    })
+                  }
+                  disabled={busy || f.disabled}
+                />
               ) : (
                 <Field
                   key={f.name}
@@ -573,15 +574,15 @@ export { RecordList, RecordRow, type RecordRowProps } from "./record-list";
 
 export { DataWorkspace, FormGrid, InlineNote, MetadataSummary } from "./data-workspace";
 
-export { ChatThread, ChatActivity, ChatPlan, ChatToolCall, ChatCommandOutput, ChatFileDiff, ChatApproval, ChatMessageActions, type ChatActivityStatus, type ChatPlanItem, type ChatPlanItemStatus, type ChatDiffLine, type ChatApprovalDecision } from "./chat-activity";
+export { ChatThread, ChatActivity, ChatTaskRun, ChatExecutionGroup, ChatPlan, ChatToolCall, ChatCommandOutput, ChatImageActivity, ChatActivityIcon, ChatFileDiff, ChatApproval, ChatMessageActions, formatChatTaskDuration, type ChatActivityStatus, type ChatPlanItem, type ChatPlanItemStatus, type ChatToolKind, type ChatDiffLine, type ChatApprovalDecision } from "./chat-activity";
 
 export { ChatResponse, ChatFollowUps, ChatSessionNavigation, ChatHistorySidebar, ChatRunNotice, ChatFileList, type ChatFollowUpItem, type ChatSessionItem, type ChatSessionGroup, type ChatHistorySidebarProps, type ChatFileItem } from "./chat-parts";
 export { ChatConversationSidebar, chatHistoryDefaults, type ChatConversationSidebarProps, type ChatHistoryPreferences } from "./chat-conversation-sidebar";
 export { ChatActivityViewButton } from "./chat-activity-view-button";
 export { useChatConversationActions, type ChatConversationActions, type ChatConversationCommands, type ChatConversation, type ChatConversationProject } from "./chat-conversation-actions";
 export { ChatLanding, useChatSidebarWide } from "./chat";
-export { ChatComposerRunActions, ChatMessageQueue, ChatInlineMessageEdit, useChatComposerCommands, type ChatQueuedMessage, type ChatSubmitMode, type ChatComposerCommand } from "./chat-composer-interaction";
-export { ChatComposerMenu, ChatComposerModelPicker, ChatComposerSelect, ChatComposerAttachmentsMenu, ChatComposerPlanButton, type ChatComposerMenuProps, type ChatComposerChoice } from "./chat-composer-controls";
+export { ChatComposerRunActions, ChatMessageQueue, ChatInlineMessageEdit, useChatComposerCommands, type ChatQueuedMessage, type ChatSubmitMode, type ChatComposerCommand, type ChatComposerVoiceAction, type ChatComposerEmptyAction } from "./chat-composer-interaction";
+export { ChatComposerMenu, ChatComposerModelPicker, ChatComposerSpeedPicker, ChatComposerSelect, ChatComposerAttachmentsMenu, ChatComposerPlanButton, type ChatComposerMenuProps, type ChatComposerChoice, type ChatComposerSpeedChoice, type ChatComposerModelPreset } from "./chat-composer-controls";
 export { ChatHeaderActions, ChatPageNotice, ChatSidebarToggle, useChatWorkspaceControls } from "./chat-workspace-controls";
 export { ChatTurn, ChatUserMessage, ChatPlanProposal, ChatReplyActions, ChatRetryButton, type ChatReplyFeedback } from "./chat-message-controls";
 export { ChatProjectDialog } from "./chat-project-dialog";
@@ -593,5 +594,7 @@ export { ChatChangeSummary, ChatFileReview, type ChatReviewFile } from "./chat-r
 export { ChatExploration, ChatToolDetails, type ChatExplorationStep, type ChatToolDetail } from "./chat-tool-details";
 
 export { ChatMarkdown } from "./chat-markdown";
+export { useChatComposerSuggestions, type ChatComposerMention, type ChatComposerMentionKind } from "./chat-composer-suggestions";
 
 export { ChatAttachments, ChatAttachmentPreview, type ChatAttachment, type ChatAttachmentImage } from "./chat-attachments";
+export { ChatVoiceSession, ChatVoiceButton, ChatVoiceStartIcon, ChatVoiceControls, ChatVoiceWaveform, ChatComposerDictationButton, useChatVoiceSession, useChatDictation, formatChatVoiceDuration, type ChatVoicePhase, type ChatVoiceAvailability, type ChatVoiceUnavailableCode, type ChatVoiceError, type ChatVoiceErrorCode, type ChatVoiceTranscriptItem, type ChatVoiceTranscriptUpdate, type ChatVoiceEventHandlers, type ChatVoiceTransport, type ChatVoiceSessionController, type ChatDictationPhase, type ChatDictationEventHandlers, type ChatDictationTransport } from "./chat-voice";

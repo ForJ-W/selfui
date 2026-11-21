@@ -7,14 +7,14 @@ import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import { chatPreviewChannel } from "./chat-preview-channel";
 
 it("shows four independently reviewable changes and two removable composer thumbnails", async () => {
-  const { container } = render(<ChatExample initialScenario="files" />);
+  render(<ChatExample initialScenario="files" />);
   const summary = screen.getByRole("region", { name: "文件更改" });
   expect(summary).toHaveTextContent("4 个文件已更改");
   expect(within(summary).getAllByRole("listitem")).toHaveLength(4);
   expect(within(summary.querySelector("header")!).getByRole("button", { name: "查看更改" })).toBeVisible();
   const input = screen.getByRole("textbox", { name: "输入演示消息" });
   fireEvent.change(input, { target: { value: "保留这条草稿" } });
-  const composer = container.querySelector("form")!;
+  const composer = input.closest("form")!;
   expect(composer.querySelectorAll(".sf-chat-attachments li")).toHaveLength(2);
   expect(composer.querySelectorAll(".sf-chat-attachments img")).toHaveLength(2);
   for (const file of demoChangedFiles) {

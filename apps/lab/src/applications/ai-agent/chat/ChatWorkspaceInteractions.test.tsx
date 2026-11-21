@@ -61,7 +61,7 @@ it("renames, pins and marks the same chat unread from actual row actions", async
   await user.click(
     pinned.getByRole("button", { name: `${newTitle}的聊天操作` }),
   );
-  expect(menu().queryByRole("menuitem", { name: /归档/ })).toBeNull();
+  expect(menu().queryByRole("menuitem", { name: "归档聊天" })).toBeNull();
   expect(menu().getByRole("menuitem", { name: "永久删除" })).toBeVisible();
   await user.keyboard("{Escape}");
   await user.click(sidebar().getByRole("button", { name: "聊天侧栏选项" }));
@@ -69,6 +69,30 @@ it("renames, pins and marks the same chat unread from actual row actions", async
   expect(menu().getByRole("menuitem", { name: "选择聊天" })).toBeVisible();
 });
 
+it("shows a populated archived group and restores an archived chat without adding an archive action", async () => {
+  const user = userEvent.setup();
+  render(<ChatExample />);
+  const title = "旧版登录流程排查";
+  const archived = within(sidebar().getByRole("region", { name: "已归档" }));
+  expect(
+    archived.getByRole("button", { name: new RegExp(`^${title}，`) }),
+  ).toBeVisible();
+  await user.click(
+    archived.getByRole("button", { name: `${title}的聊天操作` }),
+  );
+  expect(menu().getByRole("menuitem", { name: "恢复聊天" })).toBeVisible();
+  expect(menu().queryByRole("menuitem", { name: "归档聊天" })).toBeNull();
+  await user.click(menu().getByRole("menuitem", { name: "恢复聊天" }));
+  const restoredArchivedRegion = sidebar().getByRole("region", {
+    name: "已归档",
+  });
+  const restoredArchived = within(restoredArchivedRegion);
+  expect(
+    restoredArchived.queryByRole("button", { name: new RegExp(`^${title}，`) }),
+  ).not.toBeInTheDocument();
+  expect(restoredArchivedRegion).toHaveTextContent("暂无已归档聊天");
+  expect(row(title)).toBeVisible();
+});
 function rowIfPresent(title: string) {
   return sidebar()
     .queryAllByRole("button")
@@ -257,7 +281,11 @@ it("finds inside the current chat from its header without repurposing global sea
   expect(findButton).toHaveAttribute("aria-expanded", "true");
   expect(find).toHaveFocus();
   fireEvent.change(find, { target: { value: initialPrompt } });
-  expect(screen.getByText(/^1 \/ [1-9]\d*$/)).toBeVisible();
+  const counter = screen.getByText(/^1 \/ [1-9]\d*$/);
+  const findForm = find.closest("form");
+  expect(counter).toBeVisible();
+  expect(counter.closest("output")).toHaveAttribute("data-visible");
+  expect(findForm).toHaveAttribute("data-open");
   // Pressing the same shortcut again should focus the existing search, not lose its query.
   await user.click(editor());
   expect(editor()).toHaveFocus();
@@ -267,11 +295,13 @@ it("finds inside the current chat from its header without repurposing global sea
   await user.keyboard("{Escape}");
   expect(findButton).toHaveAttribute("aria-expanded", "false");
   expect(findButton).toHaveFocus();
+  expect(findForm).not.toHaveAttribute("data-open");
+  expect(screen.queryByRole("textbox", { name: "在此聊天中查找" })).toBeNull();
 
   await user.click(menuButton);
   expect(
     menu().queryByRole("menuitem", {
-      name: /归档|在此聊天中查找|搜索聊天|查看更改|文件审阅|切换.*外观/,
+      name: /在此聊天中查找|搜索聊天|查看更改|文件审阅|切换.*外观/,
     }),
   ).toBeNull();
   expect(menu().getByRole("menuitem", { name: "重命名聊天" })).toBeVisible();

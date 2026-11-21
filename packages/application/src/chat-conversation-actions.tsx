@@ -8,6 +8,8 @@ import {
   type ActionMenuItem,
 } from "@selfui/core";
 import {
+  AppWindow,
+  ArchiveRestore,
   Check,
   Clipboard,
   EyeOff,
@@ -34,6 +36,10 @@ export type ChatConversation = {
   unread?: boolean;
   pinned?: boolean;
   scheduled?: boolean;
+  /** Temporary chats are intentionally outside the durable history view. */
+  temporary?: boolean;
+  archived?: boolean;
+  archivedAt?: number;
   status?: "running" | "waiting" | "error";
 };
 
@@ -50,6 +56,8 @@ export type ChatConversationCommands = {
   fork?: (id: string) => Change;
   pin?: (id: string, pinned: boolean) => Change;
   setUnread?: (ids: readonly string[], unread: boolean) => Change;
+  setArchived?: (ids: readonly string[], archived: boolean) => Change;
+  openInNewWindow?: (id: string) => Change;
   delete?: (ids: readonly string[]) => Change;
   move?: (id: string, projectId: string | undefined) => Change;
   reorder?: (
@@ -129,10 +137,17 @@ export function useChatConversationActions({
     if (commands.delete && ids.length && !pending.current)
       setIntent({ type: "delete", ids: [...new Set(ids)] });
   };
+  const setArchived = (ids: readonly string[], archived: boolean) => {
+    if (!commands.setArchived || !ids.length || pending.current) return;
+    run(
+      () => commands.setArchived!([...new Set(ids)], archived),
+      archived ? `已归档 ${ids.length} 个聊天` : `已恢复 ${ids.length} 个聊天`,
+    );
+  };
   const itemsFor = (chat: ChatConversation): ActionMenuItem[] => {
     const disabled = busy;
     const items: ActionMenuItem[] = [];
-    if (commands.pin)
+    if (!chat.archived && commands.pin)
       items.push({
         label: chat.pinned ? "取消置顶" : "置顶聊天",
         icon: chat.pinned ? (
@@ -143,7 +158,7 @@ export function useChatConversationActions({
         disabled,
         onSelect: () => run(() => commands.pin!(chat.id, !chat.pinned)),
       });
-    if (commands.setUnread)
+    if (!chat.archived && commands.setUnread)
       items.push({
         label: chat.unread ? "标为已读" : "标为未读",
         icon: chat.unread ? (
@@ -154,7 +169,7 @@ export function useChatConversationActions({
         disabled,
         onSelect: () => run(() => commands.setUnread!([chat.id], !chat.unread)),
       });
-    if (commands.rename)
+    if (!chat.archived && commands.rename)
       items.push({
         label: "重命名聊天",
         icon: <Pencil aria-hidden="true" />,
@@ -162,6 +177,7 @@ export function useChatConversationActions({
         onSelect: () => rename(chat.id),
       });
     if (
+      !chat.archived &&
       commands.move &&
       (projects.some((project) => project.id !== chat.projectId) ||
         chat.projectId)
@@ -189,6 +205,13 @@ export function useChatConversationActions({
         ],
       });
     }
+    if (commands.setArchived && chat.archived)
+      items.push({
+        label: "恢复聊天",
+        icon: <ArchiveRestore aria-hidden="true" />,
+        disabled,
+        onSelect: () => setArchived([chat.id], false),
+      });
     if (commands.delete)
       items.push({
         label: "永久删除",
@@ -199,12 +222,19 @@ export function useChatConversationActions({
       });
     const shortcuts: ActionMenuItem[] = [];
     const fork = commands.fork;
-    if (fork && (canFork?.(chat) ?? true))
+    if (!chat.archived && fork && (canFork?.(chat) ?? true))
       shortcuts.push({
         label: "分支聊天",
         icon: <GitFork aria-hidden="true" />,
         disabled,
         onSelect: () => run(() => fork(chat.id)),
+      });
+    if (commands.openInNewWindow)
+      shortcuts.push({
+        label: "在新窗口打开",
+        icon: <AppWindow aria-hidden="true" />,
+        disabled,
+        onSelect: () => run(() => commands.openInNewWindow!(chat.id)),
       });
     const copyItems: ActionMenuItem[] = [];
     if (clipboard?.copyId)

@@ -60,6 +60,12 @@ export const coreOverlayDocs: ComponentDoc[] = [
         description: "桌面弹窗或侧滑面板。",
       },
       {
+        name: "placement",
+        type: '"center" | "top"',
+        defaultValue: '"center"',
+        description: "视口居中，或从上方安全间距开始并保留稳定入场动画。",
+      },
+      {
         name: "busy",
         type: "boolean",
         defaultValue: "false",
@@ -152,7 +158,7 @@ export const coreOverlayDocs: ComponentDoc[] = [
     kind: "component",
     summary: "把次要操作收纳进可访问的下拉菜单。",
     description:
-      "使用 Radix Dropdown Menu，支持普通项、复选项、单选组、分组标签、分隔线和右侧快捷操作，并在打开弹层前恢复合理焦点。",
+      "使用 Radix Dropdown Menu，支持普通项、复选项、单选组、分组标签、分隔线、说明文字和右侧辅助信息，并在打开弹层前恢复合理焦点。",
     importStatement: 'import { ActionMenu } from "@selfui/core";',
     usage: `const [showDone, setShowDone] = useState(false);
 
@@ -160,7 +166,7 @@ export const coreOverlayDocs: ComponentDoc[] = [
   label="更多操作"
   trigger={<MoreHorizontal />}
   items={[
-    { label: "编辑", onSelect: edit },
+    { label: "编辑", description: "打开当前内容", trailing: "⌘E", onSelect: edit },
     {
       kind: "checkbox",
       label: "显示已完成",
@@ -189,7 +195,7 @@ export const coreOverlayDocs: ComponentDoc[] = [
         type: "readonly ActionMenuItem[]",
         required: true,
         description:
-          "普通项、checkbox、radio-group、submenu、label 与 separator；标签项可附带右侧 action。",
+          "普通项、checkbox、radio-group、submenu、label 与 separator；普通项和单选选项支持 description、trailing，标签项可附带右侧 action。",
       },
       {
         name: "triggerProps / side",

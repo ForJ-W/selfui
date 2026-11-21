@@ -1,10 +1,22 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import typescript from "typescript";
-import { auditUI } from "../packages/utils/tooling/ui-policy.mjs";
+import {
+  auditApplicationReuse,
+  auditUI,
+} from "../packages/utils/tooling/ui-policy.mjs";
 
 const root = process.cwd();
-const scannedRoots = ["packages", "apps/lab/src"];
+const appDirectories = (await readdir(path.join(root, "apps"), {
+  withFileTypes: true,
+}))
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+const scannedRoots = [
+  "packages",
+  ...appDirectories.map((name) => `apps/${name}/src`),
+];
 const extensions = new Set([".ts", ".tsx", ".css"]);
 const forbidden = [
   { pattern: /\bCUN\b/, label: "CUN business name" },
@@ -81,15 +93,43 @@ for (const [directory, forbiddenImports] of [
   }
 }
 
-// The actual Chat view follows the same UI-ownership policy as consumers.
-// The outer Lab scenario toolbar is a test fixture, not part of the Chat UI.
-const chatSource = "src/applications/ai-agent/chat/";
-const labToolbar = new Set(["ChatPreviewControls.tsx", "chat-preview-controls.css"]);
-for (const issue of auditUI(path.join(root, "apps/lab"), {
-  typescript,
-  includeSource: (file) => file.startsWith(chatSource) && !labToolbar.has(file.slice(chatSource.length)),
-})) {
-  errors.push(`apps/lab/${issue.file}:${issue.line} [${issue.rule}] ${issue.message}`);
+// Every app-local feature must compose public SelfUI capabilities. Only exact
+// preview harness files are exempt; newly added apps are discovered automatically.
+const previewHarnesses = new Map([
+  [
+    "lab",
+    new Set([
+      "FeaturePreviewDocument.tsx",
+      "feature-preview-document.css",
+      "ai-agent/chat/ChatPreviewControls.tsx",
+      "ai-agent/chat/chat-preview-controls.css",
+    ]),
+  ],
+]);
+for (const appName of appDirectories) {
+  const applicationRoot = path.join(root, "apps", appName);
+  const applicationPrefix = "src/applications/";
+  const harness = previewHarnesses.get(appName) ?? new Set();
+  const applicationSource = (file) =>
+    file.startsWith(applicationPrefix) &&
+    !harness.has(file.slice(applicationPrefix.length));
+  for (const issue of auditUI(applicationRoot, {
+    typescript,
+    includeSource: applicationSource,
+  })) {
+    errors.push(
+      `apps/${appName}/${issue.file}:${issue.line} [${issue.rule}] ${issue.message}`,
+    );
+  }
+  for (const issue of auditApplicationReuse(applicationRoot, {
+    typescript,
+    sourceRoot: "src/applications",
+    includeSource: applicationSource,
+  })) {
+    errors.push(
+      `apps/${appName}/${issue.file}:${issue.line} [${issue.rule}] ${issue.message}`,
+    );
+  }
 }
 
 if (errors.length) {
@@ -97,5 +137,5 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(
-  "boundaries: product neutrality, one-way dependencies, and shared Chat UI verified",
+  "boundaries: product neutrality, one-way dependencies, and all application UI reuse verified",
 );

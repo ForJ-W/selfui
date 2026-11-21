@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { expect, it, vi } from "vitest";
 import {
   ChatComposer,
+  ChatComposerAttachmentsMenu,
   ChatComposerMenu,
   ChatComposerModelPicker,
+  ChatComposerSpeedPicker,
   ChatMessageQueue,
 } from "./index";
 
@@ -65,30 +67,53 @@ it("uses one keyboard-accessible settings trigger for effort and model without s
   expect(form.querySelector(".sf-chat-composer-end")).toContainElement(
     screen.getByRole("button", { name: "发送" }),
   );
+  const triggerContent = modelButton.querySelector(
+    ".sf-chat-composer-model-trigger-content",
+  );
+  expect(triggerContent?.children).toHaveLength(3);
+  expect(
+    modelButton.querySelector(".sf-chat-composer-model-trigger-model"),
+  ).toHaveTextContent("标准");
+  expect(
+    modelButton.querySelector(".sf-chat-composer-model-trigger-effort"),
+  ).toHaveTextContent("低");
+  expect(
+    modelButton.querySelector(".sf-chat-composer-model-trigger-chevron"),
+  ).not.toBeNull();
   modelButton.focus();
   await user.keyboard("{Enter}");
   const menu = within(screen.getByRole("menu"));
-  expect(menu.getByRole("menuitemradio", { name: "低" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  expect(menu.getByRole("menuitemradio", { name: "不可用" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
-  await user.click(menu.getByRole("menuitemradio", { name: "高" }));
-  expect(screen.queryByRole("menu")).toBeNull();
+  const viewport = screen
+    .getByRole("menu")
+    .querySelector(".sf-chat-composer-model-viewport");
+  expect(viewport).toHaveAttribute("data-view", "slider");
+  expect(
+    screen
+      .getByRole("menu")
+      .querySelectorAll(
+        ".sf-chat-composer-model-panel[aria-hidden='true'][inert]",
+      ),
+  ).toHaveLength(1);
+  const effortSlider = menu.getByRole("slider", { name: "推理强度" });
+  expect(effortSlider).toHaveValue("0");
+  expect(effortSlider).toHaveAttribute("aria-valuetext", "低");
+  expect(menu.queryByRole("menuitemradio", { name: "低" })).toBeNull();
+  expect(menu.queryByRole("menuitemradio", { name: "不可用" })).toBeNull();
+  fireEvent.change(effortSlider, { target: { value: "1" } });
   expect(modelButton).toHaveAccessibleName("模型和推理强度，标准，高");
+  expect(screen.getByRole("menu")).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).toBeNull();
   expect(modelButton).toHaveFocus();
 
   await user.keyboard("{Enter}");
-  screen.getByRole("menuitem", { name: "选择模型" }).focus();
-  await user.keyboard("{ArrowRight}");
-  expect(screen.getByRole("menuitemradio", { name: "标准" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  await user.click(screen.getByRole("menuitemradio", { name: "快速" }));
+  const reopenedMenu = within(screen.getByRole("menu"));
+  await user.click(reopenedMenu.getByRole("button", { name: "模型，标准" }));
+  expect(reopenedMenu.queryByRole("button", { name: /返回/ })).toBeNull();
+  expect(
+    reopenedMenu.getByRole("menuitemradio", { name: "标准" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await user.click(reopenedMenu.getByRole("menuitemradio", { name: "快速" }));
   expect(modelButton).toHaveAccessibleName("模型和推理强度，快速，高");
   expect(field).toHaveValue("保留草稿");
   expect(submit).not.toHaveBeenCalled();
@@ -144,7 +169,6 @@ it("accepts file drops over controls and keeps the same focused editor when atta
   expect(editor.selectionStart).toBe(1);
   expect(editor.selectionEnd).toBe(2);
 });
-
 
 it("keeps the panel editor mounted and grows its field without switching to an inline layout", () => {
   function Composer({ draft }: { draft: string }) {
@@ -275,4 +299,198 @@ it("shows context usage only for valid host statistics and clamps the ring at fu
     />,
   );
   expect(screen.queryByRole("img", { name: /上下文用量/ })).toBeNull();
+});
+
+it("puts fast mode at the top-left, uses a reasoning slider, and keeps the standalone picker public", async () => {
+  const user = userEvent.setup();
+  const preset = vi.fn();
+  const standaloneSpeed = vi.fn();
+  const modelSpeed = vi.fn();
+  const modelEffort = vi.fn();
+  const speeds = [
+    { value: "standard", label: "Standard", description: "平衡质量与等待" },
+    { value: "fast", label: "Fast", description: "更快响应" },
+    {
+      value: "ultrafast",
+      label: "Ultrafast",
+      description: "最低等待",
+    },
+  ] as const;
+  render(
+    <>
+      <ChatComposerSpeedPicker
+        speeds={speeds}
+        value="fast"
+        onValueChange={standaloneSpeed}
+      />
+      <ChatComposerModelPicker
+        models={[{ value: "selfui", label: "SelfUI" }]}
+        efforts={[
+          { value: "low", label: "Low" },
+          { value: "medium", label: "Medium" },
+          { value: "high", label: "High" },
+        ]}
+        model="selfui"
+        effort="high"
+        speeds={speeds}
+        speed="fast"
+        onSpeedChange={modelSpeed}
+        presets={[
+          {
+            id: "quick",
+            label: "SelfUI · High",
+            description: "Fast",
+            onSelect: preset,
+          },
+        ]}
+        onModelChange={() => {}}
+        onEffortChange={modelEffort}
+      />
+    </>,
+  );
+  const modelButton = screen.getByRole("button", {
+    name: "模型和推理强度，SelfUI，High，快速模式，Fast",
+  });
+  expect(within(modelButton).getByText("High")).toBeVisible();
+  await user.click(modelButton);
+  const menu = within(screen.getByRole("menu"));
+  const viewport = screen
+    .getByRole("menu")
+    .querySelector(".sf-chat-composer-model-viewport");
+  expect(viewport).toHaveAttribute("data-view", "slider");
+  const speedToggle = menu.getByRole("menuitemcheckbox", {
+    name: "快速模式，Fast",
+  });
+  expect(speedToggle).toBeVisible();
+  expect(menu.queryByRole("menuitemradio", { name: "SelfUI" })).toBeNull();
+  expect(
+    menu.getByText("最近使用").closest(".sf-chat-composer-model-panel"),
+  ).toHaveAttribute("aria-hidden", "true");
+  expect(
+    menu.getByText("最近使用").closest(".sf-chat-composer-model-panel"),
+  ).toHaveAttribute("inert");
+  const effortSlider = menu.getByRole("slider", { name: "推理强度" });
+  expect(effortSlider).toHaveValue("2");
+  expect(effortSlider).toHaveAttribute("aria-valuetext", "High");
+  const modelViewToggle = menu.getByRole("button", { name: "模型，SelfUI" });
+  expect(modelViewToggle.firstElementChild).toHaveClass(
+    "sf-chat-composer-model-effort",
+  );
+  expect(modelViewToggle.firstElementChild).toHaveTextContent("High");
+  expect(modelViewToggle.firstElementChild?.nextElementSibling).toHaveClass(
+    "sf-chat-composer-model-identity",
+  );
+  expect(
+    modelViewToggle.firstElementChild?.nextElementSibling,
+  ).toHaveTextContent("SelfUI");
+  const sliderWrap = effortSlider.closest<HTMLElement>(
+    ".sf-chat-composer-model-slider-wrap",
+  );
+  expect(sliderWrap).toHaveStyle("--sf-chat-composer-effort-progress: 100%");
+  expect(
+    sliderWrap?.querySelector(".sf-chat-composer-model-slider-thumb"),
+  ).not.toBeNull();
+  expect(menu.queryByText("High · Fast")).toBeNull();
+  expect(menu.queryByRole("menuitemradio", { name: "Fast" })).toBeNull();
+  expect(menu.queryByRole("menuitemradio", { name: "High" })).toBeNull();
+
+  await user.click(speedToggle);
+  expect(modelSpeed).toHaveBeenCalledWith("standard");
+  expect(screen.getByRole("menu")).toBeVisible();
+
+  fireEvent.pointerDown(effortSlider, {
+    buttons: 1,
+    clientX: 10,
+    clientY: 10,
+  });
+  // A click must retain the transition; only an actual drag disables it.
+  expect(sliderWrap).not.toHaveAttribute("data-dragging");
+  fireEvent.pointerMove(effortSlider, {
+    buttons: 1,
+    clientX: 14,
+    clientY: 10,
+  });
+  expect(sliderWrap).toHaveAttribute("data-dragging", "true");
+  fireEvent.change(effortSlider, { target: { value: "0" } });
+  expect(modelEffort).toHaveBeenCalledWith("low");
+  expect(sliderWrap).toHaveStyle("--sf-chat-composer-effort-progress: 0%");
+  fireEvent.pointerUp(effortSlider);
+  expect(sliderWrap).not.toHaveAttribute("data-dragging");
+  expect(screen.getByRole("menu")).toBeVisible();
+
+  await user.click(modelViewToggle);
+  expect(viewport).toHaveAttribute("data-view", "model");
+  expect(menu.getByText("最近使用")).toBeVisible();
+  expect(menu.getByText("更快响应")).toBeInTheDocument();
+  expect(menu.getByRole("menuitemradio", { name: "SelfUI" })).toBeVisible();
+  expect(menu.queryByRole("slider", { name: "推理强度" })).toBeNull();
+  await user.click(menu.getByRole("menuitem", { name: /SelfUI.*High.*Fast/ }));
+  expect(preset).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("menu")).toBeNull();
+
+  const speedButton = screen.getByRole("button", { name: "响应速度，Fast" });
+  expect(
+    speedButton.querySelector("[data-selfui-chat-speed-icon]"),
+  ).not.toBeNull();
+  await user.click(speedButton);
+  await user.click(
+    screen.getByRole("menuitemradio", { name: /Ultrafast\s+最低等待/ }),
+  );
+  expect(standaloneSpeed).toHaveBeenCalledWith("ultrafast");
+});
+it("only exposes host-provided folder, screenshot, appshot and remote-file sources", async () => {
+  const user = userEvent.setup();
+  const files = vi.fn();
+  const folder = vi.fn();
+  const screenshot = vi.fn();
+  const appshot = vi.fn();
+  const remote = vi.fn();
+  render(
+    <ChatComposerAttachmentsMenu
+      onChooseFiles={files}
+      onChooseFolder={folder}
+      onTakeScreenshot={screenshot}
+      onCaptureAppshot={appshot}
+      onChooseRemoteFiles={remote}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+  const menu = within(screen.getByRole("menu"));
+  expect(menu.getByRole("menuitem", { name: "添加文件或图片" })).toBeVisible();
+  expect(menu.getByRole("menuitem", { name: "添加文件夹" })).toBeVisible();
+  expect(menu.getByRole("menuitem", { name: "截取屏幕" })).toBeVisible();
+  expect(menu.getByRole("menuitem", { name: "截取应用窗口" })).toBeVisible();
+  expect(
+    menu.getByRole("menuitem", { name: "从远程连接添加文件" }),
+  ).toBeVisible();
+  await user.click(menu.getByRole("menuitem", { name: "从远程连接添加文件" }));
+  expect(remote).toHaveBeenCalledOnce();
+  expect(files).not.toHaveBeenCalled();
+  expect(folder).not.toHaveBeenCalled();
+  expect(screenshot).not.toHaveBeenCalled();
+  expect(appshot).not.toHaveBeenCalled();
+});
+it("routes Ctrl/Cmd+Enter to background submit while keeping normal Enter on the form", async () => {
+  const user = userEvent.setup();
+  const submit = vi.fn((event: FormEvent<HTMLFormElement>) =>
+    event.preventDefault(),
+  );
+  const background = vi.fn();
+  render(
+    <ChatComposer
+      aria-label="后台发送测试"
+      value="保留内容"
+      onValueChange={() => {}}
+      onSubmit={submit}
+      onBackgroundSubmit={background}
+      submitDisabled={false}
+    />,
+  );
+  const field = screen.getByRole("textbox", { name: "后台发送测试" });
+  await user.click(field);
+  await user.keyboard("{Control>}{Enter}{/Control}");
+  expect(background).toHaveBeenCalledOnce();
+  expect(submit).not.toHaveBeenCalled();
+  await user.keyboard("{Enter}");
+  expect(submit).toHaveBeenCalledOnce();
 });

@@ -13,10 +13,3 @@ body {
 .lab-preview-document:is([data-preview-kind="settings"], [data-preview-kind="account"]) {
   padding: clamp(14px, 3vw, 32px);
 }
-.lab-preview-document .lab-sign-in-note {
-  margin: 0 0 14px;
-  color: var(--muted);
-  text-align: center;
-  font-size: 12px;
-  line-height: 1.6;
-}

@@ -34,7 +34,7 @@ export const applications: readonly ApplicationDefinition[] = [
       {
         id: "chat",
         name: "Chat",
-        summary: "会话管理、历史搜索、消息排队与流式执行示例。完整预览只在浏览器保留聊天文字，不连接模型或执行命令。",
+        summary: "语音/听写、已归档分组、临时聊天、@ 提及、模型菜单内速度档位、历史搜索、消息排队与 Codex 风格任务时间线示例。完整预览只在浏览器保留聊天文字，不连接模型或执行命令。",
         preview: "chat",
         componentIds: [
           "chat-page",
@@ -55,6 +55,8 @@ export const applications: readonly ApplicationDefinition[] = [
           "chat-response",
           "chat-follow-ups",
           "chat-activity",
+          "chat-task-run",
+          "chat-execution-group",
           "chat-plan",
           "chat-plan-proposal",
           "chat-tool-call",
@@ -71,7 +73,14 @@ export const applications: readonly ApplicationDefinition[] = [
           "chat-composer-menu",
           "chat-composer-select",
           "chat-composer-model-picker",
+          "chat-composer-speed-picker",
+          "chat-composer-attachments-menu",
+          "chat-composer-dictation-button",
           "chat-composer-run-actions",
+          "chat-voice-session",
+          "chat-voice-button",
+          "chat-voice-controls",
+          "chat-voice-waveform",
           "chat-message-queue",
           "chat-inline-message-edit",
           "chat-message-actions",
@@ -89,9 +98,19 @@ export const applications: readonly ApplicationDefinition[] = [
           "scroll-area",
           "textarea",
         ],
-        toolIds: ["format-bytes"],
+        toolIds: [
+          "format-bytes",
+          "use-chat-voice-session",
+          "use-chat-dictation",
+          "use-chat-composer-suggestions",
+          "format-chat-voice-duration",
+          "format-chat-task-duration",
+        ],
         composition: `const actions = useChatConversationActions({ conversations, projects, commands });
 const workspace = useChatWorkspaceControls({ conversationId: currentId, canFind: true, onCreate: createSession });
+const voice = useChatVoiceSession({ transport: voiceTransport, availability });
+const dictation = useChatDictation({ transport: dictationTransport, onTranscript: appendDraft });
+const suggestions = useChatComposerSuggestions({ value: draft, onValueChange: setDraft, editorRef: workspace.composerRef, commands, mentions });
 
 <ChatPage
   appearance="agent"
@@ -121,12 +140,15 @@ const workspace = useChatWorkspaceControls({ conversationId: currentId, canFind:
     <ChatThread find={workspace.find}>
       <ChatUserMessage text={prompt} attachments={attachments} onEdit={editMessage} />
       <ChatMessage speaker="assistant">
-        <ChatPlan items={planItems} />
-        <ChatActivity label={summary} status={status}>
-          <ChatToolCall label={toolName} status={status}>
-            <ChatCommandOutput command={command} output={toolOutput} exitCode={exitCode} />
-          </ChatToolCall>
-        </ChatActivity>
+        <ChatTaskRun durationMs={task.elapsedMs} status={status}>
+          <p>{summary}</p>
+          <ChatExecutionGroup label="已读取文件运行了命令">
+            <ChatToolCall kind="file" label={<>已读取 <code>AGENTS.md</code></>}>
+              {fileDetail}
+            </ChatToolCall>
+            <ChatCommandActivity command={command} output={toolOutput} status={status} exitCode={exitCode} />
+          </ChatExecutionGroup>
+        </ChatTaskRun>
         <ChatContent appearance="agent" text={reply} />
         <ChatChangeSummary files={changes} onOpenFile={openFile} />
         <ChatFollowUps items={suggestions} onSelect={fillDraft} />
@@ -137,14 +159,34 @@ const workspace = useChatWorkspaceControls({ conversationId: currentId, canFind:
       layout="adaptive"
       value={draft}
       onValueChange={setDraft}
-      options={modelAndEffort}
-      before={<ChatMessageQueue items={queued} paused={queuePaused} onResume={resume} />}
+      {...suggestions.editorProps}
+      options={
+        <ChatComposerModelPicker
+          models={models} efforts={efforts} model={model} effort={effort}
+          speeds={speeds} speed={speed} speedLabel={speedLabel}
+          presets={recentPresets} onSpeedChange={setSpeed}
+          onModelChange={setModel} onEffortChange={setEffort}
+        />
+      }
+      before={<>
+        {suggestions.picker}
+        <ChatMessageQueue items={queued} paused={queuePaused} onResume={resume} />
+      </>}
       submitDisabled={!draft.trim()}
-      trailing={<ChatComposerRunActions mode={submitMode} canSubmit={!!draft.trim()} onStop={busy ? stop : undefined} />}
+      trailing={<>
+        <ChatComposerDictationButton dictation={dictation} disabled={voice.phase !== "idle"} />
+        <ChatComposerRunActions
+          mode={submitMode}
+          canSubmit={!!draft.trim()}
+          onStop={busy ? stop : undefined}
+          voice={{ phase: voice.phase, onStart: voice.start, onCancel: voice.cancel, onStop: voice.stop, onRetry: voice.retry }}
+        />
+      </>}
       onSubmit={(event) => {
         event.preventDefault();
         submit(draft, submitMode);
       }}
+      onBackgroundSubmit={() => submit(draft, "background")}
     />
   </ChatWorkspace>
 </ChatPage>

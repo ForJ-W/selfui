@@ -10,10 +10,12 @@ import {
 export default function AuthPage() {
   const [error, setError] = useState(false);
   return (
-    <AuthLayout name="Example" logo="/favicon.svg" title="登录 Example">
-      <p className="lab-sign-in-note">
-        本地演示，不创建真实会话或发起认证请求。
-      </p>
+    <AuthLayout
+      name="Example"
+      logo="/favicon.svg"
+      title="登录 Example"
+      description="本地演示，不创建真实会话或发起认证请求。"
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();

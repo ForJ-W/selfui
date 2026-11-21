@@ -99,18 +99,36 @@
   background: transparent;
   box-shadow: none;
 }
-.sf-chat-attachments .sf-chat-attachment-remove > svg {
+.sf-chat-attachments .sf-chat-attachment-remove:is(
+    :hover:not(:disabled),
+    :focus-visible
+  ) {
+  background: transparent;
+  box-shadow: none;
+}.sf-chat-attachments .sf-chat-attachment-remove > svg {
   width: 20px;
   height: 20px;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 1px solid #ffffff66;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px #0002;
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 1px 5px #00000066;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
 }
-.sf-chat-attachments .sf-chat-attachment-remove:hover > svg {
-  background: var(--surface-soft);
+.sf-chat-attachments .sf-chat-attachment-remove:is(
+    :hover:not(:disabled),
+    :focus-visible
+  ) > svg {
+  background: #000;
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-chat-attachments .sf-chat-attachment-remove > svg {
+    transition: none;
+  }
 }
 .sf-chat-attachment-preview-host {
   display: contents;

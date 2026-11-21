@@ -226,6 +226,16 @@ test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 
     !deploy.includes("access-token") && !deploy.includes("SELFUI_NPM_TOKEN"),
   );
 });
+test("提交门禁覆盖全部应用的功能公共复用", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8"));
+  assert.match(manifest.scripts.verify, /npm run check:boundaries/);
+  const boundaries = await readFile("scripts/check-boundaries.mjs", "utf8");
+  assert.match(boundaries, /auditApplicationReuse/);
+  assert.match(boundaries, /src\/applications\//);
+  const policy = await readFile("packages/utils/tooling/ui-policy.mjs", "utf8");
+  assert.match(policy, /application-public-import/);
+  assert.match(policy, /package-internal-import/);
+});
 test("依赖安全审计覆盖正式 npm 的完整依赖树并阻断 CI", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8"));
   assert.equal(

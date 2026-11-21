@@ -185,7 +185,7 @@ it("honors a manually collapsed command when its run status changes", async () =
       durationMs={1100}
     />,
   );
-  const summary = screen.getByRole("button", { name: /^Running/ });
+  const summary = screen.getByRole("button", { name: /^正在运行/ });
   expect(summary).toHaveAttribute("aria-expanded", "true");
   await user.click(summary);
   rerender(
@@ -196,7 +196,7 @@ it("honors a manually collapsed command when its run status changes", async () =
       durationMs={2200}
     />,
   );
-  expect(screen.getByRole("button", { name: /^Failed/ })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: /^运行失败/ })).toHaveAttribute(
     "aria-expanded",
     "false",
   );

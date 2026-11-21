@@ -17,41 +17,132 @@ import {
   CornerDownRight,
   Ellipsis,
   ListEnd,
+  PhoneOff,
+  RefreshCw,
   Send,
   Square,
   Trash2,
+  X,
 } from "lucide-react";
 import { AttachmentThumbnail, type ChatAttachment } from "./chat-attachments";
+import { ChatVoiceStartIcon, type ChatVoicePhase } from "./chat-voice";
 
 export type ChatSubmitMode = "send" | "queue" | "steer";
 
-/** Only emits the form submit/stop intents; the host decides what sending a draft means. */
+export type ChatComposerVoiceAction = {
+  phase: ChatVoicePhase;
+  onStart?: () => void;
+  onCancel?: () => void;
+  onStop?: () => void;
+  onRetry?: () => void;
+  disabled?: boolean;
+  unavailableMessage?: string;
+};
+
+/** A non-send action that owns the empty-composer primary button slot. */
+export type ChatComposerEmptyAction = {
+  label: string;
+  title?: string;
+  icon: ReactNode;
+  onClick: () => void;
+  pressed?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+};
+
+/** One primary action shared by sending and the voice-session lifecycle. */
 export function ChatComposerRunActions({
   mode = "send",
   canSubmit,
   onStop,
+  voice,
+  emptyAction,
   sendLabel = "发送消息",
   stopLabel = "停止当前回复",
 }: {
   mode?: ChatSubmitMode;
   canSubmit: boolean;
   onStop?: () => void;
+  /** Optional voice controller state; the host still owns the audio transport. */
+  voice?: ChatComposerVoiceAction;
+  /** Optional dictation or other empty-draft action in the send-button position. */
+  emptyAction?: ChatComposerEmptyAction;
   sendLabel?: string;
   stopLabel?: string;
 }) {
-  const label =
+  const sendActionLabel =
     mode === "queue"
       ? "消息排队"
       : mode === "steer"
         ? "引导当前回复"
         : sendLabel;
+  const phase = voice?.phase;
+  const voiceActive =
+    phase === "starting" ||
+    phase === "active" ||
+    phase === "reconnecting" ||
+    phase === "stopping" ||
+    phase === "error";
+  const showVoiceAction = !canSubmit && voiceActive;
+  const showStopAction = !canSubmit && !showVoiceAction && Boolean(onStop);
+  const showVoiceStart =
+    !canSubmit &&
+    !showVoiceAction &&
+    !showStopAction &&
+    !emptyAction &&
+    (phase === "idle" || phase === "unavailable");
+  const showEmptyAction =
+    !canSubmit &&
+    !showVoiceAction &&
+    !showStopAction &&
+    !showVoiceStart &&
+    Boolean(emptyAction);
+  const showDisabledSend =
+    !canSubmit &&
+    !showVoiceAction &&
+    !showStopAction &&
+    !showVoiceStart &&
+    !showEmptyAction;
+  const showSecondaryStop = Boolean(onStop) && canSubmit && !voiceActive;
+  const voiceBusy = phase === "stopping";
+  const voiceUnavailable = phase === "unavailable";
+  const voiceLabel = voiceUnavailable
+    ? voice?.unavailableMessage ?? "语音聊天不可用"
+    : phase === "starting"
+      ? "取消语音聊天"
+      : phase === "active" || phase === "reconnecting"
+        ? "结束语音聊天"
+        : phase === "stopping"
+          ? "正在结束语音聊天"
+          : phase === "error"
+            ? "重试语音聊天"
+            : "开始语音聊天";
+  const voiceIcon =
+    phase === "starting" ? (
+      <X aria-hidden="true" />
+    ) : phase === "active" || phase === "reconnecting" || phase === "stopping" ? (
+      <PhoneOff aria-hidden="true" />
+    ) : phase === "error" ? (
+      <RefreshCw aria-hidden="true" />
+    ) : (
+      <ChatVoiceStartIcon aria-hidden="true" />
+    );
+  const onVoiceAction =
+    phase === "starting"
+      ? voice?.onCancel
+      : phase === "active" || phase === "reconnecting"
+        ? voice?.onStop
+        : phase === "error"
+          ? (voice?.onRetry ?? voice?.onStart)
+          : voice?.onStart;
   return (
     <>
-      {onStop && (
+      {showSecondaryStop && (
         <Button
           className="sf-chat-composer-run-action"
+          type="button"
           size="icon"
-          variant={canSubmit ? "ghost" : "primary"}
+          variant="ghost"
           aria-label={stopLabel}
           title={stopLabel}
           onClick={onStop}
@@ -64,15 +155,86 @@ export function ChatComposerRunActions({
           />
         </Button>
       )}
-      {(!onStop || canSubmit) && (
+      {canSubmit && (
         <Button
           className="sf-chat-composer-run-action"
           size="icon"
           variant="primary"
           type="submit"
-          aria-label={label}
-          title={label}
-          disabled={!canSubmit}
+          aria-label={sendActionLabel}
+          title={sendActionLabel}
+        >
+          {mode === "queue" ? (
+            <ListEnd aria-hidden="true" />
+          ) : mode === "steer" ? (
+            <Send aria-hidden="true" />
+          ) : (
+            <ArrowUp aria-hidden="true" />
+          )}
+        </Button>
+      )}
+      {showStopAction && (
+        <Button
+          className="sf-chat-composer-run-action"
+          type="button"
+          size="icon"
+          variant="primary"
+          aria-label={stopLabel}
+          title={stopLabel}
+          onClick={onStop}
+        >
+          <Square
+            aria-hidden="true"
+            width={12}
+            height={12}
+            fill="currentColor"
+          />
+        </Button>
+      )}
+      {showEmptyAction && emptyAction && (
+        <Button
+          className="sf-chat-composer-run-action sf-chat-composer-empty-action"
+          type="button"
+          size="icon"
+          variant="primary"
+          aria-label={emptyAction.label}
+          title={emptyAction.title ?? emptyAction.label}
+          aria-pressed={emptyAction.pressed}
+          disabled={emptyAction.disabled || emptyAction.busy}
+          busy={emptyAction.busy}
+          onClick={emptyAction.onClick}
+        >
+          {emptyAction.icon}
+        </Button>
+      )}
+      {(showVoiceAction || showVoiceStart) && (
+        <Button
+          className="sf-chat-composer-run-action sf-chat-composer-voice-action"
+          type="button"
+          size="icon"
+          variant="primary"
+          data-voice-phase={phase}
+          aria-label={voiceLabel}
+          title={voiceLabel}
+          aria-pressed={phase === "active" || phase === "reconnecting"}
+          disabled={
+            voice?.disabled || voiceUnavailable || voiceBusy || !onVoiceAction
+          }
+          busy={voiceBusy}
+          onClick={onVoiceAction}
+        >
+          {voiceIcon}
+        </Button>
+      )}
+      {showDisabledSend && (
+        <Button
+          className="sf-chat-composer-run-action"
+          size="icon"
+          variant="primary"
+          type="submit"
+          aria-label={sendActionLabel}
+          title={sendActionLabel}
+          disabled
         >
           {mode === "queue" ? (
             <ListEnd aria-hidden="true" />
@@ -86,7 +248,6 @@ export function ChatComposerRunActions({
     </>
   );
 }
-
 export type ChatQueuedMessage = {
   id: string;
   text: string;

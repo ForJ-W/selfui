@@ -130,15 +130,15 @@ export function ChatPage({
           >
             {sidebar}
           </div>
-          {drawer && (
-            <button
-              type="button"
-              tabIndex={-1}
-              className="sf-chat-page-sidebar-scrim"
-              aria-label={sidebarCloseLabel}
-              onClick={() => onSidebarOpenChange?.(false)}
-            />
-          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            className="sf-chat-page-sidebar-scrim"
+            aria-label={sidebarCloseLabel}
+            aria-hidden={!drawer}
+            data-visible={drawer ? "" : undefined}
+            onClick={() => onSidebarOpenChange?.(false)}
+          />
           <div className="sf-chat-page-main" inert={drawer}>
             {props.children}
           </div>
@@ -335,6 +335,8 @@ export type ChatComposerProps = Omit<
   onValueChange: (value: string) => void;
   /** Opt in to dropping files on the entire composer, not only the text field. */
   onFilesDrop?: (files: readonly File[]) => void;
+  /** Optional background submit for Ctrl/Cmd+Enter; omitted falls back to the form. */
+  onBackgroundSubmit?: () => void;
   /** Collect pasted files without discarding any accompanying plain text. */
   onFilesPaste?: (files: readonly File[]) => void;
   leading?: ReactNode;
@@ -356,6 +358,7 @@ export function ChatComposer({
   onSubmit,
   onValueChange,
   onFilesDrop,
+  onBackgroundSubmit,
   onFilesPaste,
   onPaste,
   leading,
@@ -551,7 +554,9 @@ export function ChatComposer({
               event.keyCode !== 229
             ) {
               event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
+              if ((event.ctrlKey || event.metaKey) && onBackgroundSubmit)
+                onBackgroundSubmit();
+              else event.currentTarget.form?.requestSubmit();
             }
           }}
         />

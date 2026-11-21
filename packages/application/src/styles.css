@@ -3,6 +3,7 @@
 @import "./chat-attachments.css";
 @import "./chat-agent.css";
 @import "./chat-composer.css";
+@import "./chat-voice.css";
 @import "./chat-parts.css";
 @import "./chat-conversation-sidebar.css";
 @import "./chat-composer-interaction.css";

@@ -11,7 +11,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import * as ts from "typescript";
-import { auditUI, verifyUIInstallation } from "./ui-policy.mjs";
+import {
+  auditApplicationReuse,
+  auditUI,
+  verifyUIInstallation,
+} from "./ui-policy.mjs";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -45,6 +49,22 @@ function fixture(source: string, css = '@import "@selfui/core/styles.css";') {
   return root;
 }
 const audit = (root: string) => auditUI(root, { typescript: ts });
+const applicationRoot = "apps/lab/src/applications";
+function applicationFixture(
+  source: string,
+  file = `apps/lab/src/applications/demo/Page.tsx`,
+) {
+  const root = fixture("<div />");
+  const target = path.join(root, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, source);
+  return root;
+}
+const auditApplications = (root: string) =>
+  auditApplicationReuse(root, {
+    typescript: ts,
+    sourceRoot: applicationRoot,
+  });
 describe("shared UI ownership guard", () => {
   it("allows business composition using shared classes and layout-only utilities", () => {
     expect(
@@ -128,6 +148,56 @@ describe("shared UI ownership guard", () => {
     expect(audit(root)).toEqual([
       expect.objectContaining({ rule: "private-ui-behavior" }),
     ]);
+  });
+});
+
+describe("application public reuse guard", () => {
+  it("accepts JSX that composes a runtime public capability", () => {
+    const root = applicationFixture(
+      'import { Card } from "@selfui/core";\nexport default function Page() { return <Card />; }',
+    );
+    expect(auditApplications(root)).toEqual([]);
+  });
+
+  it.each([
+    'import { useState } from "react";\nexport default function Page() { useState(0); return <div />; }',
+    'import type { CardProps } from "@selfui/core";\nexport default function Page() { return <div {...({} as CardProps)} />; }',
+    'import "@selfui/core/styles.css";\nexport default function Page() { return <div />; }',
+  ])("rejects local-only application JSX: %s", (source) => {
+    expect(auditApplications(applicationFixture(source))).toEqual([
+      expect.objectContaining({
+        file: "apps/lab/src/applications/demo/Page.tsx",
+        rule: "application-public-import",
+      }),
+    ]);
+  });
+
+  it("rejects relative workspace-package and package-internal source imports", () => {
+    const root = applicationFixture(
+      [
+        'import { Card } from "@selfui/core";',
+        'import { hidden } from "../../../../../packages/core/src/index";',
+        'import { internals } from "@selfui/application/src/chat";',
+        "export default function Page() { return <Card>{hidden}{internals}</Card>; }",
+      ].join("\n"),
+    );
+    expect(
+      auditApplications(root).filter(
+        ({ rule }) => rule === "package-internal-import",
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("supports exact preview-harness exclusions without directory-wide bypasses", () => {
+    const file = "apps/lab/src/applications/FeaturePreviewDocument.tsx";
+    const root = applicationFixture("<div />", file);
+    expect(
+      auditApplicationReuse(root, {
+        typescript: ts,
+        sourceRoot: applicationRoot,
+        includeSource: (source) => source !== file,
+      }),
+    ).toEqual([]);
   });
 });
 

@@ -155,11 +155,28 @@
 .sf-chat-jump {
   position: absolute;
   left: 50%;
-  transform: translateX(-50%);
   bottom: 8px;
   z-index: 2;
   border-radius: 50%;
   box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 6px) scale(0.98);
+  transition:
+    opacity var(--motion-fast) var(--ease),
+    transform var(--motion-fast) var(--ease),
+    visibility 0s linear var(--motion-fast);
+}
+.sf-chat-jump[data-visible] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out),
+    visibility 0s;
 }
 .sf-chat-page[data-appearance="agent"] .sf-chat-compose-stack {
   --sf-chat-composer-bottom-gap: 24px;

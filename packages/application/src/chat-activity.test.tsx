@@ -16,12 +16,16 @@ import {
   ChatCommandOutput,
   ChatComposer,
   ChatContent,
+  ChatExecutionGroup,
   ChatExploration,
+  ChatImageActivity,
   ChatToolDetails,
   ChatFileDiff,
   ChatPlan,
+  ChatTaskRun,
   ChatThread,
   ChatToolCall,
+  formatChatTaskDuration,
 } from "./index";
 
 afterEach(() => {
@@ -30,6 +34,68 @@ afterEach(() => {
 });
 
 describe("agent conversation presentation", () => {
+
+it("formats Chinese task durations and nests compact execution groups", () => {
+  expect(formatChatTaskDuration(42_000)).toBe("42 秒");
+  expect(formatChatTaskDuration(75_000)).toBe("1 分钟 15 秒");
+  expect(formatChatTaskDuration(23 * 60_000 + 15_000)).toBe("23 分钟 15 秒");
+  expect(formatChatTaskDuration(3_723_000)).toBe("1 小时 2 分钟 3 秒");
+  render(
+    <ChatTaskRun durationMs={23 * 60_000 + 15_000} defaultOpen>
+      <p>先检查现有实现。</p>
+      <ChatExecutionGroup label="已读取文件运行了命令" defaultOpen>
+        <ChatToolCall kind="file" label="已读取 agent.ts">
+          <p>文件内容仅作展示。</p>
+        </ChatToolCall>
+      </ChatExecutionGroup>
+    </ChatTaskRun>,
+  );
+  const task = screen.getByRole("button", { name: "用时 23 分钟 15 秒" });
+  expect(task).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("先检查现有实现。")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "已读取文件运行了命令" }),
+  ).toBeVisible();
+  const file = screen.getByRole("button", { name: "已读取 agent.ts" });
+  expect(file.querySelector(".sf-chat-tool-icon-file")).not.toBeNull();
+  fireEvent.click(file);
+  expect(screen.getByText("文件内容仅作展示。")).toBeVisible();
+});
+
+  it("uses Codex-aligned file, edit, command and task-header icons", () => {
+    render(
+      <>
+        <ChatTaskRun label="正在处理" status="running">
+          <p>执行中</p>
+        </ChatTaskRun>
+        <ChatToolCall kind="file" label="已读取 file.ts">
+          <p>读取内容</p>
+        </ChatToolCall>
+        <ChatToolCall kind="edit" label="已编辑 file.ts">
+          <p>编辑内容</p>
+        </ChatToolCall>
+        <ChatToolCall kind="command" label="pnpm test">
+          <p>命令输出</p>
+        </ChatToolCall>
+      </>,
+    );
+    const task = screen.getByRole("button", { name: "正在处理" });
+    expect(task.querySelector(".lucide-loader-circle")).toBeNull();
+    expect(task.querySelector(".lucide-chevron-right")).not.toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "已读取 file.ts" })
+        .querySelector(".sf-chat-tool-icon-file"),
+    ).not.toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "已编辑 file.ts" })
+        .querySelector(".sf-chat-tool-icon-edit"),
+    ).not.toBeNull();
+    const command = screen.getByRole("button", { name: "pnpm test" });
+    expect(command.querySelector(".sf-chat-tool-icon-command")).not.toBeNull();
+    expect(command.querySelector(".lucide-square-terminal")).toBeNull();
+  });
   it("separates activity and tool disclosures with accessible state", () => {
     render(
       <ChatActivity label="Worked for 42s">
@@ -39,17 +105,34 @@ describe("agent conversation presentation", () => {
       </ChatActivity>,
     );
     const activity = screen.getByRole("button", { name: "Worked for 42s" });
+    const activityBody = document.getElementById(
+      activity.getAttribute("aria-controls")!,
+    );
     expect(activity).toHaveAttribute("aria-expanded", "false");
+    expect(activityBody).toHaveAttribute("data-state", "closed");
+    expect(activityBody).toHaveAttribute("aria-hidden", "true");
+    expect(activityBody).toHaveAttribute("inert");
+    expect(activityBody).not.toHaveAttribute("hidden");
+    expect(
+      activityBody?.querySelector(".sf-chat-disclosure-body-content"),
+    ).not.toBeNull();
     expect(
       screen.queryByRole("button", { name: "Ran tests" }),
     ).not.toBeInTheDocument();
     fireEvent.click(activity);
+    expect(activityBody).toHaveAttribute("data-state", "open");
+    expect(activityBody).not.toHaveAttribute("aria-hidden");
+    expect(activityBody).not.toHaveAttribute("inert");
     const tool = screen.getByRole("button", { name: "Ran tests" });
     expect(tool).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(tool);
     expect(screen.getByText("Output")).toBeVisible();
     fireEvent.click(activity);
-    expect(screen.getByText("Output")).not.toBeVisible();
+    expect(activityBody).toHaveAttribute("data-state", "closed");
+    expect(activityBody).toHaveAttribute("aria-hidden", "true");
+    expect(activityBody).toHaveAttribute("inert");
+    expect(tool).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ran tests" })).toBeNull();
   });
 
   it("renders an expandable workflow plan with progress and explicit step status", () => {
@@ -119,8 +202,14 @@ describe("agent conversation presentation", () => {
       container.querySelector(".sf-chat-tool-title-narrow"),
     ).toHaveTextContent("Ran pnpm test");
     const output = screen.getByRole("region", { name: "命令输出" });
-    expect(output).toHaveTextContent("/workspace");
-    expect(output).toHaveTextContent("退出码 0");
+    expect(output.querySelector(".sf-chat-command-heading")).toHaveAttribute(
+      "title",
+      "/workspace",
+    );
+    expect(output).not.toHaveTextContent("/workspace");
+    expect(output).toHaveTextContent("成功");
+    expect(output.querySelector(".sf-chat-exit-status svg")).not.toBeNull();
+    expect(output).not.toHaveTextContent("退出码 0");
   });
 
   it("renders command and diff contents as inert text and preserves failure exit codes", () => {
@@ -139,7 +228,9 @@ describe("agent conversation presentation", () => {
     );
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getAllByText(unsafe)).toHaveLength(2);
-    expect(screen.getByText("退出码 1")).toHaveAttribute("data-error", "true");
+    expect(
+      container.querySelector('.sf-chat-exit[data-error="true"]'),
+    ).toHaveTextContent("退出码 1");
     expect(screen.getByText("+1")).toBeInTheDocument();
     expect(screen.getByText("−1")).toBeInTheDocument();
   });
@@ -156,20 +247,49 @@ describe("agent conversation presentation", () => {
         status="stopped"
       />,
     );
-    expect(screen.getByText("Terminal")).toBeVisible();
-    expect(screen.getByText("/tmp/example")).toBeVisible();
+    expect(screen.getByText("Shell")).toBeVisible();
+    expect(container.querySelector(".sf-chat-command-heading")).toHaveAttribute(
+      "title",
+      "/tmp/example",
+    );
+    expect(screen.queryByText("/tmp/example")).toBeNull();
     expect(screen.getByText("已停止")).toBeVisible();
     expect(screen.queryByText(/退出码/)).toBeNull();
-    const wrap = screen.getByRole("button", { name: "命令输出自动换行" });
-    expect(wrap).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(wrap);
-    expect(container.querySelector("pre")).toHaveAttribute("data-wrap", "true");
-    expect(wrap).toHaveAttribute("aria-pressed", "true");
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "复制命令输出" })),
     );
     expect(writeText).toHaveBeenCalledExactlyOnceWith(output);
     expect(screen.getByRole("button", { name: "已复制" })).toBeVisible();
+  });
+
+  it("renders the Codex image activity as a loading-safe public gallery", () => {
+    render(
+      <ChatImageActivity
+        defaultOpen
+        items={[
+          {
+            id: "preview",
+            name: "preview.png",
+            image: {
+              src: "blob:preview",
+              thumbnailSrc: "blob:preview-thumb",
+              alt: "界面预览",
+            },
+          },
+        ]}
+      />,
+    );
+    const row = screen.getByRole("button", { name: "已查看 1 张图像" });
+    expect(row.querySelector(".sf-chat-tool-icon-image")).not.toBeNull();
+    const gallery = screen.getByRole("group", { name: "已查看的图像" });
+    expect(gallery).toHaveClass("sf-chat-image-activity-gallery");
+    const image = gallery.querySelector("img")!;
+    expect(image).not.toHaveAttribute("data-loaded");
+    fireEvent.load(image);
+    expect(image).toHaveAttribute("data-loaded", "true");
+    expect(
+      screen.getByRole("button", { name: "预览 preview.png" }),
+    ).toBeVisible();
   });
 
   it("gives tool rows ordered, inert search/read steps and one argument/result card", () => {
@@ -246,7 +366,8 @@ describe("agent conversation presentation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Work" }));
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     rerender(show(false));
-    expect(tool).not.toBeVisible();
+    expect(tool).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tool" })).toBeNull();
     rerender(show(true));
     expect(screen.getByRole("button", { name: "Tool" })).toBe(tool);
     expect(screen.getByText("Details")).toBeVisible();

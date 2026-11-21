@@ -6,14 +6,16 @@ import type {
 import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import { getChatDemo, stopChatDemo } from "./chat-demo";
 import {
+  createArchivedChatPreviewSample,
   removeRetiredChatPreviewSamples,
-  type DemoSession,
   type DemoWorkspace,
 } from "./chat-demo-workspace";
 
 export type SavedChatPreview = {
   workspace: DemoWorkspace;
   preferences: ChatHistoryPreferences;
+  /** Version of optional Lab-only content migrations. */
+  sampleRevision?: 1 | 2;
 };
 
 // The preview persists text and attachment names, never user-selected file bytes or blob URLs.
@@ -26,6 +28,7 @@ export function snapshotChatPreview(
     attachments.map(({ id, name, detail }) => ({ id, name, detail }));
   return {
     preferences,
+    sampleRevision: 2,
     workspace: {
       ...workspace,
       sessions: workspace.sessions.map((chat) => ({
@@ -60,12 +63,8 @@ export function snapshotChatPreview(
   };
 }
 
-// V1 snapshots may still contain the retired archive flag.
-type StoredChatPreview = Omit<SavedChatPreview, "workspace"> & {
-  workspace: Omit<DemoWorkspace, "sessions"> & {
-    sessions: (DemoSession & { archived?: boolean })[];
-  };
-};
+// Older snapshots may predate archive and project-grouping defaults; read them compatibly.
+type StoredChatPreview = SavedChatPreview;
 
 export function restoreChatPreview(saved: StoredChatPreview): SavedChatPreview {
   const restore = (attachments: readonly ChatAttachment[]) =>
@@ -75,29 +74,49 @@ export function restoreChatPreview(saved: StoredChatPreview): SavedChatPreview {
           ({ id, name }) => id === item.id && name === item.name,
         ) ?? item,
     );
-  return {
-    ...saved,
-    workspace: removeRetiredChatPreviewSamples({
-      ...saved.workspace,
-      sessions: saved.workspace.sessions.map(
-        ({ archived: _archived, ...chat }) => ({
-          ...chat,
-          draft: { ...chat.draft, attachments: restore(chat.draft.attachments) },
-          queue: chat.queue.map((message) => ({
+  const workspace = removeRetiredChatPreviewSamples({
+    ...saved.workspace,
+    sessions: saved.workspace.sessions.map(
+      (chat) => ({
+        ...chat,
+        draft: { ...chat.draft, attachments: restore(chat.draft.attachments) },
+        queue: chat.queue.map((message) => ({
+          ...message,
+          attachments: restore(message.attachments),
+        })),
+        turns: chat.turns.map((turn) => ({
+          ...turn,
+          attachments: restore(turn.attachments),
+          steers: turn.steers.map((message) => ({
             ...message,
             attachments: restore(message.attachments),
           })),
-          turns: chat.turns.map((turn) => ({
-            ...turn,
-            attachments: restore(turn.attachments),
-            steers: turn.steers.map((message) => ({
-              ...message,
-              attachments: restore(message.attachments),
-            })),
-          })),
-        }),
-      ),
-    }),
+        })),
+      }),
+    ),
+  });
+  const savedRevision = saved.sampleRevision ?? 0;
+  const needsArchivedSample =
+    savedRevision < 1 &&
+    !workspace.sessions.some(
+      (chat) => chat.archived || chat.id === "archived-login-flow",
+    );
+  const archivedSample = needsArchivedSample
+    ? createArchivedChatPreviewSample()
+    : undefined;
+  return {
+    ...saved,
+    sampleRevision: 2,
+    preferences:
+      savedRevision < 2
+        ? { ...saved.preferences, activity: false, grouping: "project" }
+        : saved.preferences,
+    workspace: {
+      ...workspace,
+      sessions: archivedSample
+        ? [...workspace.sessions, archivedSample]
+        : workspace.sessions,
+    },
   };
 }
 

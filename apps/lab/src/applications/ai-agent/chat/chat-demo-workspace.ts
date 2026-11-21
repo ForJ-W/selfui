@@ -24,6 +24,7 @@ export type DemoChatSettings = {
   location: "Local" | "Worktree";
   permissions: "ask" | "session";
   plan: boolean;
+  speed: "Standard" | "Fast" | "Ultrafast";
 };
 const defaultSettings: DemoChatSettings = {
   model: "SelfUI",
@@ -31,6 +32,7 @@ const defaultSettings: DemoChatSettings = {
   location: "Local",
   permissions: "ask",
   plan: false,
+  speed: "Standard",
 };
 type DemoDraft = { text: string; attachments: ChatAttachment[] };
 const emptyDraft = (): DemoDraft => ({ text: "", attachments: [] });
@@ -134,6 +136,15 @@ function createDemoSeeds(
       scenario: "complete",
       prompt: "整理聊天工作台的体验笔记及后续检查项。",
     },
+    {
+      id: "archived-login-flow",
+      title: "旧版登录流程排查",
+      description: "已结束的历史会话，用于演示已归档分组和恢复入口。",
+      scenario: "complete",
+      prompt: "回顾旧版登录流程的排查记录，并保留结论。",
+      projectId: "docs-site",
+      archived: true,
+    },
   ];
 }
 
@@ -152,10 +163,11 @@ const newSession = (
   id: string,
   time: number,
   projectId?: string,
+  options: { temporary?: boolean } = {},
 ): DemoSession => ({
   id,
   projectId,
-  title: "新会话",
+  title: options.temporary ? "临时聊天" : "新会话",
   transient: true,
   createdAt: time,
   updatedAt: time,
@@ -165,6 +177,7 @@ const newSession = (
   queuePaused: false,
   queueFollowUps: true,
   settings: { ...defaultSettings },
+  ...options,
 });
 function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
   const now = Date.now();
@@ -181,6 +194,7 @@ function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
         transient: false,
         unread: chat.id !== "current" && chat.unread,
         createdAt: time - (index % 3) * 86_400_000,
+        archivedAt: chat.archived ? time - 60_000 : undefined,
         manualOrder: index,
         pinOrder: chat.id === "current" ? 0 : index + 1,
         draft: {
@@ -202,6 +216,13 @@ function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
     },
   );
   return { sessions, projects: demoProjects, activeId: "current", sequence: 0 };
+}
+
+/** One-time demo migration for previews saved before the archived sample existed. */
+export function createArchivedChatPreviewSample(): DemoSession | undefined {
+  return seed("", "complete").sessions.find(
+    (chat) => chat.id === "archived-login-flow",
+  );
 }
 
 export const latestTurn = (session: DemoSession) => session.turns.at(-1);
@@ -335,25 +356,18 @@ const retiredSampleIds = new Set([
   "compression-limit",
   "scheduled-route-audit",
 ]);
+const retiredSampleTitles = new Set(["排查 Codex 流式断连"]);
 
-/** Drop only the retired fixtures, not user chats or content added to them. */
+/** Drop known retired fixtures without touching unrelated user-created chats. */
 export function removeRetiredChatPreviewSamples(
   state: DemoWorkspace,
 ): DemoWorkspace {
   const ids: string[] = [];
   const sessions = state.sessions.filter((chat) => {
     const isSample =
-      retiredSampleIds.has(chat.id) &&
-      !chat.draft.text &&
-      !chat.draft.attachments.length &&
-      !chat.queue.length &&
-      chat.turns.every(
-        (turn) =>
-          turn.id === `${chat.id}-seed` &&
-          turn.revision === 0 &&
-          !turn.steers.length &&
-          !turn.attachments.length,
-      );
+      retiredSampleIds.has(chat.id) ||
+      (chat.projectId === retiredSampleProject &&
+        retiredSampleTitles.has(chat.title));
     if (isSample) ids.push(chat.id);
     return !isSample;
   });
@@ -362,7 +376,6 @@ export function removeRetiredChatPreviewSamples(
     : state.projects.filter((project) => project.id !== retiredSampleProject);
   return afterRemoval({ ...state, projects }, sessions, Date.now(), ids);
 }
-
 const prepared = (
   session: DemoSession,
   id: string,
@@ -434,6 +447,23 @@ export function useChatDemoWorkspace(
           }
         : current,
     );
+  const createTemporary = (projectId?: string) => {
+    const time = Date.now();
+    setState((current) => {
+      const id = `temp-${current.sequence + 1}`;
+      return {
+        ...current,
+        sessions: [
+          ...current.sessions,
+          newSession(id, time, projectId ?? session.projectId, {
+            temporary: true,
+          }),
+        ],
+        activeId: id,
+        sequence: current.sequence + 1,
+      };
+    });
+  };
   const create = (projectId?: string) => {
     const time = Date.now();
     setState((current) => {
@@ -655,6 +685,13 @@ export function useChatDemoWorkspace(
         };
       });
     },
+    setArchived: (ids, archived) =>
+      editSessions((chat) =>
+        ids.includes(chat.id)
+          ? { ...chat, archived, archivedAt: archived ? Date.now() : undefined }
+          : chat,
+      ),
+    openInNewWindow: () => undefined,
     delete: (ids) => {
       const time = Date.now();
       setState((current) =>
@@ -684,6 +721,9 @@ export function useChatDemoWorkspace(
         unread: chat.unread,
         pinned: chat.pinned,
         scheduled: chat.scheduled,
+        archived: chat.archived,
+        archivedAt: chat.archivedAt,
+        temporary: chat.temporary,
         status: current?.view === "approval"
           ? "waiting"
           : current?.busy
@@ -768,6 +808,11 @@ export function useChatDemoWorkspace(
       editActive((chat) => (chat.transient ? { ...chat, projectId } : chat)),
     setDraft: (text: string) =>
       editActive((chat) => ({ ...chat, draft: { ...chat.draft, text } })),
+    appendDraft: (text: string) =>
+      editActive((chat) => ({
+        ...chat,
+        draft: { ...chat.draft, text: `${chat.draft.text}${text}` },
+      })),
     setAttachments: (update: (list: ChatAttachment[]) => ChatAttachment[]) =>
       editActive((chat) => ({
         ...chat,

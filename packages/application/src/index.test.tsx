@@ -28,10 +28,15 @@ describe("shared production form", () => {
         ]}
       />,
     );
+    const checkbox = screen.getByRole("checkbox", { name: "确认风险" });
+    expect(checkbox.closest(".ui-checkbox-field")).not.toBeNull();
+    expect(screen.getAllByText("确认风险")).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(save).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("请先确认此项");
-    await userEvent.click(screen.getByRole("checkbox", { name: "确认风险" }));
+    expect(checkbox).toHaveAttribute("name", "confirm");
+    await userEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "保存" }));
     expect(save).toHaveBeenCalledWith({ id: "bound-site", confirm: true });
   });

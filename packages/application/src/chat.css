@@ -570,6 +570,18 @@
     border: 0;
     background: #11182724;
     cursor: default;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-fast) var(--ease),
+      visibility 0s linear var(--motion-fast);
+  }
+  .sf-chat-page-sidebar-scrim[data-visible] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity var(--motion-fast) var(--ease), visibility 0s;
   }
 }
 @media (max-width: 600px) {

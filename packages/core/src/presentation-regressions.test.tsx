@@ -122,6 +122,49 @@ describe("fenced code snippet toolbar", () => {
   });
 });
 
+describe("dialog placement motion", () => {
+  it("keeps top placement and its entrance animation on independent properties", () => {
+    expect(declarations(core, '.ui-dialog[data-placement="top"]')).toMatchObject(
+      {
+        top: "var(--ui-dialog-top-gap)",
+        transform: "translateX(-50%)",
+      },
+    );
+    const keyframes = core.slice(
+      core.indexOf("@keyframes dialog-in"),
+      core.indexOf("@keyframes sheet-in"),
+    );
+    expect(keyframes).toContain("translate: 0 8px;");
+    expect(keyframes).toContain("translate: 0 0;");
+    expect(keyframes).not.toContain("transform:");
+  });
+});
+
+describe("overlay motion", () => {
+  it("gives shared dropdown menus symmetric enter and exit motion", () => {
+    expect(
+      declarations(core, '.ui-menu[data-state="open"]').animation,
+    ).toContain("ui-menu-in");
+    expect(
+      declarations(core, '.ui-menu[data-state="closed"]').animation,
+    ).toContain("ui-menu-out");
+    expect(declarations(core, ".ui-menu")["transform-origin"]).toContain(
+      "--radix-dropdown-menu-content-transform-origin",
+    );
+    const enter = core.slice(
+      core.indexOf("@keyframes ui-menu-in"),
+      core.indexOf("@keyframes ui-menu-out"),
+    );
+    const exit = core.slice(
+      core.indexOf("@keyframes ui-menu-out"),
+      core.indexOf("@keyframes dialog-in"),
+    );
+    expect(enter).toContain("scale: 0.98;");
+    expect(enter).toContain("translate: 0 -4px;");
+    expect(exit).toContain("opacity: 0;");
+  });
+});
+
 describe("native nested scrolling", () => {
   it("paints the Lab example frame underneath the scrollbar bloom", () => {
     expect(declarations(lab, ".docs-preview-scrollarea-stage")).toMatchObject({

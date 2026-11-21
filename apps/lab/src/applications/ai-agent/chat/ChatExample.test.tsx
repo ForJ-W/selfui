@@ -47,12 +47,25 @@ afterEach(() => {
 describe("local chat application", () => {
   it("uses SelfUI branding in the composer and demo model", () => {
     render(<ChatExample />);
-    expect(
-      screen.getByPlaceholderText("和 SelfUI 一起工作"),
-    ).toBeVisible();
+    expect(screen.getByPlaceholderText("和 SelfUI 一起工作")).toBeVisible();
     expect(
       screen.getByRole("button", { name: /^演示模型和推理强度/ }),
     ).toHaveTextContent("SelfUI");
+  });
+
+  it("exposes all reasoning levels including xhigh and max", async () => {
+    const user = userEvent.setup();
+    render(<ChatExample />);
+    const trigger = screen.getByRole("button", {
+      name: /^演示模型和推理强度/,
+    });
+    await user.click(trigger);
+    const slider = screen.getByRole("slider", { name: "推理强度" });
+    expect(slider).toHaveAttribute("max", "4");
+    fireEvent.change(slider, { target: { value: "3" } });
+    expect(trigger).toHaveAccessibleName(/xhigh/);
+    fireEvent.change(slider, { target: { value: "4" } });
+    expect(trigger).toHaveAccessibleName(/max/);
   });
 
   it("shows the reference layout, opt-in theme, accessible actions and rich content", () => {
@@ -116,55 +129,58 @@ describe("local chat application", () => {
     expect(screen.queryByText("退出码 0")).not.toBeInTheDocument();
   });
 
-  it("replays exploration, shell, edits and verification on one pausable clock", () => {
+  it("replays reads, shell, edits and verification on one pausable clock", () => {
     vi.useFakeTimers();
     const { dispatch, container } = renderEmbedded("replay");
     const rows = () =>
       Array.from(container.querySelectorAll(".sf-chat-tool > button"));
     dispatch({ action: "pause" });
     act(() => vi.advanceTimersByTime(60000));
-    expect(screen.getByRole("button", { name: "Thinking…" })).toBeVisible();
+    expect(
+      container.querySelector(".sf-chat-task-run > button"),
+    ).toHaveTextContent(/已暂停/);
     expect(rows()).toHaveLength(0);
     dispatch({ action: "pause" });
 
     act(() => vi.advanceTimersByTime(1200));
-    expect(rows()).toHaveLength(1);
-    expect(rows()[0]).toHaveTextContent("Explored");
-    act(() => vi.advanceTimersByTime(1200));
+    expect(rows()).toHaveLength(4);
     expect(
-      screen.getByRole("button", { name: "Running command…" }),
+      screen.getByRole("button", { name: "已查看 1 张图像" }),
     ).toBeVisible();
-    expect(rows()).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: /已读取 composer\.tsx/ }),
+    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: "命令输出" })).toBeNull();
+
+    act(() => vi.advanceTimersByTime(1200));
+    const command = () =>
+      screen.getByRole("button", { name: /正在运行 pnpm test -- composer/ });
+    expect(command()).toBeVisible();
+    expect(rows()).toHaveLength(5);
     const shell = screen.getByRole("region", { name: "命令输出" });
     expect(shell).not.toHaveTextContent("退出码");
     expect(shell).not.toHaveTextContent("4 passed");
 
     act(() => vi.advanceTimersByTime(1000));
-    expect(rows()[1]).toHaveAccessibleDescription("for 1s");
+    expect(command()).toHaveAccessibleDescription("用时 1 秒");
     const text = shell.textContent;
     dispatch({ action: "pause" });
     act(() => vi.advanceTimersByTime(60000));
     expect(shell.textContent).toBe(text);
     dispatch({ action: "pause" });
-    dispatch({ action: "speed" });
-    act(() => vi.advanceTimersByTime(1000));
-    expect(rows()).toHaveLength(4);
-    expect(rows()[1]).toHaveAccessibleDescription("in 3s");
-    expect(rows()[1]).toHaveAttribute("aria-expanded", "false");
-    expect(rows()[2]).toHaveTextContent("Edited");
-    expect(screen.queryByRole("region", { name: "命令输出" })).toBeNull();
 
-    act(() => vi.advanceTimersByTime(600));
-    expect(rows()).toHaveLength(5);
-    expect(rows()[4]).toHaveAccessibleDescription("for 0s");
+    act(() => vi.advanceTimersByTime(6000));
+    expect(rows()).toHaveLength(7);
     expect(
-      screen.getByRole("region", { name: "命令输出" }),
-    ).not.toHaveTextContent("退出码");
+      screen.getByRole("button", { name: /已编辑 composer\.tsx/ }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /正在运行 pnpm test -- composer/ }),
+    ).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "改动" }),
     ).not.toBeInTheDocument();
   });
-
   it("keeps the same heading, list and code block when a streamed reply finishes", () => {
     vi.useFakeTimers();
     render(<ChatExample initialScenario="streaming" />);
@@ -213,10 +229,11 @@ describe("local chat application", () => {
 
   it("offers an explicit retry after a command failure instead of claiming success", () => {
     render(<ChatExample initialScenario="failed" />);
+    fireEvent.click(screen.getByRole("button", { name: /^运行失败/ }));
     expect(screen.getByText("退出码 1")).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("不会自动重试");
     fireEvent.click(screen.getByRole("button", { name: "重试本地回放" }));
-    expect(screen.getByRole("button", { name: "Thinking…" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /正在处理/ })).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "验证" }),
     ).not.toBeInTheDocument();
@@ -240,7 +257,7 @@ describe("local chat application", () => {
       "light",
     );
     expect(
-      screen.getByRole("button", { name: "Worked for 42s" }),
+      screen.getByRole("button", { name: /^用时 23 分钟 15 秒$/ }),
     ).toBeVisible();
     dispatch({ action: "theme" });
     dispatch({ action: "select", scenario: "approval" });
@@ -273,10 +290,10 @@ describe("local chat application", () => {
   it("edits the displayed request in place without overwriting the composer, then reviews a fixture", async () => {
     render(<ChatExample />);
     const input = screen.getByRole("textbox", { name: "输入演示消息" });
-    fireEvent.click(
-      screen.getByRole("button", { name: "编辑消息" }),
+    fireEvent.click(screen.getByRole("button", { name: "编辑消息" }));
+    expect(screen.getByRole("textbox", { name: "编辑消息" })).toHaveValue(
+      initialPrompt,
     );
-    expect(screen.getByRole("textbox", { name: "编辑消息" })).toHaveValue(initialPrompt);
     expect(input).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     fireEvent.change(input, { target: { value: "保持草稿" } });
@@ -295,30 +312,39 @@ describe("local chat application", () => {
     expect(input).toHaveValue("保持草稿");
   });
 
-  it("renders the fixture's ordered tool summaries and uses type-specific details", () => {
+  it("renders compact file, command and edit summaries in the public task timeline", () => {
     const { container } = render(<ChatExample initialScenario="tools" />);
     const tools = [...container.querySelectorAll(".sf-chat-tool > button")];
-    expect(tools).toHaveLength(5);
-    expect(tools[0]).toHaveTextContent("Explored 3 files, 2 searches");
-    expect(tools[1]).toHaveTextContent(/Ran pnpm test -- composer.*in 5s/);
-    expect(tools[2]).toHaveTextContent(/Edited composer.tsx.*\+4.*−2/);
-    expect(tools[3]).toHaveTextContent("Called docs.search");
-    expect(tools[4]).toHaveTextContent(/Ran pnpm test -- composer.*in 4s/);
-    fireEvent.click(tools[0]);
-    expect(screen.getByRole("list", { name: "探索步骤" })).toBeVisible();
+    expect(tools).toHaveLength(6);
+    expect(tools[0]).toHaveTextContent("已查看 1 张图像");
+    expect(tools[1]).toHaveTextContent("pnpm test -- composer");
+    expect(tools[1]).not.toHaveTextContent("用时 5 秒");
+    expect(tools[2]).toHaveTextContent("已读取 composer.tsx");
+    expect(tools[3]).toHaveTextContent("已读取 useComposerLayout.ts");
+    expect(tools[4]).toHaveTextContent("已读取 composer.test.tsx");
+    expect(tools[5]).toHaveTextContent(/已编辑 composer.tsx.*\+4.*−2/);
     expect(
-      screen.getByRole("button", { name: "useComposerLayout.ts" }),
+      screen.getByRole("button", { name: "已读取文件运行了命令" }),
     ).toBeVisible();
-    const detail = screen.getByRole("region", { name: "工具调用详情" });
-    expect(detail).toHaveTextContent("Arguments");
-    expect(detail).toHaveTextContent("Response");
-    expect(detail.querySelector(".ui-code-block-header")).toBeNull();
-    expect(screen.getByRole("region", { name: "代码块" })).toHaveAttribute(
-      "data-variant",
-      "snippet",
-    );
+    expect(screen.getByRole("button", { name: "已编辑文件" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "运行了命令" }),
+    ).not.toBeInTheDocument();
+    expect(tools[1].querySelector(".sf-chat-tool-icon-command")).not.toBeNull();
+    fireEvent.click(tools[2]);
+    expect(
+      screen.getByText(
+        "已读取 src/chat/composer.tsx（固定本地演示，不访问磁盘）。",
+      ),
+    ).toBeVisible();
+    const shell = screen.getByRole("region", { name: "命令输出" });
+    expect(shell).toBeVisible();
+    expect(shell).toHaveTextContent("成功");
+    expect(
+      screen.getByRole("region", { name: /composer\.tsx 文件差异/ }),
+    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: "工具调用详情" })).toBeNull();
   });
-
   it("freezes the command transcript and does not append a success result after stopping", () => {
     vi.useFakeTimers();
     render(<ChatExample initialScenario="replay" />);
@@ -388,8 +414,12 @@ describe("local chat application", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "新会话" }),
     ).toBeVisible();
-    expect(within(sidebar).queryByRole("button", { name: /^新会话/ })).toBeNull();
-    expect(screen.getByRole("heading", { name: "接下来要做什么？" })).toBeVisible();
+    expect(
+      within(sidebar).queryByRole("button", { name: /^新会话/ }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "接下来要做什么？" }),
+    ).toBeVisible();
     expect(screen.queryByLabelText("当前对话")).toBeNull();
   });
 
@@ -417,6 +447,14 @@ describe("local chat application", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(within(sidebar).getByRole("button", { name: "搜索聊天" }));
     const dialog = screen.getByRole("dialog", { name: "搜索聊天" });
+    const results = within(dialog).getByRole("listbox", {
+      name: "聊天搜索结果",
+    });
+    expect(dialog).toHaveAttribute("data-placement", "top");
+    expect(results.closest(".ui-scroll-area")).toHaveClass(
+      "sf-chat-search-results",
+    );
+    expect(results).toHaveAttribute("data-scroll-axis", "vertical");
     const search = within(dialog).getByRole("combobox", {
       name: "搜索聊天",
     });
@@ -447,7 +485,9 @@ describe("local chat application", () => {
     const user = userEvent.setup();
     render(<ChatExample />);
     const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
-    await user.click(within(sidebar).getByRole("button", { name: /^查看活动/ }));
+    await user.click(
+      within(sidebar).getByRole("button", { name: /^查看活动/ }),
+    );
     await user.click(
       within(sidebar).getByRole("button", { name: "活动视图选项" }),
     );
@@ -485,11 +525,13 @@ describe("local chat application", () => {
     );
   });
 
-  it("clears read chats without offering archive in the activity controls", async () => {
+  it("clears read chats and keeps archived visibility in the activity controls", async () => {
     const user = userEvent.setup();
     render(<ChatExample />);
     const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
-    await user.click(within(sidebar).getByRole("button", { name: /^查看活动/ }));
+    await user.click(
+      within(sidebar).getByRole("button", { name: /^查看活动/ }),
+    );
 
     await user.click(
       within(sidebar).getByRole("button", { name: "清除已读聊天" }),
@@ -504,8 +546,12 @@ describe("local chat application", () => {
       within(sidebar).getByRole("button", { name: "活动视图选项" }),
     );
     const options = within(screen.getByRole("menu"));
-    expect(options.queryByRole("menuitem", { name: /归档/ })).toBeNull();
-    expect(options.getByRole("menuitem", { name: "全部标为已读" })).toBeVisible();
+    expect(
+      options.getByRole("menuitemcheckbox", { name: "已归档" }),
+    ).toBeVisible();
+    expect(
+      options.getByRole("menuitem", { name: "全部标为已读" }),
+    ).toBeVisible();
   });
 
   it("keeps drafts, attachments and turns isolated when changing sessions", () => {
@@ -544,5 +590,31 @@ describe("local chat application", () => {
       screen.getByRole("button", { name: "移除 session-notes.txt" }),
     ).toBeVisible();
     expect(screen.getByText(initialPrompt)).toBeVisible();
+  });
+
+  it("does not render a standalone voice or dictation control", () => {
+    const { container } = render(<ChatExample />);
+    expect(
+      screen.queryByRole("button", { name: "开始听写" }),
+    ).not.toBeInTheDocument();
+    expect(container.querySelector(".sf-chat-dictation-button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "开始语音聊天" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "发送演示消息" })).toBeDisabled();
+  });
+  it("inserts public @ file mentions into the draft without sending", async () => {
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    const user = userEvent.setup();
+    render(<ChatExample />);
+    const editor = screen.getByRole("textbox", { name: "输入演示消息" });
+    await user.type(editor, "请检查 @src");
+    const option = screen.getByRole("option", { name: /@src\/app\.tsx/ });
+    await user.click(within(option).getByRole("button"));
+    expect(editor).toHaveValue("请检查 @src/app.tsx ");
+    expect(screen.getByRole("button", { name: "发送演示消息" })).toBeVisible();
   });
 });

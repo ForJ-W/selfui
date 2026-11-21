@@ -62,7 +62,7 @@ it("round trips drafts and queued messages without saving blob URLs or resuming 
   );
 });
 
-it("keeps old archived conversations accessible with their history and draft", () => {
+it("preserves archived conversations with their history and draft", () => {
   vi.useFakeTimers();
   const { result } = renderHook(() => useChatDemoWorkspace("测试聊天", "complete", 1));
   const id = "keyboard-review";
@@ -77,14 +77,14 @@ it("keeps old archived conversations accessible with their history and draft", (
   expect(loaded.result.current.chats.map((chat) => chat.id)).toContain(id);
   const { session } = loaded.result.current;
   expect(session.id).toBe(id);
-  expect(session).not.toHaveProperty("archived");
+  expect(session.archived).toBe(true);
   expect(session.turns).toEqual(sessions.find((chat) => chat.id === id)?.turns);
   expect(session.draft.text).toBe("保留这条草稿");
   act(() => loaded.result.current.setDraft("可以接着编辑"));
   expect(loaded.result.current.session.draft.text).toBe("可以接着编辑");
 });
 
-it("prunes retired new-api samples without removing user content or stranding the active chat", () => {
+it("prunes retired new-api samples while preserving unrelated user chats", () => {
   vi.useFakeTimers();
   const { result } = renderHook(() => useChatDemoWorkspace("测试聊天", "complete", 1));
   const saved = snapshotChatPreview(result.current.state, chatHistoryDefaults);
@@ -101,7 +101,14 @@ it("prunes retired new-api samples without removing user content or stranding th
     ...saved.workspace,
     activeId: samples[0].id,
     projects: [...saved.workspace.projects, { id: projectId, title: projectId }],
-    sessions: [...saved.workspace.sessions, ...samples],
+    sessions: [
+      ...saved.workspace.sessions,
+      ...samples.map((sample, index) =>
+        index === 1
+          ? { ...sample, draft: { text: "样例曾被打开过", attachments: [] } }
+          : sample,
+      ),
+    ],
   };
   const restored = restoreChatPreview({ ...saved, workspace }).workspace;
   expect(restored.projects).toEqual(saved.workspace.projects);
@@ -114,20 +121,53 @@ it("prunes retired new-api samples without removing user content or stranding th
   ]);
 
   const ownChat = { ...current, id: "chat-97", projectId, title: "我新建的聊天" };
-  const retainedSample = { ...samples[1], draft: { text: "自己写的草稿", attachments: [] } };
   const withUserChats = restoreChatPreview({
     ...saved,
     workspace: {
       ...workspace,
-      activeId: retainedSample.id,
-      sessions: [...workspace.sessions.filter((chat) => chat.id !== retainedSample.id), ownChat, retainedSample],
+      activeId: ownChat.id,
+      sessions: [...saved.workspace.sessions, ownChat],
     },
   }).workspace;
   expect(withUserChats.projects).toContainEqual({ id: projectId, title: projectId });
-  expect(withUserChats.sessions.filter((chat) => chat.projectId === projectId)).toEqual([ownChat, retainedSample]);
-  expect(withUserChats.activeId).toBe(retainedSample.id);
+  expect(withUserChats.sessions.filter((chat) => chat.projectId === projectId)).toEqual([ownChat]);
+  expect(withUserChats.activeId).toBe(ownChat.id);
+});it("adds one recoverable archived sample to legacy previews", () => {
+  vi.useFakeTimers();
+  const { result } = renderHook(() =>
+    useChatDemoWorkspace("测试聊天", "complete", 1),
+  );
+  const saved = snapshotChatPreview(result.current.state, chatHistoryDefaults);
+  const legacy = {
+    ...saved,
+    sampleRevision: undefined,
+    preferences: { ...chatHistoryDefaults, activity: true, grouping: "list" as const },
+    workspace: {
+      ...saved.workspace,
+      sessions: saved.workspace.sessions.filter(
+        (chat) => !chat.archived && chat.id !== "archived-login-flow",
+      ),
+    },
+  };
+  const restored = restoreChatPreview(legacy);
+  const archived = restored.workspace.sessions.find(
+    (chat) => chat.id === "archived-login-flow",
+  );
+  expect(archived).toEqual(
+    expect.objectContaining({
+      title: "旧版登录流程排查",
+      archived: true,
+    }),
+  );
+  expect(restored.sampleRevision).toBe(2);
+  expect(restored.preferences).toMatchObject({ activity: false, grouping: "project" });
+  const restoredAgain = restoreChatPreview(restored);
+  expect(
+    restoredAgain.workspace.sessions.filter(
+      (chat) => chat.id === "archived-login-flow",
+    ),
+  ).toHaveLength(1);
 });
-
 it("fails back to memory if the browser refuses local storage", async () => {
   vi.stubGlobal("indexedDB", {
     open: () => {

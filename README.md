@@ -56,7 +56,7 @@ npm run verify
 npm run release:check
 ```
 
-`verify` 会依次执行版本同步检查、产品耦合/依赖方向检查、TypeScript、Vitest 和生产构建。
+`verify` 会依次执行版本同步、全部应用公共复用与 UI 归属边界检查、CI 单测、TypeScript、Vitest 和生产构建。
 
 ## 安装与导入
 
