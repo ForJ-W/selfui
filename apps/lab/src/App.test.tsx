@@ -14,7 +14,7 @@ import { applications } from "./applications/registry";
 import { chatPreviewChannel } from "./applications/ai-agent/chat/chat-preview-channel";
 import { applicationTemplateCatalog } from "./features/ApplicationTemplates";
 
-// DocsIndexPage cold-loads the preview catalog on the P60 executor.
+// Lazy routes cold-load large documentation and preview catalogs on the P60 executor.
 // Wait for the real route, without mocking imports or extending testTimeout.
 const lazyRouteWait = { timeout: 5_000 };
 
@@ -47,7 +47,7 @@ function openStudio() {
 }
 
 async function findStudio() {
-  await screen.findByRole("tab", { name: "组件" });
+  await screen.findByRole("tab", { name: "组件" }, lazyRouteWait);
 }
 
 it("renders a documentation-first homepage without the canvas builder", () => {
@@ -693,11 +693,19 @@ it("switches public documents directly from the sidebar", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/docs/button");
   render(<App />);
-  await screen.findByRole("heading", { level: 1, name: "Button" });
+  await screen.findByRole(
+    "heading",
+    { level: 1, name: "Button" },
+    lazyRouteWait,
+  );
   const nav = screen.getByRole("navigation", { name: "文档导航" });
   expect(within(nav).getByRole("button", { name: /Authentication/ })).toBeInTheDocument();
   await user.click(within(nav).getByRole("link", { name: /^Input/ }));
-  await screen.findByRole("heading", { level: 1, name: "Input" });
+  await screen.findByRole(
+    "heading",
+    { level: 1, name: "Input" },
+    lazyRouteWait,
+  );
   expect(window.location.hash).toBe("#/public/components/input");
 });
 
@@ -705,7 +713,11 @@ it("keeps category breadcrumbs inside the public hierarchy", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/docs/button");
   const { container } = render(<App />);
-  await screen.findByRole("heading", { level: 1, name: "Button" });
+  await screen.findByRole(
+    "heading",
+    { level: 1, name: "Button" },
+    lazyRouteWait,
+  );
   const breadcrumb = container.querySelector(".docs-breadcrumb") as HTMLElement;
   const back = within(breadcrumb).getByRole("link", {
     name: "返回基础组件",
@@ -732,7 +744,7 @@ it("keeps category breadcrumbs inside the public hierarchy", async () => {
     "page",
   );
   await user.click(within(breadcrumb).getByRole("link", { name: "基础组件" }));
-  await screen.findByText("交互原语、表单、反馈与弹层。");
+  await screen.findByText("交互原语、表单、反馈与弹层。", {}, lazyRouteWait);
   expect(window.location.hash).toBe("#/public/components/category/core");
   expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.filter((doc) => doc.category === "core" && doc.kind === "component").length);
   expect(container.querySelector(".docs-breadcrumb")).toHaveTextContent(/组件\s*\/\s*基础组件/);
@@ -762,7 +774,7 @@ it("keeps a tool category separate from components owned by the same package", a
   const { container } = render(<App />);
   await screen.findByRole("heading", { level: 1, name: "useFieldId" }, lazyRouteWait);
   await user.click(within(container.querySelector(".docs-breadcrumb") as HTMLElement).getByRole("link", { name: "基础工具" }));
-  await screen.findByRole("textbox", { name: "搜索工具" });
+  await screen.findByRole("textbox", { name: "搜索工具" }, lazyRouteWait);
   expect(window.location.hash).toBe("#/public/tools/category/core");
   expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.filter((doc) => doc.category === "core" && doc.kind !== "component").length);
   expect(container.querySelector('.docs-index-card[data-doc-kind="component"]')).toBeNull();
@@ -772,7 +784,11 @@ it("collapses a public category without leaving the document", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/docs/button");
   render(<App />);
-  await screen.findByRole("heading", { level: 1, name: "Button" });
+  await screen.findByRole(
+    "heading",
+    { level: 1, name: "Button" },
+    lazyRouteWait,
+  );
   const nav = screen.getByRole("navigation", { name: "文档导航" });
   expect(within(nav).getByRole("link", { name: /^Input/ })).toBeInTheDocument();
   await user.click(within(nav).getByRole("button", { name: /^基础组件/ }));
@@ -840,12 +856,20 @@ it("links a feature to canonical public components and back without duplicating 
   const reference = container.querySelector('[data-capability-ref="chat-composer"]') as HTMLElement;
   expect(reference).toHaveAttribute("href", "#/public/components/chat-composer");
   await user.click(reference);
-  await screen.findByRole("heading", { level: 1, name: "ChatComposer" });
+  await screen.findByRole(
+    "heading",
+    { level: 1, name: "ChatComposer" },
+    lazyRouteWait,
+  );
   expect(container.querySelector('[role="region"][aria-label="编程聊天交互示例"]')).toBeNull();
   expect(container.querySelector('[data-public-capability="chat-composer"]')).not.toBeNull();
   const usedBy = screen.getByRole("region", { name: "使用此公共能力的应用功能" });
   await user.click(within(usedBy).getByRole("link", { name: "AI-Agent / Chat" }));
-  await screen.findByRole("heading", { level: 1, name: "Chat" });
+  await screen.findByRole(
+    "heading",
+    { level: 1, name: "Chat" },
+    lazyRouteWait,
+  );
 });
 
 it("opens a public component document from a hash deep link", async () => {
@@ -853,7 +877,11 @@ it("opens a public component document from a hash deep link", async () => {
   render(<App />);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Button" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   expect(screen.getByText("主操作")).toBeInTheDocument();
   expect(screen.getByText("variant")).toBeInTheDocument();
@@ -870,7 +898,11 @@ it("keeps Input documentation focused and property fields consistent", async () 
   render(<App />);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Input" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Input" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   expect(screen.queryByText("稳定组件")).not.toBeInTheDocument();
   expect(screen.queryByText("实时预览与使用方式")).not.toBeInTheDocument();
@@ -907,7 +939,11 @@ it("keeps Select property controls in consistently labeled fields", async () => 
   render(<App />);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Select" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Select" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   const preview = document.querySelector<HTMLElement>(
     '[data-doc-preview="select"]',
@@ -933,7 +969,11 @@ it("documents Switch with a usable live preview", async () => {
   render(<App />);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Switch" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Switch" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   const preview = document.querySelector<HTMLElement>(
     '[data-doc-preview="switch"]',
@@ -950,7 +990,9 @@ it("keeps code copy in the heading without repeating the snippet", async () => {
   window.history.replaceState(null, "", "#/docs/button");
   render(<App />);
 
-  await user.click(await screen.findByRole("tab", { name: "代码" }));
+  await user.click(
+    await screen.findByRole("tab", { name: "代码" }, lazyRouteWait),
+  );
   const codeHeading = document.querySelector(".docs-code-heading");
   expect(codeHeading).not.toBeNull();
   expect(
@@ -967,9 +1009,11 @@ it("updates a live preview from its property controls", async () => {
   window.history.replaceState(null, "", "#/docs/badge");
   render(<App />);
 
-  const playground = await screen.findByRole("region", {
-    name: "动态属性",
-  });
+  const playground = await screen.findByRole(
+    "region",
+    { name: "动态属性" },
+    lazyRouteWait,
+  );
   const preview = document.querySelector<HTMLElement>(
     '[data-doc-preview="badge"]',
   );
@@ -1002,7 +1046,11 @@ it("resets the page scroll position when a hash route changes", async () => {
   render(<App />);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Button" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Button" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   scrollTo.mockClear();
 
@@ -1012,7 +1060,11 @@ it("resets the page scroll position when a hash route changes", async () => {
   });
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "Pagination" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Pagination" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   expect(scrollTo).toHaveBeenCalledWith({
     top: 0,
@@ -1028,7 +1080,11 @@ it("renders the AppShell preview without duplicate-key warnings", async () => {
   render(<App />);
 
   expect(
-    await screen.findByRole("heading", { level: 1, name: "AppShell" }),
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "AppShell" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("navigation", { name: "主导航" }),
@@ -1094,9 +1150,11 @@ it("copies the detail-page component name separately from its import statement a
   const writeText = vi.spyOn(navigator.clipboard, "writeText");
   window.history.replaceState(null, "", "#/docs/button");
   const { container } = render(<App />);
-  const copy = await screen.findByRole("button", {
-    name: "复制 Button 组件名",
-  });
+  const copy = await screen.findByRole(
+    "button",
+    { name: "复制 Button 组件名" },
+    lazyRouteWait,
+  );
   await user.click(copy);
   expect(writeText).toHaveBeenCalledWith("Button");
   expect(
@@ -1111,7 +1169,11 @@ it("copies the detail-page component name separately from its import statement a
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /下一篇\s*Input/ }));
   expect(
-    await screen.findByRole("button", { name: "复制 Input 组件名" }),
+    await screen.findByRole(
+      "button",
+      { name: "复制 Input 组件名" },
+      lazyRouteWait,
+    ),
   ).toBeInTheDocument();
 });
 
@@ -1123,7 +1185,11 @@ it("offers manual-selection guidance instead of reporting success when name copy
   window.history.replaceState(null, "", "#/docs/button");
   const { container } = render(<App />);
   await user.click(
-    await screen.findByRole("button", { name: "复制 Button 组件名" }),
+    await screen.findByRole(
+      "button",
+      { name: "复制 Button 组件名" },
+      lazyRouteWait,
+    ),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "浏览器未允许复制",
@@ -1145,7 +1211,7 @@ it("offers the same reference tree in the mobile directory and closes it after f
  const dialog = screen.getByRole("dialog", { name: "全部目录" });
  await user.click(within(dialog).getByRole("button", { name: /^包含的组件/ }));
  await user.click(within(dialog).getByRole("link", { name: "AI-Agent / Chat 引用 ChatComposer" }));
- await screen.findByRole("heading", { level: 1, name: "ChatComposer" });
+ await screen.findByRole("heading", { level: 1, name: "ChatComposer" }, lazyRouteWait);
  expect(screen.queryByRole("dialog", { name: "全部目录" })).toBeNull();
  const ids = [...container.querySelectorAll("[id]")].map((node) => node.id);
  expect(new Set(ids).size).toBe(ids.length);
