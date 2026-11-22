@@ -1946,7 +1946,11 @@ export function Tabs({
           </TabsPrimitive.Trigger>
         ))}
       </TabsPrimitive.List>
-      <TabsPrimitive.Content value={value} className="ui-tab-content">
+      <TabsPrimitive.Content
+        key={value}
+        value={value}
+        className="ui-tab-content"
+      >
         {children}
       </TabsPrimitive.Content>
     </TabsPrimitive.Root>

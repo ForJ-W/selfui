@@ -866,6 +866,33 @@ describe("code and tabs accessibility", () => {
     ).toBeInTheDocument();
   });
 
+  it("replays content motion when the active tab changes", async () => {
+    const user = userEvent.setup();
+    function Example() {
+      const [value, setValue] = useState("details");
+      return (
+        <Tabs
+          value={value}
+          onValueChange={setValue}
+          aria-label="内容"
+          tabs={[
+            { value: "details", label: "详情" },
+            { value: "access", label: "访问" },
+          ]}
+        >
+          <span>{value}</span>
+        </Tabs>
+      );
+    }
+    const { container } = render(<Example />);
+    const first = container.querySelector(".ui-tab-content");
+    expect(first).toHaveClass("ui-tab-content");
+    await user.click(screen.getByRole("tab", { name: "访问" }));
+    const second = container.querySelector(".ui-tab-content");
+    expect(second).not.toBe(first);
+    expect(second).toHaveTextContent("access");
+  });
+
   it("toggles wrapping without changing copy or download source", async () => {
     const user = userEvent.setup();
     const code = 'const message = "保留完整原文";\nconsole.log(message);\n';

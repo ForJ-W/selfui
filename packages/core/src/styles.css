@@ -1952,6 +1952,17 @@ code,
 }
 .ui-tab-content {
   outline: none;
+  animation: ui-tab-content-in var(--motion-base) var(--ease-out) both;
+}
+@keyframes ui-tab-content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .ui-key-values {
   margin: 0;
@@ -2101,7 +2112,7 @@ code,
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 @keyframes ui-page-transition-in-backward {
@@ -2111,7 +2122,7 @@ code,
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 .ui-toast {
