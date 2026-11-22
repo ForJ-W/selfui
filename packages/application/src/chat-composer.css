@@ -204,8 +204,14 @@
   height: 30px;
   padding: 4px 7px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  background: transparent;
   line-height: 1.25;
+}
+.sf-chat-composer-model-trigger.ui-button:is(
+    :hover:not(:disabled),
+    :focus-visible
+  ) {
+  background: transparent;
 }
 .sf-chat-composer-model-trigger-content {
   display: inline-flex;
@@ -716,7 +722,9 @@
     [data-state="open"]
   ),
 .sf-chat-composer[data-layout]
-  .ui-button-ghost:is(:hover:not(:disabled), [aria-pressed="true"]) {
+  .ui-button-ghost:is(:hover:not(:disabled), [aria-pressed="true"]):not(
+    .sf-chat-attachment-remove
+  ) {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
 }

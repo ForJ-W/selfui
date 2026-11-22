@@ -155,7 +155,14 @@ describe("shared chat presentation contracts", () => {
       "max-width": "min(100%, 256px)",
       height: "30px",
       "border-radius": "8px",
+      background: "transparent",
     });
+    expect(
+      declarations(
+        composer,
+        ".sf-chat-composer-model-trigger.ui-button:is( :hover:not(:disabled), :focus-visible )",
+      ),
+    ).toMatchObject({ background: "transparent" });
     expect(
       declarations(composer, ".sf-chat-composer-model-trigger-content"),
     ).toMatchObject({
@@ -391,7 +398,25 @@ describe("shared chat presentation contracts", () => {
   });
 });
 
-it("uses a black attachment remove control without an extra backing surface", () => {
+it("uses transparent attachment click surfaces with a black remove control", () => {
+  expect(declarations(attachments, ".sf-chat-attachment-open")).toMatchObject({
+    background: "transparent",
+  });
+  expect(
+    declarations(
+      attachments,
+      ".sf-chat-attachment-open:is(:hover, :focus-visible, :active)",
+    ),
+  ).toMatchObject({ background: "transparent" });
+  const composerGhostHover = rules(composer).find(
+    ({ selector }) =>
+      selector.includes(
+        ".sf-chat-composer[data-layout] .ui-button-ghost:is(",
+      ) && selector.includes('[aria-pressed="true"]'),
+  );
+  expect(composerGhostHover?.selector.replace(/\s+/g, "")).toContain(
+    ":not(.sf-chat-attachment-remove)",
+  );
   expect(
     declarations(
       attachments,
@@ -404,7 +429,7 @@ it("uses a black attachment remove control without an extra backing surface", ()
   expect(
     declarations(
       attachments,
-      ".sf-chat-attachments .sf-chat-attachment-remove:is( :hover:not(:disabled), :focus-visible )",
+      ".sf-chat-attachments .sf-chat-attachment-remove:is(:hover:not(:disabled), :focus-visible)",
     ),
   ).toMatchObject({
     background: "transparent",

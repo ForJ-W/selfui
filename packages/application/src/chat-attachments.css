@@ -30,9 +30,12 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: var(--surface-soft);
+  background: transparent;
   color: var(--muted);
   cursor: zoom-in;
+}
+.sf-chat-attachment-open:is(:hover, :focus-visible, :active) {
+  background: transparent;
 }
 .sf-chat-attachment-thumbnail {
   display: grid;
@@ -99,13 +102,12 @@
   background: transparent;
   box-shadow: none;
 }
-.sf-chat-attachments .sf-chat-attachment-remove:is(
-    :hover:not(:disabled),
-    :focus-visible
-  ) {
+.sf-chat-attachments
+  .sf-chat-attachment-remove:is(:hover:not(:disabled), :focus-visible) {
   background: transparent;
   box-shadow: none;
-}.sf-chat-attachments .sf-chat-attachment-remove > svg {
+}
+.sf-chat-attachments .sf-chat-attachment-remove > svg {
   width: 20px;
   height: 20px;
   padding: 3px;
@@ -118,10 +120,9 @@
     background-color 150ms ease,
     transform 150ms ease;
 }
-.sf-chat-attachments .sf-chat-attachment-remove:is(
-    :hover:not(:disabled),
-    :focus-visible
-  ) > svg {
+.sf-chat-attachments
+  .sf-chat-attachment-remove:is(:hover:not(:disabled), :focus-visible)
+  > svg {
   background: #000;
   transform: scale(1.06);
 }
