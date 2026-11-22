@@ -866,7 +866,7 @@ describe("code and tabs accessibility", () => {
     ).toBeInTheDocument();
   });
 
-  it("replays content motion when the active tab changes", async () => {
+  it("replays panel motion without remounting content or resetting child state", async () => {
     const user = userEvent.setup();
     function Example() {
       const [value, setValue] = useState("details");
@@ -881,16 +881,35 @@ describe("code and tabs accessibility", () => {
           ]}
         >
           <span>{value}</span>
+          <input aria-label="草稿" defaultValue="" />
         </Tabs>
       );
     }
     const { container } = render(<Example />);
-    const first = container.querySelector(".ui-tab-content");
-    expect(first).toHaveClass("ui-tab-content");
+    const panel = container.querySelector(".ui-tab-content")!;
+    const draft = screen.getByLabelText("草稿");
+    await user.type(draft, "keep this draft");
+    const motion = { animationName: "ui-tab-content-in", currentTime: 72, play: vi.fn() };
+    const unrelated = { animationName: "other-effect", currentTime: 25, play: vi.fn() };
+    const getAnimations = vi.fn(() => [motion, unrelated]);
+    Object.defineProperty(panel, "getAnimations", { value: getAnimations });
+
     await user.click(screen.getByRole("tab", { name: "访问" }));
-    const second = container.querySelector(".ui-tab-content");
-    expect(second).not.toBe(first);
-    expect(second).toHaveTextContent("access");
+    expect(container.querySelector(".ui-tab-content")).toBe(panel);
+    expect(panel).toHaveTextContent("access");
+    expect(screen.getByLabelText("草稿")).toBe(draft);
+    expect(draft).toHaveValue("keep this draft");
+    expect(motion.currentTime).toBe(0);
+    expect(motion.play).toHaveBeenCalledTimes(1);
+    expect(unrelated.currentTime).toBe(25);
+    expect(unrelated.play).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "详情" }));
+    expect(container.querySelector(".ui-tab-content")).toBe(panel);
+    expect(draft).toHaveValue("keep this draft");
+    expect(motion.play).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole("tab", { name: "详情" }));
+    expect(motion.play).toHaveBeenCalledTimes(2);
   });
 
   it("toggles wrapping without changing copy or download source", async () => {

@@ -37,6 +37,7 @@ import { cn } from "./cn";
 import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
 import { useSlidingHighlight } from "./sliding-highlight";
+import { useTabContentMotion } from "./tab-content-motion";
 import type { ControlSize } from "./types";
 export { cn } from "./cn";
 export {
@@ -1918,6 +1919,7 @@ export function Tabs({
     value,
     '[data-state="active"]',
   );
+  const contentRef = useTabContentMotion(value);
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
       <TabsPrimitive.List
@@ -1947,7 +1949,7 @@ export function Tabs({
         ))}
       </TabsPrimitive.List>
       <TabsPrimitive.Content
-        key={value}
+        ref={contentRef}
         value={value}
         className="ui-tab-content"
       >

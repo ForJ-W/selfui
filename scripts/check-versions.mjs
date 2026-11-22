@@ -1,5 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { workspaceResolutionErrors } from "./workspace-resolution.mjs";
 
 const root = process.cwd();
 const publicPackages = [
@@ -44,6 +45,8 @@ for (const [name, range] of Object.entries(labPackage.dependencies ?? {})) {
     );
   }
 }
+
+errors.push(...workspaceResolutionErrors(root));
 
 if (errors.length) {
   console.error(errors.join("\n"));

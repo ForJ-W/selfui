@@ -59,3 +59,25 @@ All reusable components/tools have one independent public entry, implementation,
 The desktop sidebar separates its brand, bounded navigation ScrollArea and non-shrinking account footer. The sheet uses the existing Core Dialog body ScrollArea and footer slot, with a bottom safe-area inset and no duplicate separator. Navigation header/footer slots stay in the navigation region; chat composition gives nested history its remaining height in both desktop and portaled narrow layouts. Username truncation must never shrink the avatar or action targets.
 
 Regression checks cover optional account link/actions, long names/lists, chat slots, active routes, pending/failed/retried logout, selection/route/breakpoint closing and Escape focus restoration. CSS contracts guard the scroll/footer boundary; real Lab browser checks at 320/390/768/1280px must verify bottom geometry and independent scrolling. Consumers remain on released npm packages until a separately authorized stable release and dependency update.
+
+## Stable Tabs lifecycle and checkout verification
+
+Core owns Tab content motion in `packages/core/src/tab-content-motion.ts`.
+Changing the active value must not change the content node's React key or
+remount its children: drafts, embedded previews and iframe contexts remain alive.
+The adapter replays only the panel's `ui-tab-content-in` CSS animation through
+`getAnimations()`; it does not restart descendant or unrelated animations.
+Reduced-motion/no-animation and hosts without that API keep the stable content
+lifecycle without a forced remount. Core regressions check node identity, retained
+input state, the target animation and repeated selection; the Lab regression
+keeps the embedded preview hidden rather than detached.
+
+Run `npm ci` before validation. `scripts/workspace-resolution.mjs`, called by the
+version check and test/build prechecks, verifies that every internal SelfUI
+runtime dependency resolves to this checkout's actual workspace package, not a
+nested npm copy even when its version matches. A stale/missing link fails with an
+`npm ci` instruction rather than producing a false-green test of older sources.
+This is library-internal validation only: consuming products continue to require
+exact released npm dependencies, with no local-source fallback. `npm run verify`
+and `npm run release:check` validate/build/pack locally; neither publishes npm nor
+authorizes a release or deployment.
