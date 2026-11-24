@@ -26,6 +26,21 @@ const message = (text: string) =>
 
 afterEach(() => vi.useRealTimers());
 
+it("remounts the chat surface when another conversation is selected", async () => {
+  const user = userEvent.setup();
+  const { container } = render(<ChatExample />);
+  const first = container.querySelector(".sf-chat-page-transition");
+  expect(first).toHaveClass("ui-page-transition");
+  await user.click(row("整理 0.10.1 发布说明"));
+  await screen.findByRole("heading", {
+    name: "整理 0.10.1 发布说明",
+    level: 1,
+  });
+  const second = container.querySelector(".sf-chat-page-transition");
+  expect(second).not.toBe(first);
+  expect(second).toHaveAttribute("data-page-transition", "forward");
+});
+
 it("renames, pins and marks the same chat unread from actual row actions", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);

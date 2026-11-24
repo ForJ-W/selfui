@@ -628,6 +628,7 @@ function ChatExampleView({
         appearance="agent"
         role="region"
         aria-label="编程聊天交互示例"
+        sessionKey={session.id}
         {...workspace.pageProps}
         notice={
           storageError && (

@@ -121,7 +121,7 @@ it("composes a persistent history sidebar through ChatPage", () => {
   expect(create).toHaveBeenCalledOnce();
 });
 
-it("collapses project groups from their icon without adding a permanent arrow", () => {
+it("collapses project groups with a visible control and animated panel state", () => {
   render(
     <ChatSessionNavigation
       groups={[
@@ -140,11 +140,39 @@ it("collapses project groups from their icon without adding a permanent arrow", 
   const collapse = screen.getByRole("button", { name: "折叠Project" });
   expect(collapse).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByTestId("project-icon")).toBeVisible();
+  expect(
+    collapse.querySelector(".sf-chat-session-group-chevron"),
+  ).not.toBeNull();
+  const panel = document.getElementById(
+    collapse.getAttribute("aria-controls")!,
+  );
+  expect(panel).not.toHaveAttribute("data-collapsed");
   fireEvent.click(collapse);
   expect(collapse).toHaveAttribute("aria-expanded", "false");
+  expect(panel).toHaveAttribute("data-collapsed", "");
+  expect(panel).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByRole("button", { name: "First chat" })).toBeNull();
   fireEvent.click(collapse);
+  expect(panel).not.toHaveAttribute("data-collapsed");
   expect(screen.getByRole("button", { name: "First chat" })).toBeVisible();
+});
+it("uses page motion when the active chat changes", () => {
+  const { container, rerender } = render(
+    <ChatPage sessionKey="first">
+      <span>First session</span>
+    </ChatPage>,
+  );
+  const first = container.querySelector(".sf-chat-page-transition");
+  expect(first).toHaveClass("ui-page-transition");
+  expect(first).toHaveAttribute("data-page-transition", "forward");
+  rerender(
+    <ChatPage sessionKey="second">
+      <span>Second session</span>
+    </ChatPage>,
+  );
+  const second = container.querySelector(".sf-chat-page-transition");
+  expect(second).not.toBe(first);
+  expect(screen.getByText("Second session")).toBeVisible();
 });
 
 it("exposes sidebar header tools and closes the controlled narrow-screen drawer", () => {

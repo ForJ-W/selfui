@@ -269,12 +269,10 @@ function ChatSessionSection({
               >
                 {icon}
                 {title}
-                {!icon && (
-                  <ChevronDown
-                    className="sf-chat-session-group-chevron"
-                    aria-hidden="true"
-                  />
-                )}
+                <ChevronDown
+                  className="sf-chat-session-group-chevron"
+                  aria-hidden="true"
+                />
               </button>
             ) : (
               <>
@@ -296,39 +294,39 @@ function ChatSessionSection({
       <div
         id={contentId}
         className="sf-chat-session-group-content"
-        hidden={collapsed}
+        data-collapsed={collapsed ? "" : undefined}
+        aria-hidden={collapsed || undefined}
+        inert={collapsed || undefined}
       >
-        {!collapsed && (
-          <>
-            {group.items.length > 0 && (
-              <ul>
-                {group.items.map((item) => (
-                  <ChatSessionRow
-                    key={item.id}
-                    item={item}
-                    onSelect={onItemActivate}
-                  />
-                ))}
-              </ul>
+        <div className="sf-chat-session-group-content-inner">
+          {group.items.length > 0 && (
+            <ul>
+              {group.items.map((item) => (
+                <ChatSessionRow
+                  key={item.id}
+                  item={item}
+                  onSelect={onItemActivate}
+                />
+              ))}
+            </ul>
+          )}
+          {group.groups?.map((child) => (
+            <ChatSessionSection
+              key={child.id}
+              group={child}
+              depth={depth + 1}
+              {...navigation}
+            />
+          ))}
+          {!group.items.length &&
+            !group.groups?.some(hasSessionContent) &&
+            group.emptyLabel && (
+              <p className="sf-chat-session-group-empty">
+                {group.emptyLabel}
+              </p>
             )}
-            {group.groups?.map((child) => (
-              <ChatSessionSection
-                key={child.id}
-                group={child}
-                depth={depth + 1}
-                {...navigation}
-              />
-            ))}
-            {!group.items.length &&
-              !group.groups?.some(hasSessionContent) &&
-              group.emptyLabel && (
-                <p className="sf-chat-session-group-empty">
-                  {group.emptyLabel}
-                </p>
-              )}
-            {group.footer}
-          </>
-        )}
+          {group.footer}
+        </div>
       </div>
     </section>
   );

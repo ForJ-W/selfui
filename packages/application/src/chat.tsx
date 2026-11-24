@@ -10,7 +10,7 @@ import {
   type FormEventHandler,
   type ReactNode,
 } from "react";
-import { CodeBlock, Textarea, cn } from "@selfui/core";
+import { CodeBlock, PageTransition, Textarea, cn } from "@selfui/core";
 import { ChatMarkdown } from "./chat-markdown";
 
 const sidebarDesktopMedia = "(min-width: 900px)";
@@ -34,6 +34,7 @@ export function ChatPage({
   sidebar,
   sidebarOpen = false,
   sidebarCollapsed,
+  sessionKey,
   sidebarId,
   onSidebarOpenChange,
   sidebarCloseLabel = "关闭会话导航",
@@ -45,6 +46,8 @@ export function ChatPage({
   sidebarOpen?: boolean;
   /** When provided, allows a desktop rail to be collapsed independently of the narrow drawer. */
   sidebarCollapsed?: boolean;
+  /** Remounts the workspace with the shared page motion when the active chat changes. */
+  sessionKey?: string;
   sidebarId?: string;
   onSidebarOpenChange?: (open: boolean) => void;
   sidebarCloseLabel?: string;
@@ -105,6 +108,17 @@ export function ChatPage({
       previous?.focus({ preventScroll: true });
     };
   }, [drawer]);
+  const content =
+    sessionKey === undefined ? (
+      props.children
+    ) : (
+      <PageTransition
+        transitionKey={sessionKey}
+        className="sf-chat-page-transition"
+      >
+        {props.children}
+      </PageTransition>
+    );
   return (
     <div
       {...props}
@@ -140,11 +154,11 @@ export function ChatPage({
             onClick={() => onSidebarOpenChange?.(false)}
           />
           <div className="sf-chat-page-main" inert={drawer}>
-            {props.children}
+            {content}
           </div>
         </>
       ) : (
-        props.children
+        content
       )}
     </div>
   );

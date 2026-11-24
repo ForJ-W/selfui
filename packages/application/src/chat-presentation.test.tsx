@@ -24,6 +24,14 @@ const sidebar = readFileSync(
   resolve("packages/application/src/chat-conversation-sidebar.css"),
   "utf8",
 );
+const chat = readFileSync(
+  resolve("packages/application/src/chat.css"),
+  "utf8",
+);
+const parts = readFileSync(
+  resolve("packages/application/src/chat-parts.css"),
+  "utf8",
+);
 const interaction = readFileSync(
   resolve("packages/application/src/chat-composer-interaction.css"),
   "utf8",
@@ -64,6 +72,44 @@ function declarations(css: string, selector: string) {
 }
 
 describe("shared chat presentation contracts", () => {
+  it("animates session swaps and history disclosures without trapping hidden focus", () => {
+    expect(declarations(chat, ".sf-chat-page-transition")).toMatchObject({
+      display: "flex",
+      "flex-direction": "column",
+      "min-height": "0",
+    });
+    expect(
+      declarations(chat, ".sf-chat-page[data-sidebar]")["transition"],
+    ).toContain("grid-template-columns var(--motion-base)");
+    expect(
+      declarations(
+        chat,
+        ".sf-chat-page[data-sidebar-collapsed] > .sf-chat-page-sidebar",
+      ),
+    ).toMatchObject({
+      opacity: "0",
+      visibility: "hidden",
+      "pointer-events": "none",
+    });
+    expect(
+      declarations(parts, ".sf-chat-session-group-content")["transition"],
+    ).toContain("grid-template-rows var(--motion-base)");
+    expect(
+      declarations(
+        parts,
+        ".sf-chat-session-group-content[data-collapsed]",
+      ),
+    ).toMatchObject({
+      "grid-template-rows": "0fr",
+      opacity: "0",
+      visibility: "hidden",
+      "pointer-events": "none",
+    });
+    expect(
+      declarations(parts, ".sf-chat-session-group-chevron")["transition"],
+    ).toContain("transform var(--motion-fast)");
+  });
+
   it("inherits the shared SelfUI font stack in agent appearance", () => {
     const page = '.sf-chat-page[data-appearance="agent"]';
     const pageRule = declarations(agent, page);

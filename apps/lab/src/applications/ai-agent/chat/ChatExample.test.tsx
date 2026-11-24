@@ -554,28 +554,28 @@ describe("local chat application", () => {
     ).toBeVisible();
   });
 
-  it("keeps drafts, attachments and turns isolated when changing sessions", () => {
+  it("keeps drafts, attachments and turns isolated when sessions remount", () => {
     vi.useFakeTimers();
     render(<ChatExample />);
     const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
-    const input = screen.getByRole("textbox");
+    const editor = () => screen.getByRole("textbox");
     const current = within(sidebar).getByRole("button", { current: "page" });
-    fireEvent.change(input, {
+    fireEvent.change(editor(), {
       target: { value: "First saved conversation turn" },
     });
-    fireEvent.submit(input.closest("form")!);
+    fireEvent.submit(editor().closest("form")!);
     act(() => vi.advanceTimersByTime(20_000));
-    fireEvent.change(input, { target: { value: "Keep this draft" } });
+    fireEvent.change(editor(), { target: { value: "Keep this draft" } });
     fireEvent.change(screen.getByLabelText("选择本地附件"), {
       target: { files: [new File(["contents"], "session-notes.txt")] },
     });
 
     fireEvent.click(current);
-    expect(input).toHaveValue("Keep this draft");
+    expect(editor()).toHaveValue("Keep this draft");
     fireEvent.click(
       within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
     );
-    expect(input).toHaveValue("");
+    expect(editor()).toHaveValue("");
     expect(
       screen.queryByText("First saved conversation turn"),
     ).not.toBeInTheDocument();
@@ -584,7 +584,7 @@ describe("local chat application", () => {
     ).not.toBeInTheDocument();
 
     fireEvent.click(current);
-    expect(input).toHaveValue("Keep this draft");
+    expect(editor()).toHaveValue("Keep this draft");
     expect(screen.getByText("First saved conversation turn")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "移除 session-notes.txt" }),
