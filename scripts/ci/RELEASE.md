@@ -1,9 +1,11 @@
 # Release and reference governance
 
+> 本仓库的分支、版本与 tag 唯一规范：[BRANCH_TAG_POLICY.md](../../BRANCH_TAG_POLICY.md)。若本文件其他描述与其冲突，以该文件为准。
+
 Effective for new CI changes from 2026-11-14. Historical immutable releases remain valid.
 
 - Self-developed applications and image-packaging repositories use exactly one long-lived branch, `main`.
-- Forked source repositories use exactly one internal long-lived branch, `shenmo`; official upstream branches and tags remain on `origin`.
+- This repository has exactly one long-lived branch; its project-specific branch, version increment, and tag rules are defined in BRANCH_TAG_POLICY.md.
 - Do not create or push version-maintenance, `release/*`, `feature/*`, `fix/*`, `hotfix/*`, `nai`, or other long-lived branches.
 - Release only from an immutable `X.Y.Z` tag on the exact commit of `main`. The tag must equal the committed version shared by all five npm packages, without `v`, a prerelease suffix, or a fourth segment.
 - Do not use `release/*` tags for publication. Historical tags are read-only and must not be moved, recreated, or deleted.

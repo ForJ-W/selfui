@@ -2,6 +2,8 @@
 
 # SelfUI CI、正式发布与 Mac 静态更新
 
+> 本仓库的分支、版本与 tag 唯一规范：[BRANCH_TAG_POLICY.md](../BRANCH_TAG_POLICY.md)。若本文件其他描述与其冲突，以该文件为准。
+
 ## 模块与薄接入点
 
 - `.onedev-buildspec.yml` 只声明触发、成功依赖、产物、串行组和任务级环境；不内联发布或部署业务逻辑。

@@ -1,5 +1,7 @@
 # SelfUI Repository
 
+> 本仓库的分支、版本与 tag 唯一规范：[BRANCH_TAG_POLICY.md](BRANCH_TAG_POLICY.md)。若本文件其他描述与其冲突，以该文件为准。
+
 ## Scope
 
 SelfUI is a product-neutral React UI library. It is split into independently versioned packages with one-way dependencies. Host applications own product APIs, permissions, routing, authentication runtime, branding and business pages.
@@ -38,7 +40,7 @@ npm run release:check
 - npm scope: `@selfui`
 - OneDev registry: `https://dev.shenmo.club/ui/~npm/`
 - Keep the workspace and every package version in sync.
-- Use SemVer, no `v` prefix, and publish only from a direct version tag on the exact `main` commit. Append `.1`, `.2`, and so on to the existing product version; the tag product version must match the workspace version, while application SemVer remains separate. Deployment is manual.
+- Use SemVer, no `v` prefix, and publish only from a direct `X.Y.Z` version tag on the exact `main` commit. The tag must equal the committed project version. See [BRANCH_TAG_POLICY.md](BRANCH_TAG_POLICY.md); deployment is manual.
 - Publish in `utils`, `core`, `application`, `auth`, `account` order.
 - Never commit npm tokens or generated credentials.
 - Never reach into consuming repositories as part of a SelfUI change.
