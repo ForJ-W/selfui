@@ -583,8 +583,17 @@ export { useChatConversationActions, type ChatConversationActions, type ChatConv
 export { ChatLanding, useChatSidebarWide } from "./chat";
 export { ChatComposerRunActions, ChatMessageQueue, ChatInlineMessageEdit, useChatComposerCommands, type ChatQueuedMessage, type ChatSubmitMode, type ChatComposerCommand, type ChatComposerVoiceAction, type ChatComposerEmptyAction } from "./chat-composer-interaction";
 export { ChatComposerMenu, ChatComposerModelPicker, ChatComposerSpeedPicker, ChatComposerSelect, ChatComposerAttachmentsMenu, ChatComposerPlanButton, type ChatComposerMenuProps, type ChatComposerChoice, type ChatComposerSpeedChoice, type ChatComposerModelPreset } from "./chat-composer-controls";
+export { ChatComposerReferences, type ChatComposerReference } from "./chat-composer-references";
 export { ChatHeaderActions, ChatPageNotice, ChatSidebarToggle, useChatWorkspaceControls } from "./chat-workspace-controls";
-export { ChatTurn, ChatUserMessage, ChatPlanProposal, ChatReplyActions, ChatRetryButton, type ChatReplyFeedback } from "./chat-message-controls";
+export {
+  ChatTurn,
+  ChatUserMessage,
+  ChatPlanProposal,
+  ChatReplyActions,
+  ChatRetryButton,
+  type ChatReplyFeedback,
+  type ChatReplyTimestamp,
+} from "./chat-message-controls";
 export { ChatProjectDialog } from "./chat-project-dialog";
 export { ChatCommandActivity, formatChatDuration } from "./chat-activity";
 export { useChatAttachmentImages, useChatAttachmentPicker } from "./chat-attachment-interaction";

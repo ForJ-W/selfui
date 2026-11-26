@@ -3,18 +3,23 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { ActionMenu, Button, cn, type ActionMenuItem } from "@selfui/core";
 import {
+  Camera,
   Check,
   ChevronDown,
   ChevronRight,
+  FileText,
   Folder,
   FolderOpen,
   GitFork,
+  Image as ImageIcon,
   Laptop,
   ListChecks,
   MonitorUp,
@@ -22,6 +27,7 @@ import {
   RotateCcw,
   ScanLine,
   Server,
+  Shield,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
@@ -110,7 +116,17 @@ const optionIcons = {
   local: Laptop,
   worktree: GitFork,
   restricted: ShieldCheck,
+  guardian: Shield,
   "full-access": ShieldAlert,
+};
+
+const attachmentMobileMedia = "(max-width: 767px), (pointer: coarse)";
+const getMobileAttachmentMenu = () =>
+  globalThis.matchMedia?.(attachmentMobileMedia).matches ?? false;
+const subscribeMobileAttachmentMenu = (notify: () => void) => {
+  const media = globalThis.matchMedia?.(attachmentMobileMedia);
+  media?.addEventListener?.("change", notify);
+  return () => media?.removeEventListener?.("change", notify);
 };
 
 /** Shared radio picker for context and permission choices. The host authorizes each choice. */
@@ -122,6 +138,7 @@ export function ChatComposerSelect({
   onValueChange,
   summary,
   description,
+  contentClassName,
   showChevron,
   disabled,
 }: {
@@ -132,6 +149,7 @@ export function ChatComposerSelect({
   onValueChange: (value: string) => void;
   summary?: ReactNode;
   description?: string;
+  contentClassName?: string;
   showChevron?: boolean;
   disabled?: boolean;
 }) {
@@ -149,6 +167,7 @@ export function ChatComposerSelect({
         options.find((option) => option.value === value)?.label ??
         value
       }
+      contentClassName={contentClassName}
       tone={kind === "full-access" ? "warning" : "default"}
       showChevron={showChevron}
       disabled={disabled || !options.length}
@@ -158,15 +177,22 @@ export function ChatComposerSelect({
 }
 
 export function ChatComposerAttachmentsMenu({
+  onChoosePhotos,
   onChooseFiles,
+  onTakePhoto,
   onChooseFolder,
   onTakeScreenshot,
   onCaptureAppshot,
   onChooseRemoteFiles,
   items = [],
+  contentClassName,
   disabled,
 }: {
+  /** Falls back to the generic file picker for callers not yet separating images. */
+  onChoosePhotos?: () => void;
   onChooseFiles: () => void;
+  /** Shown first only on narrow or coarse-pointer layouts. */
+  onTakePhoto?: () => void;
   /** Native picker belongs to the host; this component only exposes the action. */
   onChooseFolder?: () => void;
   /** Screen capture and appshot permissions remain host-owned. */
@@ -174,18 +200,42 @@ export function ChatComposerAttachmentsMenu({
   onCaptureAppshot?: () => void;
   onChooseRemoteFiles?: () => void;
   items?: readonly ActionMenuItem[];
+  contentClassName?: string;
   disabled?: boolean;
 }) {
+  const mobile = useSyncExternalStore(
+    subscribeMobileAttachmentMenu,
+    getMobileAttachmentMenu,
+    () => false,
+  );
   return (
     <ChatComposerMenu
       label="添加上下文和附件"
       icon={<Plus aria-hidden="true" />}
       align="start"
+      contentClassName={cn(
+        "sf-chat-composer-attachments-menu",
+        contentClassName,
+      )}
       disabled={disabled}
       items={[
+        ...(mobile && onTakePhoto
+          ? [
+              {
+                label: "拍照",
+                icon: <Camera aria-hidden="true" />,
+                onSelect: onTakePhoto,
+              },
+            ]
+          : []),
         {
-          label: "添加文件或图片",
-          icon: <Plus aria-hidden="true" />,
+          label: "照片",
+          icon: <ImageIcon aria-hidden="true" />,
+          onSelect: onChoosePhotos ?? onChooseFiles,
+        },
+        {
+          label: "文件",
+          icon: <FileText aria-hidden="true" />,
           onSelect: onChooseFiles,
         },
         ...(onChooseFolder
@@ -301,7 +351,9 @@ export function ChatComposerModelPicker({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<"slider" | "model">("slider");
   const [modelPanelHeight, setModelPanelHeight] = useState<number>();
+  const [speedTooltipOpen, setSpeedTooltipOpen] = useState(false);
   const modelPanelRef = useRef<HTMLDivElement>(null);
+  const speedButtonRef = useRef<HTMLButtonElement>(null);
   const sliderPointerStartRef = useRef<{
     x: number;
     y: number;
@@ -366,7 +418,11 @@ export function ChatComposerModelPicker({
   }, [open, models.length, presets.length]);
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-    if (nextOpen) setView("slider");
+    if (nextOpen) {
+      setView("slider");
+    } else {
+      setSpeedTooltipOpen(false);
+    }
   };
   const sliderTicks = Array.from(
     { length: Math.max(1, enabledEfforts.length) },
@@ -403,30 +459,37 @@ export function ChatComposerModelPicker({
                 {hasSpeedPicker ? (
                   <div className="sf-chat-composer-model-speed-wrap">
                     <button
+                      ref={speedButtonRef}
                       type="button"
                       className="sf-chat-composer-model-speed"
                       role="menuitemcheckbox"
                       aria-label={`${speedOptionsLabel}，${speedName ?? speedOptionsLabel}`}
-                      aria-describedby={speedTooltipId}
+                      aria-describedby={
+                        speedTooltipOpen ? speedTooltipId : undefined
+                      }
                       aria-checked={fastModeEnabled}
                       disabled={disabled || !canToggleSpeed}
                       onClick={toggleSpeed}
+                      onPointerEnter={() => setSpeedTooltipOpen(true)}
+                      onPointerLeave={() => setSpeedTooltipOpen(false)}
+                      onFocus={() => setSpeedTooltipOpen(true)}
+                      onBlur={() => setSpeedTooltipOpen(false)}
                     >
                       <ChatComposerSpeedIcon />
                     </button>
-                    <span
-                      className="sf-chat-composer-model-speed-tooltip"
-                      id={speedTooltipId}
-                      role="tooltip"
-                    >
-                      <strong>{speedName ?? speedOptionsLabel}</strong>
-                      <span>
-                        {currentSpeed?.description ??
+                    {speedTooltipOpen && speedButtonRef.current ? (
+                      <ChatComposerSpeedTooltip
+                        anchor={speedButtonRef.current}
+                        id={speedTooltipId}
+                        label={speedName ?? speedOptionsLabel}
+                        description={
+                          currentSpeed?.description ??
                           (canToggleSpeed
                             ? "点击切换快速模式"
-                            : "当前仅有一档速度")}
-                      </span>
-                    </span>
+                            : "当前仅有一档速度")
+                        }
+                      />
+                    ) : null}
                   </div>
                 ) : (
                   <span
@@ -438,7 +501,10 @@ export function ChatComposerModelPicker({
                   type="button"
                   className="sf-chat-composer-model-view-toggle"
                   aria-label={`${modelLabel}，${modelName}`}
-                  onClick={() => setView("model")}
+                  onClick={() => {
+                    setSpeedTooltipOpen(false);
+                    setView("model");
+                  }}
                 >
                   <span className="sf-chat-composer-model-effort">
                     {effortName}
@@ -744,6 +810,106 @@ export function ChatComposerModelPicker({
     </>
   );
 } /** Codex-style double bolt used only by the response-speed picker. */
+type ChatComposerSpeedTooltipPosition = {
+  top: number;
+  left: number;
+  placement: "top" | "bottom";
+  arrowOffset: number;
+  colorScheme: string;
+};
+
+/**
+ * The menu clips its own content for rounded scrolling views, so the speed hint
+ * lives in a viewport portal instead of overflowing from inside the menu.
+ */
+function ChatComposerSpeedTooltip({
+  anchor,
+  id,
+  label,
+  description,
+}: {
+  anchor: HTMLElement;
+  id: string;
+  label: string;
+  description: ReactNode;
+}) {
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<ChatComposerSpeedTooltipPosition>();
+
+  useLayoutEffect(() => {
+    const view = anchor.ownerDocument.defaultView;
+    if (!view) return;
+    const updatePosition = () => {
+      const tooltip = tooltipRef.current;
+      if (!tooltip) return;
+      const anchorRect = anchor.getBoundingClientRect();
+      const tooltipRect = tooltip.getBoundingClientRect();
+      const width = Math.min(
+        190,
+        Math.max(tooltipRect.width, 120),
+        view.innerWidth - 16,
+      );
+      const height = Math.max(tooltipRect.height, 42);
+      const edge = 8;
+      const gap = 8;
+      const placement =
+        anchorRect.top >= height + gap + edge ? "top" : "bottom";
+      const top =
+        placement === "top"
+          ? anchorRect.top - height - gap
+          : Math.min(anchorRect.bottom + gap, view.innerHeight - height - edge);
+      const left = Math.max(
+        edge,
+        Math.min(anchorRect.left - 3, view.innerWidth - width - edge),
+      );
+      const arrowOffset = Math.max(
+        14,
+        Math.min(anchorRect.left + anchorRect.width / 2 - left, width - 14),
+      );
+      setPosition({
+        top: Math.max(edge, top),
+        left,
+        placement,
+        arrowOffset,
+        colorScheme: view.getComputedStyle(anchor).colorScheme,
+      });
+    };
+
+    updatePosition();
+    view.addEventListener("resize", updatePosition);
+    view.addEventListener("scroll", updatePosition, true);
+    return () => {
+      view.removeEventListener("resize", updatePosition);
+      view.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [anchor, description, label]);
+
+  return createPortal(
+    <div
+      ref={tooltipRef}
+      id={id}
+      role="tooltip"
+      className="sf-chat-composer-model-speed-tooltip"
+      data-placement={position?.placement ?? "top"}
+      data-ready={position ? "" : undefined}
+      style={
+        position
+          ? ({
+              top: position.top,
+              left: position.left,
+              colorScheme: position.colorScheme,
+              "--sf-chat-composer-speed-tooltip-arrow-x": `${position.arrowOffset}px`,
+            } as CSSProperties)
+          : { top: 0, left: 0, visibility: "hidden" }
+      }
+    >
+      <strong>{label}</strong>
+      <span>{description}</span>
+    </div>,
+    anchor.ownerDocument.body,
+  );
+}
+
 function ChatComposerSpeedIcon() {
   return (
     <svg

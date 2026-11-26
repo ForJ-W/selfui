@@ -61,7 +61,7 @@ export function createDemoVoiceTransport(): ChatVoiceTransport {
       next.transcript({
         id: "demo-voice-answer",
         role: "assistant",
-        text: "可以。公共层负责语音页状态、控件、计时和错误处理；Lab 只提供这段合成传输数据。",
+        text: "可以。公共层负责语音页状态、控件、计时和错误处理。",
         final: true,
       }),
     );
@@ -74,7 +74,7 @@ export function createDemoVoiceTransport(): ChatVoiceTransport {
     reconnect: async (next) => {
       clear();
       events = next;
-      next.reconnecting("正在恢复演示连接…");
+      next.reconnecting("正在恢复连接…");
       later(680, () => next.connected());
     },
     stop: async () => {
@@ -95,7 +95,7 @@ export function createDemoVoiceTransport(): ChatVoiceTransport {
         text,
         final: true,
       });
-      streamReply(`我收到了这段文字：“${text}”。这是一个本地合成回复。`);
+      streamReply(`我收到了这段文字：“${text}”。`);
       await wait(100);
     },
     requestPermission: () => wait(120),

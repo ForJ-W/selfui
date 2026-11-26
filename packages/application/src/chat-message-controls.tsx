@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { ChatMessage } from "./chat";
 import { ChatAttachments, type ChatAttachment } from "./chat-attachments";
+import {
+  ChatComposerReferences,
+  type ChatComposerReference,
+} from "./chat-composer-references";
 import { ChatInlineMessageEdit } from "./chat-composer-interaction";
 import {
   ChatMessageActions,
@@ -40,15 +44,19 @@ export function ChatTurn({
 export function ChatUserMessage({
   text,
   attachments = [],
+  references = [],
   onEdit,
   allowEditing = true,
   steeringLabel,
+  timestamp,
 }: {
   text: string;
   attachments?: readonly ChatAttachment[];
+  references?: readonly ChatComposerReference[];
   onEdit?: (text: string) => void;
   allowEditing?: boolean;
   steeringLabel?: string;
+  timestamp?: ChatReplyTimestamp;
 }) {
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -59,18 +67,23 @@ export function ChatUserMessage({
   const files = attachments.length > 0 && (
     <ChatAttachments items={attachments} />
   );
+  const referenced =
+    references.length > 0 ? (
+      <ChatComposerReferences items={references} />
+    ) : null;
   const message =
     editing && onEdit && allowEditing ? (
       <article className="sf-chat-request">
         <ChatInlineMessageEdit
           initialValue={text}
-          allowEmpty={attachments.length > 0}
+          allowEmpty={attachments.length > 0 || references.length > 0}
           onCancel={close}
           onSubmit={(value) => {
             close();
             onEdit(value);
           }}
         >
+          {referenced}
           {files}
         </ChatInlineMessageEdit>
       </article>
@@ -78,8 +91,17 @@ export function ChatUserMessage({
       <ChatMessage
         speaker="user"
         actions={
-          (text || onEdit) && (
+          (timestamp || text || onEdit) && (
             <ChatMessageActions aria-label="用户消息操作">
+              {timestamp && (
+                <time
+                  className="sf-chat-message-time sf-chat-request-time"
+                  dateTime={timestamp.dateTime}
+                  title={timestamp.title}
+                >
+                  {timestamp.label}
+                </time>
+              )}
               {text && (
                 <CopyValue value={text} display="action" label="复制用户消息" />
               )}
@@ -99,6 +121,7 @@ export function ChatUserMessage({
           )
         }
       >
+        {referenced}
         {text}
         {files}
       </ChatMessage>
@@ -169,6 +192,11 @@ export function ChatRetryButton({
 }
 
 export type ChatReplyFeedback = "up" | "down" | null;
+export type ChatReplyTimestamp = {
+  label: ReactNode;
+  dateTime?: string;
+  title?: string;
+};
 export function ChatReplyActions({
   copy,
   allowFeedback,
@@ -179,6 +207,8 @@ export function ChatReplyActions({
   onFork,
   onRestorePrompt,
   onReview,
+  revealOnHover = false,
+  timestamp,
 }: {
   copy?: string;
   allowFeedback?: boolean;
@@ -189,6 +219,9 @@ export function ChatReplyActions({
   onFork?: () => void;
   onRestorePrompt?: () => void;
   onReview?: () => void;
+  /** Reveal the footer only while its reply is hovered or focused. */
+  revealOnHover?: boolean;
+  timestamp?: ChatReplyTimestamp;
 }) {
   const [localFeedback, setLocalFeedback] = useState<ChatReplyFeedback>(null);
   const feedback =
@@ -208,9 +241,10 @@ export function ChatReplyActions({
   if (onRestorePrompt)
     items.push({ label: "把当前问题放入输入框", onSelect: onRestorePrompt });
   if (onReview) items.push({ label: "查看更改", onSelect: onReview });
-  if (!copy && !allowFeedback && !onRetry && !items.length) return null;
+  if (!copy && !allowFeedback && !onRetry && !items.length && !timestamp)
+    return null;
   return (
-    <ChatMessageActions>
+    <ChatMessageActions data-reveal={revealOnHover ? "hover" : undefined}>
       {copy && <CopyValue value={copy} label="复制回复" display="action" />}
       {allowFeedback && (
         <>
@@ -243,6 +277,15 @@ export function ChatReplyActions({
           label="更多回复操作"
           items={items}
         />
+      )}
+      {timestamp && (
+        <time
+          className="sf-chat-message-time sf-chat-reply-time"
+          dateTime={timestamp.dateTime}
+          title={timestamp.title}
+        >
+          {timestamp.label}
+        </time>
       )}
     </ChatMessageActions>
   );

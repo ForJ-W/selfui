@@ -642,7 +642,7 @@ it("shows every capability independently in the public index", async () => {
   await act(() => vi.dynamicImportSettled());
   await screen.findByText("独立定义的公共组件、hooks 与工具；应用只引用这些能力", {}, lazyRouteWait);
   expect(container.querySelectorAll(".docs-index-card")).toHaveLength(componentDocs.length);
-  expect(container.querySelector('[data-doc-id="chat-composer"] [role="region"][aria-label="编程聊天交互示例"]')).toBeNull();
+  expect(container.querySelector('[data-doc-id="chat-composer"] [role="region"][aria-label="SelfUI Chat"]')).toBeNull();
   expect(container.querySelector('[data-doc-id="chat-composer"] [data-public-capability="chat-composer"]')).not.toBeNull();
   expect(screen.getByRole("link", { name: "ChatComposer" })).toHaveAttribute("href", "#/public/components/chat-composer");
 });
@@ -825,7 +825,7 @@ it("keeps the Chat browsing context when switching tabs and devices, including o
       data: { channel: chatPreviewChannel, type: "state", scenario: "complete", canPause: false, paused: false, speed: 1, dark: false },
     }));
   });
-  const controls = screen.getByRole("group", { name: "本地演示控制" });
+  const controls = screen.getByRole("group", { name: "预览控制" });
   expect(controls).toBeInTheDocument();
   const replay = within(controls).getByRole("button", { name: "完整回放" });
   expect(replay).toBeDisabled();
@@ -861,7 +861,7 @@ it("links a feature to canonical public components and back without duplicating 
     { level: 1, name: "ChatComposer" },
     lazyRouteWait,
   );
-  expect(container.querySelector('[role="region"][aria-label="编程聊天交互示例"]')).toBeNull();
+  expect(container.querySelector('[role="region"][aria-label="SelfUI Chat"]')).toBeNull();
   expect(container.querySelector('[data-public-capability="chat-composer"]')).not.toBeNull();
   const usedBy = screen.getByRole("region", { name: "使用此公共能力的应用功能" });
   await user.click(within(usedBy).getByRole("link", { name: "AI-Agent / Chat" }));

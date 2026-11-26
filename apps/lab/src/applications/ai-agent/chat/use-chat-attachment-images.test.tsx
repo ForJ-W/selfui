@@ -80,8 +80,8 @@ it("retains image URLs while a chat is in history and releases them on unmount",
       <ChatExample />
     </StrictMode>,
   );
-  const input = screen.getByRole("textbox", { name: "输入演示消息" });
-  fireEvent.change(screen.getByLabelText("选择本地附件"), {
+  const input = screen.getByRole("textbox", { name: "输入消息" });
+  fireEvent.change(screen.getByLabelText("选择照片"), {
     target: {
       files: [new File(["image"], "local.png", { type: "image/png" })],
     },
@@ -96,15 +96,15 @@ it("retains image URLs while a chat is in history and releases them on unmount",
   );
   fireEvent.click(within(dialog).getByRole("button", { name: "关闭面板" }));
   expect(input).toHaveValue("保留草稿");
-  fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+  fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
   expect(
     within(screen.getByLabelText("当前对话")).getByRole("button", {
       name: "预览 local.png",
     }),
   ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+  fireEvent.click(screen.getByRole("button", { name: "停止" }));
   fireEvent.change(input, { target: { value: "下一轮" } });
-  fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+  fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
   expect(
     within(screen.getAllByLabelText("先前的对话")[1]).getByRole("button", {
       name: "预览 local.png",
@@ -128,13 +128,13 @@ it("keeps the file with an explicit message if the browser cannot create its loc
     throw Error("unavailable");
   });
   render(<ChatExample />);
-  fireEvent.change(screen.getByLabelText("选择本地附件"), {
+  fireEvent.change(screen.getByLabelText("选择照片"), {
     target: {
       files: [new File(["image"], "local.png", { type: "image/png" })],
     },
   });
   expect(screen.getByText("local.png")).toBeVisible();
-  expect(screen.getByText("图片预览不可用 · 仅本地")).toBeVisible();
+  expect(screen.getByText("图片预览不可用")).toBeVisible();
   expect(screen.queryByRole("button", { name: "预览 local.png" })).toBeNull();
   expect(revoke).not.toHaveBeenCalled();
 });

@@ -14,6 +14,7 @@ import {
   ChatToolCall,
   formatChatTaskDuration,
   type ChatActivityStatus,
+  type ChatReplyTimestamp,
   type ChatReviewFile,
 } from "@selfui/application";
 import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
@@ -21,7 +22,6 @@ import {
   demoExploredFiles,
   demoFile,
   demoChangedFiles,
-  initialPrompt,
   type getChatDemo,
 } from "./chat-demo";
 import { demoReplyText } from "./chat-demo-reply";
@@ -37,13 +37,13 @@ export function isDemoFinished({ view, busy }: Demo) {
   );
 }
 const terminalLines = [
-  "RUN composer.test.tsx (simulated)",
+  "RUN composer.test.tsx",
   "✓ single-line layout",
   "Checking multiline layout…",
 ];
 const demoTestCommand = "pnpm test -- composer";
 const testOutput =
-  "✓ single-line layout\n✓ multiline layout\n✓ stable editor identity\n✓ attachments retained\n\n4 passed (simulated)";
+  "✓ single-line layout\n✓ multiline layout\n✓ stable editor identity\n✓ attachments retained\n\n4 passed";
 const terminalProgress = (ms: number) =>
   terminalLines.slice(0, Math.floor(ms / 500) + 1).join("\n");
 function DemoCommand({
@@ -73,26 +73,26 @@ function DemoCommand({
 
 export function ChatDemoTurn({
   demo,
-  prompt,
   changedFiles,
   openFile,
   onRetry,
   onStop,
   onApprove,
   onFork,
-  onEdit,
   onSuggestion,
+  current = false,
+  timestamp,
 }: {
   demo: Demo;
-  prompt: string;
   changedFiles: readonly ChatReviewFile[];
   openFile: (file: ChatReviewFile) => void;
   onRetry?: () => void;
   onStop?: () => void;
   onApprove?: (decision: "allow-once" | "allow-session") => void;
   onFork?: () => void;
-  onEdit?: () => void;
   onSuggestion?: (prompt: string) => void;
+  current?: boolean;
+  timestamp?: ChatReplyTimestamp;
 }) {
   const { view, progress, source, elapsed, busy, paused } = demo;
   const stopped = view === "stopped";
@@ -100,7 +100,6 @@ export function ChatDemoTurn({
   const waiting = view === "approval";
   const finished = isDemoFinished(demo);
   const streaming = view === "streaming";
-  const custom = prompt !== initialPrompt;
   const rich = view === "rich";
   const taskDurationMs = finished
     ? 23 * 60_000 + 15_000
@@ -189,7 +188,7 @@ export function ChatDemoTurn({
         </>
       }
     >
-      <p>已读取 {file.path}（固定本地演示，不访问磁盘）。</p>
+      <p>已读取 {file.path}。</p>
     </ChatToolCall>
   ));
   const commandRow = (
@@ -200,7 +199,7 @@ export function ChatDemoTurn({
       defaultOpen={finished || progress === "command"}
       output={
         failed
-          ? "FAIL composer.test.tsx\nExpected: editor identity preserved\nReceived: editor recreated\n\n1 failed, 3 passed (simulated)"
+          ? "FAIL composer.test.tsx\nExpected: editor identity preserved\nReceived: editor recreated\n\n1 failed, 3 passed"
           : progress === "command"
             ? terminalProgress(demo.commandMs)
             : testOutput
@@ -248,10 +247,10 @@ export function ChatDemoTurn({
       >
         <p>
           {waiting
-            ? "本地检查已完成，下一步演示需要人工批准的操作。"
+            ? "检查已完成，下一步操作需要批准。"
             : progress === "thinking"
-              ? "正在准备本地回放，尚未调用工具。"
-              : "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。以下过程为固定的本地模拟。"}
+              ? "正在准备下一步操作。"
+              : "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。"}
         </p>
         {showReads && (
           <ChatImageActivity
@@ -296,7 +295,7 @@ export function ChatDemoTurn({
             defaultOpen
           >
             <ChatApproval
-              description="该操作会向远程仓库推送提交。这里仅演示批准流程，不会连接网络或执行 Git。"
+              description="该操作会向远程仓库推送提交，请确认是否继续。"
               command="git push origin main"
               disabled={!onApprove || !onStop}
               onDecision={(decision) =>
@@ -309,21 +308,17 @@ export function ChatDemoTurn({
       {failed && (
         <ChatRunNotice
           status="error"
-          action={onRetry && <ChatRetryButton label="重试本地回放" onRetry={onRetry} />}
+          action={onRetry && <ChatRetryButton label="重试" onRetry={onRetry} />}
         >
-          模拟命令执行失败。没有修改真实文件，也不会自动重试。
+          命令执行失败。
         </ChatRunNotice>
       )}
       {(streaming || finished || demo.hasPartialReply) && (
-        <SampleReply
-          custom={custom}
-          rich={rich}
-          visibleChars={finished ? undefined : demo.streamLength}
-        />
+        <SampleReply rich={rich} visibleChars={finished ? undefined : demo.streamLength} />
       )}
       {stopped && (
         <ChatRunNotice status="stopped">
-          已停止。已生成的内容保留，不会继续运行。
+          已停止，已生成的内容已保留。
         </ChatRunNotice>
       )}
       {finished && (
@@ -368,17 +363,13 @@ export function ChatDemoTurn({
       )}
       {(finished || stopped) && (
         <ChatReplyActions
-          allowFeedback
           copy={finished || demo.hasPartialReply ? demoReplyText({
-            custom,
             rich,
             visibleChars: stopped ? demo.streamLength : undefined,
           }) : undefined}
-          onRetry={onRetry}
-          retryLabel="重新演示回复"
           onFork={onFork}
-          onRestorePrompt={onEdit}
-          onReview={finished ? () => openFile(demoFile) : undefined}
+          revealOnHover={!current}
+          timestamp={timestamp}
         />
       )}
     </ChatMessage>

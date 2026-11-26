@@ -145,6 +145,23 @@ it("shares native file picking, text-preserving paste, and drop without deliveri
   expect(onFiles).toHaveBeenCalledTimes(2);
 });
 
+it("forwards image-only and camera constraints to the native picker", () => {
+  function CameraPicker() {
+    const picker = useChatAttachmentPicker(vi.fn(), {
+      accept: "image/*",
+      multiple: false,
+      capture: "environment",
+      label: "拍照",
+    });
+    return picker.input;
+  }
+  render(<CameraPicker />);
+  const input = screen.getByLabelText("拍照");
+  expect(input).toHaveAttribute("accept", "image/*");
+  expect(input).toHaveAttribute("capture", "environment");
+  expect(input).not.toHaveAttribute("multiple");
+});
+
 it("restores focus when cancelling a user edit and gives replies mutually exclusive feedback", async () => {
   const user = userEvent.setup();
   const onEdit = vi.fn();
@@ -158,6 +175,18 @@ it("restores focus when cancelling a user edit and gives replies mutually exclus
   await user.click(screen.getByRole("button", { name: "编辑消息" }));
   const editor = screen.getByRole("textbox", { name: "编辑消息" });
   expect(editor).toHaveFocus();
+  const form = editor.closest("form");
+  expect(form).toHaveClass("sf-chat-inline-edit");
+  expect(form?.querySelector(".sf-chat-inline-edit-editor")).toContainElement(
+    editor,
+  );
+  const actions = form?.querySelector(".sf-chat-inline-edit-actions");
+  const cancel = within(form!).getByRole("button", { name: "取消" });
+  const send = within(form!).getByRole("button", { name: "发送" });
+  expect(actions).toContainElement(cancel);
+  expect(actions).toContainElement(send);
+  expect(cancel).toHaveAttribute("type", "button");
+  expect(send).toHaveAttribute("type", "submit");
   await user.type(editor, "临时文本");
   await user.keyboard("{Escape}");
   expect(onEdit).not.toHaveBeenCalled();
@@ -173,6 +202,63 @@ it("restores focus when cancelling a user edit and gives replies mutually exclus
   expect(down).toHaveAttribute("aria-pressed", "true");
   await user.click(down);
   expect(onFeedbackChange.mock.calls).toEqual([["up"], ["down"], [null]]);
+});
+
+it("supports hover-revealed reply footers and a semantic timestamp", () => {
+  const reply = (
+    <div className="sf-chat-reply">
+      <ChatReplyActions
+        copy="回复正文"
+        onFork={() => {}}
+        revealOnHover
+        timestamp={{
+          label: "9:46",
+          dateTime: "2026-11-26T09:46:00+08:00",
+          title: "2026年11月26日 09:46",
+        }}
+      />
+    </div>
+  );
+  const { rerender } = render(reply);
+  const actions = screen.getByRole("group", { name: "回复操作" });
+  const time = screen.getByText("9:46");
+  expect(actions).toHaveAttribute("data-reveal", "hover");
+  expect(time.tagName).toBe("TIME");
+  expect(time).toHaveAttribute("dateTime", "2026-11-26T09:46:00+08:00");
+  expect(time).toHaveAttribute("title", "2026年11月26日 09:46");
+  rerender(
+    <div className="sf-chat-reply">
+      <ChatReplyActions copy="回复正文" timestamp={{ label: "9:46" }} />
+    </div>,
+  );
+  expect(screen.getByRole("group", { name: "回复操作" })).not.toHaveAttribute(
+    "data-reveal",
+  );
+});
+
+it("places the user timestamp before copy and edit controls", () => {
+  render(
+    <ChatUserMessage
+      text="检查对齐"
+      onEdit={() => {}}
+      timestamp={{
+        label: "11:28",
+        dateTime: "2026-11-26T11:28:00+08:00",
+        title: "2026年11月26日 11:28",
+      }}
+    />,
+  );
+  const actions = screen.getByRole("group", { name: "用户消息操作" });
+  const time = within(actions).getByText("11:28");
+  const copy = within(actions).getByRole("button", { name: "复制用户消息" });
+  const edit = within(actions).getByRole("button", { name: "编辑消息" });
+
+  expect(time.tagName).toBe("TIME");
+  expect(time).toHaveClass("sf-chat-message-time", "sf-chat-request-time");
+  expect(time).toHaveAttribute("dateTime", "2026-11-26T11:28:00+08:00");
+  expect(actions.firstElementChild).toBe(time);
+  expect(actions.children[1]).toContainElement(copy);
+  expect(actions.children[2]).toBe(edit);
 });
 
 it("honors a manually collapsed command when its run status changes", async () => {

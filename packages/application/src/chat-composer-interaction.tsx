@@ -468,32 +468,39 @@ export function ChatInlineMessageEdit({
         if (valid) onSubmit(text);
       }}
     >
-      {children}
-      <Textarea
-        aria-label={label}
-        rows={3}
-        autoFocus
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            onCancel();
-          } else if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
-      <div className="sf-chat-dialog-actions">
-        <Button variant="ghost" size="small" onClick={onCancel}>
-          取消
-        </Button>
-        <Button variant="primary" type="submit" size="small" disabled={!valid}>
-          {confirmLabel}
-        </Button>
+      <div className="sf-chat-inline-edit-body">
+        {children && (
+          <div className="sf-chat-inline-edit-context">{children}</div>
+        )}
+        <div className="sf-chat-inline-edit-editor">
+          <Textarea
+            aria-label={label}
+            placeholder={label}
+            rows={2}
+            autoFocus
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                onCancel();
+              } else if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+        </div>
+        <div className="sf-chat-inline-edit-actions">
+          <Button type="button" variant="secondary" size="small" onClick={onCancel}>
+            取消
+          </Button>
+          <Button variant="primary" type="submit" size="small" disabled={!valid}>
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
     </form>
   );

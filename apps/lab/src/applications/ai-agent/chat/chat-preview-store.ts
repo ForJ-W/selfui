@@ -68,17 +68,38 @@ type StoredChatPreview = SavedChatPreview;
 
 export function restoreChatPreview(saved: StoredChatPreview): SavedChatPreview {
   const restore = (attachments: readonly ChatAttachment[]) =>
-    attachments.map(
-      (item) =>
+    attachments.map((item) => {
+      const attachment =
         chatAttachmentExamples.find(
           ({ id, name }) => id === item.id && name === item.name,
-        ) ?? item,
-    );
+        ) ?? item;
+      return {
+        ...attachment,
+        detail: attachment.detail?.replace(/ · 仅本地$/, ""),
+      };
+    });
   const workspace = removeRetiredChatPreviewSamples({
     ...saved.workspace,
+    projects: saved.workspace.projects.map((project) =>
+      project.connection === "示例远程连接"
+        ? { ...project, connection: "远程连接" }
+        : project,
+    ),
     sessions: saved.workspace.sessions.map(
       (chat) => ({
         ...chat,
+        title: chat.title === "本地演示" ? "当前任务" : chat.title,
+        description:
+          chat.description === "已结束的历史会话，用于演示已归档分组和恢复入口。"
+            ? "已结束的历史会话，可在归档中恢复。"
+            : chat.description,
+        settings: {
+          ...chat.settings,
+          permissions:
+            (chat.settings.permissions as string) === "session"
+              ? "full-access"
+              : chat.settings.permissions,
+        },
         draft: { ...chat.draft, attachments: restore(chat.draft.attachments) },
         queue: chat.queue.map((message) => ({
           ...message,

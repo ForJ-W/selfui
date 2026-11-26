@@ -106,7 +106,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 4px;
 }
 .sf-chat-page[data-appearance="agent"] .sf-chat-request {
   margin-bottom: 18px;
@@ -116,6 +116,12 @@
 }
 .sf-chat-user-message .sf-chat-attachments {
   margin-top: 6px;
+}
+.sf-chat-user-message .sf-chat-composer-references {
+  margin: 0 0 8px;
+}
+.sf-chat-user-message .sf-chat-composer-reference {
+  background: var(--surface);
 }
 .sf-chat-page[data-appearance="agent"] .sf-chat-reply {
   display: block;
@@ -167,6 +173,16 @@
     opacity var(--motion-fast) var(--ease),
     transform var(--motion-fast) var(--ease),
     visibility 0s linear var(--motion-fast);
+}
+.sf-chat-jump.ui-button[data-size="icon"] {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
 }
 .sf-chat-jump[data-visible] {
   opacity: 1;
@@ -253,55 +269,127 @@
   }
 }
 .sf-chat-page[data-appearance="agent"] .sf-chat-message-actions {
-  margin-top: 6px;
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 4px;
+  max-width: 100%;
 }
 .sf-chat-page[data-appearance="agent"]
   .sf-chat-message-actions
   .ui-button-icon {
-  width: 28px;
-  min-width: 28px;
-  height: 28px;
-  min-height: 28px;
-  border-radius: 6px;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  flex: 0 0 24px;
+  aspect-ratio: 1;
+  border-radius: 5px;
+}
+.sf-chat-page[data-appearance="agent"]
+  .sf-chat-message-actions
+  .ui-copy-wrap[data-display="action"] {
+  display: inline-flex;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+}
+.sf-chat-page[data-appearance="agent"]
+  .sf-chat-message-actions
+  .ui-copy-wrap[data-display="action"]
+  .ui-button-icon {
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  min-height: 100%;
+  flex: 1 1 auto;
+}
+.sf-chat-page[data-appearance="agent"]
+  .sf-chat-message-actions
+  .ui-button-icon
+  > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.sf-chat-page[data-appearance="agent"] .sf-chat-message-time {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.sf-chat-page[data-appearance="agent"] .sf-chat-request-time {
+  margin-inline-end: 6px;
+}
+.sf-chat-page[data-appearance="agent"] .sf-chat-reply-time {
+  padding-inline: 6px 2px;
 }
 .sf-chat-page[data-appearance="agent"]
   .sf-chat-request
   .sf-chat-message-actions {
   margin-top: 0;
+  margin-inline: 4px;
+}
+.sf-chat-page[data-appearance="agent"]
+  .sf-chat-reply
+  .sf-chat-message-actions {
+  justify-content: flex-start;
+  transform: translateX(-4px);
 }
 @media (hover: hover) {
   .sf-chat-page[data-appearance="agent"]
     .sf-chat-request
     .sf-chat-message-actions {
     opacity: 0;
+    pointer-events: none;
   }
   .sf-chat-page[data-appearance="agent"]
     .sf-chat-request:is(:hover, :focus-within)
     .sf-chat-message-actions {
     opacity: 1;
+    pointer-events: auto;
+  }
+  .sf-chat-page[data-appearance="agent"]
+    .sf-chat-reply
+    .sf-chat-message-actions[data-reveal="hover"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sf-chat-page[data-appearance="agent"]
+    .sf-chat-reply:is(:hover, :focus-within, :has([data-state="open"]))
+    .sf-chat-message-actions[data-reveal="hover"] {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 @container sf-chat (width < 600px) {
   .sf-chat-page[data-appearance="agent"]
     .sf-chat-message-actions
     .ui-button-icon {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-    border-radius: 10px;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    flex-basis: 28px;
+    border-radius: 7px;
   }
   .sf-chat-page[data-appearance="agent"]
-    .sf-chat-request
-    .sf-chat-message-actions {
-    opacity: 1;
-  }
-  .sf-chat-page[data-appearance="agent"]
-    .sf-chat-request
     .sf-chat-message-actions
-    .ui-button-icon {
-    height: 32px;
-    min-height: 32px;
+    .ui-copy-wrap[data-display="action"] {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+  .sf-chat-page[data-appearance="agent"] .sf-chat-message-time {
+    min-height: 28px;
   }
 }
 /* Set rhythm on actual block types, not a fixed gap on every child. */

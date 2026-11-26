@@ -89,10 +89,9 @@ export const demoChangedFiles: readonly ChatReviewFile[] = [
   {
     path: "src/chat/composer.test.tsx",
     lines: [
-      { kind: "add", text: '// Synthetic fixture, not an executed test result.', newLine: 1 },
-      { kind: "add", text: 'const cases = ["single line", "multiline", "stable editor", "attachments"];', newLine: 2 },
+      { kind: "add", text: 'const cases = ["single line", "multiline", "stable editor", "attachments"];', newLine: 1 },
     ],
-    source: '// Synthetic fixture, not an executed test result.\nconst cases = ["single line", "multiline", "stable editor", "attachments"];',
+    source: 'const cases = ["single line", "multiline", "stable editor", "attachments"];',
   },
 ];
 const demoManyChangedFiles = [...demoChangedFiles, ...extraChatChangeExamples];
@@ -116,14 +115,13 @@ export const demoExploredFiles: ChatReviewFile[] = [
   {
     path: "src/chat/useComposerLayout.ts",
     lines: [],
-    source:
-      "// Fixture only\nexport const expanded = (lineCount: number) => lineCount > 1;",
+    source: "export const expanded = (lineCount: number) => lineCount > 1;",
   },
   {
     path: "src/chat/composer.test.tsx",
     lines: [],
     source:
-      '// Fixture only\ntest("keeps the same editor when wrapped", verifyEditorIdentity);',
+      'test("keeps the same editor when wrapped", verifyEditorIdentity);',
   },
 ];
 export const demoExploration: readonly ChatExplorationStep[] = [

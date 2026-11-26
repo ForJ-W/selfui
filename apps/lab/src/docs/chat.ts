@@ -61,7 +61,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-page",
     "ChatPage",
-    "对话页面的可组合根布局、侧栏插槽和局部主题。",
+    '对话页面的可组合根布局、侧栏插槽和局部主题。`appearance="agent"` 对齐本机 Codex App：46px 标题栏、48rem 阅读列和紧凑输入工具区。',
     `<ChatPage
   appearance="agent"
   sidebar={<ChatHistorySidebar groups={groups} />}
@@ -172,8 +172,8 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-user-message",
     "ChatUserMessage",
-    "用户消息、附件、复制和行内编辑使用同一公共呈现。",
-    `<ChatUserMessage text={prompt} attachments={attachments} onEdit={replaceText} />`,
+    "用户消息、附件、可选时间、复制和行内编辑使用同一公共呈现；操作按 Codex App 顺序排列为时间、复制、编辑，编辑态采用灰底大圆角卡片，编辑区与取消/发送共用卡片边界。",
+    `<ChatUserMessage text={prompt} attachments={attachments} timestamp={{ label: "9:46" }} onEdit={replaceText} />`,
     [
       prop("text", "string", "用户消息文本。", true),
       prop("attachments", "readonly ChatAttachment[]", "关联的附件。"),
@@ -183,14 +183,19 @@ export const chatDocs: ComponentDoc[] = [
         "宿主确认并提交编辑；组件管理输入、取消与焦点。",
       ),
       prop("steeringLabel", "string", "可选的引导消息标签。"),
+      prop(
+        "timestamp",
+        "ChatReplyTimestamp",
+        "可选语义时间，排在复制和编辑操作之前；只展示，不读取系统时钟。",
+      ),
     ],
     ["ChatTurn 提供语义分组，包含用户消息、回复和执行过程。"],
   ),
   chatDoc(
     "chat-reply-actions",
     "ChatReplyActions",
-    "回复的复制、互斥反馈、重试、分支与审阅入口。",
-    `<ChatReplyActions copy={reply} allowFeedback onRetry={retry} onFork={fork} />`,
+    "回复的复制、互斥反馈、重试、分支入口与可选时间。Chat 应用常规回复按 Codex 收敛为复制和「新聊天中分支」；历史回复操作默认悬浮或聚焦显示，最新回复常显。不向回复菜单混入恢复输入或查看更改，反馈与重试仍保留为宿主显式选项。",
+    `<ChatReplyActions copy={reply} onFork={fork} timestamp={{ label: "9:46" }} />`,
     [
       prop("copy", "string", "有内容才显示复制按钮。"),
       prop(
@@ -202,6 +207,16 @@ export const chatDocs: ComponentDoc[] = [
         "onRetry / onFork / onRestorePrompt / onReview",
         "() => void",
         "只显示已提供的动作；不会自行重试、分支或写入草稿。",
+      ),
+      prop(
+        "revealOnHover",
+        "boolean",
+        "仅在回复悬浮或获得焦点时显示操作和时间；聊天页只为非最新回复启用。",
+      ),
+      prop(
+        "timestamp",
+        "ChatReplyTimestamp",
+        "可选语义时间，支持 label、dateTime 与完整 title；只展示，不读取系统时钟。",
       ),
     ],
   ),
@@ -275,7 +290,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-composer-select",
     "ChatComposerSelect",
-    "项目、执行位置和权限的公共单选菜单与图标。",
+    "项目、执行位置和权限的公共单选菜单与图标；权限菜单支持标题、说明、勾选与警示态，具体选项由宿主提供。",
     `<ChatComposerSelect label="选择项目" kind="project" value={id} options={choices} onValueChange={select} />`,
     [
       prop(
@@ -297,7 +312,7 @@ export const chatDocs: ComponentDoc[] = [
       ),
     ],
     [
-      "ChatComposerAttachmentsMenu 提供附件入口及扩展项；ChatComposerPlanButton 提供计划模式状态和关闭操作。",
+      "ChatComposerAttachmentsMenu 提供照片、文件、移动端拍照及宿主扩展项；ChatComposerPlanButton 提供计划模式状态和关闭操作。",
     ],
   ),
   chatDoc(
@@ -423,7 +438,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-task-run",
     "ChatTaskRun",
-    "按 Codex App 习惯展示任务用时、运行状态和可折叠的执行明细。",
+    "按 Codex App 习惯展示任务用时、运行状态和可折叠的执行明细，桌面执行行使用紧凑行高。",
     `<ChatTaskRun durationMs={task.elapsedMs} status={task.status} defaultOpen>
   <p>{task.summary}</p>
   <ChatExecutionGroup label="已读取文件运行了命令">{steps}</ChatExecutionGroup>
@@ -452,7 +467,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-execution-group",
     "ChatExecutionGroup",
-    "把同一次活动摘要中的读取、命令、编辑或验证收进一条紧凑时间线；混合动作可用公共图标类型。",
+    "把同一次活动摘要中的读取、命令、编辑或验证收进一条紧凑时间线；宽窄容器均保持 4px 工具摘要间距，混合动作可用公共图标类型。",
     `<ChatExecutionGroup
   label="已读取文件运行了命令"
   status="running"
@@ -871,16 +886,28 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-composer-attachments-menu",
     "ChatComposerAttachmentsMenu",
-    "统一文件、文件夹、截图、应用窗口截图和远程文件入口。",
+    "照片、文件与移动端拍照入口，可追加宿主提供的上下文来源。",
     `<ChatComposerAttachmentsMenu
+  onChoosePhotos={choosePhotos}
   onChooseFiles={chooseFiles}
+  onTakePhoto={takePhoto}
   onChooseFolder={chooseFolder}
   onTakeScreenshot={takeScreenshot}
   onCaptureAppshot={captureAppshot}
   onChooseRemoteFiles={chooseRemoteFiles}
 />`,
     [
-      prop("onChooseFiles", "() => void", "文件和图片选择入口，必填。", true),
+      prop(
+        "onChoosePhotos",
+        "() => void",
+        "照片选择入口；未提供时兼容回退到 onChooseFiles。",
+      ),
+      prop("onChooseFiles", "() => void", "通用文件选择入口，必填。", true),
+      prop(
+        "onTakePhoto",
+        "() => void",
+        "宿主拍照入口；仅在 767px 以下或粗指针设备显示为第一项。",
+      ),
       prop(
         "onChooseFolder / onTakeScreenshot / onCaptureAppshot / onChooseRemoteFiles",
         "() => void",
@@ -889,12 +916,12 @@ export const chatDocs: ComponentDoc[] = [
       prop(
         "items",
         "readonly ActionMenuItem[]",
-        "追加宿主菜单项，例如计划模式。",
+        "追加宿主菜单项，例如真实会话切换或计划模式。",
       ),
       prop("disabled", "boolean", "禁用整个附件菜单。"),
     ],
     [
-      "只发出意图；文件选择、系统截屏、远程连接和权限都由宿主实现。不会预填伪文件或上传字节。",
+      "只发出意图；媒体选择、相机、系统截屏、远程连接和权限都由宿主实现。Lab 主聊天页使用三个真实浏览器输入：照片限定 image/*、文件不限类型、拍照使用 image/* 与 capture=environment；桌面端不渲染拍照项。Lab 还通过 items 注入“会话”子菜单，只列出其他未归档会话；选择后保留当前会话，并把目标标题作为可移除引用加入输入框。不会暴露未实现的文件夹、截屏、应用窗口或远程文件入口。",
     ],
   ),
   chatDoc(
@@ -1008,7 +1035,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-composer-model-picker",
     "ChatComposerModelPicker",
-    "模型触发器保持单行；浮层按本机 Codex App 源码使用 254px 宽度。快速模式位于左上角，推理强度使用带蓝色进度的滑块。浮层中央以推理强度为主标题、模型名和箭头为次标题，点击次标题进入独立的模型/最近组合视图，非活动视图不可交互，并以结构化说明显示上下文用量。",
+    "模型触发器保持单行；浮层按本机 Codex App 源码使用 254px 宽度。快速模式位于左上角，悬浮说明使用视口级锚定浮层，上方空间不足时自动翻到按钮下方，不受菜单圆角裁切影响；推理强度使用带蓝色进度的滑块。浮层中央以推理强度为主标题、模型名和箭头为次标题，点击次标题进入独立的模型/最近组合视图，非活动视图不可交互，并以结构化说明显示上下文用量。",
     `<ChatComposerModelPicker
   models={models}
   efforts={efforts}
@@ -1281,7 +1308,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-conversation-sidebar",
     "ChatConversationSidebar",
-    "共享一份数据的活动、分组会话和搜索侧栏。",
+    "共享一份数据的活动、分组会话和搜索侧栏。项目/连接视图保留分组；列表和活动视图按本地自然日拆分「今天」「昨天」及实际星期名，侧栏使用 46px 标题、30px 行高、10px 行圆角与 13px 标签。",
     `const actions = useChatConversationActions({ conversations, projects, commands });
 <ChatConversationSidebar
   conversations={conversations} projects={projects} actions={actions} currentId={activeId}
@@ -1299,7 +1326,7 @@ export const chatDocs: ComponentDoc[] = [
       prop(
         "actions",
         "ChatConversationActions",
-        "与标题栏共享可选命令、复制、重命名和删除确认弹层。",
+        "与标题栏共享可选命令、归档/恢复、复制、重命名和删除确认弹层。",
         true,
       ),
       prop(
@@ -1331,8 +1358,8 @@ export const chatDocs: ComponentDoc[] = [
       ),
     ],
     [
-      "普通列表排除 archived；「已归档」独立分组并受 showArchived 偏好控制。公共会话菜单只为已归档聊天显示恢复入口，不主动归档活跃聊天。临时聊天使用可访问标签区分。",
-      "setArchived、openInNewWindow 仍是可选宿主命令；主动归档入口由宿主自行决定。组件不发送请求、不写入存储、不读取本机 Codex 聊天。",
+      "普通列表排除 archived；「已归档」独立分组并受 showArchived 偏好控制。公共会话菜单为活跃非临时聊天提供归档，为已归档聊天提供恢复；批量操作按所选会话状态提供归档或恢复。临时聊天使用可访问标签区分且不可归档。",
+      "setArchived、openInNewWindow 仍是可选宿主命令；只有宿主提供 setArchived 时才显示归档与恢复入口。组件不发送请求、不写入存储、不读取本机 Codex 聊天。",
     ],
   ),
   chatDoc(

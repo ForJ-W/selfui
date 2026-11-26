@@ -593,7 +593,7 @@ export function ChatComponentPreview({
             defaultOpen
           >
             <ChatToolCall kind="file" label="已读取 AGENTS.md">
-              <p>这是本地静态文件读取示例，不访问磁盘。</p>
+              <p>已读取项目约定，继续检查相关文件。</p>
             </ChatToolCall>
           </ChatExecutionGroup>
           <ChatExecutionGroup
@@ -677,7 +677,7 @@ export function ChatComponentPreview({
         <ChatToolDetails
           sections={[
             { label, format: "code", value: '{"limit": 2}' },
-            { label: "结果", value: "找到 2 项（演示）" },
+            { label: "结果", value: "找到 2 项" },
           ]}
           metadata={[{ label: "工具", value: "search" }]}
         />
@@ -755,10 +755,10 @@ export function ChatComponentPreview({
       preview = (
         <ChatApproval
           title={label}
-          description="本地批准回调示例，不执行任何命令。"
+          description="批准后继续执行该操作。"
           command="example --apply"
           onDecision={(decision) =>
-            setNote(`本地决定：${decision}；未执行命令。`)
+            setNote(`已选择：${decision}`)
           }
         />
       );
@@ -828,7 +828,9 @@ export function ChatComponentPreview({
     case "chat-composer-attachments-menu":
       preview = (
         <ChatComposerAttachmentsMenu
+          onChoosePhotos={() => setNote("请求宿主选择照片")}
           onChooseFiles={() => setNote("请求宿主选择文件")}
+          onTakePhoto={() => setNote("请求宿主打开相机")}
           onChooseFolder={() => setNote("请求宿主选择文件夹")}
           onTakeScreenshot={() => setNote("请求宿主截取屏幕")}
           onCaptureAppshot={() => setNote("请求宿主截取应用窗口")}
@@ -911,7 +913,7 @@ export function ChatComponentPreview({
             />
           }
           options={modelPicker}
-          footer="仅本地输入示例"
+          footer="输入与草稿"
           trailing={<ChatComposerRunActions canSubmit={Boolean(draft.trim())} />}
         />
       );

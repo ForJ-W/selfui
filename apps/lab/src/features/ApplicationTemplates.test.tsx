@@ -24,7 +24,7 @@ describe("application canvas templates", () => {
       );
 
       if (template.id === "chat-workspace") {
-        expect(await within(view.container).findByRole("region", { name: "编程聊天交互示例" })).toBeInTheDocument();
+        expect(await within(view.container).findByRole("region", { name: "SelfUI Chat" })).toBeInTheDocument();
       }
       expect(view.container.innerHTML, template.id).not.toBe("");
       view.unmount();

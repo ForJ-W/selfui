@@ -18,12 +18,12 @@ export function ChatPreviewControls({
     <div
       className="lab-preview-chat-controls"
       role="group"
-      aria-label="本地演示控制"
+      aria-label="预览控制"
     >
-      <span className="lab-preview-chat-caption">本地演示</span>
+      <span className="lab-preview-chat-caption">预览</span>
       <Select
         size="small"
-        aria-label="选择演示状态"
+        aria-label="选择预览场景"
         disabled={!state}
         value={state?.scenario ?? "complete"}
         onValueChange={(value) => {
@@ -71,7 +71,7 @@ export function ChatPreviewControls({
         size="small"
         variant="ghost"
         disabled={!state}
-        aria-label="切换演示速度"
+        aria-label="切换预览速度"
         onClick={() => onCommand({ action: "speed" })}
       >
         {state?.speed ?? 1}×

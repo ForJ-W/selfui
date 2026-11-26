@@ -49,15 +49,25 @@ describe("local chat application", () => {
     render(<ChatExample />);
     expect(screen.getByPlaceholderText("和 SelfUI 一起工作")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: /^演示模型和推理强度/ }),
+      screen.getByRole("button", { name: /^模型和推理强度/ }),
     ).toHaveTextContent("SelfUI");
+  });
+
+  it("keeps the chat surface free of demo-only disclaimer copy", () => {
+    render(<ChatExample />);
+    expect(document.body).not.toHaveTextContent(
+      /仅演示|不改变系统权限|不会调用模型|不会执行命令|演示消息|演示权限|本地演示|固定模拟/,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "输入消息" }),
+    ).toBeVisible();
   });
 
   it("exposes all reasoning levels including xhigh and max", async () => {
     const user = userEvent.setup();
     render(<ChatExample />);
     const trigger = screen.getByRole("button", {
-      name: /^演示模型和推理强度/,
+      name: /^模型和推理强度/,
     });
     await user.click(trigger);
     const slider = screen.getByRole("slider", { name: "推理强度" });
@@ -68,8 +78,83 @@ describe("local chat application", () => {
     expect(trigger).toHaveAccessibleName(/max/);
   });
 
-  it("shows the reference layout, opt-in theme, accessible actions and rich content", () => {
+  it("offers real photo and file pickers without placeholder host sources", async () => {
+    const user = userEvent.setup();
+    render(<ChatExample />);
+    const photoInput = screen.getByLabelText("选择照片");
+    const fileInput = screen.getByLabelText("选择文件");
+    const cameraInput = screen.getByLabelText("拍照");
+    const openPhotos = vi.spyOn(photoInput, "click");
+    const openFiles = vi.spyOn(fileInput, "click");
+    expect(photoInput).toHaveAttribute("accept", "image/*");
+    expect(photoInput).toHaveAttribute("multiple");
+    expect(fileInput).not.toHaveAttribute("accept");
+    expect(cameraInput).toHaveAttribute("accept", "image/*");
+    expect(cameraInput).toHaveAttribute("capture", "environment");
+    expect(cameraInput).not.toHaveAttribute("multiple");
+
+    await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+    const menu = within(screen.getByRole("menu"));
+    expect(menu.getByRole("menuitem", { name: "照片" })).toBeVisible();
+    expect(menu.getByRole("menuitem", { name: "文件" })).toBeVisible();
+    expect(menu.getByRole("menuitem", { name: "会话" })).toBeVisible();
+    expect(menu.queryByRole("menuitem", { name: "拍照" })).toBeNull();
+    for (const name of [
+      "添加文件或图片",
+      "添加文件夹",
+      "截取屏幕",
+      "截取应用窗口",
+      "从远程连接添加文件",
+      "排队后续消息",
+      "计划模式",
+    ]) {
+      expect(menu.queryByRole("menuitem", { name })).not.toBeInTheDocument();
+    }
+    await user.click(menu.getByRole("menuitem", { name: "照片" }));
+    expect(openPhotos).toHaveBeenCalledOnce();
+    expect(openFiles).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+    await user.click(
+      within(screen.getByRole("menu")).getByRole("menuitem", { name: "文件" }),
+    );
+    expect(openFiles).toHaveBeenCalledOnce();
+
+    await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+    const sessionMenu = within(screen.getByRole("menu")).getByRole("menuitem", {
+      name: "会话",
+    });
+    expect(sessionMenu.querySelector(".lucide-message-circle")).toBeVisible();
+    await user.hover(sessionMenu);
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "检查侧栏键盘焦点" }),
+    );
+    const references = screen.getByRole("list", { name: "引用的会话" });
+    expect(
+      within(references).getByText("检查侧栏键盘焦点"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "修复输入框的换行布局",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "检查侧栏键盘焦点" }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(references).getByRole("button", {
+        name: "移除引用 检查侧栏键盘焦点",
+      }),
+    );
+    expect(
+      screen.queryByRole("list", { name: "引用的会话" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the reference layout, opt-in theme and compact reply actions", async () => {
     const { container, dispatch } = renderEmbedded("rich");
+    const user = userEvent.setup();
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(container.querySelector(".sf-chat-page")).toHaveAttribute(
       "data-appearance",
@@ -80,21 +165,67 @@ describe("local chat application", () => {
       "data-theme",
       "dark",
     );
-    fireEvent.click(screen.getByRole("button", { name: "有帮助" }));
-    fireEvent.click(screen.getByRole("button", { name: "没有帮助" }));
-    expect(screen.getByRole("button", { name: "有帮助" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    expect(screen.getByRole("button", { name: "没有帮助" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "复制回复" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "更多回复操作" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "更多回复操作" }));
+    const replyMenu = await screen.findByRole("menu");
+    expect(
+      within(replyMenu).getByRole("menuitem", { name: "从这里分支聊天" }),
+    ).toBeVisible();
+    expect(
+      within(replyMenu).queryByRole("menuitem", {
+        name: "把当前问题放入输入框",
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(replyMenu).queryByRole("menuitem", { name: "查看更改" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "有帮助" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "没有帮助" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "重新生成回复" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps only the latest reply footer persistent and hides older footers until hover", () => {
+    render(<ChatExample initialScenario="complete" />);
+    const first = screen.getByLabelText("当前对话");
+    const replyActions = within(first).getByRole("group", { name: "回复操作" });
+    expect(replyActions).not.toHaveAttribute("data-reveal");
+    expect(
+      within(replyActions).getByText(/^\d{1,2}:\d{2}$/),
+    ).toHaveAttribute("dateTime");
+    expect(
+      within(
+        within(first).getByRole("group", { name: "用户消息操作" }),
+      ).getByText(/^\d{1,2}:\d{2}$/),
+    ).toHaveAttribute("dateTime");
+
+    const input = screen.getByRole("textbox", { name: "输入消息" });
+    fireEvent.change(input, { target: { value: "继续检查回复操作" } });
+    fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
+    const previous = screen.getByLabelText("先前的对话");
+    expect(
+      within(previous).getByRole("group", { name: "回复操作" }),
+    ).toHaveAttribute("data-reveal", "hover");
+
+    fireEvent.click(screen.getByRole("button", { name: "停止" }));
+    const current = screen.getByLabelText("当前对话");
+    expect(
+      within(current).getByRole("group", { name: "回复操作" }),
+    ).not.toHaveAttribute("data-reveal");
+    expect(
+      within(previous).getByRole("group", { name: "回复操作" }),
+    ).toHaveAttribute("data-reveal", "hover");
   });
 
   it("fills the draft from a follow-up suggestion without sending it", () => {
     render(<ChatExample />);
-    const input = screen.getByRole("textbox", { name: "输入演示消息" });
+    const input = screen.getByRole("textbox", { name: "输入消息" });
     expect(input).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: /补充回归测试/ }));
     expect(input).toHaveFocus();
@@ -109,12 +240,12 @@ describe("local chat application", () => {
     const reply = screen.getByLabelText("助手回复");
     const before = reply.querySelector(".sf-chat-prose > p")!.textContent;
     expect(before!.length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    fireEvent.click(screen.getByRole("button", { name: "停止" }));
     act(() => vi.advanceTimersByTime(60000));
     expect(reply.querySelector(".sf-chat-prose > p")).toHaveTextContent(
       before!,
     );
-    expect(screen.getByText(/已停止。已生成的内容保留/)).toBeVisible();
+    expect(screen.getByText(/已停止，已生成的内容已保留/)).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "验证" }),
     ).not.toBeInTheDocument();
@@ -122,7 +253,7 @@ describe("local chat application", () => {
 
   it("does not invent successful tool calls when stopped during thinking", () => {
     render(<ChatExample initialScenario="thinking" />);
-    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    fireEvent.click(screen.getByRole("button", { name: "停止" }));
     expect(
       screen.queryByRole("button", { name: /Ran pnpm/ }),
     ).not.toBeInTheDocument();
@@ -220,7 +351,7 @@ describe("local chat application", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "拒绝" })),
     );
-    expect(screen.getByText(/已停止。已生成的内容保留/)).toBeVisible();
+    expect(screen.getByText(/已停止，已生成的内容已保留/)).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "允许一次" }),
     ).not.toBeInTheDocument();
@@ -231,8 +362,8 @@ describe("local chat application", () => {
     render(<ChatExample initialScenario="failed" />);
     fireEvent.click(screen.getByRole("button", { name: /^运行失败/ }));
     expect(screen.getByText("退出码 1")).toBeVisible();
-    expect(screen.getByRole("alert")).toHaveTextContent("不会自动重试");
-    fireEvent.click(screen.getByRole("button", { name: "重试本地回放" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("命令执行失败");
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
     expect(screen.getByRole("button", { name: /正在处理/ })).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "验证" }),
@@ -241,14 +372,14 @@ describe("local chat application", () => {
 
   it("keeps a multiline draft and local attachments across display changes, then starts another turn", () => {
     const { dispatch, post, container } = renderEmbedded();
-    const input = screen.getByRole("textbox", { name: "输入演示消息" });
+    const input = screen.getByRole("textbox", { name: "输入消息" });
     fireEvent.change(input, { target: { value: "第一行\n第二行" } });
-    fireEvent.change(screen.getByLabelText("选择本地附件"), {
+    fireEvent.change(screen.getByLabelText("选择文件"), {
       target: {
         files: [new File(["test"], "notes.txt", { type: "text/plain" })],
       },
     });
-    expect(screen.queryByRole("group", { name: "本地演示控制" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "预览控制" })).toBeNull();
     dispatch({ action: "theme" }, { origin: "https://example.test" });
     dispatch({ action: "theme" }, { source: window });
     dispatch({ action: "select", scenario: "unknown" });
@@ -278,18 +409,18 @@ describe("local chat application", () => {
     expect(
       screen.getByRole("button", { name: "移除 notes.txt" }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+    fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
     expect(screen.getByLabelText("先前的对话")).toBeInTheDocument();
     const current = screen.getByLabelText("当前对话");
     expect(current).toHaveTextContent("第一行 第二行");
     expect(within(current).getByText("notes.txt")).toBeInTheDocument();
     expect(input).toHaveValue("");
-    expect(screen.getByRole("button", { name: "停止当前演示" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "停止" })).toBeVisible();
   });
 
   it("edits the displayed request in place without overwriting the composer, then reviews a fixture", async () => {
     render(<ChatExample />);
-    const input = screen.getByRole("textbox", { name: "输入演示消息" });
+    const input = screen.getByRole("textbox", { name: "输入消息" });
     fireEvent.click(screen.getByRole("button", { name: "编辑消息" }));
     expect(screen.getByRole("textbox", { name: "编辑消息" })).toHaveValue(
       initialPrompt,
@@ -308,7 +439,7 @@ describe("local chat application", () => {
       within(review).getByText(/const expanded = measuredLineCount/),
     ).toBeVisible();
     fireEvent.click(within(review).getByRole("button", { name: "关闭面板" }));
-    expect(screen.getByRole("textbox", { name: "输入演示消息" })).toBe(input);
+    expect(screen.getByRole("textbox", { name: "输入消息" })).toBe(input);
     expect(input).toHaveValue("保持草稿");
   });
 
@@ -334,7 +465,7 @@ describe("local chat application", () => {
     fireEvent.click(tools[2]);
     expect(
       screen.getByText(
-        "已读取 src/chat/composer.tsx（固定本地演示，不访问磁盘）。",
+        "已读取 src/chat/composer.tsx。",
       ),
     ).toBeVisible();
     const shell = screen.getByRole("region", { name: "命令输出" });
@@ -352,7 +483,7 @@ describe("local chat application", () => {
     const console = screen.getByLabelText("命令和输出文本");
     const output = console.textContent;
     expect(output).toContain("RUN composer.test.tsx");
-    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    fireEvent.click(screen.getByRole("button", { name: "停止" }));
     act(() => vi.advanceTimersByTime(10000));
     expect(console.textContent).toBe(output);
     expect(screen.getByLabelText("命令输出")).toHaveTextContent("已停止");
@@ -366,7 +497,7 @@ describe("local chat application", () => {
     const verification = screen.getByRole("region", { name: "命令输出" });
     const text =
       within(verification).getByLabelText("命令和输出文本").textContent;
-    fireEvent.click(screen.getByRole("button", { name: "停止当前演示" }));
+    fireEvent.click(screen.getByRole("button", { name: "停止" }));
     act(() => vi.advanceTimersByTime(10000));
     expect(
       within(verification).getByLabelText("命令和输出文本").textContent,
@@ -379,10 +510,10 @@ describe("local chat application", () => {
   it("keeps structured rendering when a rich reply becomes a previous turn", () => {
     render(<ChatExample initialScenario="rich" />);
     const original = screen.getByRole("table").textContent;
-    fireEvent.change(screen.getByRole("textbox", { name: "输入演示消息" }), {
-      target: { value: "下一条演示" },
+    fireEvent.change(screen.getByRole("textbox", { name: "输入消息" }), {
+      target: { value: "下一条消息" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+    fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
     const previous = screen.getByRole("region", { name: "先前的对话" });
     expect(within(previous).getByRole("table").textContent).toBe(original);
     expect(
@@ -566,7 +697,7 @@ describe("local chat application", () => {
     fireEvent.submit(editor().closest("form")!);
     act(() => vi.advanceTimersByTime(20_000));
     fireEvent.change(editor(), { target: { value: "Keep this draft" } });
-    fireEvent.change(screen.getByLabelText("选择本地附件"), {
+    fireEvent.change(screen.getByLabelText("选择文件"), {
       target: { files: [new File(["contents"], "session-notes.txt")] },
     });
 
@@ -601,7 +732,7 @@ describe("local chat application", () => {
     expect(
       screen.queryByRole("button", { name: "开始语音聊天" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "发送演示消息" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "发送消息" })).toBeDisabled();
   });
   it("inserts public @ file mentions into the draft without sending", async () => {
     vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -610,11 +741,11 @@ describe("local chat application", () => {
     });
     const user = userEvent.setup();
     render(<ChatExample />);
-    const editor = screen.getByRole("textbox", { name: "输入演示消息" });
+    const editor = screen.getByRole("textbox", { name: "输入消息" });
     await user.type(editor, "请检查 @src");
     const option = screen.getByRole("option", { name: /@src\/app\.tsx/ });
     await user.click(within(option).getByRole("button"));
     expect(editor).toHaveValue("请检查 @src/app.tsx ");
-    expect(screen.getByRole("button", { name: "发送演示消息" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "发送消息" })).toBeVisible();
   });
 });

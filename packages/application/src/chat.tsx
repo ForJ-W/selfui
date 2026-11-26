@@ -357,6 +357,8 @@ export type ChatComposerProps = Omit<
   options?: ReactNode;
   wideOptions?: ReactNode;
   trailing?: ReactNode;
+  /** Context references rendered above attachments and the prompt. */
+  references?: ReactNode;
   attachments?: ReactNode;
   /** A queue above the editor; ChatMessageQueue in dock layout tucks under a panel. */
   queue?: ReactNode;
@@ -379,6 +381,7 @@ export function ChatComposer({
   options,
   wideOptions,
   trailing,
+  references,
   attachments,
   queue,
   before,
@@ -400,7 +403,7 @@ export function ChatComposer({
   const [fileDragActive, setFileDragActive] = useState(false);
   useImperativeHandle(forwardedRef, () => inputRef.current!, []);
   const [expanded, setExpanded] = useState(false);
-  const hasAttachments = Boolean(attachments);
+  const hasContext = Boolean(references || attachments);
   const measure = useCallback(() => {
     const input = inputRef.current;
     const form = formRef.current;
@@ -437,7 +440,7 @@ export function ChatComposer({
     // Always test the hypothetical compact width, even from the expanded row.
     // Measuring only the wider expanded editor would make wrapped text flip back.
     const stacked =
-      hasAttachments ||
+      hasContext ||
       (width > 0 && (width < 540 || compactWidth < 180)) ||
       input.value.includes("\n");
     if (!stacked && compactWidth > 0) input.style.width = `${compactWidth}px`;
@@ -447,7 +450,7 @@ export function ChatComposer({
     input.style.height = `${Math.min(height, 180)}px`;
     input.scrollTop = scrollTop;
     setExpanded(stacked || wraps);
-  }, [hasAttachments, layout]);
+  }, [hasContext, layout]);
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (!input || layout === "stacked") return;
@@ -532,7 +535,7 @@ export function ChatComposer({
         }
         data-layout={
           layout === "adaptive"
-            ? expanded || hasAttachments
+            ? expanded || hasContext
               ? "expanded"
               : "compact"
             : layout === "panel"
@@ -540,6 +543,9 @@ export function ChatComposer({
               : undefined
         }
       >
+        {references && (
+          <div className="sf-chat-composer-references-slot">{references}</div>
+        )}
         {attachments && (
           <div className="sf-chat-composer-attachments">{attachments}</div>
         )}

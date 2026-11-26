@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type {
   ChatAttachment,
+  ChatComposerReference,
   ChatConversation,
   ChatConversationCommands,
   ChatConversationProject,
@@ -18,11 +19,13 @@ import {
   type ChatScenario,
 } from "./chat-demo";
 
+export type DemoPermissionMode = "ask" | "approve" | "full-access";
+
 export type DemoChatSettings = {
   model: string;
   effort: string;
   location: "Local" | "Worktree";
-  permissions: "ask" | "session";
+  permissions: DemoPermissionMode;
   plan: boolean;
   speed: "Standard" | "Fast" | "Ultrafast";
 };
@@ -34,9 +37,21 @@ const defaultSettings: DemoChatSettings = {
   plan: false,
   speed: "Standard",
 };
-type DemoDraft = { text: string; attachments: ChatAttachment[] };
-const emptyDraft = (): DemoDraft => ({ text: "", attachments: [] });
-type DemoMessage = DemoDraft & { id: string; settings: DemoChatSettings };
+type DemoDraft = {
+  text: string;
+  attachments: ChatAttachment[];
+  conversationReferences?: ChatComposerReference[];
+};
+const emptyDraft = (): DemoDraft => ({
+  text: "",
+  attachments: [],
+  conversationReferences: [],
+});
+type DemoMessage = DemoDraft & {
+  id: string;
+  settings: DemoChatSettings;
+  createdAt?: number;
+};
 export type DemoTurn = DemoMessage & {
   snapshot: ChatDemoSnapshot;
   revision: number;
@@ -139,7 +154,7 @@ function createDemoSeeds(
     {
       id: "archived-login-flow",
       title: "旧版登录流程排查",
-      description: "已结束的历史会话，用于演示已归档分组和恢复入口。",
+      description: "已结束的历史会话，可在归档中恢复。",
       scenario: "complete",
       prompt: "回顾旧版登录流程的排查记录，并保留结论。",
       projectId: "docs-site",
@@ -150,7 +165,7 @@ function createDemoSeeds(
 
 const demoProjects: ChatConversationProject[] = [
   { id: "selfing-net", title: "selfing-net", connection: "本机" },
-  { id: "docs-site", title: "docs-site", connection: "示例远程连接" },
+  { id: "docs-site", title: "docs-site", connection: "远程连接" },
 ];
 
 export type DemoWorkspace = {
@@ -206,7 +221,9 @@ function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
             id: `${chat.id}-seed`,
             text: prompt,
             attachments: [],
+            conversationReferences: [],
             settings: defaultSettings,
+            createdAt: time,
             snapshot: startChatDemo(scenario),
             revision: 0,
             steers: [],
@@ -380,11 +397,14 @@ const prepared = (
   session: DemoSession,
   id: string,
   text = session.draft.text,
+  createdAt = Date.now(),
 ): DemoMessage => ({
   id,
   text: text.trim(),
   attachments: session.draft.attachments,
+  conversationReferences: session.draft.conversationReferences ?? [],
   settings: session.settings,
+  createdAt,
 });
 
 /** The Lab host owns its data and runs only local, synthetic fixtures. No CLI or model is called. */
@@ -503,10 +523,17 @@ export function useChatDemoWorkspace(
             id,
             text: text!,
             attachments: [],
+            conversationReferences: [],
             settings: { ...chat.settings, plan: false },
+            createdAt: time,
           }
-        : prepared(chat, id, text);
-      if (!message.text && !message.attachments.length) return current;
+        : prepared(chat, id, text, time);
+      if (
+        !message.text &&
+        !message.attachments.length &&
+        !message.conversationReferences?.length
+      )
+        return current;
       const mode = demoSubmitMode(chat);
       if (implementation && mode !== "send") return current;
       const next = implementation
@@ -554,7 +581,7 @@ export function useChatDemoWorkspace(
         return chat;
       const settings =
         decision === "allow-session"
-          ? { ...chat.settings, permissions: "session" as const }
+          ? { ...chat.settings, permissions: "full-access" as const }
           : chat.settings;
       return editLast({ ...chat, settings }, (turn) => ({
         ...turn,
@@ -570,14 +597,21 @@ export function useChatDemoWorkspace(
       const index = chat.turns.findIndex(({ id }) => id === turnId);
       if (index < 0) return chat;
       const turn = chat.turns[index];
-      if (!text && !turn.attachments.length) return chat;
+      if (
+        !text &&
+        !turn.attachments.length &&
+        !turn.conversationReferences?.length
+      )
+        return chat;
       const result = appendTurn(
         { ...chat, turns: chat.turns.slice(0, index) },
         {
           id: turn.id,
           text,
           attachments: turn.attachments,
+          conversationReferences: turn.conversationReferences ?? [],
           settings: chat.settings,
+          createdAt: turn.createdAt ?? time,
         },
         time,
       );
@@ -685,12 +719,25 @@ export function useChatDemoWorkspace(
         };
       });
     },
-    setArchived: (ids, archived) =>
-      editSessions((chat) =>
-        ids.includes(chat.id)
-          ? { ...chat, archived, archivedAt: archived ? Date.now() : undefined }
-          : chat,
-      ),
+    setArchived: (ids, archived) => {
+      setState((current) => {
+        const sessions = current.sessions.map((chat) =>
+          ids.includes(chat.id)
+            ? {
+                ...chat,
+                archived,
+                archivedAt: archived ? Date.now() : undefined,
+              }
+            : chat,
+        );
+        if (!archived || !ids.includes(current.activeId))
+          return { ...current, sessions };
+        const fallback =
+          sessions.find((chat) => !chat.transient && !chat.archived) ??
+          sessions.find((chat) => !chat.archived);
+        return { ...current, sessions, activeId: fallback?.id ?? current.activeId };
+      });
+    },
     openInNewWindow: () => undefined,
     delete: (ids) => {
       const time = Date.now();
@@ -740,6 +787,7 @@ export function useChatDemoWorkspace(
       };
     });
   const selectFixture = (scenario: ChatScenario) => {
+    const time = Date.now();
     editActive((chat) => {
       const next =
         scenario === "files"
@@ -763,13 +811,15 @@ export function useChatDemoWorkspace(
         return {
           ...next,
           transient: false,
-          title: "本地演示",
+          title: "当前任务",
           turns: [
             {
               id: `${chat.id}-fixture`,
               text: initialPrompt,
               attachments: [],
+              conversationReferences: [],
               settings: defaultSettings,
+              createdAt: time,
               snapshot: startChatDemo(scenario),
               revision: 0,
               steers: [],
@@ -818,6 +868,28 @@ export function useChatDemoWorkspace(
         ...chat,
         draft: { ...chat.draft, attachments: update(chat.draft.attachments) },
       })),
+    addConversationReference: (reference: ChatComposerReference) =>
+      editActive((chat) => {
+        const references = chat.draft.conversationReferences ?? [];
+        if (references.some((item) => item.id === reference.id)) return chat;
+        return {
+          ...chat,
+          draft: {
+            ...chat.draft,
+            conversationReferences: [...references, reference],
+          },
+        };
+      }),
+    removeConversationReference: (id: string) =>
+      editActive((chat) => ({
+        ...chat,
+        draft: {
+          ...chat.draft,
+          conversationReferences: (chat.draft.conversationReferences ?? []).filter(
+            (item) => item.id !== id,
+          ),
+        },
+      })),
     togglePause: () =>
       editActive((chat) =>
         editLast(chat, (turn) => ({
@@ -831,7 +903,10 @@ export function useChatDemoWorkspace(
       editActive((chat) => ({
         ...chat,
         queue: chat.queue.map((item) =>
-          item.id === id && (text.trim() || item.attachments.length)
+          item.id === id &&
+          (text.trim() ||
+            item.attachments.length ||
+            item.conversationReferences?.length)
             ? { ...item, text: text.trim() }
             : item,
         ),

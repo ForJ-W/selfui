@@ -14,6 +14,8 @@ import {
   type ActionMenuItem,
 } from "@selfui/core";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowDown,
   ArrowUp,
   CircleAlert,
@@ -255,12 +257,44 @@ function orderBy(order: ChatHistoryPreferences["order"], pinned = false) {
       (b.createdAt ?? 0) - (a.createdAt ?? 0);
   return newest;
 }
-function ageLabel(at: number | undefined, now: number) {
-  const day = new Date(now);
-  day.setHours(0, 0, 0, 0);
-  if (at !== undefined && at >= day.getTime()) return "今天";
-  day.setDate(day.getDate() - 1);
-  return at !== undefined && at >= day.getTime() ? "昨天" : "更早";
+const weekdayLabel = new Intl.DateTimeFormat("zh-CN", {
+  weekday: "long",
+});
+const startOfLocalDay = (at: number) => {
+  const date = new Date(at);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+};
+function dateBucket(at: number | undefined, now: number) {
+  if (at === undefined || !Number.isFinite(at))
+    return { key: "undated", title: "更早" };
+  const dayStart = startOfLocalDay(at);
+  const todayStart = startOfLocalDay(now);
+  if (dayStart === todayStart) return { key: `${dayStart}`, title: "今天" };
+  const yesterday = new Date(todayStart);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (dayStart === yesterday.getTime())
+    return { key: `${dayStart}`, title: "昨天" };
+  return {
+    key: `${dayStart}`,
+    title: weekdayLabel.format(new Date(dayStart)),
+  };
+}
+function groupByDate(chats: readonly ChatConversation[], now: number) {
+  const groups = new Map<
+    string,
+    { title: string; items: ChatConversation[] }
+  >();
+  for (const chat of chats) {
+    const bucket = dateBucket(chat.updatedAt ?? chat.createdAt, now);
+    const group = groups.get(bucket.key) ?? {
+      title: bucket.title,
+      items: [],
+    };
+    group.items.push(chat);
+    groups.set(bucket.key, group);
+  }
+  return [...groups].map(([key, group]) => ({ key, ...group }));
 }
 const needsAttention = (chat: ChatConversation) =>
   chat.unread || chat.status === "waiting" || chat.status === "error";
@@ -400,6 +434,11 @@ export function ChatConversationSidebar({
   const selectedIds = conversations
     .filter((chat) => selection?.has(chat.id))
     .map((chat) => chat.id);
+  const selectedChats = conversations.filter((chat) => selection?.has(chat.id));
+  const selectedActive = selectedChats.filter(
+    (chat) => !chat.archived && !chat.temporary,
+  );
+  const selectedArchived = selectedChats.filter((chat) => chat.archived);
   const set = (next: Partial<ChatHistoryPreferences>) =>
     onPreferencesChange({ ...preferences, ...next });
   const clearSelection = () => {
@@ -782,55 +821,60 @@ export function ChatConversationSidebar({
     preferences.grouping === "list"
       ? main
       : main.filter((chat) => !chat.projectId);
-  const historyRecent: ChatSessionGroup = {
-    ...group({
-      id: "section:recent",
-      title: "最近",
-      items: recentChats,
-      emptyLabel: "暂无最近聊天",
-      limit: 10,
-      reorder: manual,
-      options: (
-        <>
-          <ActionMenu
-            label="聊天侧栏选项"
-            trigger={<SidebarOptionsIcon />}
-            items={[
-              organize,
-              sort,
-              ...(preferences.grouping === "list" && onAddProject
-                ? [{ label: "添加项目", onSelect: onAddProject }]
-                : []),
-              ...(onCreateTemporary
-                ? [{ label: "新建临时聊天", onSelect: onCreateTemporary }]
-                : []),
-              {
-                label: "选择聊天",
-                onSelect: () => {
-                  anchor.current = null;
-                  setSelection(new Set());
-                },
-              },
-            ]}
-            modal={false}
-          />
-          {onCreate && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="在最近中新建聊天"
-              title="新聊天"
-              onClick={() => onCreate()}
-            >
-              <SquarePen aria-hidden="true" />
-            </Button>
-          )}
-        </>
-      ),
-    }),
-    ...disclosure("recent"),
-    collapsedStatus: sectionStatus(recentChats),
-  };
+  const recentOptions = (
+    <>
+      <ActionMenu
+        label="聊天侧栏选项"
+        trigger={<SidebarOptionsIcon />}
+        items={[
+          organize,
+          sort,
+          ...(preferences.grouping === "list" && onAddProject
+            ? [{ label: "添加项目", onSelect: onAddProject }]
+            : []),
+          ...(onCreateTemporary
+            ? [{ label: "新建临时聊天", onSelect: onCreateTemporary }]
+            : []),
+          {
+            label: "选择聊天",
+            onSelect: () => {
+              anchor.current = null;
+              setSelection(new Set());
+            },
+          },
+        ]}
+        modal={false}
+      />
+      {onCreate && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="新建聊天"
+          title="新聊天"
+          onClick={() => onCreate()}
+        >
+          <SquarePen aria-hidden="true" />
+        </Button>
+      )}
+    </>
+  );
+  const datedGroups = (
+    chats: readonly ChatConversation[],
+    prefix: string,
+    limit: number,
+  ) =>
+    groupByDate(chats, now).map(({ key, title, items }, index) => {
+      const dated = group({
+        id: `${prefix}:${key}`,
+        title,
+        items,
+        limit,
+        reorder: manual,
+        collapsible: true,
+        options: index === 0 ? recentOptions : undefined,
+      });
+      return { ...dated, collapsedStatus: sectionStatus(items) };
+    });
 
   const baseGroups: ChatSessionGroup[] = preferences.activity
     ? [
@@ -882,22 +926,12 @@ export function ChatConversationSidebar({
               }),
             ]
           : []),
-        ...["今天", "昨天", "更早"].map((title) =>
-          group({
-            id: `recent:${title}`,
-            title,
-            items: visibleRecent.filter(
-              (chat) =>
-                ageLabel(chat.updatedAt ?? chat.createdAt, now) === title,
-            ),
-            limit: 8,
-          }),
-        ),
+        ...datedGroups(visibleRecent, "activity-recent", 8),
       ]
     : [
         ...(pinned.length ? [pinnedGroup()] : []),
         ...(preferences.grouping === "list" ? [] : [historyProjects]),
-        historyRecent,
+        ...datedGroups(recentChats, "recent", 10),
       ];
   const archivedGroup: ChatSessionGroup | undefined =
     preferences.showArchived ?? true
@@ -950,6 +984,38 @@ export function ChatConversationSidebar({
                   disabled: !selectedIds.length || actions.busy,
                   onSelect: () => {
                     markRead(selectedIds);
+                    clearSelection();
+                  },
+                },
+              ]
+            : []),
+          ...(actions.commands.setArchived && selectedActive.length
+            ? [
+                {
+                  label: "归档聊天",
+                  icon: <Archive aria-hidden="true" />,
+                  disabled: actions.busy,
+                  onSelect: () => {
+                    actions.setArchived(
+                      selectedActive.map((chat) => chat.id),
+                      true,
+                    );
+                    clearSelection();
+                  },
+                },
+              ]
+            : []),
+          ...(actions.commands.setArchived && selectedArchived.length
+            ? [
+                {
+                  label: "恢复聊天",
+                  icon: <ArchiveRestore aria-hidden="true" />,
+                  disabled: actions.busy,
+                  onSelect: () => {
+                    actions.setArchived(
+                      selectedArchived.map((chat) => chat.id),
+                      false,
+                    );
                     clearSelection();
                   },
                 },

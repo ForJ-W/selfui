@@ -34,7 +34,7 @@ export const applications: readonly ApplicationDefinition[] = [
       {
         id: "chat",
         name: "Chat",
-        summary: "语音/听写、已归档分组、临时聊天、@ 提及、模型菜单内速度档位、历史搜索、消息排队与 Codex 风格任务时间线示例。完整预览只在浏览器保留聊天文字，不连接模型或执行命令。",
+        summary: "语音/听写、已归档分组、临时聊天、@ 提及、模型菜单内速度档位、历史搜索、消息排队与 Codex 风格任务时间线。",
         preview: "chat",
         componentIds: [
           "chat-page",

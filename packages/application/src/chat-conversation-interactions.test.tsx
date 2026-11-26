@@ -52,13 +52,20 @@ it("shows the activity bell's badge for unread or blocked chats, not for an ordi
   expect(button).toHaveAccessibleName("查看活动");
 });
 
-it("keeps Projects and Recents independent, with real status while collapsed and no footer", async () => {
+it("keeps projects and dated recents independent, with real status while collapsed and no footer", async () => {
   const user = userEvent.setup();
   const create = vi.fn();
   const add = vi.fn();
+  const now = new Date(2026, 10, 25, 12, 0, 0).getTime();
   const conversations: ChatConversation[] = [
-    { id: "p", title: "项目任务", projectId: "project", status: "running" },
-    { id: "r", title: "独立聊天", unread: true },
+    {
+      id: "p",
+      title: "项目任务",
+      projectId: "project",
+      status: "running",
+      updatedAt: now,
+    },
+    { id: "r", title: "独立聊天", unread: true, updatedAt: now },
   ];
   function Sidebar() {
     const [preferences, setPreferences] = useState(chatHistoryDefaults);
@@ -75,12 +82,13 @@ it("keeps Projects and Recents independent, with real status while collapsed and
         onAddProject={add}
         searchOpen={false}
         onSearchOpenChange={() => {}}
+        now={now}
       />
     );
   }
   const { container } = render(<Sidebar />);
   const projects = within(screen.getByRole("region", { name: "项目" }));
-  const recent = within(screen.getByRole("region", { name: "最近" }));
+  const recent = within(screen.getByRole("region", { name: "今天" }));
   expect(projects.getByRole("region", { name: "示例项目" })).toBeVisible();
   expect(recent.getByRole("button", { name: /^独立聊天/ })).toBeVisible();
   expect(recent.queryByRole("button", { name: /^项目任务/ })).toBeNull();
@@ -96,16 +104,91 @@ it("keeps Projects and Recents independent, with real status while collapsed and
   await user.click(projects.getByRole("button", { name: "添加项目" }));
   expect(add).toHaveBeenCalledTimes(1);
 
-  const recentToggle = recent.getByRole("button", { name: "折叠最近" });
+  const recentToggle = recent.getByRole("button", { name: "折叠今天" });
   recentToggle.focus();
   await user.keyboard("{Enter}");
   expect(recentToggle).toHaveAttribute("aria-expanded", "false");
+  expect(
+    recent.queryByRole("button", { name: /^独立聊天/ }),
+  ).toBeNull();
   expect(recent.getByRole("img", { name: "有未读聊天" })).toBeVisible();
-  await user.click(recent.getByRole("button", { name: "在最近中新建聊天" }));
+  await user.click(recent.getByRole("button", { name: "新建聊天" }));
   expect(create).toHaveBeenCalledExactlyOnceWith();
   await user.click(projectToggle);
   expect(projects.getByRole("region", { name: "示例项目" })).toBeVisible();
   expect(projects.queryByRole("img", { name: "运行中" })).toBeNull();
+});
+
+it("groups list and activity chats by local calendar day like the Codex sidebar", () => {
+  const day = (offset: number, hour = 12) => {
+    const value = new Date(2026, 10, 25, hour, 0, 0);
+    value.setDate(value.getDate() + offset);
+    return value.getTime();
+  };
+  const now = day(0, 15);
+  const weekday = new Intl.DateTimeFormat("zh-CN", {
+    weekday: "long",
+  }).format(new Date(day(-3)));
+  const conversations: ChatConversation[] = [
+    { id: "today", title: "今天的聊天", updatedAt: day(0) },
+    { id: "yesterday", title: "昨天的聊天", updatedAt: day(-1) },
+    { id: "weekday", title: "星期聊天", updatedAt: day(-3) },
+    { id: "undated", title: "无日期聊天" },
+  ];
+  function Sidebar({ activity = false }: { activity?: boolean }) {
+    const actions = useChatConversationActions({ conversations, commands: {} });
+    return (
+      <ChatConversationSidebar
+        conversations={conversations}
+        actions={actions}
+        preferences={{
+          ...chatHistoryDefaults,
+          activity,
+          grouping: "list",
+        }}
+        onPreferencesChange={() => {}}
+        onSelect={() => {}}
+        searchOpen={false}
+        onSearchOpenChange={() => {}}
+        now={now}
+      />
+    );
+  }
+  const { rerender } = render(<Sidebar />);
+  expect(
+    within(screen.getByRole("region", { name: "今天" })).getByRole("button", {
+      name: /^今天的聊天/,
+    }),
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "昨天" })).getByRole("button", {
+      name: /^昨天的聊天/,
+    }),
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: weekday })).getByRole("button", {
+      name: /^星期聊天/,
+    }),
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "更早" })).getByRole("button", {
+      name: /^无日期聊天/,
+    }),
+  ).toBeVisible();
+  expect(screen.queryByRole("region", { name: "项目" })).toBeNull();
+
+  rerender(<Sidebar activity />);
+  expect(screen.getByRole("region", { name: "优先事项" })).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "今天" })).getByRole("button", {
+      name: /^今天的聊天/,
+    }),
+  ).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "昨天" })).getByRole("button", {
+      name: /^昨天的聊天/,
+    }),
+  ).toBeVisible();
 });
 
 // Uses only a host callback, with no network, persistence or auto-approved mutation.
@@ -174,13 +257,14 @@ it("finds literal text across inline markup, excludes closed details, and cycles
   expect(close).toHaveBeenCalledOnce();
 });
 
-it("exposes archived recovery, new-window and temporary lifecycle actions", async () => {
+it("archives active chats, restores archived chats and keeps temporary lifecycle actions", async () => {
   const user = userEvent.setup();
   const setArchived = vi.fn();
   const openInNewWindow = vi.fn();
   const createTemporary = vi.fn();
   const conversations: ChatConversation[] = [
-    { id: "active", title: "活跃聊天", temporary: true },
+    { id: "active", title: "活跃聊天" },
+    { id: "temporary", title: "临时聊天", temporary: true },
     { id: "archived", title: "已归档聊天", archived: true },
   ];
   function Sidebar() {
@@ -218,11 +302,16 @@ it("exposes archived recovery, new-window and temporary lifecycle actions", asyn
   await user.click(menu.getByRole("menuitem", { name: "恢复聊天" }));
   expect(setArchived).toHaveBeenCalledWith(["archived"], false);
 
-  const activeRow = screen.getByRole("button", {
-    name: "活跃聊天",
-  });
-  expect(activeRow).toHaveTextContent("临时");
+  const activeRow = screen.getByRole("button", { name: "活跃聊天" });
   fireEvent.contextMenu(activeRow);
+  menu = within(screen.getByRole("menu"));
+  expect(menu.getByRole("menuitem", { name: "归档聊天" })).toBeVisible();
+  await user.click(menu.getByRole("menuitem", { name: "归档聊天" }));
+  expect(setArchived).toHaveBeenCalledWith(["active"], true);
+
+  const temporaryRow = screen.getByRole("button", { name: "临时聊天" });
+  expect(temporaryRow).toHaveTextContent("临时");
+  fireEvent.contextMenu(temporaryRow);
   menu = within(screen.getByRole("menu"));
   expect(menu.getByRole("menuitem", { name: "在新窗口打开" })).toBeVisible();
   expect(menu.queryByRole("menuitem", { name: "归档聊天" })).toBeNull();

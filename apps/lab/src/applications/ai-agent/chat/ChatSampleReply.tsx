@@ -5,7 +5,7 @@ export function SampleReply(props: SampleReplyProps) {
   return (
     <ChatMarkdown
       text={
-        props.visibleChars === 0 ? "正在生成演示回复…" : demoReplyText(props)
+        props.visibleChars === 0 ? "正在生成回复…" : demoReplyText(props)
       }
     />
   );

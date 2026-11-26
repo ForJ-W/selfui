@@ -2,7 +2,7 @@
   --sf-chat-sidebar-width: 300px;
 }
 .sf-chat-conversation-sidebar {
-  padding: 0 12px 8px;
+  padding: 0 8px 8px;
   border-color: var(--sf-chat-sidebar-border, var(--line));
   background: var(--sf-chat-sidebar-surface, var(--surface-soft));
 }
@@ -19,13 +19,12 @@
   --sf-chat-sidebar-label: var(--muted);
 }
 .sf-chat-conversation-sidebar .sf-chat-history-sidebar-heading {
-  min-height: 48px;
+  min-height: 46px;
   padding: 0;
-  padding-inline-start: 4px;
 }
 .sf-chat-conversation-sidebar .sf-chat-history-sidebar-brand {
   color: var(--sf-chat-sidebar-text, var(--ink));
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 24px;
 }
@@ -43,7 +42,7 @@
   gap: 9px;
   padding-inline: 4px;
   color: var(--sf-chat-sidebar-text, var(--ink));
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
 }
 .sf-chat-conversation-sidebar .sf-chat-new-chat > svg {
@@ -52,19 +51,19 @@
   stroke-width: 1.7;
 }
 .sf-chat-conversation-sidebar .sf-chat-session-navigation {
-  gap: 14px;
+  gap: 16px;
   padding-top: 9px;
 }
 .sf-chat-conversation-sidebar .sf-chat-session-group-header {
-  min-height: 32px;
+  min-height: 30px;
   gap: 0;
   padding: 0;
   padding-inline-start: 4px;
 }
 .sf-chat-conversation-sidebar .sf-chat-session-group-title {
   color: var(--sf-chat-sidebar-label, var(--muted));
-  font-size: 14px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
 }
 .sf-chat-conversation-sidebar .sf-chat-session-group-toggle {
   min-height: 28px;
@@ -110,10 +109,12 @@
   min-height: 30px;
   align-items: center;
   padding-block: 4px;
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--sf-chat-sidebar-text, var(--ink));
+  font-size: 13px;
 }
 .sf-chat-conversation-sidebar .sf-chat-session-navigation strong {
+  font-size: 13px;
   font-weight: 400;
 }
 .sf-chat-conversation-sidebar .sf-chat-session-unread,
@@ -387,7 +388,7 @@
 }
 .sf-chat-session-row[data-drop-target] {
   box-shadow: inset 0 2px var(--accent);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .sf-chat-session-activity[data-status="error"] {
   color: var(--danger);

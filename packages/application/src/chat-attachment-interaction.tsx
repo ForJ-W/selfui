@@ -43,10 +43,12 @@ export function useChatAttachmentPicker(
   {
     accept,
     multiple = true,
+    capture,
     label = "选择本地附件",
   }: {
     accept?: string;
     multiple?: boolean;
+    capture?: "user" | "environment";
     label?: string;
   } = {},
 ) {
@@ -59,6 +61,7 @@ export function useChatAttachmentPicker(
         type="file"
         accept={accept}
         multiple={multiple}
+        capture={capture}
         hidden
         aria-label={label}
         onChange={(event) => {

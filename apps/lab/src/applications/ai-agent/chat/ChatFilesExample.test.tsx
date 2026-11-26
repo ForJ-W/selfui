@@ -12,7 +12,7 @@ it("shows four independently reviewable changes and two removable composer thumb
   expect(summary).toHaveTextContent("4 个文件已更改");
   expect(within(summary).getAllByRole("listitem")).toHaveLength(4);
   expect(within(summary.querySelector("header")!).getByRole("button", { name: "查看更改" })).toBeVisible();
-  const input = screen.getByRole("textbox", { name: "输入演示消息" });
+  const input = screen.getByRole("textbox", { name: "输入消息" });
   fireEvent.change(input, { target: { value: "保留这条草稿" } });
   const composer = input.closest("form")!;
   expect(composer.querySelectorAll(".sf-chat-attachments li")).toHaveLength(2);
@@ -45,7 +45,7 @@ it("shows four independently reviewable changes and two removable composer thumb
     }),
   );
   expect(composer.querySelectorAll(".sf-chat-attachments li")).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "发送演示消息" }));
+  fireEvent.click(screen.getByRole("button", { name: "发送消息" }));
   expect(
     within(screen.getByLabelText("当前对话")).getByRole("button", {
       name: `预览 ${chatAttachmentExamples[1].name}`,
@@ -65,7 +65,7 @@ it("restores the fixture idempotently without replacing the draft or host-select
     const { container } = render(<ChatExample embeddedPreview />);
     const input = screen.getByRole("textbox");
     fireEvent.change(input, { target: { value: "第一行\n第二行" } });
-    fireEvent.change(screen.getByLabelText("选择本地附件"), {
+    fireEvent.change(screen.getByLabelText("选择文件"), {
       target: { files: [new File(["metadata"], "notes.txt")] },
     });
     const selectFiles = () =>

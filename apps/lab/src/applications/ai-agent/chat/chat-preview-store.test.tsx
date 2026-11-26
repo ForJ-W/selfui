@@ -168,6 +168,54 @@ it("prunes retired new-api samples while preserving unrelated user chats", () =>
     ),
   ).toHaveLength(1);
 });
+
+it("migrates retired demo copy from saved chat labels and attachments", () => {
+  vi.useFakeTimers();
+  const { result } = renderHook(() =>
+    useChatDemoWorkspace("测试聊天", "complete", 1),
+  );
+  const saved = snapshotChatPreview(result.current.state, chatHistoryDefaults);
+  const session = saved.workspace.sessions[0];
+  const restored = restoreChatPreview({
+    ...saved,
+    workspace: {
+      ...saved.workspace,
+      projects: saved.workspace.projects.map((project) =>
+        project.id === "docs-site"
+          ? { ...project, connection: "示例远程连接" }
+          : project,
+      ),
+      sessions: saved.workspace.sessions.map((chat) =>
+        chat.id === session.id
+          ? {
+              ...chat,
+              title: "本地演示",
+              description: "已结束的历史会话，用于演示已归档分组和恢复入口。",
+              draft: {
+                ...chat.draft,
+                attachments: [
+                  { id: "legacy-file", name: "notes.txt", detail: "12 B · 仅本地" },
+                ],
+              },
+            }
+          : chat,
+      ),
+    },
+  });
+  const migrated = restored.workspace.sessions.find(
+    (chat) => chat.id === session.id,
+  );
+  expect(migrated).toMatchObject({
+    title: "当前任务",
+    description: "已结束的历史会话，可在归档中恢复。",
+  });
+  expect(migrated?.draft.attachments[0]?.detail).toBe("12 B");
+  expect(
+    restored.workspace.projects.find((project) => project.id === "docs-site")
+      ?.connection,
+  ).toBe("远程连接");
+});
+
 it("fails back to memory if the browser refuses local storage", async () => {
   vi.stubGlobal("indexedDB", {
     open: () => {

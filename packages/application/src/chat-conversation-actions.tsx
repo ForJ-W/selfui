@@ -9,6 +9,7 @@ import {
 } from "@selfui/core";
 import {
   AppWindow,
+  Archive,
   ArchiveRestore,
   Check,
   Clipboard,
@@ -212,6 +213,13 @@ export function useChatConversationActions({
         disabled,
         onSelect: () => setArchived([chat.id], false),
       });
+    else if (commands.setArchived && !chat.temporary)
+      items.push({
+        label: "归档聊天",
+        icon: <Archive aria-hidden="true" />,
+        disabled,
+        onSelect: () => setArchived([chat.id], true),
+      });
     if (commands.delete)
       items.push({
         label: "永久删除",
@@ -357,6 +365,7 @@ export function useChatConversationActions({
     itemsFor,
     rename,
     remove,
+    setArchived,
     run,
     report: (text: string) => setFeedback({ text }),
     dialogs,

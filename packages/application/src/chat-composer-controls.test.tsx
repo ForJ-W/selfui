@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type FormEvent } from "react";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import {
   ChatComposer,
   ChatComposerAttachmentsMenu,
@@ -10,6 +10,8 @@ import {
   ChatComposerSpeedPicker,
   ChatMessageQueue,
 } from "./index";
+
+afterEach(() => vi.unstubAllGlobals());
 
 it("uses one keyboard-accessible settings trigger for effort and model without sending", async () => {
   const user = userEvent.setup();
@@ -362,6 +364,46 @@ it("puts fast mode at the top-left, uses a reasoning slider, and keeps the stand
     name: "快速模式，Fast",
   });
   expect(speedToggle).toBeVisible();
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  vi.spyOn(speedToggle, "getBoundingClientRect").mockReturnValue({
+    x: 20,
+    y: 200,
+    width: 32,
+    height: 32,
+    top: 200,
+    right: 52,
+    bottom: 232,
+    left: 20,
+    toJSON: () => ({}),
+  });
+  fireEvent.pointerEnter(speedToggle);
+  const speedTooltip = screen.getByRole("tooltip");
+  expect(speedTooltip).toHaveTextContent("Fast更快响应");
+  expect(speedTooltip.parentElement).toBe(document.body);
+  expect(speedTooltip).toHaveAttribute("data-placement", "top");
+  expect(speedTooltip).toHaveAttribute("data-ready");
+  expect(speedToggle).toHaveAttribute("aria-describedby", speedTooltip.id);
+  fireEvent.pointerLeave(speedToggle);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  expect(speedToggle).not.toHaveAttribute("aria-describedby");
+  vi.mocked(speedToggle.getBoundingClientRect).mockReturnValue({
+    x: 20,
+    y: 20,
+    width: 32,
+    height: 32,
+    top: 20,
+    right: 52,
+    bottom: 52,
+    left: 20,
+    toJSON: () => ({}),
+  });
+  fireEvent.focus(speedToggle);
+  expect(screen.getByRole("tooltip")).toHaveAttribute(
+    "data-placement",
+    "bottom",
+  );
+  fireEvent.blur(speedToggle);
+  expect(screen.queryByRole("tooltip")).toBeNull();
   expect(menu.queryByRole("menuitemradio", { name: "SelfUI" })).toBeNull();
   expect(
     menu.getByText("最近使用").closest(".sf-chat-composer-model-panel"),
@@ -421,7 +463,7 @@ it("puts fast mode at the top-left, uses a reasoning slider, and keeps the stand
   await user.click(modelViewToggle);
   expect(viewport).toHaveAttribute("data-view", "model");
   expect(menu.getByText("最近使用")).toBeVisible();
-  expect(menu.getByText("更快响应")).toBeInTheDocument();
+  expect(screen.queryByRole("tooltip")).toBeNull();
   expect(menu.getByRole("menuitemradio", { name: "SelfUI" })).toBeVisible();
   expect(menu.queryByRole("slider", { name: "推理强度" })).toBeNull();
   await user.click(menu.getByRole("menuitem", { name: /SelfUI.*High.*Fast/ }));
@@ -438,16 +480,25 @@ it("puts fast mode at the top-left, uses a reasoning slider, and keeps the stand
   );
   expect(standaloneSpeed).toHaveBeenCalledWith("ultrafast");
 });
-it("only exposes host-provided folder, screenshot, appshot and remote-file sources", async () => {
+it("offers separate photo and file actions and keeps optional host sources opt-in", async () => {
   const user = userEvent.setup();
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const photos = vi.fn();
   const files = vi.fn();
+  const photo = vi.fn();
   const folder = vi.fn();
   const screenshot = vi.fn();
   const appshot = vi.fn();
   const remote = vi.fn();
   render(
     <ChatComposerAttachmentsMenu
+      onChoosePhotos={photos}
       onChooseFiles={files}
+      onTakePhoto={photo}
       onChooseFolder={folder}
       onTakeScreenshot={screenshot}
       onCaptureAppshot={appshot}
@@ -456,19 +507,63 @@ it("only exposes host-provided folder, screenshot, appshot and remote-file sourc
   );
   await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
   const menu = within(screen.getByRole("menu"));
-  expect(menu.getByRole("menuitem", { name: "添加文件或图片" })).toBeVisible();
+  expect(menu.getByRole("menuitem", { name: "照片" })).toBeVisible();
+  expect(menu.getByRole("menuitem", { name: "文件" })).toBeVisible();
+  expect(menu.queryByRole("menuitem", { name: "拍照" })).toBeNull();
   expect(menu.getByRole("menuitem", { name: "添加文件夹" })).toBeVisible();
   expect(menu.getByRole("menuitem", { name: "截取屏幕" })).toBeVisible();
   expect(menu.getByRole("menuitem", { name: "截取应用窗口" })).toBeVisible();
   expect(
     menu.getByRole("menuitem", { name: "从远程连接添加文件" }),
   ).toBeVisible();
-  await user.click(menu.getByRole("menuitem", { name: "从远程连接添加文件" }));
-  expect(remote).toHaveBeenCalledOnce();
+  await user.click(menu.getByRole("menuitem", { name: "照片" }));
+  expect(photos).toHaveBeenCalledOnce();
   expect(files).not.toHaveBeenCalled();
+  expect(photo).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+  await user.click(
+    within(screen.getByRole("menu")).getByRole("menuitem", { name: "文件" }),
+  );
+  expect(files).toHaveBeenCalledOnce();
+
+  await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+  const reopened = within(screen.getByRole("menu"));
+  await user.click(
+    reopened.getByRole("menuitem", { name: "从远程连接添加文件" }),
+  );
+  expect(remote).toHaveBeenCalledOnce();
   expect(folder).not.toHaveBeenCalled();
   expect(screenshot).not.toHaveBeenCalled();
   expect(appshot).not.toHaveBeenCalled();
+});
+
+it("puts a host-provided camera action first only on mobile layouts", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const photos = vi.fn();
+  const files = vi.fn();
+  const camera = vi.fn();
+  render(
+    <ChatComposerAttachmentsMenu
+      onChoosePhotos={photos}
+      onChooseFiles={files}
+      onTakePhoto={camera}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "添加上下文和附件" }));
+  const menu = within(screen.getByRole("menu"));
+  expect(menu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(
+    ["拍照", "照片", "文件"],
+  );
+  await user.click(menu.getByRole("menuitem", { name: "拍照" }));
+  expect(camera).toHaveBeenCalledOnce();
+  expect(photos).not.toHaveBeenCalled();
+  expect(files).not.toHaveBeenCalled();
 });
 it("routes Ctrl/Cmd+Enter to background submit while keeping normal Enter on the form", async () => {
   const user = userEvent.setup();

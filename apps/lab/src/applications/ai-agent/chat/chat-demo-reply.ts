@@ -28,7 +28,7 @@ const blocks: readonly ReplyBlock[] = [
   {
     kind: "paragraph",
     segments: [
-      { text: "示例文件为 " },
+      { text: "文件为 " },
       { text: "composer.tsx", format: "code" },
       { text: "，关键布局如下：" },
     ],
@@ -47,13 +47,11 @@ const blocks: readonly ReplyBlock[] = [
     segments: [
       { text: "pnpm test -- composer", format: "code" },
       { text: "：" },
-      { text: "4 项模拟测试通过", format: "strong" },
-      { text: "。这里只展示固定测试输出，不代表执行了测试。" },
+      { text: "4 项测试通过", format: "strong" },
+      { text: "。" },
     ],
   },
 ];
-export const customReplyNote =
-  "本地模拟回复。输入只用于展示消息，不会调用模型或执行任务。";
 export const richReplyRows = [
   ["单行", "编辑区保持紧凑"],
   ["多行", "编辑区在上，操作在下"],
@@ -84,16 +82,13 @@ const markdown = blocks
 export const demoReplyLength = markdown.length;
 export type SampleReplyProps = {
   rich?: boolean;
-  custom: boolean;
   visibleChars?: number;
 };
 export function demoReplyText({
   rich,
-  custom,
   visibleChars = demoReplyLength,
 }: SampleReplyProps) {
   const paragraphs = [markdown.slice(0, Math.max(0, visibleChars))];
-  if (custom) paragraphs.unshift(customReplyNote);
   if (rich)
     paragraphs.push(
       `| 场景 | 预期行为 |\n| --- | --- |\n${richReplyRows.map((row) => `| ${row.join(" | ")} |`).join("\n")}`,

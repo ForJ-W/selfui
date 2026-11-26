@@ -19,7 +19,7 @@ it.each([
     render(<FeaturePreviewDocument search={search} />);
     expect(await screen.findByRole("heading", { name: heading })).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "主要导航" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "本地演示控制" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "预览控制" })).toBeNull();
   },
 );
 
