@@ -5,13 +5,14 @@ import type {
 } from "@selfui/application";
 import { demoReplyLength } from "./chat-demo-reply";
 import { extraChatChangeExamples } from "../../../fixtures/chat-changes";
+import { chatReviewCases } from "../../../fixtures/chat-review-cases";
 
 export const chatScenarios = [
   ["files", "多文件与附件"],
   ["many-files", "大量文件（32）"],
   ["complete", "完成回复"],
   ["replay", "完整过程"],
-  ["thinking", "思考中"],
+  ["thinking", "正在思考"],
   ["command", "命令执行中"],
   ["tools", "工具与文件"],
   ["streaming", "流式回复"],
@@ -19,6 +20,14 @@ export const chatScenarios = [
   ["approval", "等待批准"],
   ["stopped", "主动停止"],
   ["rich", "丰富内容"],
+  ["empty", "新建会话"],
+  ["images", "图像与预览"],
+  ["image-states", "图像加载与失败"],
+  ["review-cases", "文件审阅边界"],
+  ["plan", "计划提案"],
+  ["search", "代码搜索与读取"],
+  ["mcp", "网页与 MCP 工具"],
+  ["denied", "批准已拒绝"],
 ] as const;
 export type ChatScenario = (typeof chatScenarios)[number][0];
 export const initialPrompt =
@@ -97,6 +106,8 @@ export const demoChangedFiles: readonly ChatReviewFile[] = [
 const demoManyChangedFiles = [...demoChangedFiles, ...extraChatChangeExamples];
 
 export function demoChangesFor(scenario: ChatScenario): readonly ChatReviewFile[] {
+  if (["empty", "images", "image-states", "plan", "search", "mcp", "denied"].includes(scenario)) return [];
+  if (scenario === "review-cases") return [demoFile, ...chatReviewCases];
   if (scenario === "many-files") return demoManyChangedFiles;
   if (scenario === "files") return demoChangedFiles;
   return [demoFile];
@@ -169,7 +180,9 @@ export const startChatDemo = (scenario: ChatScenario): ChatDemoSnapshot => ({ sc
 /** All progress is synthetic; derive each turn independently of which chat is on screen. */
 export function getChatDemo({ scenario, paused, elapsedMs, stopped }: ChatDemoSnapshot) {
   // The large dataset uses the existing completed file-review presentation.
-  const presentation = scenario === "many-files" ? "files" : scenario;
+  const presentation = scenario === "many-files" || scenario === "review-cases"
+    ? "files"
+    : scenario === "empty" || scenario === "plan" ? "complete" : scenario;
   const view =
     presentation === "replay"
       ? replayView(elapsedMs)

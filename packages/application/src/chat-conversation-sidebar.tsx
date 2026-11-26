@@ -647,6 +647,7 @@ export function ChatConversationSidebar({
       });
     return menu.length ? (
       <ActionMenu
+        contentClassName="sf-chat-action-menu"
         label={`${title}选项`}
         trigger={<SidebarOptionsIcon />}
         items={menu}
@@ -661,6 +662,7 @@ export function ChatConversationSidebar({
       items: pinned,
       options: (
         <ActionMenu
+          contentClassName="sf-chat-action-menu"
           label="置顶聊天选项"
           trigger={<SidebarOptionsIcon />}
           items={[
@@ -794,6 +796,7 @@ export function ChatConversationSidebar({
     actions: (
       <>
         <ActionMenu
+          contentClassName="sf-chat-action-menu"
           label={
             preferences.grouping === "connection"
               ? "连接侧栏选项"
@@ -824,6 +827,7 @@ export function ChatConversationSidebar({
   const recentOptions = (
     <>
       <ActionMenu
+        contentClassName="sf-chat-action-menu"
         label="聊天侧栏选项"
         trigger={<SidebarOptionsIcon />}
         items={[
@@ -886,6 +890,7 @@ export function ChatConversationSidebar({
           options: (
             <>
               <ActionMenu
+                contentClassName="sf-chat-action-menu"
                 label="活动视图选项"
                 trigger={<SidebarOptionsIcon />}
                 items={activityOptions}
@@ -973,6 +978,7 @@ export function ChatConversationSidebar({
     <div className="sf-chat-history-selection" aria-label="所选聊天">
       <span role="status">已选 {selectedIds.length} 个</span>
       <ActionMenu
+        contentClassName="sf-chat-action-menu"
         label="批量操作"
         trigger={<SlidersHorizontal aria-hidden="true" />}
         modal={false}

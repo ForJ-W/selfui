@@ -874,6 +874,25 @@ describe("checkbox fields and groups", () => {
 });
 
 describe("code and tabs accessibility", () => {
+  it("keeps optional tab actions beside the tablist and before the panel in keyboard order", () => {
+    const action = vi.fn();
+    const change = vi.fn();
+    render(
+      <Tabs value="diff" onValueChange={change} tabs={[{ value: "diff", label: "差异" }]} actions={<button onClick={action}>复制</button>}>
+        文件差异
+      </Tabs>,
+    );
+    const tabs = screen.getByRole("tablist");
+    const copy = screen.getByRole("button", { name: "复制" });
+    expect(tabs.parentElement).toHaveClass("ui-tabs-bar");
+    expect(tabs).not.toContainElement(copy);
+    expect(tabs.nextElementSibling).toContainElement(copy);
+    expect(tabs.parentElement?.nextElementSibling).toHaveAttribute("role", "tabpanel");
+    fireEvent.click(copy);
+    expect(action).toHaveBeenCalledOnce();
+    expect(change).not.toHaveBeenCalled();
+  });
+
   it("uses a neutral fallback tab list name when none is provided", () => {
     render(
       <Tabs

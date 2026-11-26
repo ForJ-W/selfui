@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import {
   ChatConversationSidebar,
   ChatMessage,
   ChatThread,
+  ChatToolCall,
   chatHistoryDefaults,
   useChatConversationActions,
   type ChatConversation,
@@ -255,6 +256,24 @@ it("finds literal text across inline markup, excludes closed details, and cycles
   expect(screen.getByText("1 / 2")).toBeVisible();
   fireEvent.keyDown(field, { key: "Escape" });
   expect(close).toHaveBeenCalledOnce();
+});
+
+it("refreshes find results when details become inert or visible and names the no-match state", async () => {
+  render(
+    <ChatThread find={{ open: true, onClose: vi.fn() }}>
+      <ChatMessage speaker="assistant">
+        <ChatToolCall label="切换详情" status="complete"><p>unique-needle</p></ChatToolCall>
+      </ChatMessage>
+    </ChatThread>,
+  );
+  const field = screen.getByRole("textbox", { name: "在此聊天中查找" });
+  fireEvent.change(field, { target: { value: "unique-needle" } });
+  expect(screen.getByLabelText("没有匹配的内容")).toHaveTextContent("0 / 0");
+  fireEvent.click(screen.getByRole("button", { name: "切换详情" }));
+  await waitFor(() => expect(screen.getByText("1 / 1")).toBeVisible());
+  fireEvent.click(screen.getByRole("button", { name: "切换详情" }));
+  await waitFor(() => expect(screen.getByLabelText("没有匹配的内容")).toHaveTextContent("0 / 0"));
+  expect(screen.getByRole("button", { name: "下一处" })).toBeDisabled();
 });
 
 it("archives active chats, restores archived chats and keeps temporary lifecycle actions", async () => {

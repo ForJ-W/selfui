@@ -6,6 +6,7 @@
 @import "./chat-composer.css";
 @import "./chat-voice.css";
 @import "./chat-parts.css";
+@import "./chat-action-menu.css";
 @import "./chat-conversation-sidebar.css";
 @import "./chat-composer-interaction.css";
 @import "./resource-workspace.css";

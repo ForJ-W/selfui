@@ -51,6 +51,7 @@ import {
   type ChatScenario,
 } from "./chat-demo";
 import { demoReplyText } from "./chat-demo-reply";
+import { chatCaseMessages, isChatCaseScenario } from "./chat-demo-cases";
 import {
   demoSubmitMode,
   latestTurn,
@@ -163,20 +164,22 @@ function exportTranscript(session: DemoSession) {
         ? proposedPlan
             .map(({ title }, index) => `${index + 1}. ${title}`)
             .join("\n")
-        : isDemoFinished(demo) ||
-            demo.hasPartialReply ||
-            demo.view === "streaming"
-          ? demoReplyText({
-              rich: demo.view === "rich",
-              visibleChars: isDemoFinished(demo)
-                ? undefined
-                : demo.streamLength,
-            })
-          : demo.view === "failed"
-            ? "运行失败。"
-            : demo.view === "stopped"
-              ? "运行已停止。"
-              : "尚未完成。";
+        : isChatCaseScenario(demo.scenario)
+          ? chatCaseMessages[demo.scenario]
+          : isDemoFinished(demo) ||
+              demo.hasPartialReply ||
+              demo.view === "streaming"
+            ? demoReplyText({
+                rich: demo.view === "rich",
+                visibleChars: isDemoFinished(demo)
+                  ? undefined
+                  : demo.streamLength,
+              })
+            : demo.view === "failed"
+              ? "运行失败。"
+              : demo.view === "stopped"
+                ? "运行已停止。"
+                : "尚未完成。";
       return [
         `## 用户\n\n${draft(turn)}`,
         ...turn.steers.map((message) => `## 用户（引导）\n\n${draft(message)}`),
@@ -426,7 +429,7 @@ function ChatExampleView({
   useChatPreviewFrame(
     embeddedPreview,
     {
-      scenario: demo.scenario,
+      scenario: activeTurn ? demo.scenario : "empty",
       canPause: demo.canPause,
       paused: demo.paused,
       speed,
@@ -744,7 +747,7 @@ function ChatExampleView({
                   review={
                     activeTurn && {
                       open: workspace.reviewOpen,
-                      disabled: !finished,
+                      disabled: !finished || !currentFiles.length,
                       onToggle: reviewChanges,
                       label: "查看文件差异",
                     }
@@ -822,7 +825,7 @@ function ChatExampleView({
                           onRetry={
                             recent ? () => host.runAgain(turn.id) : undefined
                           }
-                          onStop={recent ? host.stop : undefined}
+                          onDeny={recent ? host.deny : undefined}
                           onApprove={
                             recent
                               ? (decision) => host.runAgain(turn.id, decision)

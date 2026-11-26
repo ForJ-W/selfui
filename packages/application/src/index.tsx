@@ -576,7 +576,7 @@ export { DataWorkspace, FormGrid, InlineNote, MetadataSummary } from "./data-wor
 
 export { ChatThread, ChatActivity, ChatTaskRun, ChatExecutionGroup, ChatPlan, ChatToolCall, ChatCommandOutput, ChatImageActivity, ChatActivityIcon, ChatFileDiff, ChatApproval, ChatMessageActions, formatChatTaskDuration, type ChatActivityStatus, type ChatPlanItem, type ChatPlanItemStatus, type ChatToolKind, type ChatDiffLine, type ChatApprovalDecision } from "./chat-activity";
 
-export { ChatResponse, ChatFollowUps, ChatSessionNavigation, ChatHistorySidebar, ChatRunNotice, ChatFileList, type ChatFollowUpItem, type ChatSessionItem, type ChatSessionGroup, type ChatHistorySidebarProps, type ChatFileItem } from "./chat-parts";
+export { ChatResponse, ChatFollowUps, ChatSessionNavigation, ChatHistorySidebar, ChatThinking, ChatRunNotice, ChatFileList, type ChatFollowUpItem, type ChatSessionItem, type ChatSessionGroup, type ChatHistorySidebarProps, type ChatFileItem } from "./chat-parts";
 export { ChatConversationSidebar, chatHistoryDefaults, type ChatConversationSidebarProps, type ChatHistoryPreferences } from "./chat-conversation-sidebar";
 export { ChatActivityViewButton } from "./chat-activity-view-button";
 export { useChatConversationActions, type ChatConversationActions, type ChatConversationCommands, type ChatConversation, type ChatConversationProject } from "./chat-conversation-actions";

@@ -394,6 +394,7 @@ export function ChatMessageQueue({
               )}
               {menu.length > 0 && (
                 <ActionMenu
+                  contentClassName="sf-chat-action-menu"
                   trigger={<Ellipsis aria-hidden="true" />}
                   label={`第 ${index + 1} 条排队消息的操作`}
                   items={menu}

@@ -1907,6 +1907,7 @@ export function Tabs({
   onValueChange,
   tabs,
   children,
+  actions,
   size = "default",
   className,
   "aria-label": ariaLabel,
@@ -1915,43 +1916,59 @@ export function Tabs({
   onValueChange: (value: string) => void;
   tabs: { value: string; label: string }[];
   children: ReactNode;
+  actions?: ReactNode;
   size?: ControlSize;
   className?: string;
   "aria-label"?: string;
 }) {
+  const hasActions = actions != null;
+  // The action bar changes the available width; measure it before painting.
   const { ref: listRef, box } = useSlidingHighlight<HTMLDivElement>(
-    value,
+    `${hasActions}:${value}`,
     '[data-state="active"]',
   );
   const contentRef = useTabContentMotion(value);
+  const list = (
+    <TabsPrimitive.List
+      ref={listRef}
+      className={cn("ui-tabs", className)}
+      data-size={size}
+      data-sliding={box ? "" : undefined}
+      aria-label={ariaLabel ?? "标签页"}
+    >
+      <span
+        aria-hidden="true"
+        className="ui-tabs-indicator"
+        style={
+          box
+            ? {
+                transform: `translateX(${box.left}px)`,
+                width: box.width,
+                opacity: 1,
+              }
+            : { opacity: 0 }
+        }
+      />
+      {tabs.map((tab) => (
+        <TabsPrimitive.Trigger
+          key={tab.value}
+          value={tab.value}
+          className="ui-tab"
+        >
+          {tab.label}
+        </TabsPrimitive.Trigger>
+      ))}
+    </TabsPrimitive.List>
+  );
   return (
     <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
-      <TabsPrimitive.List
-        ref={listRef}
-        className={cn("ui-tabs", className)}
+      <div
+        className={hasActions ? "ui-tabs-bar" : "ui-tabs-plain"}
         data-size={size}
-        data-sliding={box ? "" : undefined}
-        aria-label={ariaLabel ?? "标签页"}
       >
-        <span
-          aria-hidden="true"
-          className="ui-tabs-indicator"
-          style={
-            box
-              ? { transform: `translateX(${box.left}px)`, width: box.width, opacity: 1 }
-              : { opacity: 0 }
-          }
-        />
-        {tabs.map((tab) => (
-          <TabsPrimitive.Trigger
-            key={tab.value}
-            value={tab.value}
-            className="ui-tab"
-          >
-            {tab.label}
-          </TabsPrimitive.Trigger>
-        ))}
-      </TabsPrimitive.List>
+        {list}
+        {hasActions && <div className="ui-tabs-actions">{actions}</div>}
+      </div>
       <TabsPrimitive.Content
         ref={contentRef}
         value={value}
@@ -1962,6 +1979,7 @@ export function Tabs({
     </TabsPrimitive.Root>
   );
 }
+
 export function KeyValue({
   items,
   size = "default",

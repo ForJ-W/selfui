@@ -255,8 +255,22 @@ describe("local chat application", () => {
   });
 
   it("does not invent successful tool calls when stopped during thinking", () => {
-    render(<ChatExample initialScenario="thinking" />);
+    vi.useFakeTimers();
+    const { container } = render(<ChatExample initialScenario="thinking" />);
+    const thinking = screen.getByText("正在思考", {
+      selector: ".sf-chat-thinking-label",
+    });
+    expect(thinking).toBeVisible();
+    expect(thinking.closest(".sf-chat-task-run")).toBeNull();
+    expect(thinking.closest("[aria-busy='true']")).toBeNull();
+    expect(container.querySelector(".sf-chat-task-run")).toBeNull();
+    expect(screen.queryByRole("group", { name: "回复操作" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "停止" }));
+    act(() => vi.advanceTimersByTime(60000));
+    expect(thinking).not.toBeInTheDocument();
+    expect(screen.getByText("已停止思考，尚未生成回复。")).toBeVisible();
+    expect(container.querySelector(".sf-chat-task-run")).toBeNull();
+    expect(screen.queryByRole("button", { name: "复制回复" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: /Ran pnpm/ }),
     ).not.toBeInTheDocument();
@@ -269,15 +283,23 @@ describe("local chat application", () => {
     const rows = () =>
       Array.from(container.querySelectorAll(".sf-chat-tool > button"));
     const moving = () => [...container.querySelectorAll("button[data-live]")];
+    const thinking = container.querySelector(".sf-chat-thinking");
+    expect(thinking).toHaveTextContent(/^正在思考$/);
+    expect(thinking).not.toHaveAttribute("data-paused");
+    expect(container.querySelector(".sf-chat-task-run")).toBeNull();
     dispatch({ action: "pause" });
     act(() => vi.advanceTimersByTime(60000));
-    expect(
-      container.querySelector(".sf-chat-task-run > button"),
-    ).toHaveTextContent(/已暂停/);
+    expect(thinking).toHaveTextContent(/^已暂停思考$/);
+    expect(thinking).toHaveAttribute("data-paused");
+    expect(container.querySelector(".sf-chat-task-run")).toBeNull();
     expect(rows()).toHaveLength(0);
     dispatch({ action: "pause" });
+    expect(thinking).toHaveTextContent(/^正在思考$/);
+    expect(thinking).not.toHaveAttribute("data-paused");
 
     act(() => vi.advanceTimersByTime(1200));
+    expect(thinking).not.toBeInTheDocument();
+    expect(container.querySelector(".sf-chat-task-run")).not.toBeNull();
     expect(rows()).toHaveLength(2);
     expect(
       screen.getByRole("button", { name: "已查看 1 张图像" }),
@@ -291,7 +313,8 @@ describe("local chat application", () => {
       act(() => vi.advanceTimersByTime(400));
       expect(moving()).toEqual([screen.getByRole("button", { name: `正在读取 ${file}` })]);
       expect(first).toHaveAccessibleName("已读取 composer.tsx");
-      expect(first.querySelector(".sf-chat-turning-page")).toBeNull();
+      expect(first.querySelector(".sf-chat-turning-page")).not.toBeNull();
+      expect(first.querySelector(".sf-chat-tool-icon-file")).not.toHaveAttribute("data-active");
     }
     act(() => vi.advanceTimersByTime(400));
     const command = () =>
@@ -385,7 +408,9 @@ describe("local chat application", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "拒绝" })),
     );
-    expect(screen.getByText(/已停止，已生成的内容已保留/)).toBeVisible();
+    expect(screen.getByText(/已拒绝推送请求。命令未执行/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "已拒绝 git push origin main" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "命令输出" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "允许一次" }),
     ).not.toBeInTheDocument();
@@ -398,7 +423,10 @@ describe("local chat application", () => {
     expect(screen.getByText("退出码 1")).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent("命令执行失败");
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
-    expect(screen.getByRole("button", { name: /正在处理/ })).toBeVisible();
+    expect(
+      screen.getByText("正在思考", { selector: ".sf-chat-thinking-label" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: /正在处理/ })).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "验证" }),
     ).not.toBeInTheDocument();

@@ -257,7 +257,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-image-activity",
     "ChatImageActivity",
-    "“已查看 N 张图像”活动行与紧凑画廊；缩略图只在加载完成后进入布局，可打开公共图片预览。",
+    "图像活动与紧凑画廊；加载中保留占位，失败仍可打开原图，缺少预览时不留空白。",
     `<ChatImageActivity
   items={images}
   status="complete"
@@ -270,7 +270,7 @@ export const chatDocs: ComponentDoc[] = [
         "仅 image.src 非空的附件进入画廊。",
         true,
       ),
-      prop("imageCount", "number", "可选宿主计数；缺省使用有效图片数量。"),
+      prop("imageCount", "number", "可选宿主计数；超出有效图片数量的部分显示占位，最多 4 个后汇总，不请求虚构 URL。"),
       prop("label", "ReactNode", "可选完整摘要；缺省生成“已查看 N 张图像”。"),
       prop(
         "status",
@@ -280,7 +280,7 @@ export const chatDocs: ComponentDoc[] = [
       prop(
         "defaultOpen / open / onOpenChange",
         "boolean / boolean / (open: boolean) => void",
-        "控制画廊展开；与其它活动行共用公开折叠语义。",
+        "默认展开画廊；可显式折叠或受控，与其它活动行共用公开折叠语义。",
       ),
     ],
     [
@@ -420,6 +420,25 @@ export const chatDocs: ComponentDoc[] = [
     ["不会自动提交、发送、执行命令或保存建议状态。"],
   ),
   chatDoc(
+    "chat-thinking",
+    "ChatThinking",
+    "等待回复时独立显示浅灰色“正在思考”，不带图标、用时或折叠按钮。",
+    `<ChatThinking paused={paused} />`,
+    [
+      prop("paused", "boolean", "暂停时显示暂停文案并停止文字动效；默认 false。"),
+      prop(
+        "label / pausedLabel",
+        "string / string",
+        "默认“正在思考”/“已暂停思考”，可由宿主提供本地化文案。",
+      ),
+      prop("className", "string", "可选附加样式类。"),
+    ],
+    [
+      "宿主在收到回复、开始工具执行、停止或失败时移除此状态；组件不会创建计时器、生成思考内容或请求模型。",
+      "使用礼貌的 status 公告；减少动态、强制颜色和关闭动效时保留静态可读文字。",
+    ],
+  ),
+  chatDoc(
     "chat-activity",
     "ChatActivity",
     "执行过程摘要、状态与独立折叠。",
@@ -556,7 +575,7 @@ export const chatDocs: ComponentDoc[] = [
       prop(
         "kind",
         '"command" | "file" | "search" | "edit" | "tool" | "network" | "approval"',
-        "展示类型；command 使用方形终端标识，file 使用文档图标。",
+        "展示类型；command 使用终端，file 使用书本（运行时翻页），edit 使用纸张与笔，tool 使用扳手。",
       ),
       prop(
         "status / meta / defaultOpen",
@@ -611,14 +630,14 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-command-output",
     "ChatCommandOutput",
-    "极浅 Shell 卡片：只读命令正文、可选目录、换行/复制和明确退出状态。",
+    "紧凑 Shell 卡片：只读命令与输出，退出状态对齐最后一行右侧，复制独立占位，不另设底栏。",
     `<ChatCommandOutput command="npm test" output={output} directory={cwd} exitCode={1} />`,
     [
       prop("command / output", "string", "传入命令和累计输出。只渐显运行期间新追加的小段文字；历史和替换文本直接显示，向上阅读时不抢滚动。", true),
       prop(
         "directory",
         "string",
-        "可选的工作目录标签，宽窄视图均展示；不读取实际路径。",
+        "可选工作目录，保存在 Shell 标题的提示中；不读取实际路径。",
       ),
       prop("status", "ChatActivityStatus", "没有退出码时使用的状态。"),
       prop("exitCode", "number", "显式退出码；缺省时不显示任何退出码。"),
@@ -676,7 +695,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-file-review",
     "ChatFileReview",
-    "文件差异和原文的只读审阅，可切换并复制当前视图。",
+    "紧凑文件审阅：标签、增删统计和复制同排；支持差异/原文、空文件、无预览和长路径。",
     `<ChatFileReview file={selectedFile} onClose={() => setSelectedFile(null)} />`,
     [
       prop(

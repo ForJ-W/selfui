@@ -273,6 +273,7 @@ export function ChatReplyActions({
       )}
       {items.length > 0 && (
         <ActionMenu
+          contentClassName="sf-chat-action-menu"
           trigger={<Ellipsis aria-hidden="true" />}
           label="更多回复操作"
           items={items}

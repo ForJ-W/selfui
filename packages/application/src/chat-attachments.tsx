@@ -22,13 +22,18 @@ function isImage(item: ChatAttachment): item is ImageAttachment {
 }
 
 export function AttachmentThumbnail({ item }: { item: ChatAttachment }) {
-  const [failed, setFailed] = useState(false);
   if (item.thumbnail) return <>{item.thumbnail}</>;
   if (!isImage(item)) return <FileText />;
+  const source = item.image.thumbnailSrc ?? item.image.src;
+  return <AttachmentImageThumbnail key={`${item.image.src}:${source}`} source={source} />;
+}
+
+function AttachmentImageThumbnail({ source }: { source: string }) {
+  const [failed, setFailed] = useState(false);
   if (failed) return <ImageOff />;
   return (
     <img
-      src={item.image.thumbnailSrc ?? item.image.src}
+      src={source}
       alt=""
       draggable={false}
       decoding="async"

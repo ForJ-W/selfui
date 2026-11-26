@@ -195,6 +195,7 @@ function ChatSessionRow({
           data-open={menuOpen ? "" : undefined}
         >
           <ActionMenu
+            contentClassName="sf-chat-action-menu"
             label={`${item.title}的聊天操作`}
             trigger={<Ellipsis aria-hidden="true" />}
             triggerProps={{ className: "sf-chat-session-menu-trigger" }}
@@ -434,6 +435,7 @@ export function ChatHistorySidebar({
         <div className="sf-chat-history-sidebar-brand">
           {brandMenu?.items.length ? (
             <ActionMenu
+              contentClassName="sf-chat-action-menu"
               label={brandMenu.label}
               items={brandMenu.items}
               align="start"
@@ -481,6 +483,33 @@ export function ChatHistorySidebar({
         <footer className="sf-chat-history-sidebar-footer">{footer}</footer>
       )}
     </aside>
+  );
+}
+
+/** A pending reply status, not a task, timer, or disclosure. The host owns its lifetime. */
+export function ChatThinking({
+  paused = false,
+  label = "正在思考",
+  pausedLabel = "已暂停思考",
+  className,
+}: {
+  paused?: boolean;
+  label?: string;
+  pausedLabel?: string;
+  className?: string;
+}) {
+  return (
+    <p
+      className={cn("sf-chat-thinking", className)}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-paused={paused ? "" : undefined}
+    >
+      <span className="sf-chat-thinking-label">
+        {paused ? pausedLabel : label}
+      </span>
+    </p>
   );
 }
 

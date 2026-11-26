@@ -216,7 +216,7 @@ function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
           ...emptyDraft(),
           attachments: scenario === "files" ? [...chatAttachmentExamples] : [],
         },
-        turns: [
+        turns: scenario === "empty" ? [] : [
           {
             id: `${chat.id}-seed`,
             text: prompt,
@@ -225,6 +225,7 @@ function seed(title: string, initialScenario: ChatScenario): DemoWorkspace {
             settings: defaultSettings,
             createdAt: time,
             snapshot: startChatDemo(scenario),
+            planOnly: scenario === "plan",
             revision: 0,
             steers: [],
           },
@@ -590,6 +591,16 @@ export function useChatDemoWorkspace(
         planOnly: false,
       }));
     });
+  const deny = () =>
+    editActive((chat) => {
+      if (phase(chat)?.view !== "approval") return chat;
+      const next = editLast(chat, (turn) => ({
+        ...turn,
+        revision: turn.revision + 1,
+        snapshot: startChatDemo("denied"),
+      }));
+      return { ...next, queuePaused: next.queue.length > 0 };
+    });
   const editTurn = (chatId: string, turnId: string, text: string) => {
     const time = Date.now();
     editSession(chatId, (chat) => {
@@ -787,6 +798,10 @@ export function useChatDemoWorkspace(
       };
     });
   const selectFixture = (scenario: ChatScenario) => {
+    if (scenario === "empty") {
+      create(); // Keep the previous conversation and its draft/history intact.
+      return;
+    }
     const time = Date.now();
     editActive((chat) => {
       const next =
@@ -821,6 +836,7 @@ export function useChatDemoWorkspace(
               settings: defaultSettings,
               createdAt: time,
               snapshot: startChatDemo(scenario),
+              planOnly: scenario === "plan",
               revision: 0,
               steers: [],
             },
@@ -830,7 +846,7 @@ export function useChatDemoWorkspace(
         ...turn,
         snapshot: startChatDemo(scenario),
         revision: turn.revision + 1,
-        planOnly: false,
+        planOnly: scenario === "plan",
       }));
     });
   };
@@ -844,6 +860,7 @@ export function useChatDemoWorkspace(
     submit,
     stop,
     runAgain,
+    deny,
     editTurn,
     fork,
     addProject,

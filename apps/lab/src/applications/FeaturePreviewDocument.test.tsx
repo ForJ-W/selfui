@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import FeaturePreviewDocument from "./FeaturePreviewDocument";
 import {
   isPreviewDocument,
@@ -17,6 +17,10 @@ it.each([
   "renders the real feature composition in the preview document (%s)",
   async (search, heading) => {
     render(<FeaturePreviewDocument search={search} />);
+    // Wait for the real lazy module, not a cold-import race against findBy's 1s timeout.
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
     expect(await screen.findByRole("heading", { name: heading })).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "主要导航" })).toBeNull();
     expect(screen.queryByRole("group", { name: "预览控制" })).toBeNull();
@@ -48,6 +52,9 @@ it("defaults the complete Chat preview to visible multi-file and attachment fixt
   const { container } = render(
     <FeaturePreviewDocument search="?lab-preview=chat" />,
   );
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
   expect(
     await screen.findByRole("region", { name: "文件更改" }),
   ).toHaveTextContent("4 个文件已更改");

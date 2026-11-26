@@ -1956,6 +1956,33 @@ code,
   gap: 26px;
   margin-bottom: 28px;
 }
+.ui-tabs-plain {
+  display: contents;
+}
+.ui-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.ui-tabs-bar[data-size="small"] {
+  margin-bottom: 16px;
+}
+.ui-tabs-bar[data-size="large"] {
+  margin-bottom: 28px;
+}
+.ui-tabs-bar > .ui-tabs {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.ui-tabs-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
 .ui-tab {
   transition:
     color var(--motion-fast) var(--ease),

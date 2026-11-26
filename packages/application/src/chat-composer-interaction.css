@@ -277,8 +277,8 @@
   max-width: calc(100% - 24px);
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px 4px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface);
@@ -304,14 +304,25 @@
     visibility 0s;
 }
 .sf-chat-transcript-find > svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex: none;
   color: var(--muted);
 }
-.sf-chat-transcript-find input {
-  width: 172px;
+.sf-chat-transcript-find .ui-input[data-size="small"] {
+  width: 148px;
   min-width: 0;
+  height: 26px;
+  min-height: 26px;
+  padding: 2px 6px;
+  border-color: transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 12px;
+}
+.sf-chat-transcript-find .ui-input:focus {
+  border-color: var(--line-strong);
+  box-shadow: none;
 }
 .sf-chat-transcript-find output {
   width: 0;
@@ -336,14 +347,26 @@
   opacity: 1;
   transform: none;
 }
-.sf-chat-transcript-find button {
-  width: 27px;
-  height: 27px;
+.sf-chat-transcript-find .ui-button[data-size="icon"] {
+  width: 24px;
+  min-width: 24px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
   flex: none;
 }
-.sf-chat-transcript-find button > svg {
-  width: 14px;
-  height: 14px;
+.sf-chat-transcript-find .ui-button > svg {
+  width: 13px;
+  height: 13px;
+}
+@media (pointer: coarse) {
+  .sf-chat-transcript-find :is(.ui-input[data-size="small"], .ui-button[data-size="icon"]) {
+    min-height: 32px;
+  }
+  .sf-chat-transcript-find .ui-button[data-size="icon"] {
+    width: 32px;
+    min-width: 32px;
+  }
 }
 ::highlight(sf-chat-find) {
   background: #ffe897;

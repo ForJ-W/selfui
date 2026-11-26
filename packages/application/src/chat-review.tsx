@@ -59,7 +59,7 @@ export function ChatChangeSummary({
                     <span className="sf-chat-change-directory">{directory}</span>
                   )}
                 </span>
-                {showCounts && <ChatDiffCounts lines={lines} />}
+                {showCounts && lines.length > 0 && <ChatDiffCounts lines={lines} />}
               </>
             );
             return (
@@ -126,18 +126,45 @@ function FileReview({
             `${kind === "add" ? "+" : kind === "remove" ? "-" : " "}${text}`,
         )
         .join("\n");
-  const contents = showSource ? (
-    <ScrollArea
-      axis="both"
-      className="sf-chat-review-source"
-      aria-label="文件内容"
+  const unavailable = !hasPatch && file.source === undefined;
+  const empty = showSource && file.source === "";
+  const contents =
+    unavailable || empty ? (
+      <div className="sf-chat-review-empty" role="status">
+        <FileCode2 aria-hidden="true" />
+        <p>{empty ? "此文件为空" : "暂无可预览的内容"}</p>
+        {unavailable && <span>尚未提供文件内容或差异。</span>}
+      </div>
+    ) : showSource ? (
+      <ScrollArea
+        axis="both"
+        className="sf-chat-review-source"
+        aria-label="文件内容"
+      >
+        <pre>
+          <code>{file.source}</code>
+        </pre>
+      </ScrollArea>
+    ) : (
+      <ChatFileDiff
+        filename={file.path}
+        lines={file.lines}
+        showHeader={false}
+      />
+    );
+  const tools = !unavailable && (
+    <div
+      className="sf-chat-review-tools"
+      role="group"
+      aria-label="文件审阅操作"
     >
-      <pre>
-        <code>{file.source}</code>
-      </pre>
-    </ScrollArea>
-  ) : (
-    <ChatFileDiff filename={file.path} lines={file.lines} showHeader={false} />
+      {hasPatch && <ChatDiffCounts lines={file.lines} />}
+      <CopyValue
+        value={text}
+        label={showSource ? "复制文件内容" : "复制文件差异"}
+        display="action"
+      />
+    </div>
   );
   const body = (
     <div className="sf-chat-review-content">
@@ -160,19 +187,12 @@ function FileReview({
             ))}
           </Select>
         )}
-      <div className="sf-chat-review-tools">
-        {hasPatch && <ChatDiffCounts lines={file.lines} />}
-        <CopyValue
-          value={text}
-          label={showSource ? "复制文件内容" : "复制文件差异"}
-          display="action"
-        />
-      </div>
       {file.source !== undefined && hasPatch ? (
         <div className="sf-chat-review-tabs">
           <Tabs
             aria-label="文件预览模式"
             size="small"
+            actions={tools}
             value={mode}
             onValueChange={setMode}
             tabs={[
@@ -184,7 +204,10 @@ function FileReview({
           </Tabs>
         </div>
       ) : (
-        contents
+        <>
+          {tools && <div className="sf-chat-review-toolbar">{tools}</div>}
+          <div className="sf-chat-review-body">{contents}</div>
+        </>
       )}
     </div>
   );

@@ -22,21 +22,35 @@
     animation: sf-tool-receive 200ms ease-out both;
     animation-play-state: var(--sf-tool-play, running);
   }
-  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] :is(
-    .sf-chat-terminal-prompt-mark, .sf-chat-terminal-cursor, .sf-chat-terminal-lines
-  ) {
-    animation: sf-tool-prompt 1.667s linear infinite;
+  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-terminal-cursor {
+    animation: sf-tool-cursor 1.667s linear infinite;
     animation-play-state: var(--sf-tool-play, running);
   }
-  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-terminal-cursor { animation-name: sf-tool-cursor; }
-  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-terminal-lines { animation-name: sf-tool-lines; }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-terminal-lines {
+    animation: sf-tool-lines 1.667s linear infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
   :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-turning-page {
     transform-origin: 8px 8px;
     animation: sf-tool-turn-page 600ms ease-in-out infinite;
     animation-play-state: var(--sf-tool-play, running);
   }
-  :root:not([data-motion="off"]) :is(.sf-chat-tool-icon-edit, .sf-chat-tool-icon-search)[data-active] > svg {
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-search[data-active] > svg {
     animation: sf-tool-trace 1.2s ease-in-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-edit[data-active] .sf-chat-writing-pen {
+    animation: sf-tool-write 1.2s ease-in-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-edit[data-active] .sf-chat-writing-lines {
+    stroke-dasharray: 12;
+    animation: sf-tool-writing-lines 1.2s ease-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-tool[data-active] > svg {
+    transform-origin: center;
+    animation: sf-tool-wrench 1.2s ease-in-out infinite;
     animation-play-state: var(--sf-tool-play, running);
   }
   :root:not([data-motion="off"]) .sf-chat-command-delta {
@@ -52,10 +66,6 @@
 @keyframes sf-tool-receive {
   from { opacity: .35; clip-path: inset(0 85% 0 0); }
   to { opacity: 1; clip-path: inset(0); }
-}
-@keyframes sf-tool-prompt {
-  0%, 28%, 76%, 100% { opacity: 1; }
-  35%, 69% { opacity: 0; }
 }
 @keyframes sf-tool-cursor {
   0%, 18%, 78%, 100% { opacity: 1; }
@@ -79,4 +89,19 @@
 @keyframes sf-tool-ink {
   from { opacity: .35; }
   to { opacity: 1; }
+}
+
+@keyframes sf-tool-write {
+  0%, 100% { transform: translate(0, 0); }
+  20%, 60% { transform: translate(.6px, -.6px); }
+  40%, 80% { transform: translate(-.3px, .3px); }
+}
+@keyframes sf-tool-writing-lines {
+  0%, 12% { stroke-dashoffset: 12; opacity: .35; }
+  65%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes sf-tool-wrench {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-10deg); }
+  65% { transform: rotate(8deg); }
 }

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -15,7 +16,8 @@ import {
   ChevronRight,
   FileCode2,
   Globe,
-  Layers2,
+  Image as ImageIcon,
+  ImageOff,
   ListChecks,
   LoaderCircle,
   Search,
@@ -31,8 +33,8 @@ import {
   type ChatAttachment,
 } from "./chat-attachments";
 
-// Original vector primitives: the shell outline stays still while the prompt
-// turns into three lines of output. No app sprites or execution runtime are used.
+// Original vector primitives keep the shell and prompt recognizable while
+// output arrives. No app sprites or execution runtime are used.
 function ChatTerminalActivityIcon() {
   return (
     <svg
@@ -44,10 +46,23 @@ function ChatTerminalActivityIcon() {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.6" />
-      <path className="sf-chat-terminal-prompt-mark" d="m4.8 6.1 1.9 1.9-1.9 1.9" />
+      <rect
+        className="sf-chat-terminal-frame"
+        x="1.75"
+        y="1.75"
+        width="12.5"
+        height="12.5"
+        rx="2.6"
+      />
+      <path
+        className="sf-chat-terminal-prompt-mark"
+        d="m4.8 6.1 1.9 1.9-1.9 1.9"
+      />
       <path className="sf-chat-terminal-cursor" d="M8.6 9.7h2.5" />
-      <path className="sf-chat-terminal-lines" d="M4.8 5.5h6.4 M4.8 8h6.4 M4.8 10.5h4" />
+      <path
+        className="sf-chat-terminal-lines"
+        d="M8.8 5.5h2.4 M8.8 8h2.4 M8.8 10.5h1.5"
+      />
     </svg>
   );
 }
@@ -85,40 +100,28 @@ function ChatImageActivityIcon(props: ComponentProps<"svg">) {
   );
 }
 
-function ChatFileActivityIcon(props: ComponentProps<"svg">) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="currentColor"
-      focusable="false"
-      aria-hidden="true"
-      {...props}
-    >
-      <path d="M10 10.1406C10.2899 10.1406 10.5254 10.3761 10.5254 10.666C10.5254 10.956 10.2899 11.1914 10 11.1914H6C5.71005 11.1914 5.47461 10.956 5.47461 10.666C5.47461 10.3761 5.71005 10.1406 6 10.1406H10Z" />
-      <path d="M8.66699 7.47461C8.95679 7.47478 9.19141 7.71016 9.19141 8C9.19141 8.28984 8.95679 8.52522 8.66699 8.52539H6C5.71005 8.52539 5.47461 8.28995 5.47461 8C5.47461 7.71005 5.71005 7.47461 6 7.47461H8.66699Z" />
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M9.50488 1.80762C10.1745 1.80762 10.8165 2.07433 11.29 2.54785L12.7852 4.04297C13.2587 4.5165 13.5254 5.15846 13.5254 5.82812V11.666C13.5254 13.0605 12.3945 14.1914 11 14.1914H5C3.60548 14.1914 2.47461 13.0605 2.47461 11.666V4.33301C2.47461 2.93849 3.60548 1.80762 5 1.80762H9.50488ZM5 2.8584C4.18538 2.8584 3.52539 3.51839 3.52539 4.33301V11.666C3.52539 12.4806 4.18538 13.1416 5 13.1416H11C11.8146 13.1416 12.4746 12.4806 12.4746 11.666V6.85938H10.666C9.64006 6.85907 8.80779 6.02697 8.80762 5.00098V2.8584H5ZM9.8584 5.00098C9.85857 5.44707 10.22 5.80829 10.666 5.80859H12.4736C12.4686 5.42447 12.315 5.05716 12.043 4.78516L10.5479 3.29004C10.3563 3.09845 10.1171 2.96616 9.8584 2.90234V5.00098Z"
-      />
-    </svg>
-  );
-}
-
+/** Keep the sheet still; only its pen and newly written strokes move. */
 function ChatEditActivityIcon(props: ComponentProps<"svg">) {
   return (
     <svg
       viewBox="0 0 16 16"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       focusable="false"
       aria-hidden="true"
       {...props}
     >
       <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M9.41506 2.54535C10.5566 1.516 12.2884 1.57105 13.3399 2.64105C14.4597 3.72222 14.4959 5.5405 13.3467 6.68988L7.75588 12.2797C7.18583 12.8809 6.45561 13.2881 5.6924 13.4653H5.69045L2.59767 14.1762L2.5967 14.1743C2.4644 14.2058 2.19674 14.2328 1.98342 14.02C1.76937 13.8062 1.79632 13.5371 1.82814 13.4047L2.5381 10.3188C2.71723 9.5224 3.12639 8.8269 3.68752 8.26703L9.30568 2.64887L9.41506 2.54535ZM4.4297 9.01019C3.99658 9.44234 3.69398 9.96492 3.56252 10.5512L3.56154 10.5541L2.99513 13.0063L5.45607 12.4418C6.02206 12.3102 6.56957 12.0068 6.99513 11.558L7.00392 11.5483L11.5254 7.02582L8.96877 4.46918L4.4297 9.01019ZM12.5986 3.38422C11.9258 2.69135 10.7787 2.66298 10.0479 3.39203L10.0469 3.39105L9.71193 3.72602L12.2686 6.28266L12.6045 5.94769C13.3406 5.21146 13.3067 4.06829 12.6113 3.39691L12.5986 3.38422Z"
+        className="sf-chat-writing-sheet"
+        d="M9.5 1.75H4.25a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5h6.5a1.5 1.5 0 0 0 1.5-1.5M9.5 1.75l2.75 2.75H10a.5.5 0 0 1-.5-.5V1.75Z"
       />
+      <path className="sf-chat-writing-lines" d="M5 5.5h2.5 M5 8h2 M5 10.5h1" />
+      <g className="sf-chat-writing-pen">
+        <path d="m8 12 .5-2.4 4.2-4.2a1 1 0 0 1 1.4 1.4l-4.2 4.2L8 12Z M11.8 6.3l1.4 1.4" />
+      </g>
     </svg>
   );
 }
@@ -143,7 +146,7 @@ export function ChatActivityIcon({
 }: ComponentProps<"span"> & { kind?: ChatToolKind; active?: boolean }) {
   const Icon = {
     command: ChatTerminalActivityIcon,
-    file: active ? ChatReadingActivityIcon : ChatFileActivityIcon,
+    file: ChatReadingActivityIcon,
     search: Search,
     edit: ChatEditActivityIcon,
     tool: Wrench,
@@ -586,7 +589,7 @@ export function ChatExecutionGroup({
       toolKind={kind}
       label={label}
       status={status}
-      icon={icon ?? (kind === "tool" ? <Layers2 /> : undefined)}
+      icon={icon}
     >
       {children}
     </ActivityDisclosure>
@@ -684,6 +687,7 @@ export function ChatCommandActivity({
   const active = state === "running" || state === "waiting";
   return (
     <ChatToolCall
+      kind="command"
       label={state === "complete" ? command : <>{verb} {command}</>}
       accessibleLabel={
         state === "complete" ? props.command : `${verb} ${props.command}`
@@ -763,25 +767,25 @@ export function ChatCommandOutput({
             <CopyValue value={output} label="复制命令输出" display="action" />
           </div>
         )}
+        {state && (
+          <div
+            className="sf-chat-exit"
+            data-status={state}
+            data-error={state === "error"}
+          >
+            {state === "running" || state === "waiting" ? (
+              <span className="sf-chat-exit-status" aria-live="polite" />
+            ) : (
+              <span className="sf-chat-exit-status" aria-live="polite">
+                {state === "complete" && <Check aria-hidden="true" />}
+                {state === "error" && exitCode !== undefined
+                  ? `退出码 ${exitCode}`
+                  : outputStatusLabels[state]}
+              </span>
+            )}
+          </div>
+        )}
       </div>
-      {state && (
-        <div
-          className="sf-chat-exit"
-          data-status={state}
-          data-error={state === "error"}
-        >
-          {state === "running" || state === "waiting" ? (
-            <span className="sf-chat-exit-status" aria-live="polite" />
-          ) : (
-            <span className="sf-chat-exit-status" aria-live="polite">
-              {state === "complete" && <Check aria-hidden="true" />}
-              {state === "error" && exitCode !== undefined
-                ? `退出码 ${exitCode}`
-                : outputStatusLabels[state]}
-            </span>
-          )}
-        </div>
-      )}
     </section>
   );
 }
@@ -793,28 +797,48 @@ function ChatImageActivityThumbnail({
   item: ChatAttachment & { image: NonNullable<ChatAttachment["image"]> };
   onOpen: () => void;
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const imageRef = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    // A cached thumbnail may finish before React receives its load event.
+    const image = imageRef.current;
+    if (image?.complete) setState(image.naturalWidth > 0 ? "ready" : "error");
+  }, []);
   return (
-    <div className="sf-chat-image-activity-item">
+    <div className="sf-chat-image-activity-item" data-state={state}>
       <button
         type="button"
         className="sf-chat-image-activity-frame"
         aria-label={`预览 ${item.name}`}
+        aria-haspopup="dialog"
+        aria-busy={state === "loading"}
         title={item.name}
         onClick={onOpen}
       >
-        <img
-          src={item.image.thumbnailSrc ?? item.image.src}
-          alt={item.image.alt ?? item.name}
-          data-loaded={loaded ? "true" : undefined}
-          decoding="async"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
-        />
+        {state !== "ready" && (
+          <span
+            className="sf-chat-image-activity-placeholder"
+            aria-hidden="true"
+          >
+            {state === "error" ? <ImageOff /> : <ImageIcon />}
+            <span>{state === "error" ? "缩略图不可用" : "正在加载"}</span>
+          </span>
+        )}
+        {state !== "error" && (
+          <img
+            ref={imageRef}
+            width={112}
+            height={80}
+            src={item.image.thumbnailSrc ?? item.image.src}
+            alt={item.image.alt ?? item.name}
+            data-loaded={state === "ready" ? "true" : undefined}
+            decoding="async"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onLoad={() => setState("ready")}
+            onError={() => setState("error")}
+          />
+        )}
       </button>
     </div>
   );
@@ -826,6 +850,7 @@ export function ChatImageActivity({
   imageCount,
   label,
   status = "complete",
+  defaultOpen = true,
   ...props
 }: ActivityDisclosureState & {
   items: readonly ChatAttachment[];
@@ -835,11 +860,22 @@ export function ChatImageActivity({
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const images = items.filter(
-    (item): item is ChatAttachment & {
+    (
+      item,
+    ): item is ChatAttachment & {
       image: NonNullable<ChatAttachment["image"]>;
     } => Boolean(item.image?.src.trim()),
   );
-  const count = imageCount ?? images.length;
+  const count = Math.max(
+    images.length,
+    typeof imageCount === "number" && Number.isFinite(imageCount)
+      ? Math.max(0, Math.floor(imageCount))
+      : 0,
+  );
+  const missing = count - images.length;
+  useEffect(() => {
+    if (activeId && !images.some((item) => item.id === activeId)) setActiveId(null);
+  }, [activeId, images]);
   const summary =
     label ?? (count === 1 ? "已查看 1 张图像" : `已查看 ${count} 张图像`);
   return (
@@ -849,6 +885,7 @@ export function ChatImageActivity({
         kind="image"
         label={summary}
         status={status}
+        defaultOpen={defaultOpen}
       >
         <div
           className="sf-chat-image-activity-gallery"
@@ -857,11 +894,35 @@ export function ChatImageActivity({
         >
           {images.map((item) => (
             <ChatImageActivityThumbnail
-              key={item.id}
+              key={`${item.id}:${item.image.src}:${item.image.thumbnailSrc ?? ""}`}
               item={item}
               onOpen={() => setActiveId(item.id)}
             />
           ))}
+          {Array.from({ length: Math.min(missing, 4) }, (_, index) => (
+            <div
+              className="sf-chat-image-activity-item"
+              data-state="unavailable"
+              key={`missing-${index}`}
+            >
+              <span
+                className="sf-chat-image-activity-placeholder"
+                role="img"
+                aria-label="图像未提供预览"
+              >
+                <ImageIcon aria-hidden="true" />
+                <span>暂无预览</span>
+              </span>
+            </div>
+          ))}
+          {missing > 4 && (
+            <span className="sf-chat-image-activity-more">
+              另 {missing - 4} 张暂无预览
+            </span>
+          )}
+          {count === 0 && (
+            <span className="sf-chat-image-activity-more">暂无图像预览</span>
+          )}
         </div>
       </ChatToolCall>
       <ChatAttachmentPreview

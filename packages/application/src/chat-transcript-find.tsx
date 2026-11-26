@@ -18,7 +18,7 @@ function transcriptMatches(root: HTMLDivElement, query: string): Range[] {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) =>
       node.parentElement?.closest(
-        '[hidden], [aria-hidden="true"], .sr-only, button, input, textarea, script, style',
+        '[hidden], [inert], [aria-hidden="true"], .sr-only, button, input, textarea, script, style',
       )
         ? NodeFilter.FILTER_REJECT
         : NodeFilter.FILTER_ACCEPT,
@@ -111,7 +111,7 @@ export function ChatTranscriptFind({
       characterData: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["hidden"],
+      attributeFilter: ["hidden", "aria-hidden", "inert"],
     });
     return () => observer.disconnect();
   }, [content, query]);
@@ -206,6 +206,7 @@ export function ChatTranscriptFind({
       <output
         aria-live="polite"
         aria-atomic="true"
+        aria-label={query.trim() && !matches.length ? "没有匹配的内容" : undefined}
         data-visible={query.trim() ? "" : undefined}
       >
         {query.trim() ? `${current + 1} / ${matches.length}` : ""}

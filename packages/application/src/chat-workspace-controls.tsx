@@ -193,6 +193,7 @@ export function ChatHeaderActions({
       )}
       {Boolean(items?.length) && (
         <ActionMenu
+          contentClassName="sf-chat-action-menu"
           label="聊天操作"
           trigger={<Ellipsis aria-hidden="true" />}
           modal={false}

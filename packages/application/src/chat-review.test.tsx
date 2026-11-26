@@ -105,6 +105,39 @@ it("renders an unmodified source with no fake diff or change totals", () => {
   expect(screen.getByText(/<img src=x>/)).toBeVisible();
 });
 
+it("places mode tabs, counts and copy in the same toolbar without nesting actions in the tablist", () => {
+  render(<ChatFileReview file={file} onClose={vi.fn()} />);
+  const tabs = screen.getByRole("tablist", { name: "文件预览模式" });
+  const actions = screen.getByRole("group", { name: "文件审阅操作" });
+  expect(tabs.parentElement).toHaveClass("ui-tabs-bar");
+  expect(tabs.parentElement).toContainElement(actions);
+  expect(tabs).not.toContainElement(actions);
+  expect(tabs.nextElementSibling).toContainElement(actions);
+});
+
+it.each([
+  [{ path: "empty.ts", lines: [], source: "" }, "此文件为空", true],
+  [{ path: "binary.png", lines: [] }, "暂无可预览的内容", false],
+] as const)("distinguishes empty files from missing preview data: %s", (example, message, canCopy) => {
+  render(<ChatFileReview file={example} onClose={vi.fn()} />);
+  expect(screen.getByText(message)).toBeVisible();
+  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(Boolean(screen.queryByRole("button", { name: "复制文件内容" }))).toBe(canCopy);
+  expect(screen.queryByRole("button", { name: "复制文件差异" })).toBeNull();
+  expect(screen.queryByText("+0")).toBeNull();
+});
+
+it("keeps deleted files in patch mode and does not invent a source or zero totals for read-only files", () => {
+  const removed: ChatReviewFile = { path: "removed.ts", lines: [{ kind: "remove", text: "old", oldLine: 1 }] };
+  const { rerender } = render(<ChatFileReview file={removed} onClose={vi.fn()} />);
+  expect(screen.getByText("−1")).toBeVisible();
+  expect(screen.getByRole("button", { name: "复制文件差异" })).toBeVisible();
+  expect(screen.queryByRole("tablist")).toBeNull();
+  rerender(<ChatChangeSummary files={[{ ...file, lines: [] }]} />);
+  expect(screen.queryByText("+0")).toBeNull();
+  expect(screen.queryByText("−0")).toBeNull();
+});
+
 it("keeps a multi-file list and review action together and can hide only the line counts", () => {
   const onOpenFile = vi.fn();
   const open = vi.fn();

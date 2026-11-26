@@ -190,3 +190,14 @@ it("falls back for a broken thumbnail but still previews the original, and rende
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("list", { name: "附件" })).toBeNull();
 });
+
+it("recovers a failed attachment thumbnail when the host supplies a new source for the same ID", () => {
+  const { rerender } = render(<ChatAttachments items={[gallery[0]]} />);
+  const trigger = screen.getByRole("button", { name: "预览 one.png" });
+  fireEvent.error(trigger.querySelector("img")!);
+  expect(trigger.querySelector("img")).toBeNull();
+  rerender(<ChatAttachments items={[{ ...gallery[0], image: { ...gallery[0].image!, thumbnailSrc: "/recovered.png" } }]} />);
+  expect(trigger.querySelector("img")).toHaveAttribute("src", "/recovered.png");
+  rerender(<ChatAttachments items={[gallery[0]]} />);
+  expect(trigger.querySelector("img")).toHaveAttribute("src", gallery[0].image!.thumbnailSrc);
+});

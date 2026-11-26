@@ -352,12 +352,51 @@ it("formats Chinese task durations and nests compact execution groups", () => {
     const gallery = screen.getByRole("group", { name: "已查看的图像" });
     expect(gallery).toHaveClass("sf-chat-image-activity-gallery");
     const image = gallery.querySelector("img")!;
+    expect(gallery.querySelector(".sf-chat-image-activity-placeholder")).toBeVisible();
     expect(image).not.toHaveAttribute("data-loaded");
     fireEvent.load(image);
     expect(image).toHaveAttribute("data-loaded", "true");
+    expect(gallery.querySelector(".sf-chat-image-activity-placeholder")).toBeNull();
     expect(
       screen.getByRole("button", { name: "预览 preview.png" }),
     ).toBeVisible();
+  });
+
+  it("retains a failed thumbnail, can open its original, and resets when its source changes", () => {
+    const item = { id: "one", name: "one.png", image: { src: "/original.png", thumbnailSrc: "/broken.png" } };
+    const { rerender } = render(<ChatImageActivity items={[item]} defaultOpen />);
+    const trigger = screen.getByRole("button", { name: "预览 one.png" });
+    fireEvent.error(trigger.querySelector("img")!);
+    expect(trigger).toBeVisible();
+    expect(trigger).toHaveAttribute("aria-busy", "false");
+    expect(trigger).toHaveTextContent("缩略图不可用");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "图片预览" }).querySelector("img")).toHaveAttribute("src", "/original.png");
+    fireEvent.click(screen.getByRole("button", { name: "关闭面板" }));
+    rerender(<ChatImageActivity items={[{ ...item, image: { ...item.image, thumbnailSrc: "/fixed.png" } }]} defaultOpen />);
+    expect(screen.getByRole("button", { name: "预览 one.png" })).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "预览 one.png" }).querySelector("img")).toHaveAttribute("src", "/fixed.png");
+  });
+
+  it("shows bounded placeholders for counted images without URLs and an explicit empty gallery", () => {
+    const { rerender } = render(<ChatImageActivity items={[]} imageCount={100} defaultOpen />);
+    expect(screen.getByRole("button", { name: "已查看 100 张图像" })).toBeVisible();
+    expect(screen.getAllByRole("img", { name: "图像未提供预览" })).toHaveLength(4);
+    expect(screen.getByText("另 96 张暂无预览")).toBeVisible();
+    rerender(<ChatImageActivity items={[]} imageCount={Number.NaN} defaultOpen />);
+    expect(screen.getByText("暂无图像预览")).toBeVisible();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("closes an image removed by the host and does not reopen it if the same ID later returns", () => {
+    const items = [{ id: "one", name: "one.png", image: { src: "/one.png" } }];
+    const { rerender } = render(<ChatImageActivity items={items} defaultOpen />);
+    fireEvent.click(screen.getByRole("button", { name: "预览 one.png" }));
+    expect(screen.getByRole("dialog", { name: "图片预览" })).toBeVisible();
+    rerender(<ChatImageActivity items={[]} defaultOpen />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    rerender(<ChatImageActivity items={items} defaultOpen />);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("gives tool rows ordered, inert search/read steps and one argument/result card", () => {

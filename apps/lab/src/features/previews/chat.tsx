@@ -48,6 +48,7 @@ import {
   type ChatQueuedMessage,
   ChatActivity,
   ChatTaskRun,
+  ChatThinking,
   ChatExecutionGroup,
   formatChatTaskDuration,
   ChatPlan,
@@ -574,6 +575,9 @@ export function ChatComponentPreview({
           </Button>
         </>
       );
+      break;
+    case "chat-thinking":
+      preview = <ChatThinking paused={expanded} />;
       break;
     case "chat-activity":
       preview = (

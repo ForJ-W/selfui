@@ -284,6 +284,11 @@ export const coreOverlayDocs: ComponentDoc[] = [
         description: "当前标签内容。",
       },
       {
+        name: "actions",
+        type: "ReactNode",
+        description: "可选标签栏尾部操作；与标签同排，位于 tablist 外，键盘顺序先标签、再操作、再内容；动态切换操作栏保留标签焦点和内容面板状态，并重新测量标签滑块。",
+      },
+      {
         name: "aria-label",
         type: "string",
         description: "标签栏的可访问名称；由调用方按页面语境提供。",

@@ -11,6 +11,7 @@ import {
   ChatRetryButton,
   ChatRunNotice,
   ChatTaskRun,
+  ChatThinking,
   ChatToolCall,
   formatChatTaskDuration,
   type ChatActivityStatus,
@@ -21,11 +22,12 @@ import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import {
   demoExploredFiles,
   demoFile,
-  demoChangedFiles,
   type getChatDemo,
 } from "./chat-demo";
 import { demoReplyText } from "./chat-demo-reply";
 import { SampleReply } from "./ChatSampleReply";
+import { ChatCaseTurn } from "./ChatCaseTurn";
+import { isChatCaseScenario } from "./chat-demo-cases";
 
 type Demo = ReturnType<typeof getChatDemo>;
 export function isDemoFinished({ view, busy }: Demo) {
@@ -95,7 +97,7 @@ export function ChatDemoTurn({
   changedFiles,
   openFile,
   onRetry,
-  onStop,
+  onDeny,
   onApprove,
   onFork,
   onSuggestion,
@@ -106,13 +108,16 @@ export function ChatDemoTurn({
   changedFiles: readonly ChatReviewFile[];
   openFile: (file: ChatReviewFile) => void;
   onRetry?: () => void;
-  onStop?: () => void;
+  onDeny?: () => void;
   onApprove?: (decision: "allow-once" | "allow-session") => void;
   onFork?: () => void;
   onSuggestion?: (prompt: string) => void;
   current?: boolean;
   timestamp?: ChatReplyTimestamp;
 }) {
+  if (isChatCaseScenario(demo.scenario)) {
+    return <ChatCaseTurn scenario={demo.scenario} timestamp={timestamp} current={current} onFork={onFork} />;
+  }
   const { view, progress, source, elapsed, busy, paused } = demo;
   const stopped = view === "stopped";
   const failed = view === "failed";
@@ -170,7 +175,9 @@ export function ChatDemoTurn({
     : source === "replay" || progress === "command"
       ? demo.commandMs
       : 5000;
-  const activityFiles = view === "files" ? demoChangedFiles : [demoFile];
+  const activityFiles = view === "files"
+    ? changedFiles.filter((file) => file.lines.length > 0)
+    : [demoFile];
   const { readingIndex } = demo;
   const readVerb = stopped ? "已停止读取" : "正在读取";
   const primaryGroupStatus = readingIndex === undefined ? testStatus : inFlight;
@@ -248,6 +255,26 @@ export function ChatDemoTurn({
       }
     />
   );
+  if (progress === "thinking") {
+    return (
+      <ChatMessage speaker="assistant" aria-label="助手回复">
+        {stopped ? (
+          <>
+            <ChatRunNotice status="stopped">
+              已停止思考，尚未生成回复。
+            </ChatRunNotice>
+            <ChatReplyActions
+              onFork={onFork}
+              revealOnHover={!current}
+              timestamp={timestamp}
+            />
+          </>
+        ) : (
+          <ChatThinking paused={paused} />
+        )}
+      </ChatMessage>
+    );
+  }
   return (
     <ChatMessage speaker="assistant" aria-label="助手回复" aria-busy={busy}>
       <ChatTaskRun
@@ -259,9 +286,7 @@ export function ChatDemoTurn({
         <p>
           {waiting
             ? "检查已完成，下一步操作需要批准。"
-            : progress === "thinking"
-              ? "正在准备下一步操作。"
-              : "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。"}
+            : "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。"}
         </p>
         {showReads && (
           <ChatImageActivity
@@ -306,9 +331,9 @@ export function ChatDemoTurn({
             <ChatApproval
               description="该操作会向远程仓库推送提交，请确认是否继续。"
               command="git push origin main"
-              disabled={!onApprove || !onStop}
+              disabled={!onApprove || !onDeny}
               onDecision={(decision) =>
-                decision === "deny" ? onStop?.() : onApprove?.(decision)
+                decision === "deny" ? onDeny?.() : onApprove?.(decision)
               }
             />
           </ChatToolCall>
@@ -337,6 +362,7 @@ export function ChatDemoTurn({
       {finished && (
         <ChatChangeSummary
           files={changedFiles}
+          label={demo.scenario === "review-cases" ? `${changedFiles.length} 个文件审阅示例` : undefined}
           onOpenFile={(path) => {
             const file = changedFiles.find((item) => item.path === path);
             if (file) openFile(file);
