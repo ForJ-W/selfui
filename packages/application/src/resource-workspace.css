@@ -328,3 +328,28 @@
     justify-self: start;
   }
 }
+@media (max-width: 899px) {
+  .sf-resource-workspace {
+    height: auto;
+    min-height: 0;
+  }
+  .sf-resource-layout {
+    display: block;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  .sf-resource-file-surface {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .sf-resource-file-list {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .sf-resource-file-list > .ui-scroll-area-viewport {
+    height: auto;
+    overflow: visible;
+  }
+}
