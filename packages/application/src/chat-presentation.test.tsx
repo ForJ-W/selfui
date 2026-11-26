@@ -751,19 +751,42 @@ describe("shared chat presentation contracts", () => {
     expect(
       declarations(
         wideRhythm,
-        `${root} > :is(p, .sf-chat-prose-text):not(:first-child)`,
+        `${root} > :where(p, .sf-chat-prose-text):where(:not(:first-child))`,
       )["margin-block-start"],
     ).toBe("calc(var(--sf-chat-prose-unit) * 2)");
     expect(
       declarations(
         wideRhythm,
-        `${root} > :is(h2, h3) + :is(p, .sf-chat-prose-text)`,
+        `${root} > :is(h1, h2, h3, h4) + :where(p, .sf-chat-prose-text)`,
       )["margin-block-start"],
     ).toBe("0");
     expect(declarations(narrowRhythm, root)).toMatchObject({
       "--sf-chat-prose-size": "15px",
       "line-height": "1.85",
     });
+    expect(declarations(wideRhythm, `${root} h1`)).toMatchObject({
+      "font-size": "1.5em",
+      "line-height": "calc(var(--sf-chat-prose-unit) * 8)",
+    });
+    expect(declarations(wideRhythm, `${root} :not(pre) > code`)).toMatchObject({
+      "font-size": "0.92em",
+      padding: "1px 6px",
+      "box-decoration-break": "clone",
+    });
+    expect(
+      declarations(wideRhythm, `${root} :is(ul, ol) ul`)["list-style-type"],
+    ).toBe("circle");
+  });
+  it("only fades streamed words when system and host motion are enabled", () => {
+    const motion = chat.slice(
+      chat.indexOf("@media (prefers-reduced-motion: no-preference)"),
+    );
+    expect(
+      declarations(
+        motion,
+        ':root:not([data-motion="off"]) .sf-chat-prose .sf-chat-stream-word',
+      ).animation,
+    ).toContain("sf-chat-word-enter 700ms");
   });
 });
 

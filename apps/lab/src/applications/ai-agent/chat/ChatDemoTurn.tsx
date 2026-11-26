@@ -314,7 +314,11 @@ export function ChatDemoTurn({
         </ChatRunNotice>
       )}
       {(streaming || finished || demo.hasPartialReply) && (
-        <SampleReply rich={rich} visibleChars={finished ? undefined : demo.streamLength} />
+        <SampleReply
+          rich={rich}
+          visibleChars={finished ? undefined : demo.streamLength}
+          streaming={streaming && !paused}
+        />
       )}
       {stopped && (
         <ChatRunNotice status="stopped">

@@ -149,7 +149,7 @@ const suggestions = useChatComposerSuggestions({ value: draft, onValueChange: se
             <ChatCommandActivity command={command} output={toolOutput} status={status} exitCode={exitCode} />
           </ChatExecutionGroup>
         </ChatTaskRun>
-        <ChatContent appearance="agent" text={reply} />
+        <ChatContent format="markdown" text={reply} streaming={isReceivingReply} />
         <ChatChangeSummary files={changes} onOpenFile={openFile} />
         <ChatFollowUps items={suggestions} onSelect={fillDraft} />
       </ChatMessage>

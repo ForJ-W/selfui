@@ -1,8 +1,9 @@
-import { Children, isValidElement, type ComponentProps } from "react";
+import { Children, isValidElement, memo, type ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeBlock, ScrollArea } from "@selfui/core";
 import { ChatResponse } from "./chat-parts";
+import { streamSpan, useReplyReveal } from "./chat-streaming-text";
 
 // Shared display policy, not an HTML preview or a model/transport runtime.
 // Remote images must never turn a generated answer into a tracking request.
@@ -20,6 +21,7 @@ function safeUrl(value: string) {
 // Module-level component identities preserve snippet wrap/copy state as tokens
 // arrive. Completed, partial, stopped and restored answers use the same renderer.
 const components: Components = {
+  span: streamSpan,
   table({ children }) {
     return (
       <ScrollArea
@@ -60,24 +62,30 @@ const components: Components = {
   },
 };
 const plugins = [remarkGfm];
+const MarkdownBody = memo(ReactMarkdown);
 
 /** Safe CommonMark/GFM content using the same prose/snippet UI as ChatResponse. */
 export function ChatMarkdown({
   text,
+  streaming = false,
   ...props
 }: Omit<ComponentProps<"div">, "children" | "dangerouslySetInnerHTML"> & {
   text: string;
+  /** Pass cumulative text while receiving a reply; snapshots and history are static. */
+  streaming?: boolean;
 }) {
+  const reveal = useReplyReveal(text, streaming);
   return (
     <ChatResponse {...props}>
-      <ReactMarkdown
+      <MarkdownBody
         remarkPlugins={plugins}
+        rehypePlugins={reveal}
         components={components}
         skipHtml
         urlTransform={safeUrl}
       >
         {text}
-      </ReactMarkdown>
+      </MarkdownBody>
     </ChatResponse>
   );
 }

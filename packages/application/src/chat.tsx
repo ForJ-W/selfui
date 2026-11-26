@@ -297,12 +297,16 @@ export function ChatContent({
   text,
   appearance,
   format = "text",
+  streaming = false,
 }: {
   text: string;
   appearance?: "agent";
   format?: "text" | "markdown";
+  /** Reveal newly received Markdown prose; plain text is unchanged. */
+  streaming?: boolean;
 }) {
-  if (format === "markdown") return <ChatMarkdown text={text} />;
+  if (format === "markdown")
+    return <ChatMarkdown text={text} streaming={streaming} />;
   const parts = text.split(/(```[^\n]*\n[\s\S]*?(?:```|$))/g);
   return (
     <div className="sf-chat-prose">

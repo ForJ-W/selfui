@@ -189,6 +189,15 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+@keyframes sf-chat-word-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="off"]) .sf-chat-prose .sf-chat-stream-word {
+    animation: sf-chat-word-enter 700ms cubic-bezier(.37, .55, .86, .88) both;
+  }
+}
 .sf-chat-source-link {
   min-height: 60px;
   padding: 8px 12px;

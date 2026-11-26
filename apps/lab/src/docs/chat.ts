@@ -363,8 +363,8 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-content",
     "ChatContent",
-    "安全文本和 fenced code 的回复内容。",
-    `<ChatContent appearance="agent" text={replyText} />`,
+    "安全展示普通文本或 Markdown；流式助手回复只让新增词段淡入。",
+    `<ChatContent format="markdown" text={replyText} streaming={isReceiving} />`,
     [
       prop(
         "text",
@@ -373,8 +373,18 @@ export const chatDocs: ComponentDoc[] = [
         true,
       ),
       prop("appearance", '"agent"', "按空行分段，并使用正文片段式代码块。"),
+      prop(
+        "format",
+        '"text" | "markdown"',
+        "默认按原文显示；助手回复可选择安全 Markdown/GFM。",
+      ),
+      prop(
+        "streaming",
+        "boolean",
+        "传入累计 Markdown 正文，只有追加的文字淡入。完成、停止和历史回复不传。",
+      ),
     ],
-    ["不宣称完整 Markdown 支持；结构化富内容使用 ChatResponse 组合。"],
+    ["默认不会解析用户输入。也可以直接使用 ChatMarkdown；宿主提供的 React 富内容使用 ChatResponse 组合。"],
   ),
   chatDoc(
     "chat-response",

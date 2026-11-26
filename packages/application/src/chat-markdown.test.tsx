@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ChatContent, ChatMarkdown, ChatPage } from "./index";
 
 const rich = `## 改动
@@ -93,6 +93,73 @@ describe("shared chat Markdown", () => {
     expect(code).toHaveTextContent("const a = 1;");
     expect(screen.getByText("完成").tagName).toBe("STRONG");
   });
+  it("reveals appended prose in word segments without replaying the mounted prefix", () => {
+    const { container, rerender } = render(
+      <ChatMarkdown streaming text="已有回复。" />,
+    );
+    const segments = () =>
+      Array.from(container.querySelectorAll(".sf-chat-stream-word"));
+    expect(segments()).toHaveLength(0);
+    const paragraph = container.querySelector("p");
+
+    rerender(<ChatMarkdown streaming text="已有回复。 Hello 世界 👩‍💻" />);
+    const hello = segments().find((node) => node.textContent === "Hello");
+    expect(hello).toBeDefined();
+    expect(segments().some((node) => node.textContent === "👩‍💻")).toBe(true);
+    expect(
+      segments()
+        .map((node) => node.textContent)
+        .join(""),
+    ).not.toContain("已有");
+    rerender(
+      <ChatMarkdown streaming text="已有回复。 Hello 世界 👩‍💻，继续。" />,
+    );
+    expect(container.querySelector("p")).toBe(paragraph);
+    expect(segments()).toContain(hello);
+    expect(paragraph?.textContent).toBe("已有回复。 Hello 世界 👩‍💻，继续。");
+
+    rerender(<ChatMarkdown text="已有回复。 Hello 世界 👩‍💻，继续。" />);
+    expect(container.querySelector("p")).toBe(paragraph);
+    expect(segments()).toHaveLength(0);
+    expect(container.querySelector("[aria-live]")).toBeNull();
+  });
+  it("settles replacement text and never animates code, controls or unsafe markup", () => {
+    const reply = (text: string, streaming = true) => (
+      <ChatContent format="markdown" text={text} streaming={streaming} />
+    );
+    const { container, rerender } = render(reply(""));
+    const source = "## 本次回复\n\n- **第一项**\n\n```js\nconst a = 1;";
+    rerender(reply(source));
+    const heading = screen.getByRole("heading");
+    expect(heading.querySelector(".sf-chat-stream-word")).not.toBeNull();
+    expect(
+      container.querySelector("li strong .sf-chat-stream-word"),
+    ).not.toBeNull();
+    const snippet = screen.getByRole("region", { name: "代码块" });
+    fireEvent.click(screen.getByRole("button", { name: "开启自动换行" }));
+    expect(snippet.querySelector(".sf-chat-stream-word")).toBeNull();
+    rerender(
+      reply(
+        source +
+          "\n```\n\n[危险](javascript:alert) ![图](https://example.com/pixel)",
+        false,
+      ),
+    );
+    expect(screen.getByRole("heading")).toBe(heading);
+    expect(screen.getByRole("region", { name: "代码块" })).toBe(snippet);
+    expect(screen.getByRole("button", { name: "关闭自动换行" })).toBeVisible();
+    expect(container.querySelector("img, a, .sf-chat-stream-word")).toBeNull();
+
+    rerender(reply("替换后的正文。"));
+    expect(container.textContent).toBe("替换后的正文。");
+    expect(container.querySelector(".sf-chat-stream-word")).toBeNull();
+    rerender(reply("替换后的正文。 **新增**"));
+    expect(
+      container.querySelector("strong .sf-chat-stream-word"),
+    ).not.toBeNull();
+    rerender(reply("另一个正在运行的回复"));
+    expect(container.querySelector(".sf-chat-stream-word")).toBeNull();
+  });
   it("does not execute HTML, unsafe links or remote images", () => {
     const { container } = render(
       <ChatMarkdown
@@ -126,6 +193,44 @@ describe("shared chat Markdown", () => {
       "href",
       "mailto:help@example.com",
     );
+  });
+  it("keeps the original fade time through Markdown reparsing and retires settled words", () => {
+    let time = 100;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => time);
+    try {
+      const { container, rerender } = render(
+        <ChatMarkdown text="" streaming />,
+      );
+      rerender(<ChatMarkdown text="先看 **Hello" streaming />);
+      expect(container.querySelector("strong")).toBeNull();
+      time += 400;
+      rerender(<ChatMarkdown text="先看 **Hello** &amp; 继续" streaming />);
+      const word = container.querySelector<HTMLElement>(
+        "strong .sf-chat-stream-word",
+      );
+      expect(word).toHaveTextContent("Hello");
+      expect(parseFloat(word!.style.animationDelay)).toBeLessThan(-250);
+      time += 1000;
+      rerender(
+        <ChatMarkdown text="先看 **Hello** &amp; 继续阅读。" streaming />,
+      );
+      expect(container.querySelector("strong .sf-chat-stream-word")).toBeNull();
+      expect(container.textContent).toBe("先看 Hello & 继续阅读。");
+      expect(
+        container.querySelector("p > .sf-chat-stream-word"),
+      ).not.toBeNull();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+  it("never decorates an entire pasted backlog or changes its visible text", () => {
+    const { container, rerender } = render(<ChatMarkdown text="" streaming />);
+    const backlog = "word ".repeat(2000) + "结束。";
+    rerender(<ChatMarkdown text={backlog} streaming />);
+    expect(container.textContent).toBe(backlog);
+    const segments = container.querySelectorAll(".sf-chat-stream-word");
+    expect(segments.length).toBeGreaterThan(0);
+    expect(segments.length).toBeLessThan(500);
   });
   it("keeps plain user text backward-compatible and task boxes read-only", () => {
     const { rerender } = render(

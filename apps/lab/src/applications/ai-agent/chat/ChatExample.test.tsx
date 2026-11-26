@@ -236,11 +236,14 @@ describe("local chat application", () => {
   it("retains a streaming prefix on stop and cancels future timers", () => {
     vi.useFakeTimers();
     render(<ChatExample initialScenario="streaming" />);
-    act(() => vi.advanceTimersByTime(50));
     const reply = screen.getByLabelText("助手回复");
+    expect(reply.querySelector(".sf-chat-prose")).toBeEmptyDOMElement();
+    act(() => vi.advanceTimersByTime(50));
+    expect(reply.querySelector(".sf-chat-stream-word")).not.toBeNull();
     const before = reply.querySelector(".sf-chat-prose > p")!.textContent;
     expect(before!.length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "停止" }));
+    expect(reply.querySelector(".sf-chat-stream-word")).toBeNull();
     act(() => vi.advanceTimersByTime(60000));
     expect(reply.querySelector(".sf-chat-prose > p")).toHaveTextContent(
       before!,
