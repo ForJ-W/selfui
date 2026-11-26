@@ -207,6 +207,53 @@ describe("shared interactive primitives", () => {
       "ui-scroll-area",
     );
   });
+  it("keeps long dialog content in the shared scroll viewport above the footer", () => {
+    render(
+      <Dialog
+        title="长表单"
+        open
+        onOpenChange={() => {}}
+        footer={<span>固定操作区</span>}
+      >
+        <div>
+          {Array.from({ length: 40 }, (_, index) => (
+            <p key={index}>第 {index + 1} 行内容</p>
+          ))}
+        </div>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "长表单" });
+    const body = dialog.querySelector(".ui-dialog-body");
+    const footer = dialog.querySelector(".ui-dialog-footer");
+    const viewport = body?.querySelector("[data-ui-scroll-area-viewport]");
+    expect(body).toHaveClass("ui-scroll-area", "ui-scroll-area-vertical");
+    expect(viewport).toContainElement(screen.getByText("第 40 行内容"));
+    expect(viewport).not.toContainElement(screen.getByText("固定操作区"));
+    expect(footer).toContainElement(screen.getByText("固定操作区"));
+  });
+  it("keeps long confirmation content above the fixed action row", () => {
+    const description =
+      "这是一段需要在窄屏中完整浏览的确认说明，".repeat(20);
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="确认执行"
+        description={description}
+        confirmLabel="执行"
+        onConfirm={async () => {}}
+      />,
+    );
+    const dialog = screen.getByRole("alertdialog", { name: "确认执行" });
+    const body = dialog.querySelector(".ui-confirm-body");
+    const actions = dialog.querySelector(".ui-confirm-actions");
+    expect(body).toHaveClass("ui-scroll-area", "ui-scroll-area-vertical");
+    expect(body).toContainElement(screen.getByText(description));
+    expect(actions).toContainElement(
+      screen.getByRole("button", { name: "执行" }),
+    );
+    expect(actions).not.toContainElement(screen.getByText(description));
+  });
   it("keeps failed confirmations open and allows retry", async () => {
     const user = userEvent.setup();
     const confirm = vi.fn().mockRejectedValue(new Error("模拟失败"));

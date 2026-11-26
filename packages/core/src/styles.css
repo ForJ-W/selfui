@@ -1667,10 +1667,16 @@ code,
   overflow: hidden;
 }
 .ui-dialog[data-placement="top"] {
-  --ui-dialog-top-gap: max(24px, 14dvh);
+  --ui-dialog-top-gap: max(24px, 14vh);
   top: var(--ui-dialog-top-gap);
-  max-height: calc(100dvh - var(--ui-dialog-top-gap) - 24px);
+  max-height: calc(100vh - var(--ui-dialog-top-gap) - 24px);
   transform: translateX(-50%);
+}
+@supports (height: 100dvh) {
+  .ui-dialog[data-placement="top"] {
+    --ui-dialog-top-gap: max(24px, 14dvh);
+    max-height: calc(100dvh - var(--ui-dialog-top-gap) - 24px);
+  }
 }
 .ui-dialog-heading {
   display: flex;
@@ -1698,6 +1704,16 @@ code,
 }
 .ui-dialog-body {
   padding: 24px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+/* The dialog body is a single-child row flex host. Let the viewport stretch to
+   the body's flex-shrunk height instead of resolving a percentage against an
+   auto-height modal; long form content then scrolls inside the dialog. */
+.ui-dialog-body > .ui-scroll-area-viewport {
+  height: auto;
+  overscroll-behavior: contain;
 }
 .ui-dialog-footer {
   padding: 16px 24px;
@@ -1724,16 +1740,30 @@ code,
   flex: 1;
 }
 .ui-confirm {
-  padding: 28px;
-  gap: 14px;
+  padding: 0;
+  gap: 0;
 }
-.ui-confirm h2 {
+.ui-confirm-body {
+  padding: 28px 28px 14px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.ui-confirm-body > .ui-scroll-area-viewport {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overscroll-behavior: contain;
+}
+.ui-confirm-body h2 {
   font-size: 19px;
 }
-.ui-confirm > p {
+.ui-confirm-description {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.8;
+  overflow-wrap: anywhere;
 }
 .ui-confirm-mark {
   width: 40px;
@@ -1752,7 +1782,8 @@ code,
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 12px;
+  padding: 0 28px 28px;
+  flex: none;
 }
 .ui-menu {
   z-index: 80;
@@ -2333,7 +2364,7 @@ code,
     max-height: calc(100dvh - 24px);
   }
   .ui-dialog[data-placement="top"] {
-    --ui-dialog-top-gap: max(16px, 8dvh);
+    --ui-dialog-top-gap: max(16px, 8vh);
   }
   .ui-dialog-heading {
     padding: 20px;
@@ -2349,8 +2380,11 @@ code,
     border-radius: 0;
     max-height: 100dvh;
   }
-  .ui-confirm {
-    padding: 24px;
+  .ui-confirm-body {
+    padding: 24px 24px 12px;
+  }
+  .ui-confirm-actions {
+    padding: 0 24px max(24px, env(safe-area-inset-bottom));
   }
   .ui-key-values > div {
     grid-template-columns: 84px minmax(0, 1fr);

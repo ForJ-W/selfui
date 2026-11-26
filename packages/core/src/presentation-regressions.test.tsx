@@ -140,6 +140,46 @@ describe("dialog placement motion", () => {
   });
 });
 
+describe("dialog scroll sizing", () => {
+  it("keeps the body scrollable between fixed heading and footer regions", () => {
+    expect(declarations(core, ".ui-dialog")).toMatchObject({
+      display: "flex",
+      "flex-direction": "column",
+      overflow: "hidden",
+    });
+    expect(declarations(core, ".ui-dialog-heading").flex).toBe("none");
+    expect(declarations(core, ".ui-dialog-body")).toMatchObject({
+      flex: "0 1 auto",
+      "min-height": "0",
+      "overscroll-behavior": "contain",
+    });
+    expect(
+      declarations(core, ".ui-dialog-body > .ui-scroll-area-viewport"),
+    ).toMatchObject({
+      height: "auto",
+      "overscroll-behavior": "contain",
+    });
+    expect(declarations(core, ".ui-dialog-footer").flex).toBe("none");
+    expect(declarations(core, ".ui-sheet .ui-dialog-body").flex).toBe("1");
+    expect(declarations(core, ".ui-confirm-body")).toMatchObject({
+      flex: "0 1 auto",
+      "min-height": "0",
+      "overscroll-behavior": "contain",
+    });
+    expect(
+      declarations(
+        core,
+        ".ui-confirm-body > .ui-scroll-area-viewport",
+      ),
+    ).toMatchObject({
+      height: "auto",
+      display: "flex",
+      "flex-direction": "column",
+    });
+    expect(declarations(core, ".ui-confirm-actions").flex).toBe("none");
+  });
+});
+
 describe("overlay motion", () => {
   it("gives shared dropdown menus symmetric enter and exit motion", () => {
     expect(

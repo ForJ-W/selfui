@@ -1594,16 +1594,20 @@ export function ConfirmDialog({
             else document.querySelector<HTMLElement>("main h1")?.focus();
           }}
         >
-          <div className={cn("ui-confirm-mark", !danger && "info")}>
-            <AlertCircle />
-          </div>
-          <AlertPrimitive.Title>{title}</AlertPrimitive.Title>
-          <AlertPrimitive.Description>{description}</AlertPrimitive.Description>
-          {error && (
-            <p className="ui-field-error" role="alert">
-              {error}
-            </p>
-          )}
+          <ScrollArea className="ui-confirm-body" tabIndex={-1}>
+            <div className={cn("ui-confirm-mark", !danger && "info")}>
+              <AlertCircle />
+            </div>
+            <AlertPrimitive.Title>{title}</AlertPrimitive.Title>
+            <AlertPrimitive.Description className="ui-confirm-description">
+              {description}
+            </AlertPrimitive.Description>
+            {error && (
+              <p className="ui-field-error" role="alert">
+                {error}
+              </p>
+            )}
+          </ScrollArea>
           <div className="ui-confirm-actions">
             <AlertPrimitive.Cancel asChild>
               <Button disabled={busy}>取消</Button>
