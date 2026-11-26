@@ -76,9 +76,9 @@ class ArtifactReuseTests(unittest.TestCase):
         bundle = b"test fixture archive"
         build = dict(BUILD, project="wen/wen-web")
         manifest = dict(project=build["project"], commit=COMMIT, size=len(bundle), sha256=sha(bundle), component="web")
-        api = Client({"artifacts/wen/artifact.json": json.dumps(manifest).encode(), "artifacts/wen/bundle.tar.gz": bundle})
+        api = Client({"artifacts/ci/artifact.json": json.dumps(manifest).encode(), "artifacts/ci/bundle.tar.gz": bundle})
         restore(api, build, "wen")
-        self.assertEqual(Path("artifacts/wen/bundle.tar.gz").read_bytes(), bundle)
+        self.assertEqual(Path("artifacts/ci/bundle.tar.gz").read_bytes(), bundle)
 
     def test_selfui_uses_locked_packages_site_and_tag_scripts(self):
         build = dict(BUILD, project="ui/selfui")
@@ -86,12 +86,12 @@ class ArtifactReuseTests(unittest.TestCase):
         manifest = dict(schema=1, commit=COMMIT, packages=[dict(file="packages/test.tgz", integrity=sri(npm))],
                         site=dict(file="site.tar.gz", integrity=sri(site)))
         Path("checked-out-script.mjs").write_bytes(b"from the exact tag")
-        api = Client({"ci-artifacts/manifest.json": json.dumps(manifest).encode(),
-                      "ci-artifacts/packages/test.tgz": npm, "ci-artifacts/site.tar.gz": site})
+        api = Client({"artifacts/ci/manifest.json": json.dumps(manifest).encode(),
+                      "artifacts/ci/packages/test.tgz": npm, "artifacts/ci/site.tar.gz": site})
         with patch("branch_artifacts.SELFUI_SCRIPTS", {"run.mjs": "checked-out-script.mjs"}):
             restore(api, build, "selfui")
-        self.assertEqual(Path("ci-artifacts/packages/test.tgz").read_bytes(), npm)
-        self.assertEqual(Path("ci-artifacts/ci/run.mjs").read_bytes(), b"from the exact tag")
+        self.assertEqual(Path("artifacts/ci/packages/test.tgz").read_bytes(), npm)
+        self.assertEqual(Path("artifacts/ci/runner/run.mjs").read_bytes(), b"from the exact tag")
 
     def test_manifest_commit_and_path_guards(self):
         base = dict(schema=1, commit=COMMIT, project=BUILD["project"], files={"ci/pipeline.py": sha(b"")})

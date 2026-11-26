@@ -7,9 +7,9 @@
 ## 模块与薄接入点
 
 - `.onedev-buildspec.yml` 只声明触发、成功依赖、产物、串行组和任务级环境；不内联发布或部署业务逻辑。
-- `scripts/ci/lib.mjs` 维护版本、路径、摘要、已发布内容及幂等发布的单一校验归属。
-- `scripts/ci/artifacts.mjs` 生成包含源提交、精确版本、五个 tarball 和站点逐文件摘要的不可变清单。实际 tarball 内记录 `gitHead`，不是仅给 registry 旁挂来源声明。
-- `scripts/ci/publish.mjs` 只消费通过 CI 的产物；`deploy.mjs` 只消费正式发布成功的产物和回执。
+- `ci/lib.mjs` 维护版本、路径、摘要、已发布内容及幂等发布的单一校验归属。
+- `ci/artifacts.mjs` 生成包含源提交、精确版本、五个 tarball 和站点逐文件摘要的不可变清单。实际 tarball 内记录 `gitHead`，不是仅给 registry 旁挂来源声明。
+- `ci/publish.mjs` 只消费通过 CI 的产物；`deploy.mjs` 只消费正式发布成功的产物和回执。
 - `deploy/mac-selfui/deploy.py` 独立负责 Mac 路径约束、并发锁、资源保留、入口切换、真实验收及探针失败回退。
 - `package.json` 只增加回归和产物入口。UI 包没有引入 CI、业务认证或部署状态机。
 

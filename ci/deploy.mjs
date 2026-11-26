@@ -10,7 +10,7 @@ import {
 } from "./lib.mjs";
 
 try {
-  const directory = path.resolve("ci-artifacts");
+  const directory = path.resolve("artifacts/ci");
   const manifest = await validateArtifacts(directory);
   assertRelease(manifest);
   const report = await jsonFile(path.join(directory, "registry-report.json"));
@@ -104,7 +104,7 @@ try {
   console.error(sanitizedError(error));
   // 未收到远端回执时不猜测是否切换或回退，只记录本次任务失败。
   try {
-    const file = path.resolve("ci-artifacts/deployment-result.json");
+    const file = path.resolve("artifacts/ci/deployment-result.json");
     const { existsSync } = await import("node:fs");
     if (!existsSync(file))
       await writeFile(

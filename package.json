@@ -22,8 +22,8 @@
     "release:check": "npm run verify && npm run pack:packages",
     "audit:consumer": "node scripts/selfui-adoption-audit.mjs",
     "plan:consumer": "node scripts/selfui-adoption-plan.mjs",
-    "test:ci": "node --test --experimental-test-isolation=none scripts/ci/ci.test.mjs scripts/workspace-resolution.test.mjs",
-    "ci:artifacts": "node scripts/ci/artifacts.mjs",
+    "test:ci": "node --test --experimental-test-isolation=none ci/ci.test.mjs scripts/workspace-resolution.test.mjs",
+    "ci:artifacts": "node ci/artifacts.mjs",
     "pretest": "node scripts/check-versions.mjs",
     "pretest:watch": "node scripts/check-versions.mjs",
     "prebuild": "node scripts/check-versions.mjs"

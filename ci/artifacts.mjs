@@ -22,7 +22,7 @@ import {
 } from "./lib.mjs";
 
 const root = process.cwd();
-const output = path.join(root, "ci-artifacts");
+const output = path.join(root, "artifacts/ci");
 const version = (await jsonFile(path.join(root, "package.json"))).version;
 assert(releaseTagPattern.test(version), "CI 只生成从 1.0.0 起的正式版本发布产物");
 const commit = command("git", ["rev-parse", "HEAD"], { capture: true });
@@ -105,7 +105,7 @@ try {
       "\n",
   );
   const directory = path.dirname(fileURLToPath(import.meta.url));
-  await mkdir(path.join(output, "ci"), { recursive: true });
+  await mkdir(path.join(output, "runner"), { recursive: true });
   for (const file of [
     "lib.mjs",
     "publish.mjs",
@@ -113,10 +113,10 @@ try {
     "runner-env.sh",
     "run.sh",
   ])
-    await cp(path.join(directory, file), path.join(output, "ci", file));
+    await cp(path.join(directory, file), path.join(output, "runner", file));
   await cp(
     path.join(root, "deploy/mac-selfui/deploy.py"),
-    path.join(output, "ci/deploy.py"),
+    path.join(output, "runner/deploy.py"),
   );
   console.log(
     `发布产物已绑定提交 ${commit}，版本 ${version}，${packages.length} 个包 / ${Object.keys(files).length} 个站点文件`,

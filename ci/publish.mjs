@@ -18,7 +18,7 @@ import {
 
 let temporary;
 try {
-  const directory = path.resolve("ci-artifacts");
+  const directory = path.resolve("artifacts/ci");
   const manifest = await validateArtifacts(directory);
   const release = assertRelease(manifest);
   const releaseTag = release.tag;

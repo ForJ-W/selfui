@@ -1,7 +1,14 @@
 version: 47
+properties:
+- name: ci-executor
+  value: p60-termux
+- name: release-executor
+  value: p60-termux
+- name: deploy-executor
+  value: p60-termux
 jobs:
   - name: ci
-    jobExecutor: p60-termux
+    jobExecutor: '@property:ci-executor@'
     sequentialGroup: "@project_path@:ci"
     steps:
       - type: CheckoutStep
@@ -21,9 +28,9 @@ jobs:
           shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -eu
-            . ./scripts/ci/runner-env.sh
-            python3 -B -m unittest discover -s scripts/ci -p 'test_branch*.py'
-            bash ./scripts/ci/run.sh ci
+            . ./ci/runner-env.sh
+            python3 -B -m unittest discover -s ci -p 'test_*.py'
+            bash ./ci/run.sh ci
         envVars:
           - name: SELFUI_JOB_TOKEN
             value: "@job_token@"
@@ -32,7 +39,7 @@ jobs:
         optional: false
       - type: PublishArtifactStep
         name: 保存已验证的 npm 包和站点产物
-        artifacts: ci-artifacts/**
+        artifacts: artifacts/ci/**
         condition: SUCCESSFUL
         optional: false
     triggers:
@@ -45,7 +52,7 @@ jobs:
     timeout: 1800
 
   - name: publish
-    jobExecutor: p60-termux
+    jobExecutor: '@property:release-executor@'
     sequentialGroup: "@project_path@:release"
     steps:
       - type: CheckoutStep
@@ -65,8 +72,8 @@ jobs:
           shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -euo pipefail
-            . ./scripts/ci/runner-env.sh
-            python3 -B scripts/ci/branch_artifacts.py --project-id 80 --branch main --job ci --layout selfui
+            . ./ci/runner-env.sh
+            python3 -B ci/branch_artifacts.py --project-id 80 --branch main --job ci --layout selfui
         envVars:
         - name: CI_COMMIT
           value: '@commit_hash@'
@@ -87,8 +94,8 @@ jobs:
           shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -eu
-            . ./ci-artifacts/ci/runner-env.sh
-            bash ./ci-artifacts/ci/run.sh publish
+            . ./artifacts/ci/runner/runner-env.sh
+            bash ./artifacts/ci/runner/run.sh publish
         envVars:
           - name: SELFUI_RELEASE_TAG
             value: "@tag@"
@@ -103,7 +110,7 @@ jobs:
         optional: false
       - type: PublishArtifactStep
         name: 保存正式发布回执和原始站点产物
-        artifacts: ci-artifacts/** artifacts/source-ci.json
+        artifacts: artifacts/ci/**
         condition: SUCCESSFUL
         optional: false
     triggers:
@@ -116,12 +123,12 @@ jobs:
     timeout: 1800
 
   - name: deploy
-    jobExecutor: p60-termux
+    jobExecutor: '@property:deploy-executor@'
     sequentialGroup: "@project_path@:release"
     jobDependencies:
       - jobName: publish
         requireSuccessful: true
-        artifacts: ci-artifacts/**
+        artifacts: artifacts/ci/**
     steps:
       - type: CommandStep
         name: 更新 Mac SelfUI 并核验公网文件，失败恢复入口
@@ -131,8 +138,8 @@ jobs:
           shell: /data/data/com.termux/files/usr/bin/bash
           commands: |
             set -eu
-            . ./ci-artifacts/ci/runner-env.sh
-            bash ./ci-artifacts/ci/run.sh deploy
+            . ./artifacts/ci/runner/runner-env.sh
+            bash ./artifacts/ci/runner/run.sh deploy
         envVars:
           - name: SELFUI_RELEASE_TAG
             value: "@tag@"
@@ -151,7 +158,7 @@ jobs:
         optional: false
       - type: PublishArtifactStep
         name: 保存部署和生命周期核验回执
-        artifacts: ci-artifacts/deployment-result.json
+        artifacts: artifacts/ci/deployment-result.json
         condition: ALWAYS
         optional: false
     retryCondition: never

@@ -11,12 +11,12 @@ from branch_gate import GateError, OneDev, verified_build
 
 COMMIT = "a" * 40
 BUILD = dict(id=488, number=37, projectId=8, status="SUCCESSFUL",
-             commitHash=COMMIT, refName="refs/heads/shenmo", jobName="test-and-build-source")
+             commitHash=COMMIT, refName="refs/heads/shenmo", jobName="ci")
 
 
 class BranchGateTests(unittest.TestCase):
     def find(self, api):
-        return verified_build(api, 8, "calciumion/new-api", "shenmo", "test-and-build-source", COMMIT)
+        return verified_build(api, 8, "calciumion/new-api", "shenmo", "ci", COMMIT)
 
     def test_exact_commit_and_branch_lookup(self):
         api = Mock()
@@ -26,7 +26,7 @@ class BranchGateTests(unittest.TestCase):
         self.assertEqual(request.path, "/builds")
         self.assertEqual(parse_qs(request.query)["query"], [
             '"Commit" is "calciumion/new-api:' + COMMIT + '" and "Branch" is "shenmo" '
-            'and "Job" is "test-and-build-source" order by "Number" desc'])
+            'and "Job" is "ci" order by "Number" desc'])
 
     def test_absent_or_malformed_build(self):
         for value in ([], {}, [None], [BUILD, BUILD]):
@@ -36,7 +36,7 @@ class BranchGateTests(unittest.TestCase):
 
     def test_mismatch_or_non_success_fails_closed(self):
         for key, value in {"projectId": 99, "commitHash": "b" * 40, "refName": "refs/tags/v1.0.0.1",
-                           "jobName": "publish-image", "status": "RUNNING", "id": 0, "number": "37",
+                           "jobName": "publish", "status": "RUNNING", "id": 0, "number": "37",
                            "requestId": 123, "issueId": 456}.items():
             api = SimpleNamespace(json=lambda _: [dict(BUILD, **{key: value})])
             with self.subTest(key=key), self.assertRaises(GateError):
@@ -66,7 +66,7 @@ class BranchGateTests(unittest.TestCase):
                         CI_BUILD_READ_TOKEN=token), \
              patch.object(branch_gate.subprocess, "check_output", side_effect=checkout), \
              patch.object(branch_gate, "verified_build", return_value=BUILD):
-            api, build = branch_gate.tag_build(SimpleNamespace(project_id=8, branch="shenmo", job="test-and-build-source"))
+            api, build = branch_gate.tag_build(SimpleNamespace(project_id=8, branch="shenmo", job="ci"))
             self.assertEqual(api.token, token)
             self.assertEqual(build, BUILD)
 

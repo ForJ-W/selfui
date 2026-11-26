@@ -13,7 +13,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 BASE = "https://dev.shenmo.club/~api"
 SHA = re.compile(r"[0-9a-f]{40}")
-RECEIPT = Path("artifacts/source-ci.json")
+RECEIPT = Path("artifacts/ci/source-ci.json")
 
 
 class GateError(ValueError):
@@ -96,8 +96,9 @@ def tag_build(args):
 
 
 def save_receipt(build):
-    require(not RECEIPT.parent.is_symlink(), "Symlinked release receipt directory")
-    RECEIPT.parent.mkdir(exist_ok=True)
+    require(not RECEIPT.parent.is_symlink() and not RECEIPT.parent.parent.is_symlink(),
+            "Symlinked release receipt directory")
+    RECEIPT.parent.mkdir(parents=True, exist_ok=True)
     with RECEIPT.open("x", encoding="utf-8") as out:
         json.dump(build, out, ensure_ascii=False, indent=2)
         out.write("\n")

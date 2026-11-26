@@ -13,10 +13,10 @@ from urllib.parse import quote
 from branch_gate import parser, require, save_receipt, tag_build
 
 
-ROOTS = {"service": "artifacts/ci", "selfui": "ci-artifacts", "wen": "artifacts/wen"}
+ROOTS = {"service": "artifacts/ci", "selfui": "artifacts/ci", "wen": "artifacts/ci"}
 MAX_BYTES = 16 * 1024**3
 MAX_WEN = 512 * 1024**2
-SELFUI_SCRIPTS = {**{name: "scripts/ci/" + name for name in
+SELFUI_SCRIPTS = {**{name: "ci/" + name for name in
                      ("lib.mjs", "publish.mjs", "deploy.mjs", "runner-env.sh", "run.sh")},
                   "deploy.py": "deploy/mac-selfui/deploy.py"}
 
@@ -123,12 +123,12 @@ def restore(api, build, layout):
             else:
                 remaining -= download(api, prefix, name, path, expected, remaining)
         if layout == "selfui":
-            ci = staging / "ci"
-            ci.mkdir()
+            runner = staging / "runner"
+            runner.mkdir()
             for name, source in SELFUI_SCRIPTS.items():
                 path = Path(source)
                 require(path.is_file() and not path.is_symlink(), "Missing SelfUI release script in tag checkout")
-                shutil.copyfile(path, ci / name)
+                shutil.copyfile(path, runner / name)
         staging.rename(destination)
 
 
