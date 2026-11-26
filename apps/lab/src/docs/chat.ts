@@ -243,7 +243,7 @@ export const chatDocs: ComponentDoc[] = [
   chatDoc(
     "chat-command-activity",
     "ChatCommandActivity",
-    "命令状态和用时摘要、折叠以及 Shell 输出统一呈现。",
+    "运行时终端图标和命令文字随状态显示动效；结束后在原位置静止，折叠不重建 Shell。",
     `<ChatCommandActivity command={command} output={output} status={status} durationMs={elapsed} />`,
     [
       prop("command / output", "string", "命令和输出均只显示为文本。", true),
@@ -614,7 +614,7 @@ export const chatDocs: ComponentDoc[] = [
     "极浅 Shell 卡片：只读命令正文、可选目录、换行/复制和明确退出状态。",
     `<ChatCommandOutput command="npm test" output={output} directory={cwd} exitCode={1} />`,
     [
-      prop("command / output", "string", "命令和输出作为纯文本展示。", true),
+      prop("command / output", "string", "传入命令和累计输出。只渐显运行期间新追加的小段文字；历史和替换文本直接显示，向上阅读时不抢滚动。", true),
       prop(
         "directory",
         "string",

@@ -1,4 +1,6 @@
 .sf-chat-disclosure {
+  --sf-tool-line: 22px;
+  --sf-tool-size: 16px;
   display: inline-flex;
   max-width: 100%;
   min-width: 0;
@@ -27,41 +29,55 @@
   flex: none;
 }
 .sf-chat-tool-icon {
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--sf-tool-size, 16px);
+  height: var(--sf-tool-line, 22px);
+  margin-inline-end: 4px;
   flex: none;
-  align-self: center;
-  align-items: center;
-  justify-content: center;
   line-height: 0;
 }
 .sf-chat-tool-icon > svg {
   display: block;
-  width: 14px;
-  height: 14px;
-  flex: none;
+  width: var(--sf-tool-size, 16px);
+  height: var(--sf-tool-size, 16px);
 }
-.sf-chat-tool-icon-command {
-  width: 14px;
-  height: 14px;
+.sf-chat-terminal-lines {
+  opacity: 0;
+}
+/* A long wrapped label must align with the glyph on its first line, not its middle. */
+:is(.sf-chat-tool, .sf-chat-execution-group) > .sf-chat-disclosure {
+  align-items: flex-start;
+}
+:is(.sf-chat-tool, .sf-chat-execution-group) > .sf-chat-disclosure > svg {
+  align-self: flex-start;
+  margin-block-start: calc((var(--sf-tool-line) - 14px) / 2);
 }
 .sf-chat-disclosure-label {
-  display: inline-block;
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 20px;
+  line-height: var(--sf-tool-line);
 }
 .sf-chat-disclosure-label code {
   font-family: var(--font-mono);
   font-size: 0.93em;
-  line-height: inherit;
+  line-height: 1;
+}
+/* Only a bare command owns the line box. :only-child would also match code
+   preceded by a text node, splitting “正在读取 file.ts” across two lines. */
+.sf-chat-disclosure-label > .sf-chat-command-name {
+  display: block;
+  line-height: var(--sf-tool-line);
+  overflow: inherit;
+  text-overflow: inherit;
 }
 .sf-chat-disclosure-meta {
   display: inline-flex;
   align-items: center;
+  min-height: var(--sf-tool-line);
   gap: 5px;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
@@ -154,14 +170,9 @@
   display: grid;
   min-width: 0;
   gap: 0;
-  margin: 0 0 0 7px;
-  padding: 0 0 1px 13px;
-  border-left: 1px solid var(--line);
-}
-.sf-chat-execution-group > .sf-chat-disclosure > .sf-chat-tool-icon,
-.sf-chat-execution-group > .sf-chat-disclosure > .sf-chat-tool-icon > svg {
-  width: 14px;
-  height: 14px;
+  margin-inline-start: 8px;
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid var(--line);
 }
 .sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure {
   min-height: 22px;
@@ -173,7 +184,8 @@
   font-size: 11px;
 }
 .sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content {
-  margin: 1px 0 2px 20px;
+  margin-block: 1px 2px;
+  margin-inline-start: 24px;
 }
 .sf-chat-activity-rule {
   border-top: 1px solid var(--line);
@@ -203,16 +215,15 @@
 .sf-chat-tool > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content {
   margin-block: 2px 1px;
   min-width: 0;
-}.sf-chat-tool-title-narrow,
+}
+.sf-chat-tool-title-narrow,
 .sf-chat-tool[data-status="complete"] > .sf-chat-disclosure > .sf-chat-tool-status {
   display: none;
 }
-.sf-chat-disclosure > .sf-chat-tool-status {
+.sf-chat-tool > .sf-chat-disclosure > .sf-chat-tool-status {
   width: 12px;
   height: 12px;
-}
-.sf-chat-tool[data-status="running"] > .sf-chat-disclosure > .sf-chat-tool-icon {
-  display: none;
+  margin-block-start: calc((var(--sf-tool-line) - 12px) / 2);
 }
 .sf-chat-tool[data-status="error"] > .sf-chat-disclosure > .sf-chat-tool-status {
   color: var(--danger);
@@ -249,8 +260,7 @@
     padding-block: 2px;
   }
   .sf-chat-execution-group > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content {
-    margin-left: 3px;
-    padding-left: 9px;
+    padding-inline-start: 7px;
   }
   .sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure {
     min-height: 28px;
@@ -261,7 +271,7 @@
     padding-block: 2px;
   }
   .sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content {
-    margin-left: 8px;
+    margin-inline-start: 0;
   }
   .sf-chat-activity > .sf-chat-disclosure {
     font-size: 13px;
@@ -283,7 +293,8 @@
     line-height: 1.6;
   }
   .sf-chat-tool > .sf-chat-disclosure > .sf-chat-disclosure-label {
-    flex: 1;
+    /* Keep the trailing controls at the edge, but sweep only the actual text. */
+    margin-inline-end: auto;
   }
   .sf-chat-disclosure-meta {
     font-size: 11px;
@@ -291,8 +302,7 @@
   .sf-chat-tool-title-wide {
     display: none;
   }
-  .sf-chat-tool-title-narrow,
-  .sf-chat-tool[data-status="running"] > .sf-chat-disclosure > .sf-chat-tool-icon {
+  .sf-chat-tool-title-narrow {
     display: inline;
   }
   .sf-chat-tool[data-status="complete"] > .sf-chat-disclosure > .sf-chat-tool-status {
@@ -420,6 +430,8 @@
 }
 .sf-chat-command-line-toggle > code {
   display: -webkit-box;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
   overflow: hidden;
@@ -449,27 +461,22 @@
 }
 .sf-chat-command-output-wrap {
   position: relative;
-  min-height: 20px;
+  /* Fit the copy control even for a one-line log, without a padded footer. */
+  min-height: 26px;
+  padding-block: 4px 0;
 }
 .sf-chat-command-scroll {
-  max-height: 144px;
+  --sf-shell-rows: 8;
+  --sf-shell-line: 1.6em;
   margin: 0;
   overscroll-behavior: auto;
-  --sf-chat-command-fade: 2rem;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--sf-chat-command-fade),
-    #000 calc(100% - var(--sf-chat-command-fade)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--sf-chat-command-fade),
-    #000 calc(100% - var(--sf-chat-command-fade)),
-    transparent 100%
-  );
+}
+/* Size the element that actually scrolls, not its overflow-hidden frame.
+   Keep the vertical padding outside this whole-line budget. */
+.sf-chat-command-scroll > .ui-scroll-area-viewport {
+  height: auto;
+  max-height: calc(var(--sf-shell-rows) * var(--sf-shell-line));
+  font: 500 13px/var(--sf-shell-line) var(--font-mono);
 }
 .sf-chat-command-output-actions {
   position: absolute;
@@ -481,11 +488,10 @@
 .sf-chat-command pre {
   width: max-content;
   min-width: 100%;
-  padding: 8px;
+  padding: 0 8px;
   margin: 0;
   color: color-mix(in srgb, var(--ink) 86%, var(--muted));
-  font: 13px/1.6 var(--font-mono);
-  font-weight: 500;
+  font: inherit;
   white-space: pre;
   tab-size: 2;
 }
@@ -494,10 +500,13 @@
   justify-content: flex-end;
   align-items: center;
   gap: 4px;
-  padding: 2px 10px 4px;
+  padding: 0 8px 4px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.4;
+}
+.sf-chat-exit:is([data-status="running"], [data-status="waiting"]) {
+  padding: 0;
 }
 .sf-chat-exit[data-error="true"] {
   color: var(--muted);
@@ -645,16 +654,14 @@
     min-height: 32px;
   }
   .sf-chat-command-scroll {
-    max-height: 235px;
+    --sf-shell-rows: 10;
+    --sf-shell-line: 1.7em;
   }
-  .sf-chat-command pre {
-    padding: 8px;
-    line-height: 1.7;
+  .sf-chat-command-output-wrap {
+    min-height: 34px;
   }
   .sf-chat-exit {
-    min-height: 32px;
     justify-content: space-between;
-    padding: 4px 8px;
     border-top: 0;
     font-size: 12px;
   }

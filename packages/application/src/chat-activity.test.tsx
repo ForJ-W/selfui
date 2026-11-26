@@ -13,6 +13,7 @@ import {
   ChatActivity,
   ChatApproval,
   ChatAttachments,
+  ChatCommandActivity,
   ChatCommandOutput,
   ChatComposer,
   ChatContent,
@@ -95,6 +96,73 @@ it("formats Chinese task durations and nests compact execution groups", () => {
     const command = screen.getByRole("button", { name: "pnpm test" });
     expect(command.querySelector(".sf-chat-tool-icon-command")).not.toBeNull();
     expect(command.querySelector(".lucide-square-terminal")).toBeNull();
+  });
+  it("keeps one leading glyph and hands motion from a closed group to its live tool", () => {
+    const tree = (running: boolean) => (
+      <ChatExecutionGroup label="执行组" kind="command" status={running ? "running" : "complete"}>
+        <ChatToolCall label="已读取" kind="file" status="complete">file</ChatToolCall>
+        <ChatCommandActivity command="pnpm test" output="one" status={running ? "running" : "complete"} />
+      </ChatExecutionGroup>
+    );
+    const { rerender } = render(tree(true));
+    const group = screen.getByRole("button", { name: "执行组" });
+    expect(group).toHaveAttribute("data-live");
+    fireEvent.click(group);
+    expect(group).not.toHaveAttribute("data-live");
+    const tool = screen.getByRole("button", { name: /正在运行.*pnpm test/ });
+    const glyph = tool.firstElementChild;
+    expect(glyph).toHaveClass("sf-chat-tool-icon-command");
+    expect(glyph).toHaveAttribute("data-active");
+    expect(tool.querySelector(".sf-chat-tool-status, .sf-chat-spinner")).toBeNull();
+    expect(screen.getByRole("button", { name: "已读取" })).not.toHaveAttribute("data-live");
+    rerender(tree(false));
+    expect(tool.firstElementChild).toBe(glyph);
+    expect(glyph).not.toHaveAttribute("data-active");
+    expect(tool).not.toHaveAttribute("data-live");
+    expect(tool).toHaveAccessibleName("pnpm test");
+  });
+
+  it("reveals only new Shell output, follows the tail unless reading above, and settles on stop", () => {
+    const shell = (output: string, status: "running" | "stopped" = "running") => (
+      <ChatCommandOutput command="example" output={output} status={status} />
+    );
+    const { container, rerender } = render(shell("existing"));
+    const area = screen.getByLabelText("命令和输出文本");
+    const pre = area.querySelector("pre")!;
+    expect(pre.querySelector(".sf-chat-command-delta")).toBeNull(); // restored snapshot
+    Object.defineProperties(area, { clientHeight: { value: 100 }, scrollHeight: { value: 500 } });
+    rerender(shell("existing\nfirst"));
+    const delta = pre.querySelector(".sf-chat-command-delta");
+    expect(delta?.textContent).toBe("\nfirst");
+    expect(area.scrollTop).toBeGreaterThanOrEqual(400);
+    area.scrollTop = 30;
+    fireEvent.scroll(area);
+    rerender(shell("existing\nfirst\n<second>"));
+    expect(area.scrollTop).toBe(30);
+    expect(pre.querySelector(".sf-chat-command-delta")).toBe(delta);
+    expect(pre.textContent).toBe("existing\nfirst\n<second>");
+    expect(container.querySelector("second")).toBeNull();
+    rerender(shell("rewritten"));
+    expect(pre.querySelector(".sf-chat-command-delta")).toBeNull();
+    area.scrollTop = 400;
+    fireEvent.scroll(area);
+    rerender(shell("rewritten\nend"));
+    expect(area.scrollTop).toBe(500);
+    rerender(shell("rewritten\nend", "stopped"));
+    expect(pre.querySelector(".sf-chat-command-delta")).toBeNull();
+    expect(area.querySelector("pre")).toBe(pre);
+    expect(screen.getByText("已停止")).toBeVisible();
+  });
+
+  it("reveals the first packet after waiting for output without animating the placeholder", () => {
+    const shell = (output: string) => <ChatCommandOutput command="example" output={output} status="running" />;
+    const { rerender } = render(shell(""));
+    const pre = screen.getByLabelText("命令和输出文本").querySelector("pre")!;
+    expect(pre.textContent).toBe("等待输出…");
+    expect(pre.querySelector(".sf-chat-command-delta")).toBeNull();
+    rerender(shell("first"));
+    expect(pre.querySelector(".sf-chat-command-delta")?.textContent).toBe("first");
+    expect(pre.textContent).toBe("first");
   });
   it("separates activity and tool disclosures with accessible state", () => {
     render(

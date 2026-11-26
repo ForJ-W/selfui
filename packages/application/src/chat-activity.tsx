@@ -25,27 +25,45 @@ import {
 } from "lucide-react";
 import { Button, CopyValue, ScrollArea, cn } from "@selfui/core";
 import { ChatTranscriptFind } from "./chat-transcript-find";
+import { ChatCommandTranscript } from "./chat-command-transcript";
 import {
   ChatAttachmentPreview,
   type ChatAttachment,
 } from "./chat-attachments";
 
-function ChatTerminalActivityIcon(props: ComponentProps<"svg">) {
+// Original vector primitives: the shell outline stays still while the prompt
+// turns into three lines of output. No app sprites or execution runtime are used.
+function ChatTerminalActivityIcon() {
   return (
     <svg
       viewBox="0 0 16 16"
-      fill="currentColor"
-      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
-      {...props}
     >
-      <path d="M11 8.97461c.2897.00027.5254.23561.5254.52539-.0002.28962-.2358.5251-.5254.5254H8.667c-.28983 0-.5252-.23561-.52539-.5254 0-.28994.23544-.52539.52539-.52539H11Z" />
-      <path d="M4.79493 6.12891a.5252.5252 0 0 1 .74218 0l1.38184 1.38184a.6909.6909 0 0 1 0 .97851L5.53711 9.8711a.5252.5252 0 0 1-.74218-.74219L5.92383 8 4.79493 6.8711a.5252.5252 0 0 1 0-.74219Z" />
-      <path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M11.1065 1.80762c.3762 0 .6258-.00115.8427.0332 1.1373.1803 2.0289 1.07261 2.209 2.20997.0343.21679.0332.46585.0332.84179v6.21392c0 .3762.0012.6258-.0332.8427-.1803 1.1372-1.0718 2.0287-2.209 2.209-.2169.0344-.4665.0332-.8427.0332H4.89258c-.37594 0-.625 0-.84179-.0332-1.13736-.1799-2.02967-1.0717-2.20997-2.209-.03435-.2169-.0332-.4665-.0332-.8427V4.89258c0-.37591-.00109-.62501.0332-.84179.18017-1.13748 1.07249-2.0298 2.20997-2.20997.21677-.03429.46588-.0332.84179-.0332h6.21392ZM4.89258 2.8584c-.41601 0-.56305.00138-.67773.01953-.68819.109-1.22792.64873-1.33692 1.33692-.01815.11468-.01953.26172-.01953.67773v6.21392c0 .4158.00142.563-.01669.6777.109 1.13736.64873 1.67702 1.33692 1.78606.11469.0182.26166.0205.67773.0205h6.21392c.4159 0 .563-.0024.6777-.0205.6882-.109 1.2279-.6487 1.3369-1.3369.0181-.1147.0205-.2618.0205-.6777V4.89258c0-.41607-.0023-.56304-.0205-.67773-.109-.68819-.6487-1.22792-1.3369-1.33692-.1147-.01811-.2619-.01953-.6777-.01953H4.89258Z"
-      />
+      <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2.6" />
+      <path className="sf-chat-terminal-prompt-mark" d="m4.8 6.1 1.9 1.9-1.9 1.9" />
+      <path className="sf-chat-terminal-cursor" d="M8.6 9.7h2.5" />
+      <path className="sf-chat-terminal-lines" d="M4.8 5.5h6.4 M4.8 8h6.4 M4.8 10.5h4" />
+    </svg>
+  );
+}
+
+function ChatReadingActivityIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 4.2C6.4 3 4 2.6 1.8 3v9c2.3-.4 4.8.1 6.2 1.5 1.4-1.4 3.9-1.9 6.2-1.5V3c-2.2-.4-4.6 0-6.2 1.2Zm0 0v9" />
+      <path className="sf-chat-turning-page" d="M8 4.2c1-1.4 2.4-2.3 4-2.8v9.1c-1.6.5-3 1.5-4 3" />
     </svg>
   );
 }
@@ -115,16 +133,17 @@ export type ChatToolKind =
   | "network"
   | "approval";
 
-/** The shared 14px Codex activity icon treatment for groups and tool rows. */
+/** The glyph changes inside a fixed first-line slot, never in place of the label. */
 export function ChatActivityIcon({
   kind = "tool",
+  active = false,
   className,
   children,
   ...props
-}: ComponentProps<"span"> & { kind?: ChatToolKind }) {
+}: ComponentProps<"span"> & { kind?: ChatToolKind; active?: boolean }) {
   const Icon = {
     command: ChatTerminalActivityIcon,
-    file: ChatFileActivityIcon,
+    file: active ? ChatReadingActivityIcon : ChatFileActivityIcon,
     search: Search,
     edit: ChatEditActivityIcon,
     tool: Wrench,
@@ -136,6 +155,7 @@ export function ChatActivityIcon({
     <span
       {...props}
       className={cn("sf-chat-tool-icon", `sf-chat-tool-icon-${kind}`, className)}
+      data-active={active ? "" : undefined}
       aria-hidden="true"
     >
       {children ?? <Icon />}
@@ -256,6 +276,9 @@ function ActivityDisclosure({
   icon,
   indicator,
   meta,
+  toolKind,
+  group = false,
+  accessibleLabel,
   showRunningSpinner = true,
 }: ActivityDisclosureState & {
   label: ReactNode;
@@ -267,11 +290,15 @@ function ActivityDisclosure({
   icon?: ReactNode;
   indicator?: ReactNode;
   meta?: ReactNode;
+  toolKind?: ChatToolKind;
+  group?: boolean;
+  accessibleLabel?: string;
   showRunningSpinner?: boolean;
 }) {
   const initialOpen = useRef(defaultOpen);
   const [expanded, setExpanded] = useState<boolean>();
   const open = controlledOpen ?? expanded ?? autoOpen ?? initialOpen.current;
+  const live = toolKind !== undefined && status === "running" && !(group && open);
   const id = useId();
   return (
     <section className={className} data-status={status}>
@@ -280,18 +307,22 @@ function ActivityDisclosure({
         className="sf-chat-disclosure"
         aria-expanded={open}
         aria-controls={id}
-        aria-labelledby={`${id}-label`}
+        aria-label={accessibleLabel}
+        aria-labelledby={accessibleLabel ? undefined : `${id}-label`}
+        data-live={live ? "" : undefined}
         aria-describedby={meta ? `${id}-meta` : undefined}
         onClick={() => {
           if (controlledOpen === undefined) setExpanded(!open);
           onOpenChange?.(!open);
         }}
       >
-        {icon ??
-          (showRunningSpinner && status === "running" && (
+        {toolKind ? (
+          <ChatActivityIcon kind={toolKind} active={live}>{icon}</ChatActivityIcon>
+        ) : (
+          showRunningSpinner && status === "running" && (
             <LoaderCircle className="sf-chat-spinner" aria-hidden="true" />
-          ))}
-        {indicator}
+          )
+        )}
         <span id={`${id}-label`} className="sf-chat-disclosure-label">
           {open && expandedLabel ? (
             <>
@@ -302,6 +333,7 @@ function ActivityDisclosure({
             label
           )}
         </span>
+        {indicator}
         {meta && (
           <span id={`${id}-meta`} className="sf-chat-disclosure-meta">
             {meta}
@@ -550,20 +582,25 @@ export function ChatExecutionGroup({
     <ActivityDisclosure
       {...props}
       className="sf-chat-execution-group"
+      group
+      toolKind={kind}
       label={label}
       status={status}
-      icon={
-        icon ?? (
-          <ChatActivityIcon kind={kind}>
-            {kind === "tool" ? <Layers2 /> : undefined}
-          </ChatActivityIcon>
-        )
-      }
+      icon={icon ?? (kind === "tool" ? <Layers2 /> : undefined)}
     >
       {children}
     </ActivityDisclosure>
   );
 }
+
+const toolStatusIcons = {
+  running: undefined, // The tool glyph itself shows progress.
+  complete: Check,
+  error: TriangleAlert,
+  waiting: ShieldCheck,
+  stopped: X,
+};
+
 export function ChatToolCall({
   label,
   kind = "command",
@@ -576,39 +613,25 @@ export function ChatToolCall({
   label: ReactNode;
   expandedLabel?: ReactNode;
   kind?: ChatToolKind;
+  accessibleLabel?: string;
   status?: ChatActivityStatus;
   meta?: ReactNode;
   patch?: readonly ChatDiffLine[];
   icon?: ReactNode;
   children: ReactNode;
 }) {
-  const StatusIcon = {
-    running: LoaderCircle,
-    complete: Check,
-    error: TriangleAlert,
-    waiting: ShieldCheck,
-    stopped: X,
-  }[status ?? "complete"];
+  const StatusIcon = status && toolStatusIcons[status];
   return (
     <ActivityDisclosure
       {...props}
       className="sf-chat-tool"
+      toolKind={kind}
       label={label}
       status={status}
-      icon={
-        <ChatActivityIcon kind={kind}>{icon}</ChatActivityIcon>
-      }
-      indicator={
-        status && (
-          <StatusIcon
-            className={cn(
-              "sf-chat-tool-status",
-              status === "running" && "sf-chat-spinner",
-            )}
-            aria-hidden="true"
-          />
-        )
-      }
+      icon={icon}
+      indicator={StatusIcon && (
+        <StatusIcon className="sf-chat-tool-status" aria-hidden="true" />
+      )}
       meta={
         patch || meta ? (
           <>
@@ -650,11 +673,21 @@ export function ChatCommandActivity({
     waiting: "等待运行",
   };
   const verb = verbs[state];
-  const command = <code title={props.command}>{props.command}</code>;
+  const command = (
+    <code
+      className={state === "complete" ? "sf-chat-command-name" : undefined}
+      title={props.command}
+    >
+      {props.command}
+    </code>
+  );
   const active = state === "running" || state === "waiting";
   return (
     <ChatToolCall
       label={state === "complete" ? command : <>{verb} {command}</>}
+      accessibleLabel={
+        state === "complete" ? props.command : `${verb} ${props.command}`
+      }
       expandedLabel={state === "complete" ? undefined : `${verb}命令`}
       status={state}
       meta={
@@ -697,7 +730,7 @@ export function ChatCommandOutput({
     exitCode === undefined ? status : exitCode === 0 ? "complete" : "error";
   const active = !state || state === "running" || state === "waiting";
   return (
-    <section className="sf-chat-command" aria-label="命令输出">
+    <section className="sf-chat-command" data-status={state} aria-label="命令输出">
       <header className="sf-chat-command-heading" title={directory}>
         <span className="sf-chat-shell-title">Shell</span>
       </header>
@@ -720,13 +753,11 @@ export function ChatCommandOutput({
         <CopyValue value={command} label="复制命令" display="action" />
       </div>
       <div className="sf-chat-command-output-wrap">
-        <ScrollArea
-          axis="both"
-          className="sf-chat-command-scroll"
-          aria-label="命令和输出文本"
-        >
-          <pre>{output || (active ? "等待输出…" : "无输出")}</pre>
-        </ScrollArea>
+        <ChatCommandTranscript
+          output={output}
+          running={state === "running"}
+          empty={active ? "等待输出…" : "无输出"}
+        />
         {output && (
           <div className="sf-chat-command-output-actions">
             <CopyValue value={output} label="复制命令输出" display="action" />

@@ -142,6 +142,7 @@ const replay = {
   verify: 6600,
   reply: 9600,
 };
+const readDuration = (replay.command - replay.explore) / demoExploredFiles.length;
 type ChatView =
   | Exclude<ChatScenario, "replay" | "many-files">
   | "exploring"
@@ -197,6 +198,15 @@ export function getChatDemo({ scenario, paused, elapsedMs, stopped }: ChatDemoSn
     source,
     view,
     progress,
+    // During exploration start one read at a time. Stopping keeps the same
+    // partial timeline; it must not manufacture the remaining file reads.
+    readingIndex:
+      progress === "exploring"
+        ? Math.min(
+            demoExploredFiles.length - 1,
+            Math.floor(Math.max(0, elapsedMs - replay.explore) / readDuration),
+          )
+        : undefined,
     busy,
     canPause,
     elapsed: Math.floor(elapsedMs / 1000),

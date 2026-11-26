@@ -36,7 +36,8 @@ Lab 的实际 Chat 页只组合 `@selfui/application` 与 `@selfui/core`，不�
 
 - 输入区：按本机 Windows 版的独立底板重做；浅色使用白底和细边线/阴影，agent 深色使用 `#282828`。宽视图短草稿可单行，换行或带附件时把编辑区移到工具行上方；附件在草稿上方，添加/权限在左，模型/推理与发送在右。新会话可在输入区下方提供项目和执行位置，现有会话不重复显示新建选项。
 - 活动入口：使用铃铛和独立的待处理提示点，不是系统通知开关。未读、等待用户处理或失败时显示提示点；单纯运行仍在活动列表里，但不会点亮铃铛。选中状态只表示当前正在看活动视图。
-- 桌面：核对安装包 renderer 的 `getw`/`XSEO` 活动分隔、`BI7J`/`hCjf` 工具摘要、`tHoD` 分组间距、`O3Io` 命令摘要和 `PuGl` Shell 卡片。`ChatTaskRun` 以“用时 23 分钟 15 秒”式的紧凑折叠头承载任务，运行态不额外插入转圈；读取文件、运行命令、编辑和验证分别使用独立的 `ChatExecutionGroup`，并共享同一条左侧连线时间线，不把不同阶段合并成一个摘要。文件、编辑和命令分别使用文件页、铅笔线和方形终端标识。摘要按内容宽度布局，右向 Chevron 与摘要相邻，展开命令后不在宽视图重复完整命令；执行组内行间距 0，工具摘要之间保持 4px，桌面折叠行最小高度 22px，窄屏嵌套工具行 28px、任务折叠头保持 44px。图标使用固定 14px 居中盒，标签和等宽命令共享同一条 20px 行盒，避免窄屏字体回退后上下错位。任务、分组和命令内容使用统一的 grid 行高、透明度和 2px 位移过渡，关闭后保留 DOM 但立即 `inert` / `aria-hidden`，减少动态设置下禁用过渡。Shell 卡片使用 8px 外框、极浅表面和低对比边框，标题行不重复画分隔线；正文保持 12px 等宽字与 1.6 行高，成功状态收在右下角。
+- 工具行布局：`ChatTaskRun` 的用时折叠头不插入转圈。`ChatExecutionGroup` 用左侧连线串起子步骤。每行开头只有一个 16px 工具图标，与中文标签或等宽命令的 **22px 首行** 居中对齐；换行不改变图标位置，状态标记在标签之后。桌面工具行最小高度 22px，窄屏嵌套工具行 28px、任务折叠头 44px。Shell 卡片使用 8px 圆角、13px 等宽输出，短输出没有边缘遮罩。
+- 执行动效：参照本机 Codex 的运行态，终端外框不动，内部 `>_` 与输出线切换；读取文件时书页翻动，编辑和搜索时笔尖或放大镜轻移。当前工具摘要和展开的命令有文字扫光；收起执行组后由组摘要提示进度，不让已完成步骤跟着动。暂停回放会冻结动效；系统减少动态、强制颜色或根节点 `data-motion="off"` 下直接显示静态文字和图标。折叠保留 DOM，但隐藏内容立即 `inert` / `aria-hidden`。
 - 桌面回复正文：以本机 Windows Codex `26.1120.6357.0` 的 Markdown 展示为对照。14px 正文、1.625 行高；一级标题是正文的 1.5 倍，二、三级是 1.25 / 1.125 倍。分级列表标记、行内代码底色与跨行圆角、引用竖线、分隔线和表头分隔均在 agent 正文内生效。首尾不额外撑开活动区。沿用 SelfUI 字体与主题，手机仍用 15px / 1.85 的触屏排版。
 - 流式输出：Lab 只把已收到的文字送入公共组件，不把“正在生成回复…”当成正文。新增中英文词段以约 700ms 的透明度渐入，突发片段只做短暂错峰，不逐字排队。代码与操作控件不闪动；减少动态效果或根节点 `data-motion="off"` 时直接显示。
 - 代码块：桌面单行 48px、窄容器单行 44px（含边框）；`snippet` 明确排除 `panel` 的手机换行工具栏规则，语言标签和复制保持同一行。普通 `panel` 继续保留原有工具栏布局。窄容器默认只显示主要复制操作，不隐式增加下载。
@@ -49,7 +50,7 @@ Lab 的实际 Chat 页只组合 `@selfui/application` 与 `@selfui/core`，不�
 - `packages/application/src/chat-agent.css`、`chat-composer.css`：局部 agent 主题与独立的编辑底板、工具区和自适应布局，不修改宿主根主题。
 - `packages/application/src/chat-composer-controls.tsx`：公共输入工具菜单、附件来源、速度档位和模型/推理/最近组合选择器；复用 `@selfui/core` 的 `ActionMenu` 自定义内容、单选组、结构化说明/尾部信息、文字触发器和定位。模型菜单左上角循环速度档，推理强度使用带无障碍数值文本的原生滑块。
 - `packages/application/src/chat-activity-view-button.tsx`：受控活动入口和待处理提示点；高阶侧栏从会话状态计算提示，应用不需要重画图标。
-- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、执行计划、只读终端、差异、批准、回复操作及跟随阅读位置的聊天记录。
+- `packages/application/src/chat-activity.tsx`、`chat-activity.css`：公共过程/工具折叠、执行计划、只读终端、差异、批准、回复操作及跟随阅读位置的聊天记录。`chat-tool-motion.css` 管理工具动效，`chat-command-transcript.tsx` 处理终端增量文本和滚动跟随。
 - `packages/application/src/chat-attachments.tsx`、`chat-attachments.css`：独立公共附件条与受控图片预览；图片横排无可见文件名，普通文件保留名称，资源 URL 由宿主管理。
 - `packages/application/src/chat-parts.tsx`、`chat-parts.css`：独立的富回复容器、追问建议、会话导航、运行反馈和文件列表。
 - `packages/application/src/chat-conversation-sidebar.tsx`、`chat-conversation-actions.tsx`：可复用的侧栏、搜索、排序及共用会话操作；不包含存储或权限运行时。
@@ -126,8 +127,8 @@ import "@selfui/application/styles.css";
 
 ## 状态与安全语义
 
-- `ChatActivity` / `ChatToolCall` / `ChatExecutionGroup`：`status` 为 `running | complete | error | waiting | stopped`，`defaultOpen` 只控制初始展开，`open` / `onOpenChange` 可选受控；通过按钮的 `aria-expanded` / `aria-controls` 管理独立折叠。`ChatToolCall` 和 `ChatExecutionGroup` 用公共 `ChatToolKind` 与 `ChatActivityIcon` 统一 14px 文件、编辑、命令、图片、网络和批准图标，宿主不再分别传入 lucide 图标。
-- `ChatCommandOutput`：命令、输出、目录和状态来自宿主，作为惰性文本展示并支持复制原始输出；目录只进入 Shell 标题的 title，不在正文重复，未给退出码时不显示退出码。不执行字符串、不解释 HTML。
+- `ChatActivity` / `ChatToolCall` / `ChatExecutionGroup`：`status` 为 `running | complete | error | waiting | stopped`，`defaultOpen` 只控制初始展开，`open` / `onOpenChange` 可选受控；通过按钮的 `aria-expanded` / `aria-controls` 管理独立折叠。工具行由自身 `status` 驱动 `ChatActivityIcon`，宿主不必传图标或启动动画定时器。
+- `ChatCommandOutput`：宿主传入累计的 `output` 和 `status`。短输出按内容自然撑开；超过 8 行（窄视图 10 行）后在输出区内滚动，退出状态在滚动区下方。运行时只渐显新追加的小段文字；恢复历史、整段替换、退出或停止均直接显示原文。停留在底部时跟随新输出，向上阅读后不抢滚动。复制保留原文，不执行字符串、不解释 HTML；目录只进入 Shell 标题的 title，未给退出码时不显示退出码。
 - `ChatImageActivity`：按宿主附件生成“已查看 N 张图像”活动行；画廊使用容器查询、横向右侧渐隐、隐藏滚动条、80px 最大高度和未加载项占位隐藏，图片加载后再揭示，避免撑开或闪烁。
 - `ChatFileDiff`：接收带 `kind`、文本及可选新旧行号的行数组；增删同时有符号标记，不仅依赖颜色，长行在独立滚动区内展示。
 - `ChatChangeSummary`、`ChatFileReview`：基于宿主提供的差异计算增删行；审阅可选接收 `files / onSelectFile`，在同一面板内切换多个宿主提供的文件。仅展示和复制文本，不读取文件路径、不应用补丁、不提交更改。

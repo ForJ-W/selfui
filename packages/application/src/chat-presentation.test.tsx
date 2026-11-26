@@ -2,10 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ChatActivity, ChatPage, ChatToolCall } from "./index";
+import { ChatActivity, ChatCommandOutput, ChatPage, ChatToolCall } from "./index";
 
 const activity = readFileSync(
   resolve("packages/application/src/chat-activity.css"),
+  "utf8",
+);
+const toolMotion = readFileSync(
+  resolve("packages/application/src/chat-tool-motion.css"),
   "utf8",
 );
 const agent = readFileSync(
@@ -331,32 +335,35 @@ describe("shared chat presentation contracts", () => {
       ),
     ).toMatchObject({
       gap: "0",
-      margin: "0 0 0 7px",
-      padding: "0 0 1px 13px",
+      "margin-inline-start": "8px",
+      "padding-inline-start": "15px",
     });
     expect(
       declarations(
         wideActivity,
         ".sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content",
-      )["margin"],
-    ).toBe("1px 0 2px 20px");
-    expect(declarations(activity, ".sf-chat-tool-icon-command")).toMatchObject({
-      width: "14px",
-      height: "14px",
+      )["margin-inline-start"],
+    ).toBe("24px");
+    expect(declarations(wideActivity, ".sf-chat-disclosure")).toMatchObject({
+      "--sf-tool-size": "16px",
+      "--sf-tool-line": "22px",
     });
     expect(declarations(activity, ".sf-chat-tool-icon")).toMatchObject({
-      "align-self": "center",
-      "line-height": "0",
+      "place-items": "center",
+      height: "var(--sf-tool-line, 22px)",
     });
-    expect(declarations(activity, ".sf-chat-disclosure-label code")).toMatchObject({
-      "font-family": "var(--font-mono)",
-      "font-size": "0.93em",
-      "line-height": "inherit",
+    expect(declarations(activity, ".sf-chat-tool-icon > svg")).toMatchObject({
+      width: "var(--sf-tool-size, 16px)",
+      height: "var(--sf-tool-size, 16px)",
     });
-    expect(declarations(activity, ".sf-chat-disclosure-label")).toMatchObject({
-      display: "inline-block",
-      "line-height": "20px",
+    expect(declarations(activity, ":is(.sf-chat-tool, .sf-chat-execution-group) > .sf-chat-disclosure")).toMatchObject({
+      "align-items": "flex-start",
     });
+    for (const label of [".sf-chat-disclosure-label", ".sf-chat-disclosure-label > .sf-chat-command-name"]) {
+      expect(declarations(activity, label)).toMatchObject({
+        "line-height": "var(--sf-tool-line)",
+      });
+    }
     expect(declarations(activity, ".sf-chat-command")).toMatchObject({
       "border-radius": "8px",
     });
@@ -368,6 +375,88 @@ describe("shared chat presentation contracts", () => {
     expect(
       declarations(activity, ".sf-chat-command-line-toggle > code")["font"],
     ).toBe("13px/1.55 var(--font-mono)");
+    const viewport = declarations(activity, ".sf-chat-command-scroll");
+    expect(viewport).not.toHaveProperty("mask-image");
+    expect(viewport).not.toHaveProperty("-webkit-mask-image");
+  });
+
+  it("fits the seven-line Shell result and limits long logs on the scrollable viewport", () => {
+    const output = "RUN suite\n✓ one\n✓ two\n✓ three\n✓ four\n\n4 passed";
+    const view = render(
+      <ChatCommandOutput command="pnpm test" output={output} exitCode={0} />,
+    );
+    const viewport = view.getByLabelText("命令和输出文本");
+    const frame = ".sf-chat-command-scroll";
+    const scroller = `${frame} > .ui-scroll-area-viewport`;
+    expect(viewport.matches(scroller)).toBe(true);
+    expect(viewport).toHaveAttribute("data-scroll-axis", "both");
+    expect(viewport.querySelector("pre")?.textContent).toBe(output);
+    expect(viewport.parentElement).not.toContainElement(view.getByText("成功"));
+
+    const [desktop, narrow] = activity
+      .slice(activity.indexOf(".sf-chat-command-output-wrap {"))
+      .split(compactQuery);
+    for (const [css, leading] of [[desktop, "1.6em"], [narrow, "1.7em"]]) {
+      const shell = declarations(css, frame);
+      // The overflow-hidden frame is not the viewport that receives scroll input.
+      expect(shell).not.toHaveProperty("max-height");
+      expect(shell["--sf-shell-line"]).toBe(leading);
+      expect(Number(shell["--sf-shell-rows"])).toBeGreaterThanOrEqual(
+        output.split("\n").length,
+      );
+    }
+    expect(declarations(desktop, scroller)).toMatchObject({
+      height: "auto",
+      "max-height": "calc(var(--sf-shell-rows) * var(--sf-shell-line))",
+      font: "500 13px/var(--sf-shell-line) var(--font-mono)",
+    });
+    expect(declarations(desktop, ".sf-chat-command pre")).toMatchObject({
+      font: "inherit",
+      padding: "0 8px",
+    });
+  });
+
+  it("keeps Shell padding compact without reserving an empty running footer", () => {
+    const [desktop, narrow] = activity
+      .slice(activity.indexOf(".sf-chat-command-output-wrap {"))
+      .split(compactQuery);
+    expect(declarations(desktop, ".sf-chat-command-output-wrap")).toMatchObject({
+      "padding-block": "4px 0",
+      "min-height": "26px",
+    });
+    expect(declarations(narrow, ".sf-chat-command-output-wrap")).toMatchObject({
+      "min-height": "34px", // Fit the 32px touch copy control, not an empty status row.
+    });
+    expect(declarations(desktop, ".sf-chat-exit").padding).toBe("0 8px 4px");
+    expect(declarations(narrow, ".sf-chat-exit")).not.toHaveProperty("min-height");
+    expect(declarations(narrow, ".sf-chat-exit").padding).toBeUndefined();
+    expect(
+      declarations(
+        desktop,
+        '.sf-chat-exit:is([data-status="running"], [data-status="waiting"])',
+      ),
+    ).toMatchObject({ padding: "0" });
+  });
+
+  it("animates only live tool parts when motion and colors permit, and supports pause", () => {
+    const media = "@media (prefers-reduced-motion: no-preference) and (forced-colors: none)";
+    const [base, enabled] = toolMotion.split(media);
+    expect(enabled).toBeDefined();
+    expect(base).not.toContain("animation:");
+    expect(declarations(base, '.sf-chat-page[data-paused="true"], .sf-chat-disclosure-body[data-state="closed"]')).toMatchObject({
+      "--sf-tool-play": "paused",
+    });
+    const animated = rules(enabled).filter((rule) => rule.declarations.animation);
+    const selectors = animated.map((rule) => rule.selector).join("\n");
+    expect(selectors).toContain(".sf-chat-disclosure[data-live] > .sf-chat-disclosure-label");
+    expect(selectors).toContain('.sf-chat-command[data-status="running"]');
+    expect(selectors).toContain(".sf-chat-turning-page");
+    expect(selectors).toContain(".sf-chat-terminal-lines");
+    for (const rule of animated) {
+      expect(rule.selector).toContain(':root:not([data-motion="off"])');
+      expect(rule.selector).toMatch(/\[data-(?:live|active)\]|sf-chat-command-delta/);
+      expect(rule.declarations["animation-play-state"]).toBe("var(--sf-tool-play, running)");
+    }
   });
 
   it("reveals historical reply footers on hover while keeping timestamps aligned", () => {

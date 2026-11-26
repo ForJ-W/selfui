@@ -268,6 +268,7 @@ describe("local chat application", () => {
     const { dispatch, container } = renderEmbedded("replay");
     const rows = () =>
       Array.from(container.querySelectorAll(".sf-chat-tool > button"));
+    const moving = () => [...container.querySelectorAll("button[data-live]")];
     dispatch({ action: "pause" });
     act(() => vi.advanceTimersByTime(60000));
     expect(
@@ -277,19 +278,25 @@ describe("local chat application", () => {
     dispatch({ action: "pause" });
 
     act(() => vi.advanceTimersByTime(1200));
-    expect(rows()).toHaveLength(4);
+    expect(rows()).toHaveLength(2);
     expect(
       screen.getByRole("button", { name: "已查看 1 张图像" }),
     ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: /已读取 composer\.tsx/ }),
-    ).toBeVisible();
+    const first = screen.getByRole("button", { name: "正在读取 composer.tsx" });
+    expect(moving()).toEqual([first]);
+    expect(first.querySelector(".sf-chat-turning-page")).not.toBeNull();
     expect(screen.queryByRole("region", { name: "命令输出" })).toBeNull();
 
-    act(() => vi.advanceTimersByTime(1200));
+    for (const file of ["useComposerLayout.ts", "composer.test.tsx"]) {
+      act(() => vi.advanceTimersByTime(400));
+      expect(moving()).toEqual([screen.getByRole("button", { name: `正在读取 ${file}` })]);
+      expect(first).toHaveAccessibleName("已读取 composer.tsx");
+      expect(first.querySelector(".sf-chat-turning-page")).toBeNull();
+    }
+    act(() => vi.advanceTimersByTime(400));
     const command = () =>
       screen.getByRole("button", { name: /正在运行 pnpm test -- composer/ });
-    expect(command()).toBeVisible();
+    expect(moving()).toEqual([command()]);
     expect(rows()).toHaveLength(5);
     const shell = screen.getByRole("region", { name: "命令输出" });
     expect(shell).not.toHaveTextContent("退出码");
@@ -297,23 +304,47 @@ describe("local chat application", () => {
 
     act(() => vi.advanceTimersByTime(1000));
     expect(command()).toHaveAccessibleDescription("用时 1 秒");
+    expect(shell.querySelector(".sf-chat-command-delta")).not.toBeNull();
     const text = shell.textContent;
     dispatch({ action: "pause" });
     act(() => vi.advanceTimersByTime(60000));
+    expect(container.querySelector(".sf-chat-page")).toHaveAttribute("data-paused", "true");
     expect(shell.textContent).toBe(text);
     dispatch({ action: "pause" });
 
-    act(() => vi.advanceTimersByTime(6000));
+    act(() => vi.advanceTimersByTime(2000));
+    expect(rows()).toHaveLength(6);
+    const edit = screen.getByRole("button", { name: "正在编辑 composer.tsx" });
+    expect(moving()).toEqual([edit]);
+    expect(container.querySelector(".sf-chat-diff")).toBeNull();
+    const firstGroup = screen.getByRole("button", { name: "已读取文件运行了命令" });
+    expect(firstGroup.parentElement).toHaveAttribute("data-status", "complete");
+
+    act(() => vi.advanceTimersByTime(1200));
     expect(rows()).toHaveLength(7);
-    expect(
-      screen.getByRole("button", { name: /已编辑 composer\.tsx/ }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: /正在运行 pnpm test -- composer/ }),
-    ).toBeVisible();
+    expect(edit).toHaveAccessibleName("已编辑 composer.tsx");
+    expect(moving()).toEqual([command()]);
+    expect(firstGroup.parentElement).toHaveAttribute("data-status", "complete");
     expect(
       screen.queryByRole("heading", { name: "改动" }),
     ).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(moving()).toHaveLength(0);
+  });
+
+  it.each([
+    [1650, "已停止读取 useComposerLayout.ts", 3],
+    [5500, "已停止编辑 composer.tsx", 6],
+  ] as const)("stopping at %ims settles only the started tools", (at, label, count) => {
+    vi.useFakeTimers();
+    const { container } = render(<ChatExample initialScenario="replay" />);
+    act(() => vi.advanceTimersByTime(at));
+    fireEvent.click(screen.getByRole("button", { name: "停止" }));
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByRole("button", { name: label }).parentElement).toHaveAttribute("data-status", "stopped");
+    expect(screen.getByRole("button", { name: "已读取 composer.tsx" }).parentElement).toHaveAttribute("data-status", "complete");
+    expect(container.querySelectorAll(".sf-chat-tool")).toHaveLength(count);
+    expect(container.querySelector("[data-live], .sf-chat-tool-icon[data-active], .sf-chat-diff")).toBeNull();
   });
   it("keeps the same heading, list and code block when a streamed reply finishes", () => {
     vi.useFakeTimers();

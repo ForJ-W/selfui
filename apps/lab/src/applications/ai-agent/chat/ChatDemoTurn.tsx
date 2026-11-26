@@ -36,16 +36,35 @@ export function isDemoFinished({ view, busy }: Demo) {
     (view === "tools" && !busy)
   );
 }
+// Local sample packets, not a shell or a second animation clock.
+const testStart = "RUN composer.test.tsx";
 const terminalLines = [
-  "RUN composer.test.tsx",
-  "✓ single-line layout",
-  "Checking multiline layout…",
-];
+  [350, "✓ single-line layout"],
+  [950, "✓ multiline layout"],
+  [1750, "✓ stable editor identity"],
+  [2450, "✓ attachments retained"],
+] as const;
 const demoTestCommand = "pnpm test -- composer";
-const testOutput =
-  "✓ single-line layout\n✓ multiline layout\n✓ stable editor identity\n✓ attachments retained\n\n4 passed";
-const terminalProgress = (ms: number) =>
-  terminalLines.slice(0, Math.floor(ms / 500) + 1).join("\n");
+const testOutput = [testStart, ...terminalLines.map(([, text]) => text), "", "4 passed"].join("\n");
+const commandGroupLabels = {
+  running: "正在运行命令",
+  complete: "已读取文件运行了命令",
+  error: "命令执行失败",
+  stopped: "命令已停止",
+};
+const verifyGroupLabels = {
+  running: "正在运行验证",
+  stopped: "验证已停止",
+  complete: "已编辑文件运行了验证",
+};
+function terminalProgress(ms: number) {
+  const lines = [testStart];
+  for (const [start, text] of terminalLines) {
+    if (ms < start) break;
+    lines.push(text.slice(0, 1 + Math.floor((ms - start) / 18)));
+  }
+  return lines.join("\n");
+}
 function DemoCommand({
   command = demoTestCommand,
   status,
@@ -141,56 +160,48 @@ export function ChatDemoTurn({
     progress === "complete" ||
     progress === "rich" ||
     progress === "files";
+  const inFlight = stopped ? "stopped" : "running";
   const testStatus: ChatActivityStatus =
-    progress === "command"
-      ? stopped
-        ? "stopped"
-        : "running"
-      : failed
-        ? "error"
-        : "complete";
+    progress === "command" ? inFlight : failed ? "error" : "complete";
   const verifyStatus: ChatActivityStatus =
-    progress === "verifying" ? (stopped ? "stopped" : "running") : "complete";
+    progress === "verifying" ? inFlight : "complete";
   const commandDurationMs = failed
     ? 1000
     : source === "replay" || progress === "command"
       ? demo.commandMs
       : 5000;
   const activityFiles = view === "files" ? demoChangedFiles : [demoFile];
-  const executionStatus: ChatActivityStatus =
-    failed ? "error" : stopped ? "stopped" : waiting ? "waiting" : busy ? "running" : "complete";
-  const primaryGroupLabel =
-    showReads && showCommand
-      ? "已读取文件运行了命令"
-      : showReads
-        ? "已读取文件"
-        : "运行了命令";
-  const primaryGroupStatus = showCommand ? executionStatus : "complete";
-  const primaryGroupKind = showReads && showCommand
-    ? "tool"
-    : showReads
-      ? "file"
-      : "command";
-  const secondaryGroupLabel =
-    hasPatch && showVerification
-      ? "已编辑文件运行了验证"
-      : hasPatch
-        ? "已编辑文件"
-        : "运行了验证";
-  const readRows = demoExploredFiles.map((file) => (
-    <ChatToolCall
-      key={file.path}
-      kind="file"
-      status="complete"
-      label={
-        <>
-          已读取 <code>{file.path.split("/").at(-1)}</code>
-        </>
-      }
-    >
-      <p>已读取 {file.path}。</p>
-    </ChatToolCall>
-  ));
+  const { readingIndex } = demo;
+  const readVerb = stopped ? "已停止读取" : "正在读取";
+  const primaryGroupStatus = readingIndex === undefined ? testStatus : inFlight;
+  const primaryGroupLabel = showCommand
+    ? commandGroupLabels[testStatus]
+    : `${readingIndex === undefined ? "已读取" : readVerb}文件`;
+  const primaryGroupKind = !showCommand
+    ? "file"
+    : testStatus === "complete" ? "tool" : "command";
+  const editStatus =
+    source === "replay" && progress === "tools" ? inFlight : "complete";
+  const editVerb = editStatus === "complete" ? "已编辑" : stopped ? "已停止编辑" : "正在编辑";
+  const secondaryGroupLabel = showVerification
+    ? verifyGroupLabels[verifyStatus]
+    : `${editVerb}文件`;
+  const startedFiles = readingIndex === undefined
+    ? demoExploredFiles
+    : demoExploredFiles.slice(0, readingIndex + 1);
+  const readRows = startedFiles.map((file, index) => {
+    const verb = index === readingIndex ? readVerb : "已读取";
+    return (
+      <ChatToolCall
+        key={file.path}
+        kind="file"
+        status={index === readingIndex ? inFlight : "complete"}
+        label={<>{verb} <code>{file.path.split("/").at(-1)}</code></>}
+      >
+        <p>{verb} {file.path}。</p>
+      </ChatToolCall>
+    );
+  });
   const commandRow = (
     <DemoCommand
       command={failed ? "pnpm test -- --run" : demoTestCommand}
@@ -212,18 +223,18 @@ export function ChatDemoTurn({
       kind="edit"
       label={
         <>
-          已编辑 <code>{file.path.split("/").at(-1)}</code>
+          {editVerb} <code>{file.path.split("/").at(-1)}</code>
         </>
       }
-      status="complete"
-      patch={file.lines}
-      defaultOpen={view === "tools"}
+      status={editStatus}
+      patch={editStatus === "complete" ? file.lines : undefined}
+      defaultOpen={view === "tools" && editStatus === "complete"}
     >
-      <ChatFileDiff
-        filename={file.path}
-        lines={file.lines}
-        onOpenFile={() => openFile(file)}
-      />
+      {editStatus === "complete" ? (
+        <ChatFileDiff filename={file.path} lines={file.lines} onOpenFile={() => openFile(file)} />
+      ) : (
+        <p>{stopped ? "编辑已停止，尚未收到差异。" : "正在等待编辑结果。"}</p>
+      )}
     </ChatToolCall>
   ));
   const verificationRow = (
@@ -273,10 +284,8 @@ export function ChatDemoTurn({
         {(hasPatch || showVerification) && (
           <ChatExecutionGroup
             label={secondaryGroupLabel}
-            status={
-              failed ? "error" : showVerification ? verifyStatus : "complete"
-            }
-            kind={hasPatch && showVerification ? "tool" : hasPatch ? "edit" : "command"}
+            status={showVerification ? verifyStatus : editStatus}
+            kind={!showVerification ? "edit" : verifyStatus === "complete" ? "tool" : "command"}
             defaultOpen
           >
             {hasPatch && editRows}
