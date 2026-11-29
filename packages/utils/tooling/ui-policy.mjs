@@ -83,7 +83,8 @@ export function auditUI(root, { typescript, includeSource } = {}) {
       );
   }
   const included = (file) =>
-    !includeSource || includeSource(path.relative(root, file).replaceAll("\\", "/"));
+    !includeSource ||
+    includeSource(path.relative(root, file).replaceAll("\\", "/"));
   const files = walk(path.join(root, "src")).filter(
     (file) => !testFile.test(file) && included(file),
   );
@@ -409,6 +410,173 @@ export function auditApplicationReuse(
   return errors;
 }
 
+/** Known higher-level application components have no host-side shell replacement. */
+const canonicalApplicationContracts = {
+  ChatConversationSidebar: {
+    actionHook: "useChatConversationActions",
+    replaces: ["ChatHistorySidebar", "ChatSessionNavigation"],
+  },
+};
+
+/**
+ * Enforces public canonical composition where a higher-level application
+ * component already owns the shell. This is deliberately a contract registry:
+ * Scoring local page shapes is ambiguous, while known bypasses are actionable.
+ */
+export function auditCanonicalComposition(
+  root,
+  { typescript, sourceRoot = "src", includeSource } = {},
+) {
+  const require = createRequire(path.join(root, "package.json"));
+  const ts = typescript ?? require("typescript-parser");
+  const sourceDirectory = path.resolve(root, sourceRoot);
+  const errors = [];
+  const report = (file, line, rule, message) =>
+    errors.push({
+      file: path.relative(root, file).replaceAll("\\", "/"),
+      line,
+      rule,
+      message,
+    });
+  const included = (file) =>
+    !includeSource ||
+    includeSource(path.relative(root, file).replaceAll("\\", "/"));
+  const files = walk(sourceDirectory).filter(
+    (file) =>
+      /\.[cm]?[jt]sx?$/.test(file) && !testFile.test(file) && included(file),
+  );
+  for (const file of files) {
+    const source = ts.createSourceFile(
+      file,
+      fs.readFileSync(file, "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    const line = (node) =>
+      source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    const applicationImports = new Map();
+    for (const statement of source.statements) {
+      if (
+        !ts.isImportDeclaration(statement) ||
+        !ts.isStringLiteral(statement.moduleSpecifier) ||
+        statement.moduleSpecifier.text !== "@selfui/application" ||
+        !statement.importClause ||
+        statement.importClause.isTypeOnly
+      )
+        continue;
+      const bindings = statement.importClause.namedBindings;
+      if (!bindings || !ts.isNamedImports(bindings)) continue;
+      for (const element of bindings.elements) {
+        if (element.isTypeOnly) continue;
+        applicationImports.set(element.name.text, {
+          imported: element.propertyName?.text ?? element.name.text,
+          line: line(element),
+        });
+      }
+    }
+    const imported = (name) =>
+      [...applicationImports.entries()].find(
+        ([, value]) => value.imported === name,
+      );
+    for (const [local, value] of applicationImports) {
+      for (const [canonical, contract] of Object.entries(
+        canonicalApplicationContracts,
+      ))
+        if (contract.replaces.includes(value.imported))
+          report(
+            file,
+            value.line,
+            "canonical-component-required",
+            `${local} is a low-level shell; compose the canonical ${canonical} component instead.`,
+          );
+    }
+    for (const [canonical, contract] of Object.entries(
+      canonicalApplicationContracts,
+    )) {
+      const component = imported(canonical);
+      if (!component) continue;
+      const hook = imported(contract.actionHook);
+      if (!hook) {
+        report(
+          file,
+          component.line,
+          "canonical-actions-required",
+          `${canonical} requires the public ${contract.actionHook} hook; do not hand-build row actions or dialogs.`,
+        );
+        continue;
+      }
+      const hookBindings = new Set();
+      let componentUsed = false;
+      let actionsWired = false;
+      let dialogsMounted = false;
+      const visit = (node) => {
+        if (
+          ts.isVariableDeclaration(node) &&
+          ts.isIdentifier(node.name) &&
+          node.initializer &&
+          ts.isCallExpression(node.initializer) &&
+          ts.isIdentifier(node.initializer.expression) &&
+          node.initializer.expression.text === hook[0]
+        )
+          hookBindings.add(node.name.text);
+        const tag =
+          ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)
+            ? node.tagName
+            : undefined;
+        if (tag && ts.isIdentifier(tag) && tag.text === component[0]) {
+          componentUsed = true;
+          const actions = node.attributes.properties.find(
+            (property) =>
+              ts.isJsxAttribute(property) &&
+              ts.isIdentifier(property.name) &&
+              property.name.text === "actions",
+          );
+          const value =
+            actions && ts.isJsxAttribute(actions) && actions.initializer
+              ? ts.isJsxExpression(actions.initializer)
+                ? actions.initializer.expression
+                : undefined
+              : undefined;
+          if (value && ts.isIdentifier(value) && hookBindings.has(value.text))
+            actionsWired = true;
+        }
+        if (
+          ts.isPropertyAccessExpression(node) &&
+          node.name.text === "dialogs" &&
+          ts.isIdentifier(node.expression) &&
+          hookBindings.has(node.expression.text)
+        )
+          dialogsMounted = true;
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+      if (!hookBindings.size)
+        report(
+          file,
+          hook.line,
+          "canonical-actions-required",
+          `${contract.actionHook} must be called and its result passed to ${canonical}.`,
+        );
+      else if (!componentUsed || !actionsWired)
+        report(
+          file,
+          component.line,
+          "canonical-actions-wiring",
+          `Pass the ${contract.actionHook} result through the canonical ${canonical} actions prop.`,
+        );
+      if (hookBindings.size && !dialogsMounted)
+        report(
+          file,
+          hook.line,
+          "canonical-dialogs-required",
+          `Render the ${contract.actionHook} result's dialogs beside the canonical sidebar so deletion and rename confirmations remain available.`,
+        );
+    }
+  }
+  return errors;
+}
+
 /** Consumers install one stable published release; no local source or archive fallback. */
 export function verifyUIInstallation(root) {
   const errors = [];
@@ -522,7 +690,7 @@ export function verifyUIInstallation(root) {
 }
 
 export function checkUI(root) {
-  const errors = auditUI(root);
+  const errors = [...auditUI(root), ...auditCanonicalComposition(root)];
   for (const error of errors)
     console.error(
       `${error.file}:${error.line} [${error.rule}] ${error.message}`,

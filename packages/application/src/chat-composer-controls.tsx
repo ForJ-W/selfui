@@ -98,6 +98,12 @@ export type ChatComposerChoice = {
   disabled?: boolean;
 };
 
+/** A model may advertise a different reasoning scale from its neighbours. */
+export type ChatComposerModelChoice = ChatComposerChoice & {
+  efforts?: readonly ChatComposerChoice[];
+  defaultEffort?: string;
+};
+
 export type ChatComposerSpeedChoice = ChatComposerChoice;
 
 export type ChatComposerModelPreset = {
@@ -301,12 +307,25 @@ export function ChatComposerPlanButton({
   ) : null;
 }
 
+function defaultEffortFor(
+  efforts: readonly ChatComposerChoice[],
+  preferred?: string,
+) {
+  const enabled = efforts.filter((choice) => !choice.disabled);
+  return (
+    enabled.find((choice) => choice.value === preferred)?.value ??
+    enabled.find((choice) => choice.value === "medium")?.value ??
+    enabled[0]?.value ??
+    ""
+  );
+}
+
 /** The host supplies models, effort and response speed; selecting never submits. */
 export function ChatComposerModelPicker({
   models,
-  efforts,
+  efforts = [],
   model,
-  effort,
+  effort = "",
   onModelChange,
   onEffortChange,
   speeds = [],
@@ -324,12 +343,13 @@ export function ChatComposerModelPicker({
   resetLabel = "恢复默认设置",
   disabled,
 }: {
-  models: readonly ChatComposerChoice[];
-  efforts: readonly ChatComposerChoice[];
+  /** Per-model effort choices take precedence over the shared fallback. */
+  models: readonly ChatComposerModelChoice[];
+  efforts?: readonly ChatComposerChoice[];
   model: string;
-  effort: string;
+  effort?: string;
   onModelChange: (model: string) => void;
-  onEffortChange: (effort: string) => void;
+  onEffortChange?: (effort: string) => void;
   /** Optional response-speed tiers shown in the model menu header. */
   speeds?: readonly ChatComposerSpeedChoice[];
   speed?: string;
@@ -359,13 +379,25 @@ export function ChatComposerModelPicker({
     y: number;
   } | null>(null);
   const speedTooltipId = useId();
-  const modelName =
-    models.find((choice) => choice.value === model)?.label ?? model;
+  const selectedModel = models.find((choice) => choice.value === model);
+  const modelName = selectedModel?.label ?? model;
+  const modelEfforts = selectedModel?.efforts ?? efforts;
+  const enabledEfforts = modelEfforts.filter((choice) => !choice.disabled);
+  const defaultEffort = defaultEffortFor(
+    modelEfforts,
+    selectedModel?.defaultEffort,
+  );
+  const selectedEffortValue = modelEfforts.some(
+    (choice) => choice.value === effort && !choice.disabled,
+  )
+    ? effort
+    : defaultEffort;
   const effortName =
-    efforts.find((choice) => choice.value === effort)?.label ?? effort;
-  const enabledEfforts = efforts.filter((choice) => !choice.disabled);
+    modelEfforts.find((choice) => choice.value === selectedEffortValue)
+      ?.label ??
+    (selectedEffortValue || "默认");
   const currentEffortIndex = enabledEfforts.findIndex(
-    (choice) => choice.value === effort,
+    (choice) => choice.value === selectedEffortValue,
   );
   const selectedEffortIndex = Math.max(0, currentEffortIndex);
   const selectedEffort = enabledEfforts[selectedEffortIndex];
@@ -415,7 +447,7 @@ export function ChatComposerModelPicker({
     const observer = new ResizeObserver(measure);
     if (modelPanelRef.current) observer.observe(modelPanelRef.current);
     return () => observer.disconnect();
-  }, [open, models.length, presets.length]);
+  }, [open, view, models.length, presets.length]);
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (nextOpen) {
@@ -607,7 +639,9 @@ export function ChatComposerModelPicker({
                     value={selectedEffortIndex}
                     aria-label={effortLabel}
                     aria-valuetext={selectedEffort?.label ?? effortName}
-                    disabled={disabled || enabledEfforts.length < 2}
+                    disabled={
+                      disabled || !onEffortChange || enabledEfforts.length < 2
+                    }
                     onChange={(event) => {
                       const index = Number(event.currentTarget.value);
                       const progress =
@@ -623,7 +657,7 @@ export function ChatComposerModelPicker({
                           `${progress}%`,
                         );
                       const choice = enabledEfforts[index];
-                      if (choice) onEffortChange(choice.value);
+                      if (choice) onEffortChange?.(choice.value);
                     }}
                     onKeyDown={(event) => event.stopPropagation()}
                     onPointerDown={(event) => event.stopPropagation()}
@@ -700,6 +734,13 @@ export function ChatComposerModelPicker({
                       disabled={choice.disabled}
                       onClick={() => {
                         onModelChange(choice.value);
+                        if (choice.efforts !== undefined && onEffortChange)
+                          onEffortChange(
+                            defaultEffortFor(
+                              choice.efforts,
+                              choice.defaultEffort,
+                            ),
+                          );
                         setView("slider");
                       }}
                     >

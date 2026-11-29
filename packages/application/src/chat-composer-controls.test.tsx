@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type FormEvent } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -119,6 +125,153 @@ it("uses one keyboard-accessible settings trigger for effort and model without s
   expect(modelButton).toHaveAccessibleName("模型和推理强度，快速，高");
   expect(field).toHaveValue("保留草稿");
   expect(submit).not.toHaveBeenCalled();
+});
+
+it("remeasures the model panel after switching away from the effort view", async () => {
+  const user = userEvent.setup();
+  render(
+    <ChatComposerModelPicker
+      models={[
+        { value: "standard", label: "标准" },
+        { value: "advanced", label: "高级" },
+      ]}
+      efforts={[
+        { value: "low", label: "低" },
+        { value: "high", label: "高" },
+      ]}
+      model="standard"
+      effort="low"
+      onModelChange={() => {}}
+      onEffortChange={() => {}}
+    />,
+  );
+  await user.click(
+    screen.getByRole("button", { name: "模型和推理强度，标准，低" }),
+  );
+  const menu = within(screen.getByRole("menu"));
+  const viewport = screen
+    .getByRole("menu")
+    .querySelector<HTMLElement>(".sf-chat-composer-model-viewport")!;
+  const panel = screen
+    .getByRole("menu")
+    .querySelectorAll<HTMLElement>(".sf-chat-composer-model-panel-body")[1];
+  expect(viewport).not.toHaveAttribute("data-ready");
+  vi.spyOn(panel, "getBoundingClientRect").mockReturnValue({
+    x: 0,
+    y: 0,
+    width: 244,
+    height: 332,
+    top: 0,
+    right: 244,
+    bottom: 332,
+    left: 0,
+    toJSON: () => ({}),
+  });
+  await user.click(menu.getByRole("button", { name: "模型，标准" }));
+  await waitFor(() => expect(viewport).toHaveAttribute("data-ready"));
+  expect(viewport).toHaveStyle({ height: "332px" });
+});
+
+it("uses each model's reasoning levels and selects its default effort", async () => {
+  const user = userEvent.setup();
+  function Composer() {
+    const [model, setModel] = useState("reasoner");
+    const [effort, setEffort] = useState("");
+    return (
+      <ChatComposerModelPicker
+        models={[
+          {
+            value: "reasoner",
+            label: "推理模型",
+            efforts: [
+              { value: "low", label: "低" },
+              { value: "high", label: "高" },
+            ],
+            defaultEffort: "high",
+          },
+          { value: "fast", label: "快速模型", efforts: [] },
+        ]}
+        model={model}
+        effort={effort}
+        onModelChange={setModel}
+        onEffortChange={setEffort}
+      />
+    );
+  }
+  render(<Composer />);
+  const trigger = screen.getByRole("button", {
+    name: "模型和推理强度，推理模型，高",
+  });
+  await user.click(trigger);
+  const menu = within(screen.getByRole("menu"));
+  const slider = menu.getByRole("slider", { name: "推理强度" });
+  expect(slider).toHaveValue("1");
+  expect(slider).toHaveAttribute("aria-valuetext", "高");
+  await user.click(menu.getByRole("button", { name: "模型，推理模型" }));
+  await user.click(menu.getByRole("menuitemradio", { name: "快速模型" }));
+  expect(
+    screen.getByRole("button", {
+      name: "模型和推理强度，快速模型，默认",
+    }),
+  ).toBeVisible();
+  const sliderAfter = within(screen.getByRole("menu")).getByRole("slider", {
+    name: "推理强度",
+  });
+  expect(sliderAfter).toBeDisabled();
+});
+
+it("falls back when a model's preferred effort is unavailable", () => {
+  render(
+    <ChatComposerModelPicker
+      models={[
+        {
+          value: "reasoner",
+          label: "推理模型",
+          efforts: [
+            { value: "low", label: "低" },
+            { value: "medium", label: "中", disabled: true },
+            { value: "high", label: "高" },
+          ],
+          defaultEffort: "medium",
+        },
+      ]}
+      model="reasoner"
+      effort=""
+      onModelChange={() => {}}
+      onEffortChange={() => {}}
+    />,
+  );
+  expect(
+    screen.getByRole("button", {
+      name: "模型和推理强度，推理模型，低",
+    }),
+  ).toBeVisible();
+});
+
+it("keeps a populated effort slider inactive without a host change handler", async () => {
+  const user = userEvent.setup();
+  render(
+    <ChatComposerModelPicker
+      models={[{ value: "reasoner", label: "推理模型" }]}
+      efforts={[
+        { value: "low", label: "低" },
+        { value: "high", label: "高" },
+      ]}
+      model="reasoner"
+      effort="low"
+      onModelChange={() => {}}
+    />,
+  );
+  await user.click(
+    screen.getByRole("button", {
+      name: "模型和推理强度，推理模型，低",
+    }),
+  );
+  expect(
+    within(screen.getByRole("menu")).getByRole("slider", {
+      name: "推理强度",
+    }),
+  ).toBeDisabled();
 });
 
 it("accepts file drops over controls and keeps the same focused editor when attachments expand it", () => {

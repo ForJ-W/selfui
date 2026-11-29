@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as ts from "typescript";
 import {
   auditApplicationReuse,
+  auditCanonicalComposition,
   auditUI,
   verifyUIInstallation,
 } from "./ui-policy.mjs";
@@ -65,6 +66,8 @@ const auditApplications = (root: string) =>
     typescript: ts,
     sourceRoot: applicationRoot,
   });
+const auditComposition = (root: string) =>
+  auditCanonicalComposition(root, { typescript: ts, sourceRoot: "src" });
 describe("shared UI ownership guard", () => {
   it("allows business composition using shared classes and layout-only utilities", () => {
     expect(
@@ -198,6 +201,49 @@ describe("application public reuse guard", () => {
         includeSource: (source) => source !== file,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("canonical application composition guard", () => {
+  const canonical =
+    'import {\n  ChatConversationSidebar,\n  useChatConversationActions,\n} from "@selfui/application";\nexport default function Page() {\n  const actions = useChatConversationActions({ conversations: [], commands: {} });\n  return <>\n    <ChatConversationSidebar actions={actions} conversations={[]} preferences={{}} onPreferencesChange={() => {}} onSelect={() => {}} searchOpen={false} onSearchOpenChange={() => {}} />\n    {actions.dialogs}\n  </>;\n}';
+  it("accepts the canonical sidebar, action hook and dialog composition", () => {
+    expect(auditComposition(fixture(canonical))).toEqual([]);
+  });
+  it.each(["ChatHistorySidebar", "ChatSessionNavigation"])(
+    "rejects a host-composed low-level chat shell: %s",
+    (component) => {
+      const root = fixture(
+        `import { ${component} } from "@selfui/application";\nexport default function Page() { return <${component} items={[]} onSelect={() => {}} />; }`,
+      );
+      expect(auditComposition(root)).toContainEqual(
+        expect.objectContaining({
+          rule: "canonical-component-required",
+        }),
+      );
+    },
+  );
+  it("requires the public action hook for the canonical sidebar", () => {
+    const root = fixture(
+      `import { ChatConversationSidebar } from "@selfui/application";\nexport default function Page() { return <ChatConversationSidebar />; }`,
+    );
+    expect(auditComposition(root)).toContainEqual(
+      expect.objectContaining({ rule: "canonical-actions-required" }),
+    );
+  });
+  it("requires the hook result to drive actions and mounted confirmation dialogs", () => {
+    const noActions = fixture(
+      `import { ChatConversationSidebar, useChatConversationActions } from "@selfui/application";\nexport default function Page() {\n  const actions = useChatConversationActions({ conversations: [], commands: {} });\n  return <><ChatConversationSidebar />{actions.dialogs}</>;\n}`,
+    );
+    expect(auditComposition(noActions)).toContainEqual(
+      expect.objectContaining({ rule: "canonical-actions-wiring" }),
+    );
+    const noDialogs = fixture(
+      `import { ChatConversationSidebar, useChatConversationActions } from "@selfui/application";\nexport default function Page() {\n  const actions = useChatConversationActions({ conversations: [], commands: {} });\n  return <ChatConversationSidebar actions={actions} conversations={[]} />;\n}`,
+    );
+    expect(auditComposition(noDialogs)).toContainEqual(
+      expect.objectContaining({ rule: "canonical-dialogs-required" }),
+    );
   });
 });
 

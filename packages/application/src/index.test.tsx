@@ -1,8 +1,16 @@
 import { useState } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { FormDialog, SecretDialog } from "./index";
+
+afterEach(async () => {
+  // Radix focus scopes restore focus in a zero-delay task. Let that task finish
+  // while jsdom is still alive, then flush anything cleanup schedules.
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  cleanup();
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+});
 describe("shared production form", () => {
   it("preserves disabled immutable fields and validates required confirmation", async () => {
     const save = vi.fn();
