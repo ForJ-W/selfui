@@ -1,0 +1,39 @@
+name: Forgejo CI
+
+on:
+  push:
+    branches:
+      - "main"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    runs-on: p60-termux
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: "安装、完整校验和生成不可变产物"
+        shell: bash
+        env:
+          SELFUI_JOB_TOKEN: "${{ github.token }}"
+          SELFUI_CI_PROVIDER: "forgejo"
+        run: |
+          set -eu
+          . ./ci/runner-env.sh
+          python3 -B -m unittest discover -s ci -p 'test_*.py'
+          bash ./ci/run.sh ci
+
+      - name: "保存已验证的 npm 包和站点产物"
+        uses: actions/upload-artifact@v3
+        with:
+          name: npm
+          path: "artifacts/ci/**"
+          if-no-files-found: error
