@@ -24,6 +24,7 @@ jobs:
         shell: bash
         env:
           SELFUI_JOB_TOKEN: "${{ github.token }}"
+          SELFUI_CI_PROVIDER: "forgejo"
         run: |
           set -eu
           . ./ci/runner-env.sh

@@ -190,6 +190,7 @@ test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 
   assert(artifactBuilder.includes('"run.sh"'), "下游产物必须包含阶段 shell");
   const runner = await readFile("ci/run.sh", "utf8");
   assert(runner.includes("npm run release:check"));
+  assert(runner.includes("SELFUI_CI_PROVIDER"), "CI 必须区分 OneDev 与 Forgejo 提供方");
   assert(yaml.includes("bash ./ci/run.sh ci"));
   assert(yaml.includes("bash ./artifacts/ci/runner/run.sh publish"));
   const publish = yaml.slice(

@@ -3,7 +3,11 @@ set -eu
 exec </dev/null
 case "${1:-}" in
     ci)
-        node ci/check-worker.mjs
+        case "${SELFUI_CI_PROVIDER:-onedev}" in
+            onedev) node ci/check-worker.mjs ;;
+            forgejo) ;;
+            *) echo "未知的 SelfUI CI 提供方" >&2; exit 2 ;;
+        esac
         npm ci --cache .npm --prefer-offline
         npm run audit:dependencies
         npm run release:check
