@@ -300,18 +300,16 @@ test("npm 子进程使用真实命令，不误用 Termux linker64", () => {
   assert.match(runNpm(["--version"], { capture: true }), /^\d+\.\d+\.\d+/);
 });
 
-test("诊断同时隐藏发布令牌及其 Git Basic 派生形式", () => {
+test("诊断同时隐藏发布令牌及其编码派生形式", () => {
   const previous = process.env.SELFUI_NPM_TOKEN;
   try {
-    process.env.SELFUI_NPM_TOKEN = "fake-job:fake-access-for-regression";
-    const base64 = Buffer.from("ci:fake-access-for-regression").toString(
-      "base64",
-    );
+    process.env.SELFUI_NPM_TOKEN = "fake-forgejo-token-for-regression";
+    const base64 = Buffer.from(process.env.SELFUI_NPM_TOKEN).toString("base64");
     const result = sanitizedError({
       message: `${process.env.SELFUI_NPM_TOKEN} ${base64}`,
-      stderr: "fake-access-for-regression",
+      stderr: "fake-forgejo-token-for-regression",
     });
-    assert(!result.includes("fake-access") && !result.includes(base64));
+    assert(!result.includes("fake-forgejo-token") && !result.includes(base64));
   } finally {
     if (previous === undefined) delete process.env.SELFUI_NPM_TOKEN;
     else process.env.SELFUI_NPM_TOKEN = previous;

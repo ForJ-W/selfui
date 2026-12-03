@@ -38,7 +38,7 @@ npm run release:check
 ## Release rules
 
 - npm scope: `@selfui`
-- OneDev registry: `https://dev.shenmo.club/ui/~npm/`
+- Forgejo registry: `https://for.shenmo.club/api/packages/ui/npm/`
 - Keep the workspace and every package version in sync.
 - Use SemVer, no `v` prefix, and publish only from a direct `X.Y.Z` version tag on the exact `main` commit. The tag must equal the committed project version. See [BRANCH_TAG_POLICY.md](BRANCH_TAG_POLICY.md); deployment is manual.
 - Publish in `utils`, `core`, `application`, `auth`, `account` order.

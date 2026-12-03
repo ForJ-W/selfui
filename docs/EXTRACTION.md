@@ -6,8 +6,8 @@
 - 来源工作区：`C:\Users\Administrator\Desktop\selfing-net\selfing-ui`（已于 2026-10-29 按用户指示完整删除，仅保留本历史记录）
 - 来源目录没有 Git 历史，因此本仓库首个提交是独立维护基线。
 - npm 包：`@selfui/core`
-- OneDev 仓库：`https://dev.shenmo.club/ui/selfui.git`
-- 私有 registry：`https://dev.shenmo.club/ui/~npm/`
+- Forgejo 仓库：`https://for.shenmo.club/ui/selfui.git`
+- 私有 registry：`https://for.shenmo.club/api/packages/ui/npm/`
 
 提取时以当时最新的 `packages/core` 为准，并排除 `node_modules`、`dist`、`artifacts`、日志和本机环境文件。旧 vendor 快照只作为一次性迁移来源，不构成 SelfUI 对任何消费项目的依赖，也不再是后续维护源。
 

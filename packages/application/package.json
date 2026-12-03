@@ -1,6 +1,6 @@
 {
   "name": "@selfui/application",
-  "version": "1.1.11",
+  "version": "1.1.12",
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
@@ -12,8 +12,8 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@selfui/core": "1.1.11",
-    "@selfui/utils": "1.1.11",
+    "@selfui/core": "1.1.12",
+    "@selfui/utils": "1.1.12",
     "lucide-react": "1.48.0",
     "react-hook-form": "7.89.0",
     "react-markdown": "10.1.0",
@@ -29,11 +29,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://dev.shenmo.club/ui/selfui.git",
+    "url": "https://for.shenmo.club/ui/selfui.git",
     "directory": "packages/application"
   },
   "publishConfig": {
-    "registry": "https://dev.shenmo.club/ui/~npm/",
+    "registry": "https://for.shenmo.club/api/packages/ui/npm/",
     "access": "restricted"
   },
   "license": "UNLICENSED",

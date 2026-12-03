@@ -22,24 +22,26 @@ try {
   const manifest = await validateArtifacts(directory);
   const release = assertRelease(manifest);
   const releaseTag = release.tag;
-  assert(process.env.SELFUI_NPM_TOKEN, "缺少任务级 npm 发布凭据");
+  const token = process.env.SELFUI_NPM_TOKEN;
+  assert(
+    token &&
+      !token.includes(":") &&
+      /^[A-Za-z0-9._~+/=-]{16,512}$/.test(token),
+    "缺少有效的 Forgejo npm 发布凭据",
+  );
   temporary = await mkdtemp(path.join(os.tmpdir(), "selfui-npm-"));
   const config = path.join(temporary, "npmrc");
   await writeFile(
     config,
-    "//dev.shenmo.club/ui/~npm/:_authToken=${SELFUI_NPM_TOKEN}\n",
+    "//for.shenmo.club/api/packages/ui/npm/:_authToken=${SELFUI_NPM_TOKEN}\n",
     { mode: 0o600 },
-  );
-  const access = process.env.SELFUI_NPM_TOKEN.slice(
-    process.env.SELFUI_NPM_TOKEN.indexOf(":") + 1,
   );
   const gitEnv = {
     ...process.env,
     GIT_TERMINAL_PROMPT: "0",
     GIT_CONFIG_COUNT: "3",
     GIT_CONFIG_KEY_0: "http.extraHeader",
-    GIT_CONFIG_VALUE_0:
-      "Authorization: Basic " + Buffer.from("ci:" + access).toString("base64"),
+    GIT_CONFIG_VALUE_0: "Authorization: token " + token,
     GIT_CONFIG_KEY_1: "credential.helper",
     GIT_CONFIG_VALUE_1: "",
     GIT_CONFIG_KEY_2: "http.followRedirects",
@@ -52,7 +54,7 @@ try {
     "git",
     [
       "ls-remote",
-      "https://dev.shenmo.club/ui/selfui.git",
+      "https://for.shenmo.club/ui/selfui.git",
       `refs/tags/${releaseTag}`,
       `refs/tags/${releaseTag}^{}`,
     ],
@@ -123,7 +125,7 @@ try {
         "registry 返回了未授权的 tarball 地址",
       );
       const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${process.env.SELFUI_NPM_TOKEN}` },
+        headers: { Authorization: `token ${token}` },
         redirect: "error",
         signal: AbortSignal.timeout(30_000),
       });

@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-export const registry = "https://dev.shenmo.club/ui/~npm/";
+export const registry = "https://for.shenmo.club/api/packages/ui/npm/";
 export const packageOrder = ["utils", "core", "application", "auth", "account"];
 export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const releaseTagPattern = /^[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
@@ -222,15 +222,9 @@ export async function publishRelease(manifest, adapter) {
 export function sanitizedError(error) {
   let text = [error.message, error.stderr].filter(Boolean).join("\n");
   const token = process.env.SELFUI_NPM_TOKEN;
-  if (token) {
-    const access = token.slice(token.indexOf(":") + 1);
-    for (const secret of [
-      token,
-      access,
-      Buffer.from("ci:" + access).toString("base64"),
-    ])
+  if (token)
+    for (const secret of [token, Buffer.from(token).toString("base64")])
       if (secret) text = text.replaceAll(secret, "<redacted>");
-  }
   return text;
 }
 
@@ -240,7 +234,7 @@ export function assertReleaseAncestry(directory, tag, commit, env, git = command
   const repo = path.join(directory, "release-source.git");
   git("git", ["init", "--bare", "--quiet", repo], { env });
   git("git", ["-C", repo, "fetch", "--quiet", "--filter=blob:none", "--no-tags", "--no-recurse-submodules",
-    "https://dev.shenmo.club/ui/selfui.git",
+    "https://for.shenmo.club/ui/selfui.git",
     "refs/heads/main:refs/heads/release-main", `refs/tags/${tag}:refs/tags/${tag}`], { env });
   git("git", ["-C", repo, "merge-base", "--is-ancestor", commit, "refs/heads/release-main"], { env });
 }

@@ -60,11 +60,11 @@ npm run release:check
 
 ## 安装与导入
 
-先在 OneDev 创建可读取 `ui` 项目的 Access Token，并在消费项目的 `.npmrc` 中配置：
+先在 Forgejo 创建具有 `ui` 组织包读取权限的 Access Token，并在消费项目的 `.npmrc` 中配置：
 
 ```ini
-@selfui:registry=https://dev.shenmo.club/ui/~npm/
-//dev.shenmo.club/ui/~npm/:_authToken=${ONEDEV_TOKEN}
+@selfui:registry=https://for.shenmo.club/api/packages/ui/npm/
+//for.shenmo.club/api/packages/ui/npm/:_authToken=${FORGEJO_TOKEN}
 ```
 
 ```powershell
