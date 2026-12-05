@@ -1,3 +1,4 @@
+import { catalogueExamples } from "./catalogue-examples";
 import { accountDocs } from "./account";
 import { chatDocs } from "./chat";
 import { applicationDocs } from "./application";
@@ -8,6 +9,7 @@ import { coreControlDocs } from "./core-controls";
 import { coreDataDocs } from "./core-data";
 import { coreNavigationDocs } from "./core-navigation";
 import { coreOverlayDocs } from "./core-overlays";
+import { componentDocEnhancements } from "./enhancements";
 import {
   docCategories,
   docCollections,
@@ -24,9 +26,14 @@ export type {
   DocCategory,
   DocCollection,
   DocKind,
+  DocRecipe,
+  DocState,
+  DocTone,
+  NativeParityRow,
+  NativeParityStatus,
 } from "./types";
 
-export const componentDocs: ComponentDoc[] = [
+const baseDocs: ComponentDoc[] = [
   ...coreActionDocs,
   ...coreHostControlDocs,
   ...coreControlDocs,
@@ -38,7 +45,17 @@ export const componentDocs: ComponentDoc[] = [
   ...authDocs,
   ...accountDocs,
   ...utilsDocs,
+  ...catalogueExamples,
 ];
+
+/**
+ * Merge optional editorial depth without moving canonical previews, imports or
+ * API declarations out of their package-owned documentation files.
+ */
+export const componentDocs: ComponentDoc[] = baseDocs.map((doc) => ({
+  ...doc,
+  ...componentDocEnhancements[doc.id],
+}));
 
 export const docById = new Map(componentDocs.map((doc) => [doc.id, doc]));
 

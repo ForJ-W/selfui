@@ -1,0 +1,219 @@
+package dev.selfui.preview
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.selfui.core.SelfUIAuthDivider
+import dev.selfui.core.SelfUIAuthError
+import dev.selfui.core.SelfUIAuthLayout
+import dev.selfui.core.SelfUIButton
+import dev.selfui.core.SelfUITextField
+import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUITokens
+
+internal enum class PreviewFixture(val id: String) {
+    Button("button"), SignIn("sign-in"), Input("input"), Switch("switch"),
+    Checkbox("checkbox"), CheckboxField("checkbox-field"), Badge("badge"), Tag("tag"),
+    Avatar("avatar"), EmptyState("empty-state"), KeyValue("key-value"), Statistic("statistic"),
+    Progress("progress"), Meter("meter"), AuthSettings("auth-settings"),
+    AccountSettings("account-settings"), Chat("chat"),
+    Textarea("textarea"), Field("field"), SearchField("search-field"), Card("card"), PageHeader("page-header"),
+    LoadingRows("loading-rows"), ErrorNotice("error-notice"), Timeline("timeline"), CapabilityStatusList("capability-status-list"),
+    Table("table"), AuthLayout("auth-layout"), AuthDivider("auth-divider"), PasswordInput("password-input"),
+    AuthProgress("auth-progress"), AuthError("auth-error"), LoadState("load-state"), Toolbar("toolbar"),
+    CheckboxGroup("checkbox-group"), Breadcrumbs("breadcrumbs"), Pagination("pagination"), NavGroup("nav-group"), SegmentedControl("segmented-control"),
+    Tabs("tabs"), ResourceList("resource-list"), PageTransition("page-transition"), ErrorBoundary("error-boundary"),
+    ChatHeader("chat-header"), ChatUserMessage("chat-user-message"), ChatThread("chat-thread"),
+    ChatMessage("chat-message"), ChatContent("chat-content"), ChatResponse("chat-response"),
+    ChatThinking("chat-thinking"), ChatPlan("chat-plan"), ChatActivity("chat-activity"),
+    ChatCommandOutput("chat-command-output"), ChatRunNotice("chat-run-notice"), ChatVoiceWaveform("chat-voice-waveform"),
+    ChatApproval("chat-approval"), ChatMessageQueue("chat-message-queue"), ChatComposer("chat-composer"),
+    Select("select"), DateField("date-field"), Dialog("dialog"), ConfirmDialog("confirm-dialog"), ActionMenu("action-menu"),
+    ScrollArea("scroll-area"), FormDialog("form-dialog"), SecretDialog("secret-dialog"), AccountPasswordDialog("account-password-dialog"),
+    AccountOAuthDialog("account-oauth-dialog"), CopyValue("copy-value"), CodeBlock("code-block"), AppShell("app-shell"),
+    ChatWorkspace("chat-workspace"), ChatHeaderActions("chat-header-actions"), ChatReplyActions("chat-reply-actions"),
+    ChatCommandActivity("chat-command-activity"), ChatImageActivity("chat-image-activity"), ChatPlanProposal("chat-plan-proposal"),
+    ChatFollowUps("chat-follow-ups"), ChatTaskRun("chat-task-run"), ChatExecutionGroup("chat-execution-group"),
+    ChatToolCall("chat-tool-call"), ChatExploration("chat-exploration"), ChatToolDetails("chat-tool-details"),
+    ChatFileDiff("chat-file-diff"), ChatChangeSummary("chat-change-summary"), ChatFileReview("chat-file-review"),
+    SandboxPreview("sandbox-preview"),
+    ChatProjectDialog("chat-project-dialog"), ChatComposerSelect("chat-composer-select"), ChatAttachments("chat-attachments"),
+    ChatAttachmentPreview("chat-attachment-preview"), ChatVoiceSession("chat-voice-session"), ChatVoiceButton("chat-voice-button"),
+    ChatVoiceControls("chat-voice-controls"), ChatComposerDictationButton("chat-composer-dictation-button"), ChatComposerAttachmentsMenu("chat-composer-attachments-menu"),
+    ChatComposerSpeedPicker("chat-composer-speed-picker"), ChatComposerMenu("chat-composer-menu"), ChatComposerModelPicker("chat-composer-model-picker"),
+    ChatComposerRunActions("chat-composer-run-actions"), ChatInlineMessageEdit("chat-inline-message-edit"), ChatLanding("chat-landing"),
+    ChatMessageActions("chat-message-actions"), ChatArtifactPanel("chat-artifact-panel"), ChatSessionNavigation("chat-session-navigation"),
+    ChatHistorySidebar("chat-history-sidebar"), ChatActivityViewButton("chat-activity-view-button"), ChatConversationSidebar("chat-conversation-sidebar"),
+    ChatFileList("chat-file-list"),
+    Affix("affix"),
+    Autocomplete("autocomplete"),
+    CodeEditor("code-editor"),
+    Collapse("collapse"),
+    ColorSwatchGroup("color-swatch-group"),
+    DataTable("data-table"),
+    Disclosure("disclosure"),
+    FeedbackProvider("feedback-provider"),
+    FileDropzone("file-dropzone"),
+    FilePicker("file-picker"),
+    GradientText("gradient-text"),
+    Icon("icon"),
+    ImageViewer("image-viewer"),
+    InfiniteList("infinite-list"),
+    InlineAlert("inline-alert"),
+    NumberField("number-field"),
+    PageLoading("page-loading"),
+    Popover("popover"),
+    RadioGroup("radio-group"),
+    ResultState("result-state"),
+    SelectedFiles("selected-files"),
+    Skeleton("skeleton"),
+    Slider("slider"),
+    Spinner("spinner"),
+    Surface("surface"),
+    TagInput("tag-input"),
+    TextField("text-field"),
+    ThemeModeButton("theme-mode-button"),
+    ToastProvider("toast-provider"),
+    Tooltip("tooltip"),
+    AppShellAccountPanel("app-shell-account-panel"),
+    DataWorkspace("data-workspace"),
+    FormGrid("form-grid"),
+    InlineNote("inline-note"),
+    MetadataSummary("metadata-summary"),
+    RecordList("record-list"),
+    RecordRow("record-row"),
+    ResourceBrowserLayout("resource-browser-layout"),
+    ResourceIcon("resource-icon"),
+    ResourcePreview("resource-preview"),
+    ResourceWorkspace("resource-workspace"),
+    AuthLoadingScreen("auth-loading-screen"),
+    ChatActivityIcon("chat-activity-icon"),
+    ChatComposerPlanButton("chat-composer-plan-button"),
+    ChatComposerReferences("chat-composer-references"),
+    ChatMarkdown("chat-markdown"),
+    ChatPageNotice("chat-page-notice"),
+    ChatRetryButton("chat-retry-button"),
+    ChatSidebarToggle("chat-sidebar-toggle"),
+    ChatTurn("chat-turn"),
+    ChatVoiceStartIcon("chat-voice-start-icon");
+
+    companion object {
+        fun fromId(id: String?): PreviewFixture? = entries.firstOrNull { it.id == id }
+    }
+}
+
+@Composable
+internal fun PreviewContent(fixture: PreviewFixture, modifier: Modifier = Modifier) {
+    MaterialTheme(colorScheme = lightColorScheme()) {
+        Surface(modifier = modifier.fillMaxSize(), color = SelfUITokens.colorCanvas) {
+            when (fixture) {
+                PreviewFixture.Button -> ButtonFixture()
+                PreviewFixture.SignIn -> SignInFixture()
+                PreviewFixture.AuthSettings -> AuthSettingsFixture()
+                PreviewFixture.AccountSettings -> AccountSettingsFixture()
+                PreviewFixture.Chat -> ChatFixture()
+                PreviewFixture.AuthLayout -> AuthLayoutFixture()
+                PreviewFixture.AppShell -> AppShellFixture()
+                else -> CoreFixture(fixture)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ButtonFixture() {
+    var count by remember { mutableIntStateOf(0) }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("SELFUI / ANDROID", color = SelfUITokens.colorMuted, fontSize = 13.sp)
+        Text("Button", color = SelfUITokens.colorInk, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SelfUIButton(text = "点击试试", variant = SelfUIButtonVariant.PRIMARY, onClick = { count++ })
+            SelfUIButton(text = "重置", variant = SelfUIButtonVariant.SECONDARY, onClick = { count = 0 })
+        }
+        Text("已点击 $count 次", color = SelfUITokens.colorInk, fontSize = 18.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SelfUIButton(text = "Ghost", variant = SelfUIButtonVariant.GHOST, onClick = { count++ })
+            SelfUIButton(text = "Danger", variant = SelfUIButtonVariant.DANGER, onClick = { count++ })
+            SelfUIButton(text = "Disabled", enabled = false, onClick = {})
+        }
+    }
+}
+
+@Composable
+private fun SignInFixture() {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var signedIn by remember { mutableStateOf(false) }
+    SelfUIAuthLayout(
+        title = if (signedIn) "已登录演示工作区" else "登录",
+        subtitle = "SelfUI · Android 原生认证示例",
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (signedIn) {
+                Text("登录已在本地完成，没有建立真实会话。")
+                SelfUIButton(text = "返回登录", onClick = {
+                    username = ""
+                    password = ""
+                    showPassword = false
+                    signedIn = false
+                })
+            } else {
+                Text("演示账号 demo / selfui，请勿输入真实凭据。")
+                SelfUITextField(
+                    value = username, onValueChange = { username = it.take(128) },
+                    label = "用户名", required = true,
+                    keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
+                )
+                SelfUITextField(
+                    value = password, onValueChange = { password = it.take(128) },
+                    label = "密码", required = true,
+                    keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                )
+                SelfUIButton(
+                    text = if (showPassword) "隐藏密码" else "显示密码",
+                    variant = SelfUIButtonVariant.GHOST,
+                    onClick = { showPassword = !showPassword },
+                )
+                SelfUIButton(text = "登录", onClick = {
+                    signedIn = username == "demo" && password == "selfui"
+                    failed = !signedIn
+                })
+                if (failed) {
+                    SelfUIAuthDivider(label = "本地反馈")
+                    SelfUIAuthError(message = "请检查演示用户名和密码。", onRetry = { failed = false })
+                }
+            }
+        }
+    }
+}

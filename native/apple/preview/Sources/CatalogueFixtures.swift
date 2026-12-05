@@ -1,0 +1,235 @@
+@_spi(Preview) import SelfUI
+import SwiftUI
+
+@MainActor
+extension FixtureView {
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PreviewFixtureHeading(platform: platform, title: title)
+            VStack(alignment: .leading, spacing: 14, content: content)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(theme.colors.ink)
+        .padding(24)
+    }
+
+    private var coreTitle: String {
+        switch state.target {
+        case .checkboxField: "CheckboxField"
+        case .keyValue: "KeyValue"
+        case .emptyState: "EmptyState"
+        default: state.target.rawValue.split(separator: "-").map(\.capitalized).joined()
+        }
+    }
+
+    var coreComponent: some View {
+        section(coreTitle) {
+            switch state.target {
+            case .input:
+                field(.input, text: $state.input, label: "邮箱", description: "演示输入，不会发送邮件。")
+                SelfUITextField(text: .constant("随演示生成"), label: "只读字段", isReadOnly: true)
+            case .toggle:
+                SelfUISwitch(isOn: $state.checked, label: "启用通知", description: "只影响当前预览会话。")
+                    .modifier(TargetRegion(action: .switchValue))
+                Text(state.checked ? "通知已启用" : "通知已关闭")
+            case .checkbox:
+                SelfUICheckbox(isOn: $state.checked, label: "选中项目").modifier(TargetRegion(action: .switchValue))
+                SelfUICheckbox(isOn: .constant(true), label: "不可修改", isEnabled: false)
+            case .checkboxField:
+                SelfUICheckboxField(isOn: $state.checked, label: "接受演示条款", description: "此选择仅保留在当前会话。")
+                    .modifier(TargetRegion(action: .switchValue))
+                SelfUICheckboxField(isOn: .constant(true), label: "不可修改", isEnabled: false)
+            case .badge:
+                HStack(spacing: 8) { SelfUIBadge("就绪", tone: .success); SelfUIBadge("待确认", tone: .warning); SelfUIBadge("失败", tone: .danger) }
+            case .tag:
+                HStack(spacing: 8) { SelfUITag("设计系统"); SelfUITag("原生", tone: .info) }
+            case .avatar:
+                HStack(spacing: 12) { SelfUIAvatar(name: "Ada Chen"); SelfUIAvatar(name: "Lin Zhou", size: .large) }
+            case .emptyState:
+                SelfUIEmptyState(title: state.checked ? "已载入示例" : "暂无项目",
+                    message: state.checked ? "这是当前会话的示例项目。" : "可以载入一条本地演示数据。")
+                button(state.checked ? "清空" : "载入示例", .toggleEmpty)
+            case .keyValue:
+                SelfUIKeyValue(items: [.init("区域", "华东"), .init("环境", "预览")])
+            case .statistic:
+                SelfUIStatistic(item: .init("活跃工作区", "24", detail: "本地演示数据"))
+            case .progress, .meter:
+                if state.target == .progress { SelfUIProgress(value: Double(state.progress) / 100, label: "上传 \(state.progress)%") }
+                else { SelfUIMeter(value: Double(state.progress) / 100, label: "容量 \(state.progress)%") }
+                HStack(spacing: 8) { button("增加", .advance); button("重置", .resetProgress) }
+            default:
+                if state.target.rawValue.hasPrefix("chat-") { chatComponent } else { extendedCore }
+            }
+        }
+    }
+
+    var authSettings: some View {
+        section("Authentication / Settings") {
+            SelfUIAuthenticationSettings(isEnabled: $state.policy) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("仅演示 OIDC 设置，不请求真实身份服务。")
+                    field(.issuer, text: $state.issuer, label: "签发者 URL", enabled: state.policy)
+                    field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
+                    HStack(spacing: 8) { button("模拟验证", .verify, enabled: state.policy); button("保存设置", .savePolicy, variant: .primary) }
+                    if !state.report.isEmpty {
+                        if state.invalidReport { SelfUIAuthError(message: state.report) }
+                        else { SelfUIBadge(state.report, tone: .success) }
+                    }
+                }
+            }
+        }
+    }
+
+}
+
+@MainActor
+extension FixtureView {
+    var authLayoutDemo: some View {
+        SelfUIAuthLayout(title: "预览工作区", subtitle: "SelfUI · \(platform)", content: {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(state.demoActive ? "已进入演示工作区" : "查看登录布局的内容和页脚插槽。")
+                button(state.demoActive ? "返回" : "继续演示", .toggleDemo, variant: .primary)
+            }
+        }, footer: { Text("仅在当前预览运行").font(.caption) })
+    }
+
+    @ViewBuilder
+    var extendedCore: some View {
+        switch state.target {
+        case .textarea:
+            Text("发布说明")
+            SelfUITextarea(text: $state.demoText, placeholder: "输入说明")
+                .frame(height: 140)
+                .modifier(TargetRegion(action: .demoEdit))
+            Text("\(state.demoText.utf16.count)/128")
+        case .field:
+            let empty = state.demoText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            SelfUIField(label: "项目代号", hint: "输入一个项目代号。", error: state.demoActive && empty ? "项目代号不能为空。" : nil, isRequired: true) {
+                TextField("项目代号", text: $state.demoText).textFieldStyle(.roundedBorder)
+                    .modifier(TargetRegion(action: .demoEdit))
+            }
+            button("本地校验", .toggleDemo)
+            if state.demoActive && !empty { SelfUIBadge("校验通过", tone: .success) }
+        case .searchField:
+            SelfUISearchField(text: $state.demoText, placeholder: "搜索示例项目")
+            let names = ["Alpha", "Beta", "Gamma"].filter { state.demoText.isEmpty || $0.localizedCaseInsensitiveContains(state.demoText) }
+            Text(names.isEmpty ? "没有匹配结果" : names.joined(separator: " · "))
+        case .card:
+            SelfUICard(title: "演示工作区", description: "展示标题、内容和底部操作。", content: {
+                Text(state.demoActive ? "环境：预览 · 区域：华东" : "当前有 3 个项目。")
+            }, actions: { button(state.demoActive ? "收起详情" : "展开详情", .toggleDemo) })
+        case .pageHeader:
+            SelfUIPageHeader(title: state.demoActive ? "工作区概览" : "项目详情", subtitle: "本地样例") {
+                button(state.demoActive ? "查看详情" : "返回概览", .toggleDemo)
+            }
+        case .toolbar:
+            SelfUIToolbar(items: [.init(label: "切换筛选", action: { state.activate(.toggleDemo) })])
+            Text(state.demoActive ? "仅显示已启用" : "显示全部项目")
+        case .loadingRows:
+            button(state.demoActive ? "显示加载骨架" : "完成加载", .toggleDemo)
+            if state.demoActive { SelfUIBadge("示例数据已加载", tone: .success) }
+            else { SelfUILoadingRows(rows: 3) }
+        case .errorNotice:
+            if state.demoActive {
+                SelfUIBadge("已恢复", tone: .success)
+                button("重现错误", .toggleDemo)
+            } else { SelfUIErrorNotice(message: "示例请求暂不可用。", retry: { state.activate(.toggleDemo) }) }
+        case .timeline:
+            SelfUITimeline(items: [
+                .init("校验输入", description: "已通过", meta: "10:20", tone: .success),
+                .init("生成报告", description: "正在处理", meta: "10:24", tone: .info),
+                .init("人工确认", description: "等待检查"),
+            ])
+        case .capabilityStatusList:
+            SelfUICapabilityStatusList(items: [
+                .init("本地存储", "就绪", tone: .success),
+                .init("演示队列", "待确认", tone: .warning),
+                .init("外部服务", "不可用", tone: .danger),
+            ])
+        case .table:
+            SelfUITable(columns: [.init("name", label: "项目", width: 124), .init("status", label: "状态", width: 96)], rows: [
+                .init("alpha", values: ["name": "Alpha", "status": "就绪"]),
+                .init("beta", values: ["name": "Beta", "status": "待确认"]),
+            ])
+        case .authDivider:
+            button("演示密码登录", .loadStart)
+            SelfUIAuthDivider(label: "或")
+            button("演示身份源", .loadSuccess)
+            Text(state.demoLoad == .success ? "选择：身份源" : "选择：密码")
+        case .passwordInput:
+            SelfUIPasswordInput(text: $state.demoText, label: "演示密码", error: state.demoActive && state.demoText.count < 8 ? "至少 8 个字符" : nil, visibility: $state.demoPasswordVisible)
+            Text("仅使用测试数据，不要输入真实密码。")
+            button("本地校验", .toggleDemo)
+            if state.demoActive && state.demoText.count >= 8 { SelfUIBadge("示例格式正确", tone: .success) }
+        case .authProgress:
+            SelfUIAuthProgress(current: state.demoStep, total: 3, label: "验证步骤")
+            button(state.demoStep == 3 ? "重新开始" : "下一步", .nextStep)
+        case .authError:
+            if state.demoActive { SelfUIBadge("可以重新登录", tone: .success) }
+            else { SelfUIAuthError(message: "演示凭据不匹配。") }
+            button(state.demoActive ? "重现错误" : "重试", .toggleDemo)
+        case .loadState:
+            HStack(spacing: 8) { button("加载", .loadStart); button("成功", .loadSuccess); button("失败", .loadError) }
+            SelfUILoadState(state: state.demoLoad, message: state.demoLoad == .error ? "演示任务未完成。" : nil, retry: { state.activate(.loadSuccess) }) {
+                Text("已加载示例项目 Alpha。")
+            }
+        default:
+            navigationDemo
+        }
+    }
+}
+
+@MainActor
+extension FixtureView {
+    @ViewBuilder
+    var navigationDemo: some View {
+        let title = state.demoChoice == "alpha" ? "概览" : "详情"
+        let tabs: [SelfUITabItem] = [.init("alpha", label: "概览"), .init("beta", label: "详情")]
+        switch state.target {
+        case .checkboxGroup:
+            SelfUICheckboxGroup(label: "同步范围", description: "只更改本次演示的选项。", options: [
+                .init("alpha", label: "项目说明"), .init("beta", label: "变更历史"), .init("locked", label: "系统日志", isDisabled: true),
+            ], selectedValues: $state.demoChecks)
+            Text("已选择 \(state.demoChecks.count) 项")
+        case .breadcrumbs:
+            SelfUIBreadcrumbs(items: [.init("工作区", action: { state.activate(.firstChoice) }), .init(state.demoChoice == "alpha" ? "项目列表" : "项目详情")])
+            button("打开演示项目", .secondChoice)
+        case .pagination:
+            SelfUIPagination(page: state.demoPage, pageCount: 3, onPrevious: { state.activate(.previousPage) }, onNext: { state.activate(.nextPage) })
+            Text("第 \(state.demoPage) 页：演示项目 \(["Alpha", "Beta", "Gamma"][state.demoPage - 1])")
+        case .navGroup:
+            SelfUINavGroup(title: "工作区", items: [
+                .init(id: "alpha", label: "概览", systemImage: "house", isSelected: state.demoChoice == "alpha"),
+                .init(id: "beta", label: "详情", systemImage: "doc", isSelected: state.demoChoice == "beta"),
+            ], expansion: $state.demoNavExpanded, onSelect: { state.demoChoice = $0.id })
+            Text("当前：\(title)")
+        case .segmentedControl:
+            Text("显示模式")
+            SelfUISegmentedControl(items: tabs, selection: $state.demoChoice)
+            Text("当前：\(title)")
+        case .tabs:
+            SelfUITabs(items: tabs + [.init("locked", label: "不可选", isDisabled: true)], selection: $state.demoChoice) { id in
+                AnyView(Text("\(id == "alpha" ? "概览" : "详情") · 演示数据"))
+            }
+        case .resourceList:
+            SelfUIResourceList(items: [
+                .init(id: "alpha", title: "设计规范", description: "公共组件资料", meta: "12 KB"),
+                .init(id: "beta", title: "部署记录", description: "只读演示报告", meta: "8 KB"),
+            ], onSelect: { state.demoChoice = $0.id })
+            Text("已选择：\(state.demoChoice == "alpha" ? "设计规范" : "部署记录")")
+        case .pageTransition:
+            button(state.demoActive ? "显示页面" : "隐藏页面", .toggleDemo)
+            SelfUIPageTransition(isVisible: !state.demoActive) { Text("概览 · 演示页面") }
+        case .errorBoundary:
+            button("模拟失败", .failDemo)
+            if state.demoActive {
+                SelfUIErrorBoundary(error: "页面暂时无法显示。", retry: { state.activate(.recoverDemo) })
+            } else {
+                SelfUIErrorBoundary(error: nil)
+                SelfUIBadge("工作区正常", tone: .success)
+            }
+        default:
+            EmptyView()
+        }
+    }
+}

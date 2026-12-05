@@ -1,3 +1,5 @@
+import { CatalogueExample } from "./CatalogueExample";
+import { catalogueExampleIds } from "../../docs/catalogue-examples";
 import { ChatComponentPreview } from "./chat";
 import { EmptyState } from "@selfui/core";
 import { docById } from "../../docs";
@@ -25,6 +27,7 @@ export function LivePreview({
 }) {
   const doc = docById.get(id);
   if (!doc) return null;
+  if (catalogueExampleIds.has(id)) return <CatalogueExample key={id} id={id} />;
 
   if (doc.category === "chat") return <ChatComponentPreview id={id} values={values} />;
   if (doc.category === "core") {

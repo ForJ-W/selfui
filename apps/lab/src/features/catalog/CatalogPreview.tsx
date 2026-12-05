@@ -1,3 +1,5 @@
+import { CatalogueExample } from "../previews/CatalogueExample";
+import { catalogueExampleIds } from "../../docs/catalogue-examples";
 import { ChatComponentPreview } from "../previews/chat";
 import { docById } from "../../docs";
 import { CatalogApplicationPreview } from "./CatalogApplicationPreview";
@@ -8,6 +10,7 @@ import { CatalogUtilityPreview } from "./CatalogUtilityPreview";
 export function CatalogPreview({ id }: { id: string }) {
   const doc = docById.get(id);
   if (!doc) return null;
+  if (catalogueExampleIds.has(id)) return <CatalogueExample key={id} id={id} />;
   if (doc.category === "chat") return <ChatComponentPreview id={id} />;
   if (doc.category === "core") return <CatalogCorePreview id={id} />;
   if (doc.category === "utils") return <CatalogUtilityPreview id={id} />;

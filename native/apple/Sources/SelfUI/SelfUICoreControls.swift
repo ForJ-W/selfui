@@ -1,0 +1,1500 @@
+import SwiftUI
+import Foundation
+import UniformTypeIdentifiers
+
+/// Native disclosure section.
+public struct SelfUIDisclosure: View {
+    @Binding public var isExpanded: Bool
+    public var title: String
+    public var content: AnyView
+
+    public init<Content: View>(title: String, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
+        self.title = title
+        _isExpanded = isExpanded
+        self.content = AnyView(content())
+    }
+
+    public var body: some View {
+        DisclosureGroup(title, isExpanded: $isExpanded) {
+            content.padding(.top, SelfUITokens.Spacing.xs)
+        }
+    }
+}
+
+/// Native empty state with an optional recovery action.
+public struct SelfUIEmptyState: View {
+    public var title: String
+    public var message: String?
+    public var systemImage: String
+    public var actionLabel: String?
+    public var action: (() -> Void)?
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(
+        title: String,
+        message: String? = nil,
+        systemImage: String = "tray",
+        actionLabel: String? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.title = title
+        self.message = message
+        self.systemImage = systemImage
+        self.actionLabel = actionLabel
+        self.action = action
+    }
+
+    public var body: some View {
+        VStack(spacing: SelfUITokens.Spacing.sm) {
+            Image(systemName: systemImage)
+                .font(.system(size: 28, weight: .medium))
+                .foregroundStyle(theme.colors.muted)
+            Text(title)
+                .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                .foregroundStyle(theme.colors.ink)
+            if let message {
+                Text(message)
+                    .font(.system(size: SelfUITokens.Typography.ui))
+                    .foregroundStyle(theme.colors.muted)
+                    .multilineTextAlignment(.center)
+            }
+            if let actionLabel, let action {
+                Button(actionLabel, action: action)
+                    .buttonStyle(.bordered)
+                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(SelfUITokens.Spacing.xl)
+    }
+}
+
+/// Native error notice.
+public struct SelfUIErrorNotice: View {
+    public var message: String
+    public var retryLabel: String?
+    public var retry: (() -> Void)?
+
+    public init(message: String, retryLabel: String = "重试", retry: (() -> Void)? = nil) {
+        self.message = message
+        self.retryLabel = retryLabel
+        self.retry = retry
+    }
+
+    public var body: some View {
+        SelfUIInlineAlert(title: "操作失败", message: message, tone: .danger) {
+            if let retry, let retryLabel {
+                Button(retryLabel, action: retry)
+                    .buttonStyle(.bordered)
+                    .selfUIPreviewControl("core-retry")
+            }
+        }
+    }
+}
+
+/// Native labelled content field.
+public struct SelfUIField<Content: View>: View {
+    public var label: String
+    public var hint: String?
+    public var error: String?
+    public var isRequired: Bool
+    public var content: Content
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(
+        label: String,
+        hint: String? = nil,
+        error: String? = nil,
+        isRequired: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.label = label
+        self.hint = hint
+        self.error = error
+        self.isRequired = isRequired
+        self.content = content()
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            Text(isRequired ? "\(label) *" : label)
+                .font(.system(size: SelfUITokens.Typography.label, weight: .medium))
+                .foregroundStyle(theme.colors.ink)
+            content
+            if let helper = error ?? hint {
+                Text(helper)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(error == nil ? theme.colors.muted : theme.colors.danger)
+            }
+        }
+    }
+}
+
+/// Native file picker and drag destination.
+public struct SelfUIFileDropzone: View {
+    public var title: String
+    public var description: String
+    public var allowsMultipleSelection: Bool
+    public var allowedContentTypes: [UTType]
+    public var onFiles: ([URL]) -> Void
+
+    @Environment(\.selfUITheme) private var theme
+    @State private var isTargeted = false
+    @State private var isImporterPresented = false
+
+    public init(
+        title: String = "选择或拖入文件",
+        description: String = "PDF、图片、文本或其他文档",
+        allowsMultipleSelection: Bool = true,
+        allowedContentTypes: [UTType] = [.item],
+        onFiles: @escaping ([URL]) -> Void
+    ) {
+        self.title = title
+        self.description = description
+        self.allowsMultipleSelection = allowsMultipleSelection
+        self.allowedContentTypes = allowedContentTypes
+        self.onFiles = onFiles
+    }
+
+    public var body: some View {
+        Button {
+            isImporterPresented = true
+        } label: {
+            VStack(spacing: SelfUITokens.Spacing.xs) {
+                Image(systemName: "arrow.down.doc").font(.title2)
+                Text(title).font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                Text(description)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 132)
+            .padding(SelfUITokens.Spacing.lg)
+            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .stroke(
+                        isTargeted ? theme.colors.accent : theme.colors.lineStrong,
+                        style: StrokeStyle(lineWidth: SelfUITokens.Border.width, dash: [5])
+                    )
+            }
+        }
+        .buttonStyle(.plain)
+        .fileImporter(
+            isPresented: $isImporterPresented,
+            allowedContentTypes: allowedContentTypes,
+            allowsMultipleSelection: allowsMultipleSelection
+        ) { result in
+            if case let .success(urls) = result { onFiles(urls) }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            onFiles(urls)
+            return true
+        } isTargeted: {
+            isTargeted = $0
+        }
+    }
+}
+
+/// Native labelled file picker.
+public struct SelfUIFilePicker: View {
+    public var label: String
+    public var allowsMultipleSelection: Bool
+    public var allowedContentTypes: [UTType]
+    public var onFiles: ([URL]) -> Void
+
+    @State private var isPresented = false
+
+    public init(
+        label: String = "选择文件",
+        allowsMultipleSelection: Bool = false,
+        allowedContentTypes: [UTType] = [.item],
+        onFiles: @escaping ([URL]) -> Void
+    ) {
+        self.label = label
+        self.allowsMultipleSelection = allowsMultipleSelection
+        self.allowedContentTypes = allowedContentTypes
+        self.onFiles = onFiles
+    }
+
+    public var body: some View {
+        Button(label) { isPresented = true }
+            .buttonStyle(.bordered)
+            .frame(minHeight: SelfUITokens.Size.touchTarget)
+            .fileImporter(
+                isPresented: $isPresented,
+                allowedContentTypes: allowedContentTypes,
+                allowsMultipleSelection: allowsMultipleSelection
+            ) { result in
+                if case let .success(urls) = result { onFiles(urls) }
+            }
+    }
+}
+
+/// Native gradient heading.
+public struct SelfUIGradientText: View {
+    public var text: String
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(_ text: String) {
+        self.text = text
+    }
+
+    public var body: some View {
+        Text(text)
+            .font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
+            .foregroundStyle(LinearGradient(
+                colors: [theme.colors.accent, theme.colors.accentInk],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ))
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Native SF Symbol with an accessibility label.
+public struct SelfUIIcon: View {
+    public var systemImage: String
+    public var label: String
+    public var color: Color?
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(systemImage: String, label: String, color: Color? = nil) {
+        self.systemImage = systemImage
+        self.label = label
+        self.color = color
+    }
+
+    public var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: SelfUITokens.Size.icon))
+            .foregroundStyle(color ?? theme.colors.ink)
+            .accessibilityLabel(label)
+    }
+}
+
+/// Native image viewer presented as a sheet.
+public struct SelfUIImageViewer: View {
+    public var image: Image
+    public var label: String
+
+    @State private var isPresented = false
+
+    public init(image: Image, label: String = "图像") {
+        self.image = image
+        self.label = label
+    }
+
+    public var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            image
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: 360)
+                .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .sheet(isPresented: $isPresented) {
+            NavigationStack {
+                ScrollView([.horizontal, .vertical]) {
+                    image.resizable().scaledToFit().padding(SelfUITokens.Spacing.xl)
+                }
+                .navigationTitle(label)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { isPresented = false }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Lazily rendered host-provided rows with an explicit load-more callback.
+public struct SelfUIInfiniteList<Item: Identifiable, Row: View>: View {
+    public var items: [Item]
+    public var isLoading: Bool
+    public var loadMore: (() -> Void)?
+    public var row: (Item) -> Row
+
+    public init(
+        items: [Item],
+        isLoading: Bool = false,
+        loadMore: (() -> Void)? = nil,
+        @ViewBuilder row: @escaping (Item) -> Row
+    ) {
+        self.items = items
+        self.isLoading = isLoading
+        self.loadMore = loadMore
+        self.row = row
+    }
+
+    public var body: some View {
+        LazyVStack(spacing: SelfUITokens.Spacing.sm) {
+            ForEach(items) { item in
+                row(item)
+                    .onAppear {
+                        if item.id == items.last?.id { loadMore?() }
+                    }
+            }
+            if isLoading {
+                ProgressView().frame(maxWidth: .infinity).padding(SelfUITokens.Spacing.md)
+            }
+        }
+    }
+}
+
+/// Native inline alert with a semantic tone.
+public struct SelfUIInlineAlert<ActionContent: View>: View {
+    public var title: String?
+    public var message: String
+    public var tone: SelfUITone
+    public var action: ActionContent
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(
+        title: String? = nil,
+        message: String,
+        tone: SelfUITone = .info,
+        @ViewBuilder action: () -> ActionContent
+    ) {
+        self.title = title
+        self.message = message
+        self.tone = tone
+        self.action = action()
+    }
+
+    public var body: some View {
+        HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
+                if let title {
+                    Text(title)
+                        .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                        .foregroundStyle(selfUIToneColor(tone, theme: theme))
+                }
+                Text(message)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.ink)
+            }
+            Spacer(minLength: SelfUITokens.Spacing.sm)
+            action
+        }
+        .padding(SelfUITokens.Spacing.md)
+        .background(selfUIToneSurface(tone, theme: theme), in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+    }
+}
+
+public extension SelfUIInlineAlert where ActionContent == EmptyView {
+    init(title: String? = nil, message: String, tone: SelfUITone = .info) {
+        self.init(title: title, message: message, tone: tone) { EmptyView() }
+    }
+}
+
+/// Bare native text input for custom compositions.
+public struct SelfUIInput: View {
+    @Binding public var text: String
+    public var placeholder: String
+    public var isSecure: Bool
+    public var isEnabled: Bool
+
+    public init(text: Binding<String>, placeholder: String = "", isSecure: Bool = false, isEnabled: Bool = true) {
+        _text = text
+        self.placeholder = placeholder
+        self.isSecure = isSecure
+        self.isEnabled = isEnabled
+    }
+
+    public var body: some View {
+        Group {
+            if isSecure {
+                SecureField(placeholder, text: $text)
+            } else {
+                TextField(placeholder, text: $text)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+        .disabled(!isEnabled)
+        .frame(minHeight: SelfUITokens.Size.controlDefault)
+    }
+}
+/// Native key/value rows.
+public struct SelfUIKeyValue: View {
+    public var items: [SelfUIKeyValueItem]
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(items: [SelfUIKeyValueItem]) {
+        self.items = items
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            ForEach(items) { item in
+                HStack(alignment: .top, spacing: SelfUITokens.Spacing.md) {
+                    Text(item.label)
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                        .foregroundStyle(theme.colors.muted)
+                        .frame(minWidth: 100, alignment: .leading)
+                    Text(item.value)
+                        .foregroundStyle(theme.colors.ink)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, SelfUITokens.Spacing.sm)
+                Divider().overlay(theme.colors.line)
+            }
+        }
+    }
+}
+
+/// Native loading placeholder rows.
+public struct SelfUILoadingRows: View {
+    public var rows: Int
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(rows: Int = 4) {
+        self.rows = rows
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+            ForEach(0..<max(1, rows), id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 6) {
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(theme.colors.surfaceSoft)
+                        .frame(width: 180, height: 12)
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(theme.colors.surfaceSoft.opacity(0.75))
+                        .frame(height: 10)
+                }
+            }
+        }
+        .accessibilityLabel("正在加载")
+    }
+}
+
+/// Native bounded meter.
+public struct SelfUIMeter: View {
+    public var value: Double
+    public var total: Double
+    public var label: String?
+    public var tone: SelfUITone
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(value: Double, total: Double = 1, label: String? = nil, tone: SelfUITone = .info) {
+        self.value = value
+        self.total = total
+        self.label = label
+        self.tone = tone
+    }
+
+    private var fraction: Double {
+        guard total > 0 else { return 0 }
+        return min(max(value / total, 0), 1)
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if let label {
+                HStack {
+                    Text(label).font(.caption).foregroundStyle(theme.colors.muted)
+                    Spacer()
+                    Text("\(Int(fraction * 100))%").font(.caption).foregroundStyle(theme.colors.muted)
+                }
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(theme.colors.surfaceSoft)
+                    Capsule()
+                        .fill(selfUIToneColor(tone, theme: theme))
+                        .frame(width: proxy.size.width * fraction)
+                }
+            }
+            .frame(height: 8)
+        }
+        .accessibilityValue("\(Int(fraction * 100))%")
+    }
+}
+
+/// Native navigation group.
+public struct SelfUINavGroup: View {
+    public var title: String
+    public var items: [SelfUINavigationItem]
+    public var onSelect: (SelfUINavigationItem) -> Void
+
+    @Environment(\.selfUITheme) private var theme
+    @State private var localExpansion = true
+    private var expansion: Binding<Bool>?
+
+    public init(title: String, items: [SelfUINavigationItem], onSelect: @escaping (SelfUINavigationItem) -> Void) {
+        self.title = title
+        self.items = items
+        self.onSelect = onSelect
+    }
+
+    @_spi(Preview) public init(title: String, items: [SelfUINavigationItem], expansion: Binding<Bool>, onSelect: @escaping (SelfUINavigationItem) -> Void) {
+        self.init(title: title, items: items, onSelect: onSelect)
+        self.expansion = expansion
+    }
+
+    public var body: some View {
+        DisclosureGroup(isExpanded: expansion ?? $localExpansion) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(items) { item in
+                    Button {
+                        onSelect(item)
+                        item.action?()
+                    } label: {
+                        HStack(spacing: SelfUITokens.Spacing.sm) {
+                            Image(systemName: item.systemImage).frame(width: 20)
+                            Text(item.label)
+                            Spacer(minLength: SelfUITokens.Spacing.sm)
+                            if let badge = item.badge { SelfUIBadge(badge) }
+                        }
+                        .foregroundStyle(theme.colors.ink)
+                        .padding(.horizontal, SelfUITokens.Spacing.sm)
+                        .frame(minHeight: SelfUITokens.Size.touchTarget)
+                        .background(item.isSelected ? theme.colors.accentSoft : .clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(item.isDisabled)
+                    .selfUIPreviewControl("nav:\(item.id)")
+                }
+            }
+        } label: {
+            Text(title)
+                .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
+                .foregroundStyle(theme.colors.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .selfUIPreviewControl("nav-title")
+        }
+    }
+}
+
+/// Native numeric input.
+public struct SelfUINumberField: View {
+    public var label: String?
+    @Binding public var value: Double
+    public var range: ClosedRange<Double>?
+    public var isEnabled: Bool
+
+    public init(label: String? = nil, value: Binding<Double>, range: ClosedRange<Double>? = nil, isEnabled: Bool = true) {
+        self.label = label
+        _value = value
+        self.range = range
+        self.isEnabled = isEnabled
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if let label { SelfUISectionLabel(text: label) }
+            TextField("数值", value: $value, format: .number)
+                .textFieldStyle(.roundedBorder)
+                .disabled(!isEnabled)
+                .frame(minHeight: SelfUITokens.Size.controlDefault)
+                .onChange(of: value) { newValue in
+                    if let range { value = min(max(newValue, range.lowerBound), range.upperBound) }
+                }
+        }
+    }
+}
+/// Native page heading.
+public struct SelfUIPageHeader<Actions: View>: View {
+    public var title: String
+    public var subtitle: String?
+    public var actions: Actions
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(title: String, subtitle: String? = nil, @ViewBuilder actions: () -> Actions) {
+        self.title = title
+        self.subtitle = subtitle
+        self.actions = actions()
+    }
+
+    public var body: some View {
+        HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
+                Text(title)
+                    .font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
+                    .foregroundStyle(theme.colors.ink)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: SelfUITokens.Typography.ui))
+                        .foregroundStyle(theme.colors.muted)
+                }
+            }
+            Spacer(minLength: SelfUITokens.Spacing.md)
+            actions
+        }
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+public extension SelfUIPageHeader where Actions == EmptyView {
+    init(title: String, subtitle: String? = nil) {
+        self.init(title: title, subtitle: subtitle) { EmptyView() }
+    }
+}
+
+/// Full-page native loading state.
+public struct SelfUIPageLoading: View {
+    public var label: String
+
+    public init(label: String = "正在加载") {
+        self.label = label
+    }
+
+    public var body: some View {
+        VStack(spacing: SelfUITokens.Spacing.md) {
+            ProgressView()
+            Text(label).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(SelfUITokens.Spacing.xl)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Native content transition container.
+public struct SelfUIPageTransition: View {
+    public var isVisible: Bool
+    public var content: AnyView
+
+    public init<Content: View>(isVisible: Bool = true, @ViewBuilder content: () -> Content) {
+        self.isVisible = isVisible
+        self.content = AnyView(content())
+    }
+
+    public var body: some View {
+        content
+            .opacity(isVisible ? 1 : 0)
+            .animation(.easeInOut(duration: Double(SelfUITokens.Motion.baseMs) / 1000), value: isVisible)
+            .allowsHitTesting(isVisible)
+    }
+}
+
+/// Native pagination controls.
+public struct SelfUIPagination: View {
+    public var page: Int
+    public var pageCount: Int
+    public var onPrevious: () -> Void
+    public var onNext: () -> Void
+
+    public init(page: Int, pageCount: Int, onPrevious: @escaping () -> Void, onNext: @escaping () -> Void) {
+        self.page = page
+        self.pageCount = pageCount
+        self.onPrevious = onPrevious
+        self.onNext = onNext
+    }
+
+    public var body: some View {
+        HStack(spacing: SelfUITokens.Spacing.sm) {
+            Button("上一页", action: onPrevious).disabled(page <= 1).selfUIPreviewControl("page-previous")
+            Spacer()
+            Text("第 \(max(1, page)) / \(max(1, pageCount)) 页")
+                .font(.system(size: SelfUITokens.Typography.small))
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("下一页", action: onNext).disabled(page >= pageCount).selfUIPreviewControl("page-next")
+        }
+        .frame(minHeight: SelfUITokens.Size.touchTarget)
+    }
+}
+
+/// Native popover container.
+public struct SelfUIPopover<PopoverContent: View>: View {
+    @Binding public var isPresented: Bool
+    public var content: PopoverContent
+
+    public init(isPresented: Binding<Bool>, @ViewBuilder content: () -> PopoverContent) {
+        _isPresented = isPresented
+        self.content = content()
+    }
+
+    public var body: some View {
+        Color.clear
+            .popover(isPresented: $isPresented, arrowEdge: .bottom) {
+                content.padding(SelfUITokens.Spacing.lg)
+            }
+    }
+}
+
+/// Native progress bar with an explicit value.
+public struct SelfUIProgress: View {
+    public var value: Double?
+    public var label: String?
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(value: Double? = nil, label: String? = nil) {
+        self.value = value
+        self.label = label
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if let label { Text(label).font(.caption).foregroundStyle(theme.colors.muted) }
+            if let value {
+                ProgressView(value: min(max(value, 0), 1)).tint(theme.colors.accent)
+            } else {
+                ProgressView().tint(theme.colors.accent)
+            }
+        }
+    }
+}
+
+/// Native radio button group.
+public struct SelfUIRadioGroup: View {
+    public var label: String
+    public var options: [SelfUIRadioOption]
+    @Binding public var selection: String?
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(label: String, options: [SelfUIRadioOption], selection: Binding<String?>) {
+        self.label = label
+        self.options = options
+        _selection = selection
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            SelfUISectionLabel(text: label)
+            ForEach(options) { option in
+                Button {
+                    selection = option.id
+                } label: {
+                    HStack(spacing: SelfUITokens.Spacing.sm) {
+                        Image(systemName: selection == option.id ? "largecircle.fill.circle" : "circle")
+                            .foregroundStyle(selection == option.id ? theme.colors.accent : theme.colors.muted)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(option.label).foregroundStyle(theme.colors.ink)
+                            if let description = option.description {
+                                Text(description).font(.caption).foregroundStyle(theme.colors.muted)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(option.isDisabled)
+            }
+        }
+    }
+}
+/// Native resource list with rows.
+public struct SelfUIResourceList: View {
+    public var items: [SelfUIResourceItem]
+    public var onSelect: (SelfUIResourceItem) -> Void
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(items: [SelfUIResourceItem], onSelect: @escaping (SelfUIResourceItem) -> Void) {
+        self.items = items
+        self.onSelect = onSelect
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            ForEach(items) { item in
+                Button {
+                    onSelect(item)
+                } label: {
+                    HStack(spacing: SelfUITokens.Spacing.sm) {
+                        Image(systemName: item.systemImage)
+                            .frame(width: 24)
+                            .foregroundStyle(theme.colors.accentInk)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.title).foregroundStyle(theme.colors.ink)
+                            if let description = item.description {
+                                Text(description).font(.caption).foregroundStyle(theme.colors.muted)
+                            }
+                        }
+                        Spacer(minLength: SelfUITokens.Spacing.sm)
+                        if let meta = item.meta { SelfUIBadge(meta) }
+                    }
+                    .padding(.vertical, SelfUITokens.Spacing.sm)
+                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .selfUIPreviewControl("resource:\(item.id)")
+                Divider().overlay(theme.colors.line)
+            }
+        }
+    }
+}
+
+/// Native empty, loading, error and ready result states.
+public struct SelfUIResultState<ActionContent: View>: View {
+    public var title: String
+    public var description: String?
+    public var tone: SelfUITone
+    public var action: ActionContent
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(
+        title: String,
+        description: String? = nil,
+        tone: SelfUITone = .info,
+        @ViewBuilder action: () -> ActionContent
+    ) {
+        self.title = title
+        self.description = description
+        self.tone = tone
+        self.action = action()
+    }
+
+    public var body: some View {
+        VStack(spacing: SelfUITokens.Spacing.sm) {
+            Circle()
+                .fill(selfUIToneSurface(tone, theme: theme))
+                .frame(width: 44, height: 44)
+                .overlay {
+                    Circle().fill(selfUIToneColor(tone, theme: theme)).frame(width: 10, height: 10)
+                }
+            Text(title)
+                .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                .foregroundStyle(theme.colors.ink)
+            if let description {
+                Text(description).foregroundStyle(theme.colors.muted).multilineTextAlignment(.center)
+            }
+            action
+        }
+        .frame(maxWidth: .infinity)
+        .padding(SelfUITokens.Spacing.xl)
+    }
+}
+
+public extension SelfUIResultState where ActionContent == EmptyView {
+    init(title: String, description: String? = nil, tone: SelfUITone = .info) {
+        self.init(title: title, description: description, tone: tone) { EmptyView() }
+    }
+}
+
+/// Native scroll container.
+public struct SelfUIScrollArea<Content: View>: View {
+    public var axes: Axis.Set
+    public var showsIndicators: Bool
+    public var content: Content
+
+    public init(axes: Axis.Set = .vertical, showsIndicators: Bool = true, @ViewBuilder content: () -> Content) {
+        self.axes = axes
+        self.showsIndicators = showsIndicators
+        self.content = content()
+    }
+
+    public var body: some View {
+        ScrollView(axes, showsIndicators: showsIndicators) {
+            content
+        }
+    }
+}
+
+/// Native search input.
+public struct SelfUISearchField: View {
+    @Binding public var text: String
+    public var placeholder: String
+    public var onSubmit: (() -> Void)?
+
+    public init(text: Binding<String>, placeholder: String = "搜索", onSubmit: (() -> Void)? = nil) {
+        _text = text
+        self.placeholder = placeholder
+        self.onSubmit = onSubmit
+    }
+
+    public var body: some View {
+        HStack(spacing: SelfUITokens.Spacing.xs) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.plain)
+                .onSubmit { onSubmit?() }
+                .selfUIPreviewControl("search-text")
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .selfUIPreviewControl("search-clear")
+                .accessibilityLabel("清除搜索")
+            }
+        }
+        .padding(.horizontal, SelfUITokens.Spacing.sm)
+        .frame(minHeight: SelfUITokens.Size.controlDefault)
+        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+    }
+}
+
+/// Native segmented selector.
+public struct SelfUISegmentedControl: View {
+    public var items: [SelfUITabItem]
+    @Binding public var selection: String
+
+    public init(items: [SelfUITabItem], selection: Binding<String>) {
+        self.items = items
+        _selection = selection
+    }
+
+    public var body: some View {
+        Picker("分段选择", selection: $selection) {
+            ForEach(items) { item in
+                Text(item.label).tag(item.id)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .selfUIPreviewControl("segments")
+        .disabled(items.allSatisfy(\.isDisabled))
+    }
+}
+
+/// Native select control.
+public struct SelfUISelect: View {
+    public var label: String
+    public var options: [SelfUISelectOption]
+    @Binding public var selection: String?
+    public var placeholder: String
+    public var description: String?
+    public var error: String?
+    public var size: SelfUIControlSize
+    public var isEnabled: Bool
+    @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
+
+    public init(label: String, options: [SelfUISelectOption], selection: Binding<String?>,
+                placeholder: String = "请选择", description: String? = nil, error: String? = nil,
+                size: SelfUIControlSize = .standard, isEnabled: Bool = true) {
+        self.label = label
+        self.options = options
+        _selection = selection
+        self.placeholder = placeholder
+        self.description = description
+        self.error = error
+        self.size = size
+        self.isEnabled = isEnabled
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            Group {
+                if confinesPreview {
+                    SelfUIConfinedSelect(label: label, options: options, selection: $selection, placeholder: placeholder)
+                } else {
+                    Picker(label, selection: $selection) {
+                        Text(placeholder).tag(nil as String?).disabled(true)
+                        ForEach(options) { option in
+                            Text(option.label).tag(Optional(option.id)).disabled(option.isDisabled)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
+            }
+            .controlSize(size == .small ? .small : size == .large ? .large : .regular)
+            .frame(minHeight: SelfUITokens.Size.touchTarget)
+            .disabled(!isEnabled || options.allSatisfy(\.isDisabled))
+            .accessibilityHint(error ?? description ?? "")
+            if let message = error ?? description {
+                Text(message).font(.caption).foregroundStyle(error == nil ? theme.colors.muted : theme.colors.danger)
+            }
+        }
+        .onChange(of: error) { if let message = $0 { selfUIAnnounce(message, isError: true) } }
+    }
+}
+
+/// Native selected-file chips with removal actions.
+public struct SelfUISelectedFiles: View {
+    public var files: [SelfUISelectedFile]
+    public var onRemove: (SelfUISelectedFile) -> Void
+
+    public init(files: [SelfUISelectedFile], onRemove: @escaping (SelfUISelectedFile) -> Void) {
+        self.files = files
+        self.onRemove = onRemove
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            ForEach(files) { file in
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    Image(systemName: "doc")
+                    Text(file.name).lineLimit(1)
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    Button {
+                        onRemove(file)
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
+                    .accessibilityLabel("移除 \(file.name)")
+                }
+                .padding(.horizontal, SelfUITokens.Spacing.sm)
+                .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            }
+        }
+    }
+}
+
+/// Native skeleton placeholder.
+public struct SelfUISkeleton: View {
+    public var width: CGFloat?
+    public var height: CGFloat
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(width: CGFloat? = nil, height: CGFloat = 12) {
+        self.width = width
+        self.height = height
+    }
+
+    public var body: some View {
+        RoundedRectangle(cornerRadius: SelfUITokens.Radius.small)
+            .fill(theme.colors.surfaceSoft)
+            .frame(width: width, height: height)
+            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Native slider.
+public struct SelfUISlider: View {
+    public var label: String?
+    @Binding public var value: Double
+    public var range: ClosedRange<Double>
+    public var step: Double?
+
+    public init(label: String? = nil, value: Binding<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil) {
+        self.label = label
+        _value = value
+        self.range = range
+        self.step = step
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if let label { SelfUISectionLabel(text: label) }
+            if let step {
+                Slider(value: $value, in: range, step: step)
+            } else {
+                Slider(value: $value, in: range)
+            }
+        }
+    }
+}
+
+/// Native indeterminate spinner.
+public struct SelfUISpinner: View {
+    public var label: String?
+
+    public init(label: String? = nil) {
+        self.label = label
+    }
+
+    public var body: some View {
+        HStack(spacing: SelfUITokens.Spacing.sm) {
+            ProgressView()
+            if let label { Text(label).foregroundStyle(.secondary) }
+        }
+        .accessibilityLabel(label ?? "正在加载")
+    }
+}
+
+/// Native statistic.
+public struct SelfUIStatistic: View {
+    public var item: SelfUIStatisticItem
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(item: SelfUIStatisticItem) {
+        self.item = item
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
+            Text(item.label)
+                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                .foregroundStyle(theme.colors.muted)
+            Text(item.value)
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(theme.colors.ink)
+            if let detail = item.detail {
+                Text(detail).font(.caption).foregroundStyle(theme.colors.muted)
+            }
+        }
+    }
+}
+
+/// Native surface container.
+public struct SelfUISurface<Content: View>: View {
+    public var tone: SelfUISurfaceTone
+    public var padding: SelfUISurfacePadding
+    public var content: Content
+
+    public init(tone: SelfUISurfaceTone = .neutral, padding: SelfUISurfacePadding = .standard, @ViewBuilder content: () -> Content) {
+        self.tone = tone
+        self.padding = padding
+        self.content = content()
+    }
+
+    public var body: some View {
+        content.selfUIPanel(tone: tone, padding: padding)
+    }
+}
+
+/// Native table facade with the same data model as SelfUI DataTable.
+public struct SelfUITable: View {
+    public var columns: [SelfUITableColumn]
+    public var rows: [SelfUITableRow]
+
+    public var caption: String?
+
+    public init(columns: [SelfUITableColumn], rows: [SelfUITableRow], caption: String? = nil) {
+        self.caption = caption
+        self.columns = columns
+        self.rows = rows
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if let caption { Text(caption).font(.caption).accessibilityAddTraits(.isHeader) }
+            SelfUIDataTable(columns: columns, rows: rows)
+        }
+    }
+}
+
+/// Native tab selector with host-provided content.
+public struct SelfUITabs: View {
+    public var items: [SelfUITabItem]
+    @Binding public var selection: String
+    public var content: (String) -> AnyView
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(items: [SelfUITabItem], selection: Binding<String>, content: @escaping (String) -> AnyView) {
+        self.items = items
+        _selection = selection
+        self.content = content
+    }
+
+    private var selectedTab: SelfUITabItem? {
+        items.first { $0.id == selection }
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: SelfUITokens.Spacing.xs) {
+                    ForEach(items) { item in
+                        Button {
+                            selection = item.id
+                        } label: {
+                            HStack(spacing: SelfUITokens.Spacing.xs) {
+                                if let image = item.systemImage { Image(systemName: image) }
+                                Text(item.label)
+                            }
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(selection == item.id ? theme.colors.accentInk : theme.colors.muted)
+                            .padding(.horizontal, SelfUITokens.Spacing.md)
+                            .frame(minHeight: SelfUITokens.Size.touchTarget)
+                            .background(
+                                selection == item.id ? theme.colors.accentSoft : Color.clear,
+                                in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(item.isDisabled)
+                        .selfUIPreviewControl("tab:\(item.id)")
+                    }
+                }
+            }
+            if selectedTab != nil {
+                content(selection)
+            }
+        }
+    }
+}
+/// Native compact tag.
+public struct SelfUITag: View {
+    public var text: String
+    public var tone: SelfUITone
+    public var variant: SelfUITagVariant
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(_ text: String, tone: SelfUITone = .neutral, variant: SelfUITagVariant = .soft) {
+        self.text = text
+        self.tone = tone
+        self.variant = variant
+    }
+
+    public var body: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(selfUIToneColor(tone, theme: theme))
+            .padding(.horizontal, SelfUITokens.Spacing.sm)
+            .padding(.vertical, SelfUITokens.Spacing.xxs)
+            .background(
+                variant == .soft ? selfUIToneSurface(tone, theme: theme) : Color.clear,
+                in: Capsule()
+            )
+            .overlay {
+                if variant == .outline {
+                    Capsule().stroke(selfUIToneColor(tone, theme: theme).opacity(0.35), lineWidth: 1)
+                }
+            }
+    }
+}
+
+/// Native token/tag editor.
+public struct SelfUITagInput: View {
+    @Binding public var tags: [String]
+    public var placeholder: String
+    @State private var draft = ""
+
+    public init(tags: Binding<[String]>, placeholder: String = "添加标签") {
+        _tags = tags
+        self.placeholder = placeholder
+    }
+
+    private func commit() {
+        let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty, !tags.contains(value) else { return }
+        tags.append(value)
+        draft = ""
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            HStack(spacing: SelfUITokens.Spacing.xs) {
+                TextField(placeholder, text: $draft)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(commit)
+                Button("添加", action: commit)
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if !tags.isEmpty {
+                FlowLayout(spacing: SelfUITokens.Spacing.xs) {
+                    ForEach(tags, id: \.self) { tag in
+                        HStack(spacing: SelfUITokens.Spacing.xs) {
+                            Text(tag)
+                            Button {
+                                tags.removeAll { $0 == tag }
+                            } label: {
+                                Image(systemName: "xmark")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("移除 \(tag)")
+                        }
+                        .font(.caption)
+                        .padding(.horizontal, SelfUITokens.Spacing.sm)
+                        .padding(.vertical, SelfUITokens.Spacing.xs)
+                        .background(Color.secondary.opacity(0.1), in: Capsule())
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Native multiline text area.
+public struct SelfUITextarea: View {
+    @Binding public var text: String
+    public var placeholder: String
+    public var isEnabled: Bool
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(text: Binding<String>, placeholder: String = "", isEnabled: Bool = true) {
+        _text = text
+        self.placeholder = placeholder
+        self.isEnabled = isEnabled
+    }
+
+    public var body: some View {
+        ZStack(alignment: .topLeading) {
+            TextEditor(text: $text)
+                .scrollContentBackground(.hidden)
+                .disabled(!isEnabled)
+            if text.isEmpty {
+                Text(placeholder)
+                    .foregroundStyle(theme.colors.muted)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 8)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(minHeight: 120)
+        .padding(SelfUITokens.Spacing.sm)
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+        }
+    }
+}
+
+/// Native light/dark mode action.
+public struct SelfUIThemeModeButton: View {
+    @Binding public var isDark: Bool
+
+    public init(isDark: Binding<Bool>) {
+        _isDark = isDark
+    }
+
+    public var body: some View {
+        Button {
+            isDark.toggle()
+        } label: {
+            Label(isDark ? "浅色模式" : "深色模式", systemImage: isDark ? "sun.max" : "moon")
+        }
+        .buttonStyle(.bordered)
+        .frame(minHeight: SelfUITokens.Size.touchTarget)
+    }
+}
+
+/// Native timeline.
+public struct SelfUITimeline: View {
+    public var items: [SelfUITimelineItem]
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(items: [SelfUITimelineItem]) {
+        self.items = items
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+                    VStack(spacing: 0) {
+                        Circle()
+                            .fill(selfUIToneColor(item.tone, theme: theme))
+                            .frame(width: 10, height: 10)
+                            .padding(.top, 5)
+                        if index < items.count - 1 {
+                            Rectangle()
+                                .fill(theme.colors.line)
+                                .frame(width: 1)
+                                .frame(maxHeight: .infinity)
+                        }
+                    }
+                    .frame(width: 12)
+                    VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
+                        Text(item.title)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                            .foregroundStyle(theme.colors.ink)
+                        if let meta = item.meta {
+                            Text(meta).font(.caption).foregroundStyle(theme.colors.muted)
+                        }
+                        if let description = item.description {
+                            Text(description)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                    }
+                    .padding(.bottom, SelfUITokens.Spacing.md)
+                }
+            }
+        }
+    }
+}
+
+/// Native toolbar action row.
+public struct SelfUIToolbar: View {
+    public var items: [SelfUIActionItem]
+
+    public init(items: [SelfUIActionItem]) {
+        self.items = items
+    }
+
+    public var body: some View {
+        HStack(spacing: SelfUITokens.Spacing.xs) {
+            ForEach(items) { item in
+                if item.kind == .separator {
+                    Divider().frame(height: 20)
+                } else if item.kind == .item || item.kind == .checkbox {
+                    Button(item.label, action: { item.action?() })
+                        .buttonStyle(.bordered)
+                        .disabled(item.isDisabled)
+                        .selfUIPreviewControl("toolbar:\(item.id)")
+                        .selfUIPreviewAction("toolbar:\(item.id)", enabled: !item.isDisabled) { item.action?() }
+                }
+            }
+        }
+        .frame(minHeight: SelfUITokens.Size.touchTarget)
+    }
+}
+
+/// Native help/tooltip affordance.
+public struct SelfUITooltip<Content: View>: View {
+    public var text: String
+    public var content: Content
+
+    public init(_ text: String, @ViewBuilder content: () -> Content) {
+        self.text = text
+        self.content = content()
+    }
+
+    @ViewBuilder
+    public var body: some View {
+        #if os(macOS)
+        content.help(text)
+        #else
+        content.accessibilityHint(text)
+        #endif
+    }
+}
+
+/// Small cross-platform flow layout used by token editors.
+struct FlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: proposal.width ?? x, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: size.width, height: size.height))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}

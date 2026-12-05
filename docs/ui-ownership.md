@@ -2,15 +2,28 @@
 
 ## Boundary
 
+SelfUI is one design system with multiple first-party renderers. Web uses React
+DOM and semantic HTML; Android uses Jetpack Compose and Material 3; iOS and
+macOS use SwiftUI platform controls; Windows uses WinUI 3. These are native
+renderers of the same public component semantics, not Web bundles embedded in
+desktop or mobile shells.
+
 Consumer applications own APIs, schemas, permissions, routing, authentication runtime, approval/confirmation decisions and business state. SelfUI owns reusable visual components, interaction behavior, CSS, responsive variants and non-interactive critical bootstrap presentation. Page composition uses SelfUI components and documented style slots; semantic HTML and layout/spacing utilities are allowed, not independent widget implementations or visual skins.
 
 Do not add per-product branches, storage keys or business endpoints to the UI packages. Do not copy components into applications, edit node_modules or override package internals using descendant selectors, inline styles, Tailwind colors/borders/shadows, or private CSS. Missing capabilities are implemented and tested here first.
+
+Native renderers live only under `native/` and consume generated bindings from
+`native/contracts`. They must not load a WebView, import `@selfui/*`, or copy a
+platform-specific skin into a product repository. A platform may specialize
+spacing or control behavior where its native toolkit requires it, but the
+component name, variant, state and accessibility meaning remain shared. Missing
+native capabilities are implemented here and tracked in [native.md](./native.md).
 
 The Lab applications are examples of this boundary: formal feature sources under `apps/lab/src/applications/**` contain host data, storage and callbacks plus public-component composition, while the public packages own widgets, keyboard/focus behavior, menus, attachment interaction, review and other reusable capability. `check:boundaries` audits every application source: JSX modules must import a runtime `@selfui/*` component, hook or utility, and relative or deep imports into package source are forbidden. Only the exact Lab preview document (`FeaturePreviewDocument.tsx`, `feature-preview-document.css`) and Chat scenario toolbar (`ChatPreviewControls.tsx`, `chat-preview-controls.css`) are excluded as test harnesses.
 
 ## Added capabilities
 
-- `@selfui/core`: `Disclosure` (native details semantics, accessible summary, optional icon/meta/activity treatment). `downloadResource` owns the browser anchor interaction while hosts obtain/authorize resource URLs. `CodeEditor` and table min-width/column-width options remove host editor/table skins. `CheckboxGroup.hideLabel` preserves its accessible legend without host selectors.
+- `@selfui/core`: `FeedbackProvider`, imperative `feedbackMessage`/`feedbackDialog`/`feedbackNotification`, `PageLoading`, `ThemeModeButton`, `ColorSwatchGroup`, `FilePicker`, `FileDropzone`, `ImageViewer`, `Icon`, `Popover`, `Tooltip`, `Spinner`, `InlineAlert`, `Collapse`, and the typed feedback lifecycle shared by Web hosts. `Disclosure` (native details semantics, accessible summary, optional icon/meta/activity treatment). `downloadResource` owns the browser anchor interaction while hosts obtain/authorize resource URLs. `CodeEditor` and table min-width/column-width options remove host editor/table skins. `CheckboxGroup.hideLabel` preserves its accessible legend without host selectors.
 - `@selfui/core/embedded-scroll-area`: `embeddedScrollAreaStyles` and `embeddedScrollAreaScript` for an opaque isolated document. The static fallback uses thin native chrome; enhanced overlay is opt-in alongside script execution. Both the React ScrollArea and DOM adapter use the same bounded geometry function. The adapter never requires same-origin access or network imports.
 - `@selfui/application`: `ChatPage`, `ChatHeader`, `ChatWorkspace`, `ChatMessage`, `ChatContent`, `ChatComposer`, `ChatArtifactPanel`, `SandboxPreview`; agent conversation (`ChatThread`, `ChatActivity`, `ChatPlan`, `ChatToolCall`, `ChatCommandOutput`, `ChatFileDiff`, `ChatApproval`, `ChatAttachments`, `ChatAttachmentPreview`, `ChatMessageActions`, `ChatResponse`, `ChatFollowUps`, `ChatSessionNavigation`, `ChatRunNotice`, `ChatFileList`, `ChatChangeSummary`, `ChatFileReview`; see [chat.md](./chat.md)); resource-browser composition (`ResourceWorkspace`, `ResourceBrowserLayout`, `ResourceIcon`, `ResourcePreview`); generic `RecordList` and `RecordRow`.
 - `AppShell.layout`: standard/chat. `content`: page/workspace/contained-workspace. Brand name/square logo are explicit presentation options, not product selectors. No forced host palette.

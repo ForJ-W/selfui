@@ -1,0 +1,794 @@
+package dev.selfui.core
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.selfui.core.generated.SelfUIActivityStatus
+import dev.selfui.core.generated.SelfUIControlSize
+import dev.selfui.core.generated.SelfUISurfacePadding
+import dev.selfui.core.generated.SelfUISurfaceTone
+import dev.selfui.core.generated.SelfUITone
+import dev.selfui.core.generated.SelfUITokens
+import kotlinx.coroutines.launch
+
+/** A data row displayed by [SelfUIKeyValue]. */
+public data class SelfUIKeyValueItem(
+    public val label: String,
+    public val value: String,
+)
+
+/** A label/value pair displayed by [SelfUIStatistic]. */
+public data class SelfUIStatisticItem(
+    public val label: String,
+    public val value: String,
+    public val detail: String? = null,
+)
+
+/** One event in [SelfUITimeline]. */
+public data class SelfUITimelineItem(
+    public val title: String,
+    public val description: String? = null,
+    public val meta: String? = null,
+    public val tone: SelfUITone = SelfUITone.NEUTRAL,
+)
+
+/** One selectable row in [SelfUIResourceList]. */
+public data class SelfUIResourceItem(
+    public val id: String,
+    public val title: String,
+    public val description: String? = null,
+    public val meta: String? = null,
+    public val icon: Painter? = null,
+)
+
+/** One capability and its current status label. */
+public data class SelfUICapabilityStatus(
+    public val label: String,
+    public val status: String,
+    public val tone: SelfUITone = SelfUITone.NEUTRAL,
+)
+
+public fun SelfUITone.foreground(): Color = when (this) {
+    SelfUITone.NEUTRAL -> SelfUITokens.colorInk
+    SelfUITone.INFO -> SelfUITokens.colorAccentInk
+    SelfUITone.SUCCESS -> SelfUITokens.colorSuccess
+    SelfUITone.WARNING -> SelfUITokens.colorWarning
+    SelfUITone.DANGER -> SelfUITokens.colorDanger
+}
+
+public fun SelfUITone.container(): Color = when (this) {
+    SelfUITone.NEUTRAL -> SelfUITokens.colorSurfaceSoft
+    SelfUITone.INFO -> SelfUITokens.colorAccentSoft
+    SelfUITone.SUCCESS -> SelfUITokens.colorSuccessSoft
+    SelfUITone.WARNING -> SelfUITokens.colorWarningSoft
+    SelfUITone.DANGER -> SelfUITokens.colorDangerSoft
+}
+
+private fun SelfUIActivityStatus.tone(): SelfUITone = when (this) {
+    SelfUIActivityStatus.PENDING -> SelfUITone.NEUTRAL
+    SelfUIActivityStatus.RUNNING -> SelfUITone.INFO
+    SelfUIActivityStatus.COMPLETE -> SelfUITone.SUCCESS
+    SelfUIActivityStatus.FAILED -> SelfUITone.DANGER
+    SelfUIActivityStatus.BLOCKED -> SelfUITone.WARNING
+}
+
+private fun SelfUISurfacePadding.padding(): Dp = when (this) {
+    SelfUISurfacePadding.NONE -> 0.dp
+    SelfUISurfacePadding.SMALL -> SelfUITokens.spaceSm
+    SelfUISurfacePadding.DEFAULT -> SelfUITokens.spaceLg
+    SelfUISurfacePadding.LARGE -> SelfUITokens.spaceXl
+}
+
+private fun SelfUISurfaceTone.background(): Color = when (this) {
+    SelfUISurfaceTone.NEUTRAL -> SelfUITokens.colorSurface
+    SelfUISurfaceTone.RAISED -> SelfUITokens.colorSurface
+    SelfUISurfaceTone.MUTED -> SelfUITokens.colorSurfaceSoft
+}
+
+/** Native circular avatar. Hosts supply an already-decoded native image. */
+@Composable
+public fun SelfUIAvatar(
+    name: String,
+    modifier: Modifier = Modifier,
+    image: Painter? = null,
+    size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
+): Unit {
+    val dimension = when (size) {
+        SelfUIControlSize.SMALL -> 28.dp
+        SelfUIControlSize.DEFAULT -> 36.dp
+        SelfUIControlSize.LARGE -> 48.dp
+    }
+    val fontSize = when (size) {
+        SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
+        SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
+        SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
+    }
+    Box(
+        modifier = modifier
+            .size(dimension)
+            .clip(CircleShape)
+            .background(SelfUITokens.colorAccentSoft)
+            .border(1.dp, SelfUITokens.colorLine, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (image == null) {
+            Text(
+                text = name.trim().take(1).uppercase(),
+                color = SelfUITokens.colorAccentInk,
+                fontSize = fontSize,
+                fontWeight = FontWeight(SelfUITokens.weightStrong),
+            )
+        } else {
+            Image(
+                painter = image,
+                contentDescription = "${name}的头像",
+                modifier = Modifier.size(dimension),
+            )
+        }
+    }
+}
+
+/** A compact semantic status label. */
+@Composable
+public fun SelfUIBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: SelfUITone = SelfUITone.NEUTRAL,
+    size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
+): Unit {
+    val fontSize = when (size) {
+        SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
+        SelfUIControlSize.DEFAULT -> SelfUITokens.fontSmall
+        SelfUIControlSize.LARGE -> SelfUITokens.fontUi
+    }
+    Text(
+        text = text,
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(tone.container())
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        color = tone.foreground(),
+        fontSize = fontSize,
+        fontWeight = FontWeight(SelfUITokens.weightLabel),
+    )
+}
+
+/** A removable native tag. */
+@Composable
+public fun SelfUITag(
+    text: String,
+    modifier: Modifier = Modifier,
+    onRemove: (() -> Unit)? = null,
+    tone: SelfUITone = SelfUITone.NEUTRAL,
+    size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
+): Unit {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+            .border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(SelfUITokens.colorSurface)
+            .heightIn(min = SelfUITokens.sizeTouchTarget)
+            .padding(start = 10.dp, end = if (onRemove == null) 10.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = text,
+            color = tone.foreground(),
+            fontSize = if (size == SelfUIControlSize.SMALL) SelfUITokens.fontSmall else SelfUITokens.fontUi,
+        )
+        if (onRemove != null) {
+            TextButton(onClick = onRemove) {
+                Text("×", fontSize = SelfUITokens.fontLarge, color = SelfUITokens.colorMuted)
+            }
+        }
+    }
+}
+
+/** A native surface with SelfUI spacing, border and elevation. */
+@Composable
+public fun SelfUISurface(
+    modifier: Modifier = Modifier,
+    tone: SelfUISurfaceTone = SelfUISurfaceTone.NEUTRAL,
+    padding: SelfUISurfacePadding = SelfUISurfacePadding.DEFAULT,
+    content: @Composable () -> Unit,
+): Unit {
+    val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(tone.background())
+            .border(1.dp, SelfUITokens.colorLine, shape)
+            .padding(padding.padding()),
+    ) {
+        content()
+    }
+}
+
+/** A card with optional title, description and action row. */
+@Composable
+public fun SelfUICard(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    description: String? = null,
+    actions: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+): Unit {
+    SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED) {
+        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
+            if (title != null || description != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            color = SelfUITokens.colorInk,
+                            fontSize = SelfUITokens.fontLarge,
+                            fontWeight = FontWeight(SelfUITokens.weightStrong),
+                        )
+                    }
+                    if (description != null) {
+                        Text(
+                            text = description,
+                            color = SelfUITokens.colorMuted,
+                            fontSize = SelfUITokens.fontUi,
+                        )
+                    }
+                }
+            }
+            content()
+            if (actions != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    actions()
+                }
+            }
+        }
+    }
+}
+
+/** Page heading using native typography and controls. */
+@Composable
+public fun SelfUIPageHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
+): Unit {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+    ) {
+        if (onBack != null) {
+            TextButton(onClick = onBack) { Text("←", fontSize = SelfUITokens.fontHeading) }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                color = SelfUITokens.colorInk,
+                fontSize = SelfUITokens.fontHeading,
+                fontWeight = FontWeight(SelfUITokens.weightHeading),
+            )
+            if (subtitle != null) {
+                Text(text = subtitle, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+            }
+        }
+        if (actions != null) actions()
+    }
+}
+
+/** A horizontal native command bar. */
+@Composable
+public fun SelfUIToolbar(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+    actions: (@Composable () -> Unit)? = null,
+): Unit {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(SelfUITokens.colorSurface)
+            .border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
+            .padding(horizontal = SelfUITokens.spaceSm, vertical = SelfUITokens.spaceXs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+    ) {
+        Box(modifier = Modifier.weight(1f)) { content() }
+        if (actions != null) actions()
+    }
+}
+
+/** A scrollable content boundary that leaves scrolling to the platform. */
+@Composable
+public fun SelfUIScrollArea(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+): Unit {
+    Box(modifier = modifier.verticalScroll(rememberScrollState())) { content() }
+}
+
+/** A visual page transition wrapper. */
+@Composable
+public fun SelfUIPageTransition(
+    transitionKey: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+): Unit {
+    Crossfade(targetState = transitionKey, modifier = modifier) { state -> key(state) { content() } }
+}
+
+/** A pinned-style header primitive. The host should place it outside scrolling content. */
+@Composable
+public fun SelfUIAffix(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+): Unit {
+    Box(
+        modifier = modifier
+            .background(SelfUITokens.colorCanvas.copy(alpha = 0.96f))
+            .padding(vertical = SelfUITokens.spaceXs),
+    ) { content() }
+}
+
+@Composable
+public fun SelfUISpinner(
+    modifier: Modifier = Modifier,
+    label: String = "正在加载",
+    size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
+): Unit {
+    val dimension = when (size) {
+        SelfUIControlSize.SMALL -> 16.dp
+        SelfUIControlSize.DEFAULT -> 24.dp
+        SelfUIControlSize.LARGE -> 34.dp
+    }
+    CircularProgressIndicator(
+        modifier = modifier
+            .size(dimension)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        color = SelfUITokens.colorAccent,
+        strokeWidth = 2.dp,
+        trackColor = SelfUITokens.colorLine,
+    )
+}
+
+@Composable
+public fun SelfUISkeleton(
+    modifier: Modifier = Modifier,
+    width: Dp? = null,
+    height: Dp = SelfUITokens.spaceLg,
+): Unit {
+    val transition = rememberInfiniteTransition(label = "selfui-skeleton")
+    val opacity by transition.animateFloat(
+        initialValue = 0.42f,
+        targetValue = 0.82f,
+        animationSpec = infiniteRepeatable(tween(SelfUITokens.slowMs), RepeatMode.Reverse),
+        label = "selfui-skeleton-opacity",
+    )
+    Box(
+        modifier = modifier
+            .then(if (width == null) Modifier.fillMaxWidth() else Modifier.width(width))
+            .height(height)
+            .clip(RoundedCornerShape(SelfUITokens.radiusSmall))
+            .background(SelfUITokens.colorSurfaceSoft)
+            .alpha(opacity),
+    )
+}
+
+@Composable
+public fun SelfUIProgress(
+    value: Float,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+        if (label != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+                Text("${(value.coerceIn(0f, 1f) * 100).toInt()}%", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+            }
+        }
+        LinearProgressIndicator(
+            progress = { value.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
+            color = SelfUITokens.colorAccent,
+            trackColor = SelfUITokens.colorLine,
+        )
+    }
+}
+
+@Composable
+public fun SelfUIMeter(
+    value: Float,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    tone: SelfUITone = SelfUITone.INFO,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+        if (label != null) {
+            Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        }
+        LinearProgressIndicator(
+            progress = { value.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(999.dp)),
+            color = tone.foreground(),
+            trackColor = SelfUITokens.colorLine,
+        )
+    }
+}
+
+@Composable
+public fun SelfUIPageLoading(
+    modifier: Modifier = Modifier,
+    label: String = "正在加载",
+): Unit {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(SelfUITokens.spaceXl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+    ) {
+        SelfUISpinner(size = SelfUIControlSize.LARGE, label = label)
+        Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+    }
+}
+
+@Composable
+public fun SelfUILoadingRows(
+    modifier: Modifier = Modifier,
+    rows: Int = 4,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
+        repeat(rows.coerceAtLeast(1)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd), verticalAlignment = Alignment.CenterVertically) {
+                SelfUISkeleton(width = 36.dp, height = 36.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SelfUISkeleton(width = 180.dp, height = 12.dp)
+                    SelfUISkeleton(height = 10.dp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+public fun SelfUIInlineAlert(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    message: String? = null,
+    tone: SelfUITone = SelfUITone.INFO,
+    action: (@Composable () -> Unit)? = null,
+): Unit {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(tone.container())
+            .border(1.dp, tone.foreground().copy(alpha = 0.2f), RoundedCornerShape(SelfUITokens.radiusControl))
+            .padding(SelfUITokens.spaceMd)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(tone.foreground()))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (title != null) {
+                Text(title, color = tone.foreground(), fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+            }
+            if (message != null) {
+                Text(message, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontSmall)
+            }
+        }
+        if (action != null) action()
+    }
+}
+
+@Composable
+public fun SelfUIResultState(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    tone: SelfUITone = SelfUITone.INFO,
+    action: (@Composable () -> Unit)? = null,
+): Unit {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(SelfUITokens.spaceXl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+    ) {
+        Box(
+            modifier = Modifier.size(52.dp).clip(CircleShape).background(tone.container()),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("●", color = tone.foreground(), fontSize = SelfUITokens.fontHeading)
+        }
+        Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        if (description != null) {
+            Text(description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontBody)
+        }
+        if (action != null) action()
+    }
+}
+
+@Composable
+public fun SelfUIEmptyState(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    action: (@Composable () -> Unit)? = null,
+): Unit {
+    SelfUIResultState(title = title, modifier = modifier, description = description, tone = SelfUITone.NEUTRAL, action = action)
+}
+
+@Composable
+public fun SelfUIErrorNotice(
+    modifier: Modifier = Modifier,
+    title: String = "暂时无法加载",
+    message: String? = null,
+    onRetry: (() -> Unit)? = null,
+): Unit {
+    SelfUIInlineAlert(
+        modifier = modifier,
+        title = title,
+        message = message,
+        tone = SelfUITone.DANGER,
+        action = onRetry?.let { { OutlinedButton(onClick = it) { Text("重试") } } },
+    )
+}
+
+@Composable
+public fun SelfUIKeyValue(
+    items: List<SelfUIKeyValueItem>,
+    modifier: Modifier = Modifier,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth()) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) HorizontalDivider(color = SelfUITokens.colorLine)
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = SelfUITokens.sizeTouchTarget).padding(vertical = SelfUITokens.spaceSm),
+                horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+            ) {
+                Text(item.label, modifier = Modifier.weight(0.4f), color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+                Text(item.value, modifier = Modifier.weight(0.6f), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+            }
+        }
+    }
+}
+
+@Composable
+public fun SelfUIStatistic(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+): Unit {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(value, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        if (detail != null) Text(detail, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+    }
+}
+
+@Composable
+public fun SelfUIStatisticGrid(items: List<SelfUIStatisticItem>, modifier: Modifier = Modifier): Unit {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg)) {
+        items.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXl)) {
+                row.forEach { SelfUIStatistic(it.label, it.value, Modifier.weight(1f), it.detail) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+public fun SelfUITimeline(
+    items: List<SelfUITimelineItem>,
+    modifier: Modifier = Modifier,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth()) {
+        items.forEachIndexed { index, item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(item.tone.foreground()))
+                    if (index < items.lastIndex) Box(Modifier.width(1.dp).height(48.dp).background(SelfUITokens.colorLine))
+                }
+                Column(modifier = Modifier.weight(1f).padding(bottom = SelfUITokens.spaceLg)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(item.title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                        if (item.meta != null) Text(item.meta, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    }
+                    if (item.description != null) {
+                        Text(item.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+public fun SelfUIResourceList(
+    items: List<SelfUIResourceItem>,
+    modifier: Modifier = Modifier,
+    onSelect: ((SelfUIResourceItem) -> Unit)? = null,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+        items.forEach { item ->
+            val selectModifier = if (onSelect == null) {
+                Modifier
+            } else {
+                Modifier.selectable(selected = false, role = Role.Button) { onSelect(item) }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+                    .then(selectModifier)
+                    .padding(SelfUITokens.spaceMd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+            ) {
+                SelfUIAvatar(name = item.title, image = item.icon, size = SelfUIControlSize.SMALL)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(item.title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    if (item.description != null) Text(item.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                }
+                if (item.meta != null) SelfUIBadge(item.meta, tone = SelfUITone.NEUTRAL)
+            }
+        }
+    }
+}
+
+@Composable
+public fun SelfUICapabilityStatusList(
+    items: List<SelfUICapabilityStatus>,
+    modifier: Modifier = Modifier,
+): Unit {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+        items.forEach { item ->
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = SelfUITokens.sizeTouchTarget),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(item.tone.foreground()))
+                Text(item.label, modifier = Modifier.weight(1f), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+                SelfUIBadge(item.status, tone = item.tone)
+            }
+        }
+    }
+}
+
+@Composable
+public fun SelfUIIcon(
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    content: @Composable () -> Unit,
+): Unit {
+    Box(modifier = modifier.size(20.dp), contentAlignment = Alignment.Center) { content() }
+}
+
+@Composable
+public fun SelfUIGradientText(
+    text: String,
+    modifier: Modifier = Modifier,
+): Unit {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = TextStyle(
+            brush = Brush.linearGradient(listOf(SelfUITokens.colorAccent, SelfUITokens.colorAccentInk)),
+            fontSize = SelfUITokens.fontHeading,
+            fontWeight = FontWeight(SelfUITokens.weightHeading),
+        ),
+    )
+}
+
+@Composable
+public fun SelfUICodeBlock(
+    code: String,
+    modifier: Modifier = Modifier,
+    language: String? = null,
+    onCopy: ((String) -> Unit)? = null,
+): Unit {
+    val copy = rememberCopyAction(code, onCopy)
+    SelfUISurface(modifier = modifier, tone = SelfUISurfaceTone.MUTED, padding = SelfUISurfacePadding.SMALL) {
+        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(language ?: "代码", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                TextButton(onClick = copy) { Text("复制") }
+            }
+            Text(
+                text = code,
+                color = SelfUITokens.colorInk,
+                fontFamily = FontFamily.Monospace,
+                fontSize = SelfUITokens.fontUi,
+            )
+        }
+    }
+}
+
+@Composable
+public fun SelfUICopyValue(
+    value: String,
+    modifier: Modifier = Modifier,
+    label: String = "复制",
+    onCopy: ((String) -> Unit)? = null,
+): Unit {
+    val copy = rememberCopyAction(value, onCopy)
+    Row(
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl)).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
+    ) {
+        Text(value, modifier = Modifier.weight(1f).padding(horizontal = SelfUITokens.spaceSm), color = SelfUITokens.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontUi)
+        Button(onClick = copy, colors = ButtonDefaults.buttonColors(containerColor = SelfUITokens.colorAccentSoft, contentColor = SelfUITokens.colorAccentInk)) {
+            Text(label, fontSize = SelfUITokens.fontSmall)
+        }
+    }
+}
+
+@Composable
+private fun rememberCopyAction(value: String, onCopy: ((String) -> Unit)?): () -> Unit {
+    // The preview supplies its own copy destination and never accesses LocalClipboard.
+    if (onCopy != null) return { onCopy(value) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    return { scope.launch { clipboard.setClipEntry(ClipEntry(android.content.ClipData.newPlainText("SelfUI", value))) } }
+}

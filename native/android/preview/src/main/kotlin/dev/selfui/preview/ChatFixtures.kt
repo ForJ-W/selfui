@@ -1,0 +1,188 @@
+package dev.selfui.preview
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.selfui.core.SelfUIBadge
+import dev.selfui.core.SelfUIButton
+import dev.selfui.core.SelfUIChatActivity
+import dev.selfui.core.SelfUIChatActivityIcon
+import dev.selfui.core.SelfUIChatPageNotice
+import dev.selfui.core.SelfUIChatRetryButton
+import dev.selfui.core.SelfUIChatTurn
+import dev.selfui.core.generated.SelfUIChatToolKind
+import dev.selfui.core.SelfUIChatApproval
+import dev.selfui.core.SelfUIChatApprovalRequest
+import dev.selfui.core.SelfUIChatCommandOutput
+import dev.selfui.core.SelfUIChatComposer
+import dev.selfui.core.SelfUIChatComposerPlanButton
+import dev.selfui.core.SelfUIChatComposerReference
+import dev.selfui.core.SelfUIChatContent
+import dev.selfui.core.SelfUIChatHeader
+import dev.selfui.core.SelfUIChatMessage
+import dev.selfui.core.SelfUIChatMessageData
+import dev.selfui.core.SelfUIChatMessageQueue
+import dev.selfui.core.SelfUIChatPage
+import dev.selfui.core.SelfUIChatPlan
+import dev.selfui.core.SelfUIChatPlanItem
+import dev.selfui.core.SelfUIChatProjectDialog
+import dev.selfui.core.SelfUIChatResponse
+import dev.selfui.core.SelfUIChatRunNotice
+import dev.selfui.core.SelfUIChatThinking
+import dev.selfui.core.SelfUIChatThread
+import dev.selfui.core.SelfUIChatUserMessage
+import dev.selfui.core.SelfUIChatVoiceWaveform
+import dev.selfui.core.generated.SelfUIActivityStatus
+import dev.selfui.core.generated.SelfUIChatRole
+import dev.selfui.core.generated.SelfUITone
+
+private const val prompt = "请给我一份工作区摘要。"
+private const val answer = "演示工作区有三个项目。此内容只在预览内生成。"
+private val confirmation = SelfUIChatApprovalRequest("生成演示摘要？", "选择只影响当前预览，不会访问文件或运行命令。")
+private val history = listOf(SelfUIChatMessageData("prompt", SelfUIChatRole.USER, prompt), SelfUIChatMessageData("answer", SelfUIChatRole.ASSISTANT, answer))
+private fun plan(complete: Boolean) = listOf(
+    SelfUIChatPlanItem("准备本地样例", "使用固定演示数据", SelfUIActivityStatus.COMPLETE),
+    SelfUIChatPlanItem("生成示例摘要", "不请求模型", if (complete) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.PENDING),
+)
+
+@Composable
+internal fun ChatComponentFixture(fixture: PreviewFixture) {
+    var active by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf("") }
+    var sent by remember { mutableStateOf("") }
+    var decision by remember { mutableStateOf("") }
+    var queue by remember { mutableStateOf(listOf("对比两个演示项目。", "列出工作区说明。")) }
+    val status = if (active) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.RUNNING
+    when (fixture) {
+        PreviewFixture.ChatHeader -> {
+            var sidebar by remember { mutableStateOf(false) }
+            if (sidebar) Text("会话导航：演示工作区")
+            SelfUIChatHeader("演示会话", sidebarOpen = sidebar, leading = { sidebar = !sidebar }, subtitle = "本地工作区", status = if (active) "已归档" else "活跃", actions = { SelfUIButton(if (active) "恢复" else "归档", { active = !active }) })
+        }
+        PreviewFixture.ChatUserMessage -> SelfUIChatUserMessage(prompt, author = "演示访客", timestamp = "10:42")
+        PreviewFixture.ChatThread -> {
+            SelfUIChatTurn("示例对话轮次") { SelfUIChatThread(if (active) history.reversed() else history) }
+            SelfUIButton("切换消息顺序", { active = !active })
+        }
+        PreviewFixture.ChatMessage -> {
+            SelfUIChatMessage(history[if (active) 0 else 1]); SelfUIButton("切换消息角色", { active = !active })
+        }
+        PreviewFixture.ChatContent -> SelfUIChatContent("工作区摘要\n• 设计系统：更新了组件文档\n• 发布流程：等待验收")
+        PreviewFixture.ChatResponse -> {
+            SelfUIChatResponse(if (active) answer else "正在生成演示摘要…", status = status, timestamp = "10:43")
+            SelfUIButton("切换回复状态", { active = !active })
+        }
+        PreviewFixture.ChatThinking -> {
+            SelfUIChatThinking(label = if (active) "已暂停思考" else "正在思考")
+            SelfUIButton(if (active) "继续" else "暂停", { active = !active })
+        }
+        PreviewFixture.ChatPlan -> {
+            SelfUIChatPlan(plan(active)); SelfUIButton("切换计划状态", { active = !active })
+        }
+        PreviewFixture.ChatActivity -> SelfUIChatActivity("生成演示摘要", status = SelfUIActivityStatus.COMPLETE, description = "点按展开执行详情") {
+            Text("已读取固定演示数据，没有访问文件系统。")
+        }
+        PreviewFixture.ChatCommandOutput -> {
+            Row { SelfUIChatActivityIcon(kind = SelfUIChatToolKind.COMMAND); Text("本地命令输出") }
+            SelfUIChatCommandOutput(if (active) "样例 2：校验未通过" else "样例 1：校验通过\n已生成 report.txt（演示）", exitCode = if (active) 1 else 0)
+            SelfUIButton("切换退出状态", { active = !active })
+        }
+        PreviewFixture.ChatRunNotice -> {
+            SelfUIChatRunNotice("这是一条本地运行状态。", status = status)
+            SelfUIChatPageNotice(if (active) "重试已完成。" else "上次演示未完成。", isError = !active)
+            if (active) SelfUIButton("切换运行状态", { active = false }) else SelfUIChatRetryButton({ active = true })
+        }
+        PreviewFixture.ChatVoiceWaveform -> {
+            Text("使用合成幅度，不读取麦克风。")
+            SelfUIChatVoiceWaveform(if (active) List(15) { .06f } else listOf(.2f, .45f, .32f, .64f, .88f, .4f, .52f, .91f, .42f, .3f, .62f, .25f, .4f, .68f, .2f))
+            SelfUIButton(if (active) "恢复" else "暂停", { active = !active })
+        }
+        PreviewFixture.ChatApproval -> {
+            if (decision.isEmpty()) SelfUIChatApproval(confirmation, onDecision = { decision = it })
+            else { SelfUIBadge(if (decision == "deny") "已拒绝" else "已批准", tone = if (decision == "deny") SelfUITone.WARNING else SelfUITone.SUCCESS); SelfUIButton("重新演示", { decision = "" }) }
+        }
+        PreviewFixture.ChatMessageQueue -> {
+            if (queue.isEmpty()) Text("没有排队消息")
+            SelfUIChatMessageQueue(queue, onRemove = { index -> queue = queue.filterIndexed { i, _ -> i != index } })
+            SelfUIButton("追加演示消息", { if (queue.size < 3) queue = queue + "请补充示例摘要。" }, enabled = queue.size < 3)
+        }
+        PreviewFixture.ChatComposer -> {
+            val sample = remember { SelfUIChatComposerReference("notes", "发布清单", "只附加到本次草稿") }
+            var references by remember { mutableStateOf(listOf(sample)) }
+            var plan by remember { mutableStateOf(true) }
+            SelfUIChatComposer(text, { text = it.take(128) }, { sent = text.trim(); text = "" },
+                references = references, onRemoveReference = { id -> references = references.filterNot { it.id == id } },
+                modelLabel = "本地演示", tools = { SelfUIChatComposerPlanButton(plan, { plan = it }) })
+            if (!plan || references.isEmpty()) SelfUIButton("恢复示例上下文", { references = listOf(sample); plan = true })
+            if (sent.isNotEmpty()) Text("刚刚发送：$sent")
+        }
+        else -> ChatActivityFixture(fixture)
+    }
+}
+
+@Composable
+internal fun ChatFixture() {
+    var draft by remember { mutableStateOf("") }
+    var messages by remember { mutableStateOf(history) }
+    var queued by remember { mutableStateOf(listOf<String>()) }
+    var phase by remember { mutableStateOf(SelfUIActivityStatus.PENDING) }
+    var sequence by remember { mutableIntStateOf(0) }
+    var details by remember { mutableStateOf(false) }
+    var project by remember { mutableStateOf(demoProjects.first().value) }
+    var projectOpen by remember { mutableStateOf(false) }
+    fun submit() {
+        val value = draft.trim()
+        if (value.isEmpty()) return
+        if (phase == SelfUIActivityStatus.BLOCKED) {
+            if (queued.size >= 2) return
+            queued = queued + value
+        } else {
+            messages = (messages + SelfUIChatMessageData("prompt-${++sequence}", SelfUIChatRole.USER, value)).takeLast(2)
+            phase = SelfUIActivityStatus.BLOCKED
+        }
+        draft = ""
+    }
+    fun finish(approved: Boolean) {
+        messages = (messages + SelfUIChatMessageData("answer-${++sequence}", SelfUIChatRole.ASSISTANT,
+            if (approved) answer else "已取消本地演示任务。", status = if (approved) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.FAILED)).takeLast(2)
+        phase = if (approved) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.FAILED
+    }
+    SelfUIChatPage(
+        "AI-Agent / Chat", subtitle = "本地演示 · 不请求模型",
+        headerActions = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelfUIButton("项目", { projectOpen = true })
+                SelfUIButton(if (details) "会话" else "任务", { details = !details })
+            }
+        },
+        composer = {
+            Column {
+                SelfUIChatMessageQueue(queued, onRemove = { index -> queued = queued.filterIndexed { i, _ -> i != index } })
+                SelfUIChatComposer(draft, { draft = it.take(128) }, ::submit,
+                    modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "本地演示",
+                    tools = { if (phase != SelfUIActivityStatus.BLOCKED && queued.isNotEmpty()) SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() }) },
+                )
+            }
+        },
+    ) {
+        Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("当前项目：${demoProjects.first { it.value == project }.label}")
+            if (details) SelfUIChatPlan(plan(phase == SelfUIActivityStatus.COMPLETE)) else SelfUIChatThread(messages)
+            if (phase == SelfUIActivityStatus.BLOCKED) SelfUIChatApproval(confirmation, onDecision = { finish(it != "deny") })
+        }
+    }
+    SelfUIChatProjectDialog(projectOpen, { projectOpen = it }, onSubmit = { selected ->
+        project = selected
+        projectOpen = false
+    }, projects = demoProjects, selectedValue = project)
+}

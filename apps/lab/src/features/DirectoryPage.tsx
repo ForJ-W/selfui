@@ -23,21 +23,6 @@ export default function DirectoryPage({
       className="lab-directory"
       aria-label={scope === "all" ? "全部" : (selected?.name ?? "应用")}
     >
-      <nav className="docs-breadcrumb" aria-label="目录路径">
-        <a href="#/docs">全部</a>
-        {scope !== "all" && (
-          <>
-            <span>/</span>
-            <a href={applicationHref()}>应用</a>
-          </>
-        )}
-        {selected && (
-          <>
-            <span>/</span>
-            <span aria-current="page">{selected.name}</span>
-          </>
-        )}
-      </nav>
       <header className="lab-directory-heading">
         <h1>{scope === "all" ? "全部" : (selected?.name ?? "应用")}</h1>
         <p>

@@ -1,0 +1,308 @@
+{
+  "$schema": "./components.schema.json",
+  "version": "1.0.0",
+  "components": {
+    "Button": {
+      "webExport": "Button",
+      "variants": [
+        "primary",
+        "secondary",
+        "ghost",
+        "danger"
+      ],
+      "sizes": [
+        "small",
+        "default",
+        "large"
+      ],
+      "states": [
+        "enabled",
+        "hover",
+        "pressed",
+        "focused",
+        "disabled",
+        "busy"
+      ],
+      "properties": {
+        "variant": {
+          "type": "SelfUIButtonVariant",
+          "default": "secondary"
+        },
+        "size": {
+          "type": "SelfUIControlSize",
+          "default": "default"
+        },
+        "busy": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "accessibility": [
+        "accessible-name-required",
+        "busy-state-exposed",
+        "disabled-state-exposed"
+      ]
+    },
+    "TextField": {
+      "webExport": "TextField",
+      "variants": [
+        "outlined"
+      ],
+      "sizes": [
+        "small",
+        "default",
+        "large"
+      ],
+      "states": [
+        "enabled",
+        "hover",
+        "focused",
+        "disabled",
+        "invalid",
+        "readOnly"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "placeholder": {
+          "type": "string",
+          "required": false
+        },
+        "description": {
+          "type": "string",
+          "required": false
+        },
+        "error": {
+          "type": "string",
+          "required": false
+        },
+        "size": {
+          "type": "SelfUIControlSize",
+          "default": "default"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "accessibility": [
+        "label-associated",
+        "error-announced",
+        "invalid-state-exposed"
+      ]
+    },
+    "Switch": {
+      "webExport": "Switch",
+      "variants": [
+        "standard"
+      ],
+      "sizes": [
+        "small",
+        "default",
+        "large"
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "checked",
+        "unchecked"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "required": false
+        },
+        "error": {
+          "type": "string",
+          "required": false
+        },
+        "size": {
+          "type": "SelfUIControlSize",
+          "default": "default"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "accessibility": [
+        "label-associated",
+        "checked-state-exposed",
+        "touch-target-at-least-44"
+      ]
+    },
+    "Select": {
+      "webExport": "Select",
+      "variants": [
+        "outlined"
+      ],
+      "sizes": [
+        "small",
+        "default",
+        "large"
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "expanded",
+        "invalid"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "placeholder": {
+          "type": "string",
+          "required": false
+        },
+        "description": {
+          "type": "string",
+          "required": false
+        },
+        "error": {
+          "type": "string",
+          "required": false
+        },
+        "size": {
+          "type": "SelfUIControlSize",
+          "default": "default"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "accessibility": [
+        "label-associated",
+        "selected-value-exposed",
+        "expanded-state-exposed",
+        "error-announced"
+      ]
+    },
+    "CheckboxField": {
+      "webExport": "CheckboxField",
+      "variants": [
+        "standard"
+      ],
+      "sizes": [
+        "small",
+        "default",
+        "large"
+      ],
+      "states": [
+        "enabled",
+        "focused",
+        "disabled",
+        "checked",
+        "unchecked",
+        "indeterminate",
+        "invalid"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "required": false
+        },
+        "error": {
+          "type": "string",
+          "required": false
+        },
+        "indeterminate": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "SelfUIControlSize",
+          "default": "default"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "accessibility": [
+        "label-associated",
+        "checked-state-exposed",
+        "indeterminate-state-exposed",
+        "error-announced",
+        "touch-target-at-least-44"
+      ]
+    }
+  },
+  "enums": {
+    "Tone": [
+      "neutral",
+      "info",
+      "success",
+      "warning",
+      "danger"
+    ],
+    "SurfaceTone": [
+      "neutral",
+      "raised",
+      "muted"
+    ],
+    "SurfacePadding": [
+      "none",
+      "small",
+      "default",
+      "large"
+    ],
+    "Orientation": [
+      "horizontal",
+      "vertical"
+    ],
+    "TagVariant": [
+      "soft",
+      "outline"
+    ],
+    "LoadingState": [
+      "idle",
+      "loading",
+      "success",
+      "error"
+    ],
+    "ActivityStatus": [
+      "pending",
+      "running",
+      "complete",
+      "failed",
+      "blocked"
+    ],
+    "ChatToolKind": ["command", "file", "search", "edit", "tool", "image", "network", "approval"],
+    "ChatRole": [
+      "user",
+      "assistant",
+      "system"
+    ],
+    "ToastPosition": [
+      "top",
+      "bottom"
+    ]
+  }
+}

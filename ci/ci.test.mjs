@@ -257,6 +257,36 @@ test("依赖安全审计覆盖正式 npm 的完整依赖树并阻断 CI", async 
   assert(!ci.includes("||"));
 });
 
+test("Mac 原生预览是可选的回环 sidecar，静态站不启用预览路由", async () => {
+  const root = "deploy/mac-selfui";
+  const compose = await readFile(`${root}/compose.yml`, "utf8");
+  const [site, gateway] = compose.split(/^  gateway:\s*$/m);
+  assert.match(site, /^  selfui:$/m);
+  assert.ok(gateway, "missing opt-in gateway service");
+  assert.doesNotMatch(site, /native-preview/);
+  assert.match(gateway, /^    profiles: \[native-preview\]$/m);
+  assert.match(gateway, /^    network_mode: service:selfui$/m);
+  assert.match(
+    gateway,
+    /image: docker\.io\/library\/node:.+@sha256:[a-f0-9]{64}$/m,
+  );
+  assert.match(
+    gateway,
+    /SELFUI_PREVIEW_PROXY_TOKEN_FILE: \/run\/selfui-preview\/proxy-token/,
+  );
+  assert.doesNotMatch(gateway, /^    (ports|privileged|build):/m);
+  const preview = await readFile(
+    `${root}/native-preview.location.conf.example`,
+    "utf8",
+  );
+  assert.match(preview, /proxy_pass http:\/\/127\.0\.0\.1:5191;/);
+  assert.match(preview, /proxy_buffering off;/);
+  assert.doesNotMatch(
+    await readFile(`${root}/nginx.conf`, "utf8"),
+    /native-preview/,
+  );
+});
+
 test("Mac 发布失败/恢复与路径安全回归", () => {
   const python =
     process.env.SELFUI_PYTHON ??

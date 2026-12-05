@@ -1216,3 +1216,129 @@ it("offers the same reference tree in the mobile directory and closes it after f
  const ids = [...container.querySelectorAll("[id]")].map((node) => node.id);
  expect(new Set(ids).size).toBe(ids.length);
 });
+
+it("keeps one keyboard-operable platform switch across the catalogue, docs and applications", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/public");
+  const { container } = render(<App />);
+  const preview = await screen.findByRole("group", { name: "Button 基础示例" }, lazyRouteWait);
+  const platforms = screen.getByRole("group", { name: "预览平台" });
+  expect(within(platforms).getAllByRole("button").map((button) => button.textContent)).toEqual([
+    "Web", "Windows", "Android", "macOS", "iOS",
+  ]);
+  expect(preview.querySelector("button")).not.toBeNull();
+  const web = within(platforms).getByRole("button", { name: "Web", pressed: true });
+  web.focus();
+  await user.tab();
+  const windows = within(platforms).getByRole("button", { name: "Windows" });
+  expect(windows).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(windows).toHaveAttribute("aria-pressed", "true");
+
+  const card = screen.getByRole("article", { name: "Button" });
+  const availability = within(card).getByRole("group", { name: "Button 原生预览状态" });
+  expect(availability).toHaveTextContent("Windows 原生预览");
+  await waitFor(() => expect(availability).toHaveTextContent("暂不可用"));
+  expect(container.querySelector("[data-doc-preview]")).toBeNull();
+  await user.click(within(card).getByRole("link", { name: "详情" }));
+  await screen.findByRole("heading", { level: 1, name: "Button" }, lazyRouteWait);
+  expect(screen.getByRole("group", { name: "预览平台" })).toBe(platforms);
+  expect(windows).toHaveAttribute("aria-pressed", "true");
+  expect(await screen.findByRole("heading", { name: "Windows 原生预览暂不可用" })).toBeVisible();
+  expect(screen.queryByRole("region", { name: "动态属性" })).not.toBeInTheDocument();
+  expect(container.querySelector(".docs-example-section :is(img, video, iframe)")).toBeNull();
+
+  await user.click(screen.getByRole("tab", { name: "代码" }));
+  expect(screen.getByText("Web · TSX")).toBeVisible();
+  expect(screen.getByRole("group", { name: "预览平台" })).toBe(platforms);
+  await user.click(screen.getByRole("tab", { name: "预览" }));
+  await user.click(web);
+  expect(screen.getByRole("region", { name: "动态属性" })).toBeVisible();
+  await user.click(within(platforms).getByRole("button", { name: "Android" }));
+
+  const directory = screen.getByRole("navigation", { name: "主要导航" });
+  await user.click(within(directory).getByRole("link", { name: /^应用/ }));
+  await user.click(await screen.findByRole("link", { name: "打开 AI-Agent / Chat" }, lazyRouteWait));
+  await screen.findByRole("heading", { level: 1, name: "Chat" }, lazyRouteWait);
+  expect(screen.getByRole("group", { name: "预览平台" })).toBe(platforms);
+  expect(within(platforms).getByRole("button", { name: "Android", pressed: true })).toBeInTheDocument();
+  const previewTab = screen.getByRole("tab", { name: "完整预览", selected: true });
+  const panel = screen.getByRole("tabpanel", { name: "完整预览" });
+  expect(await within(panel).findByRole("heading", { name: "Android 原生预览暂不可用" })).toBeVisible();
+  expect(screen.getByText(/切换演示项目、发送测试消息、批准或拒绝/)).toBeVisible();
+  expect(within(panel).getByText(/当前站点没有可用的会话或尚未开放此入口/)).toBeVisible();
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(screen.queryByRole("group", { name: "预览控制" })).not.toBeInTheDocument();
+
+  await user.click(web);
+  expect(screen.getByRole("tab", { name: "完整预览", selected: true })).toBe(previewTab);
+  expect(within(panel).getByTitle("应用预览：AI-Agent / Chat")).toBeVisible();
+});
+
+it("unmounts the Web application preview and its state controls on a native platform", async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, "", "#/application/ai-agent/chat");
+  const { container } = render(<App />);
+  const title = "应用预览：AI-Agent / Chat";
+  const frame = await screen.findByTitle(title, {}, lazyRouteWait);
+  await user.click(screen.getByRole("tab", { name: "状态与交互" }));
+  expect(screen.getByRole("button", { name: "等待批准" })).toBeVisible();
+
+  const platforms = screen.getByRole("group", { name: "预览平台" });
+  await user.click(within(platforms).getByRole("button", { name: "iOS" }));
+  expect(screen.getByRole("tab", { name: "状态与交互", selected: true })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "iOS 原生预览暂不可用" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "等待批准" })).not.toBeInTheDocument();
+  expect(container.querySelector("iframe")).toBeNull();
+
+  await user.click(within(platforms).getByRole("button", { name: "Web" }));
+  expect(screen.getByRole("button", { name: "等待批准" })).toBeVisible();
+  await user.click(screen.getByRole("tab", { name: "完整预览" }));
+  const restored = screen.getByTitle(title);
+  expect(restored).not.toBe(frame);
+  expect(restored.closest("[data-feature-preview]")).not.toHaveAttribute("hidden");
+});
+
+it("renders the public foundations and richer capability guidance", async () => {
+  window.history.replaceState(null, "", "#/public/foundations");
+  const { unmount } = render(<App />);
+
+  expect(
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: /公共内容先解决判断/ },
+      lazyRouteWait,
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "语义 Token" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "多端原生状态" }),
+  ).toBeVisible();
+  expect(screen.getAllByText("源码完成 · 待 Xcode").length).toBeGreaterThan(0);
+
+  unmount();
+  window.history.replaceState(null, "", "#/public/components/button");
+  render(<App />);
+
+  expect(
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Button" },
+      lazyRouteWait,
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "何时使用" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "结构与状态" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "多端实现" }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "组合配方" }),
+  ).toBeVisible();
+});

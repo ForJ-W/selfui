@@ -21,6 +21,7 @@ import {
   categoryHref,
   docHref,
   featureHref,
+  foundationsHref,
   routeFromHash,
 } from "../navigation";
 
@@ -114,6 +115,29 @@ it("supports canonical public/application paths and retains legacy deep links", 
     kind: "page",
     page: "components",
     category: "core",
+  });
+  expect(routeFromHash(foundationsHref())).toEqual({
+    kind: "page",
+    page: "foundations",
+  });
+  expect(routeFromHash(foundationsHref("tokens"))).toEqual({
+    kind: "page",
+    page: "foundations",
+    foundationSection: "tokens",
+  });
+  expect(routeFromHash("#/public/foundations/platforms")).toEqual({
+    kind: "page",
+    page: "foundations",
+    foundationSection: "platforms",
+  });
+  expect(routeFromHash("#/foundations/principles")).toEqual({
+    kind: "page",
+    page: "foundations",
+    foundationSection: "principles",
+  });
+  expect(routeFromHash("#/foundations")).toEqual({
+    kind: "page",
+    page: "foundations",
   });
   expect(routeFromHash("#/public/category/core")).toEqual({
     kind: "page",

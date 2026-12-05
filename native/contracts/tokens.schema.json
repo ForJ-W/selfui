@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SelfUI shared design tokens",
+  "type": "object",
+  "required": ["version", "sourceVersion", "colors", "spacing", "radius", "size", "typography", "weight", "motion", "border"],
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "sourceVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "colors": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+    },
+    "spacing": { "$ref": "#/$defs/positiveNumbers" },
+    "radius": { "$ref": "#/$defs/nonNegativeNumbers" },
+    "size": { "$ref": "#/$defs/positiveNumbers" },
+    "typography": { "$ref": "#/$defs/positiveNumbers" },
+    "weight": { "$ref": "#/$defs/positiveNumbers" },
+    "motion": { "$ref": "#/$defs/positiveNumbers" },
+    "border": { "$ref": "#/$defs/positiveNumbers" }
+  },
+  "$defs": {
+    "positiveNumbers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "nonNegativeNumbers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "number", "minimum": 0 }
+    }
+  },
+  "additionalProperties": false
+}

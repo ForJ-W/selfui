@@ -1,0 +1,12 @@
+{
+  "core": {
+    "composed": {
+      "TableBody": "Table",
+      "TableCaption": "Table",
+      "TableCell": "Table",
+      "TableHead": "Table",
+      "TableHeader": "Table",
+      "TableRow": "Table"
+    }
+  }
+}

@@ -27,3 +27,70 @@ services:
         limits:
           cpus: "0.25"
           memory: 64M
+
+  gateway:
+    profiles: [native-preview]
+    image: docker.io/library/node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+    # The gateway stays on loopback. Only the selfui Nginx shares that loopback.
+    network_mode: service:selfui
+    depends_on:
+      selfui:
+        condition: service_started
+        restart: true
+    restart: unless-stopped
+    init: true
+    user: "1000:1000"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 80
+    working_dir: /opt/selfui
+    command:
+      [node, --experimental-strip-types, apps/lab/preview-service/serve.ts]
+    environment:
+      SELFUI_PREVIEW_ORIGIN: ${SELFUI_PREVIEW_ORIGIN:-}
+      SELFUI_PREVIEW_ENABLED_TARGETS: ${SELFUI_PREVIEW_ENABLED_TARGETS:-}
+      SELFUI_PREVIEW_PROXY_TOKEN_FILE: /run/selfui-preview/proxy-token
+      SELFUI_PREVIEW_RELAY_ANDROID_FILE: /run/selfui-preview/android-token
+      SELFUI_PREVIEW_RELAY_WINDOWS_FILE: /run/selfui-preview/windows-token
+      SELFUI_PREVIEW_RELAY_APPLE_FILE: /run/selfui-preview/apple-token
+      SELFUI_PREVIEW_RELAYS: ${SELFUI_PREVIEW_RELAYS:-}
+    volumes:
+      - type: bind
+        source: ${SELFUI_PREVIEW_SOURCE_ROOT:-../..}/apps/lab/preview-service
+        target: /opt/selfui/apps/lab/preview-service
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SELFUI_PREVIEW_SOURCE_ROOT:-../..}/apps/lab/src/docs/native-preview-protocol.ts
+        target: /opt/selfui/apps/lab/src/docs/native-preview-protocol.ts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SELFUI_PREVIEW_SOURCE_ROOT:-../..}/apps/lab/src/docs/preview-platforms.ts
+        target: /opt/selfui/apps/lab/src/docs/preview-platforms.ts
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./.preview-secrets
+        target: /run/selfui-preview
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          --experimental-strip-types,
+          apps/lab/preview-service/healthcheck.ts,
+        ]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 5s

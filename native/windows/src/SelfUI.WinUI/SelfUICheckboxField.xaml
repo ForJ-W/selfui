@@ -1,0 +1,20 @@
+<UserControl
+    x:Class="SelfUI.WinUI.SelfUICheckboxField"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsEnabledChanged="OnIsEnabledChanged">
+    <CheckBox
+        x:Name="InputCheck"
+        MinHeight="44"
+        HorizontalAlignment="Stretch"
+        HorizontalContentAlignment="Left"
+        Click="OnInputClick">
+        <StackPanel Spacing="2">
+            <TextBlock x:Name="LabelText" />
+            <TextBlock
+                x:Name="HelperText"
+                Visibility="Collapsed"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </CheckBox>
+</UserControl>

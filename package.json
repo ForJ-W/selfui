@@ -9,6 +9,8 @@
   ],
   "scripts": {
     "dev": "vite --config apps/lab/vite.config.ts --host 0.0.0.0 --port 5186 --strictPort",
+    "preview:gateway": "node --experimental-strip-types apps/lab/preview-service/serve.ts",
+    "preview:staging": "node --experimental-strip-types apps/lab/preview-service/local-site.ts",
     "build": "npm run typecheck && vite build --config apps/lab/vite.config.ts",
     "preview": "vite preview --config apps/lab/vite.config.ts --host 0.0.0.0 --port 5186 --strictPort",
     "typecheck": "tsc --noEmit",
@@ -18,15 +20,18 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "pack:packages": "node -e \"require('node:fs').mkdirSync('release',{recursive:true})\" && npm pack --workspace @selfui/core --workspace @selfui/utils --workspace @selfui/application --workspace @selfui/auth --workspace @selfui/account --pack-destination ./release",
-    "verify": "npm run check:versions && npm run check:boundaries && npm run test:ci && npm run typecheck && npm test && npm run build",
+    "verify": "npm run check:versions && npm run check:boundaries && npm run test:ci && npm run native:check && npm run typecheck && npm test && npm run build",
     "release:check": "npm run verify && npm run pack:packages",
     "audit:consumer": "node scripts/selfui-adoption-audit.mjs",
     "plan:consumer": "node scripts/selfui-adoption-plan.mjs",
-    "test:ci": "node --test --experimental-test-isolation=none ci/ci.test.mjs scripts/workspace-resolution.test.mjs",
+    "test:ci": "node --test --experimental-test-isolation=none ci/*.test.mjs scripts/workspace-resolution.test.mjs",
     "ci:artifacts": "node ci/artifacts.mjs",
     "pretest": "node scripts/check-versions.mjs",
     "pretest:watch": "node scripts/check-versions.mjs",
-    "prebuild": "node scripts/check-versions.mjs"
+    "prebuild": "node scripts/check-versions.mjs",
+    "native:generate": "node native/scripts/generate.mjs",
+    "native:check:complete": "node native/scripts/generate.mjs --check && node native/scripts/validate.mjs --require-complete",
+    "native:check": "node native/scripts/generate.mjs --check && node native/scripts/validate.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SelfUI shared component contracts",
+  "type": "object",
+  "required": [
+    "version",
+    "enums",
+    "components"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "components": {
+      "type": "object",
+      "required": [
+        "Button",
+        "TextField",
+        "Switch",
+        "Select",
+        "CheckboxField"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "webExport",
+          "variants",
+          "sizes",
+          "states",
+          "properties",
+          "accessibility"
+        ],
+        "properties": {
+          "webExport": {
+            "type": "string",
+            "minLength": 1
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "small",
+                "default",
+                "large"
+              ]
+            }
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "properties": {
+            "type": "object"
+          },
+          "accessibility": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "enums": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

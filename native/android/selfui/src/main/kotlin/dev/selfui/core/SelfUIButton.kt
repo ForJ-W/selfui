@@ -1,0 +1,152 @@
+package dev.selfui.core
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUIControlSize
+import dev.selfui.core.generated.SelfUITokens
+
+private data class ButtonMetrics(
+    val height: Dp,
+    val horizontalPadding: Dp,
+    val verticalPadding: Dp,
+    val fontSize: TextUnit,
+)
+
+private fun SelfUIControlSize.buttonMetrics(): ButtonMetrics = when (this) {
+    SelfUIControlSize.SMALL -> ButtonMetrics(
+        height = SelfUITokens.sizeControlSmall,
+        horizontalPadding = 10.dp,
+        verticalPadding = 5.dp,
+        fontSize = SelfUITokens.fontSmall,
+    )
+    SelfUIControlSize.DEFAULT -> ButtonMetrics(
+        height = SelfUITokens.sizeControlDefault,
+        horizontalPadding = 14.dp,
+        verticalPadding = 9.dp,
+        fontSize = SelfUITokens.fontUi,
+    )
+    SelfUIControlSize.LARGE -> ButtonMetrics(
+        height = SelfUITokens.sizeControlLarge,
+        horizontalPadding = 18.dp,
+        verticalPadding = 11.dp,
+        fontSize = SelfUITokens.fontLarge,
+    )
+}
+
+/** A native Material 3 button with SelfUI tone, density and busy semantics. */
+@Composable
+public fun SelfUIButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: SelfUIButtonVariant = SelfUIButtonVariant.SECONDARY,
+    size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    busyLabel: String = "正在加载",
+    leadingIcon: (@Composable () -> Unit)? = null,
+): Unit {
+    val metrics = size.buttonMetrics()
+    val active = enabled && !busy
+    val contentPadding = PaddingValues(
+        horizontal = metrics.horizontalPadding,
+        vertical = metrics.verticalPadding,
+    )
+    val contentModifier = Modifier
+        .heightIn(min = metrics.height)
+        .semantics { if (busy) stateDescription = busyLabel }
+    val content: @Composable RowScope.() -> Unit = {
+            if (busy) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(SelfUITokens.sizeIcon),
+                    color = if (variant == SelfUIButtonVariant.PRIMARY) {
+                        SelfUITokens.colorOnAccent
+                    } else {
+                        SelfUITokens.colorAccentInk
+                    },
+                    strokeWidth = 2.dp,
+                )
+                Spacer(Modifier.width(8.dp))
+            } else if (leadingIcon != null) {
+                leadingIcon()
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = text,
+                fontSize = metrics.fontSize,
+                fontWeight = FontWeight(SelfUITokens.weightUi),
+            )
+    }
+
+    when (variant) {
+        SelfUIButtonVariant.PRIMARY -> Button(
+            onClick = onClick,
+            modifier = modifier.then(contentModifier),
+            enabled = active,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = SelfUITokens.colorAccent,
+                contentColor = SelfUITokens.colorOnAccent,
+                disabledContainerColor = SelfUITokens.colorAccent.copy(alpha = 0.5f),
+                disabledContentColor = SelfUITokens.colorOnAccent.copy(alpha = 0.7f),
+            ),
+            contentPadding = contentPadding,
+            content = content,
+        )
+        SelfUIButtonVariant.SECONDARY -> OutlinedButton(
+            onClick = onClick,
+            modifier = modifier.then(contentModifier),
+            enabled = active,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = SelfUITokens.colorSurface,
+                contentColor = SelfUITokens.colorInk,
+            ),
+            contentPadding = contentPadding,
+            content = content,
+        )
+        SelfUIButtonVariant.GHOST -> TextButton(
+            onClick = onClick,
+            modifier = modifier.then(contentModifier),
+            enabled = active,
+            colors = ButtonDefaults.textButtonColors(
+                contentColor = SelfUITokens.colorMuted,
+                disabledContentColor = SelfUITokens.colorMuted.copy(alpha = 0.55f),
+            ),
+            contentPadding = contentPadding,
+            content = content,
+        )
+        SelfUIButtonVariant.DANGER -> Button(
+            onClick = onClick,
+            modifier = modifier.then(contentModifier),
+            enabled = active,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = SelfUITokens.colorDangerSoft,
+                contentColor = SelfUITokens.colorDanger,
+                disabledContainerColor = SelfUITokens.colorDangerSoft.copy(alpha = 0.55f),
+                disabledContentColor = SelfUITokens.colorDanger.copy(alpha = 0.55f),
+            ),
+            contentPadding = contentPadding,
+            content = content,
+        )
+    }
+}

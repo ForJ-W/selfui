@@ -1,15 +1,19 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { PageTransition, ScrollArea, ToastProvider } from "@selfui/core";
 import { collectionForDoc, docById } from "./docs";
+import type { PreviewPlatform } from "./docs/preview-platforms";
 import {
   pageHref,
   routeFromHash,
   docHref,
+  foundationsHref,
   publicHref,
   type DemoPage,
 } from "./navigation";
 import AppLoadingScreen from "./components/AppLoadingScreen";
 import CatalogNavigation from "./components/CatalogNavigation";
+import DocsHeader from "./components/DocsHeader";
+import { NativePreviewRuntime } from "./components/native-preview/runtime";
 import HomePage from "./features/HomePage";
 import "./styles.css";
 import "./features/directory.css";
@@ -18,6 +22,7 @@ const Studio = lazy(() => import("./features/Studio"));
 const ComponentDocPage = lazy(() => import("./features/ComponentDocPage"));
 const DocsIndexPage = lazy(() => import("./features/DocsIndexPage"));
 const DirectoryPage = lazy(() => import("./features/DirectoryPage"));
+const FoundationsPage = lazy(() => import("./features/FoundationsPage"));
 const ApplicationFeaturePage = lazy(
   () => import("./features/ApplicationFeaturePage"),
 );
@@ -31,6 +36,7 @@ export default function App() {
 }
 function Lab() {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
+  const [previewPlatform, setPreviewPlatform] = useState<PreviewPlatform>("web");
   const routeKey = JSON.stringify(route);
   useEffect(() => {
     const sync = () => setRoute(routeFromHash(window.location.hash));
@@ -42,6 +48,15 @@ function Lab() {
     };
   }, []);
   useEffect(() => {
+    // A foundation section is a deep link. Its page owns the final scroll
+    // position after the route has rendered; resetting here would undo it.
+    if (
+      route.kind === "page" &&
+      route.page === "foundations" &&
+      route.foundationSection
+    ) {
+      return;
+    }
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
@@ -103,56 +118,76 @@ function Lab() {
     <div className="lab-shell">
       <CatalogNavigation route={route} onNavigate={navigate} />
       <ScrollArea className="lab-main" role="main" tabIndex={-1}>
-        <PageTransition transitionKey={routeKey} className="lab-main-page">
-          <div className="lab-content" id="top">
-            <Suspense fallback={loading}>
-              {route.kind === "doc" ? (
-                <ComponentDocPage
-                  key={route.id}
-                  id={route.id}
-                  onOpenDoc={(id) => navigate(docHref(id))}
-                  onOpenDocs={() => navigatePage("public")}
-                  onOpenCollection={() =>
-                    navigate(
-                      publicHref(
-                        activeDoc ? collectionForDoc(activeDoc) : "components",
-                      ),
-                    )
-                  }
-                />
-              ) : route.kind === "feature" ? (
-                <ApplicationFeaturePage
-                  key={`${route.applicationId}/${route.featureId}`}
-                  applicationId={route.applicationId}
-                  featureId={route.featureId}
-                />
-              ) : route.kind === "application" ? (
-                <DirectoryPage
-                  scope="applications"
-                  applicationId={route.applicationId}
-                />
-              ) : route.page === "application" ? (
-                <DirectoryPage scope="applications" />
-              ) : ["public", "components", "tools"].includes(route.page) ? (
-                <DocsIndexPage
-                  key={routeKey}
-                  scope={
-                    route.page === "components"
-                      ? "components"
-                      : route.page === "tools"
-                        ? "tools"
-                        : "all"
-                  }
-                  category={route.category}
-                  onOpenDoc={(id) => navigate(docHref(id))}
-                  onOpenPage={navigatePage}
-                />
-              ) : (
-                <DirectoryPage />
-              )}
-            </Suspense>
-          </div>
-        </PageTransition>
+        <div className="lab-content" id="top">
+          <DocsHeader
+            route={route}
+            platform={previewPlatform}
+            onPlatformChange={setPreviewPlatform}
+            onNavigate={navigate}
+          />
+          <PageTransition transitionKey={routeKey} className="lab-main-page">
+            <NativePreviewRuntime platform={previewPlatform}>
+              <Suspense fallback={loading}>
+                {route.kind === "doc" ? (
+                  <ComponentDocPage
+                    key={route.id}
+                    id={route.id}
+                    previewPlatform={previewPlatform}
+                    onOpenDoc={(id) => navigate(docHref(id))}
+                    onOpenDocs={() => navigatePage("public")}
+                    onOpenCollection={() =>
+                      navigate(
+                        publicHref(
+                          activeDoc ? collectionForDoc(activeDoc) : "components",
+                        ),
+                      )
+                    }
+                  />
+                ) : route.kind === "feature" ? (
+                  <ApplicationFeaturePage
+                    key={`${route.applicationId}/${route.featureId}`}
+                    applicationId={route.applicationId}
+                    featureId={route.featureId}
+                    previewPlatform={previewPlatform}
+                  />
+                ) : route.kind === "application" ? (
+                  <DirectoryPage
+                    scope="applications"
+                    applicationId={route.applicationId}
+                  />
+                ) : route.page === "foundations" ? (
+                  <FoundationsPage
+                    section={route.foundationSection}
+                    onOpenDoc={(id) => navigate(docHref(id))}
+                    onOpenDocs={() => navigatePage("public")}
+                  />
+                ) : route.page === "application" ? (
+                  <DirectoryPage scope="applications" />
+                ) : ["public", "components", "tools"].includes(route.page) ? (
+                  <DocsIndexPage
+                    key={routeKey}
+                    scope={
+                      route.page === "components"
+                        ? "components"
+                        : route.page === "tools"
+                          ? "tools"
+                          : "all"
+                    }
+                    category={route.category}
+                    previewPlatform={previewPlatform}
+                    onOpenDoc={(id) => navigate(docHref(id))}
+                    onOpenPage={navigatePage}
+                    onOpenFoundation={(section) =>
+                      navigate(foundationsHref(section))
+                    }
+                  />
+                ) : (
+                  <DirectoryPage />
+                )}
+              </Suspense>
+            </NativePreviewRuntime>
+          </PageTransition>
+        </div>
       </ScrollArea>
     </div>
   );

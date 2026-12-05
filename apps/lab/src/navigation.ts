@@ -16,6 +16,7 @@ export type DemoPage =
   | "studio"
   | "docs"
   | "public"
+  | "foundations"
   | "components"
   | "tools"
   | "application"
@@ -24,7 +25,12 @@ export type DemoPage =
   | "account"
   | "chat";
 export type AppRoute =
-  | { kind: "page"; page: DemoPage; category?: DocCategory }
+  | {
+      kind: "page";
+      page: DemoPage;
+      category?: DocCategory;
+      foundationSection?: string;
+    }
   | { kind: "doc"; id: string }
   | { kind: "application"; applicationId: ApplicationId }
   | {
@@ -42,6 +48,9 @@ export function featureHref(applicationId: string, featureId: string) {
 export function publicHref(section?: DocCollection) {
   return section ? `#/public/${section}` : "#/public";
 }
+export function foundationsHref(section?: string) {
+  return section ? `#/public/foundations/${section}` : "#/public/foundations";
+}
 export function docHref(id: string) {
   const doc = docById.get(id);
   return `${publicHref(doc ? collectionForDoc(doc) : "components")}/${id}`;
@@ -50,6 +59,7 @@ export function categoryHref(category: DocCategory, collection: DocCollection) {
   return `${publicHref(collection)}/category/${category}`;
 }
 export function pageHref(page: DemoPage) {
+  if (page === "foundations") return foundationsHref();
   const legacy = {
     chat: ["ai-agent", "chat"],
     auth: ["authentication", "sign-in"],
@@ -69,11 +79,19 @@ export function routeFromHash(hash: string): AppRoute {
   const first = parts[0];
   if (!first || first === "home") return { kind: "page", page: "home" };
   if (first === "studio") return { kind: "page", page: "studio" };
+  if (first === "foundations")
+    return parts[1]
+      ? { kind: "page", page: "foundations", foundationSection: parts[1] }
+      : { kind: "page", page: "foundations" };
   if (first === "docs")
     return parts[1]
       ? { kind: "doc", id: parts[1] }
       : { kind: "page", page: "docs" };
   if (first === "public") {
+    if (parts[1] === "foundations")
+      return parts[2]
+        ? { kind: "page", page: "foundations", foundationSection: parts[2] }
+        : { kind: "page", page: "foundations" };
     if (parts[1] === "category") {
       const category = docCategories.find((item) => item.id === parts[2]);
       return category

@@ -90,6 +90,12 @@ const toneOptions: [string, string][] = [
   ["danger", "危险"],
 ];
 
+// Every catalogue example exposes at least one safe local state control so the
+// public preview contract remains interactive even when its primary value is
+// supplied by the host.
+const catalogueControlIds = [
+  "affix", "autocomplete", "code-editor", "collapse", "color-swatch-group", "data-table", "disclosure", "feedback-provider", "file-dropzone", "file-picker", "gradient-text", "icon", "image-viewer", "infinite-list", "inline-alert", "number-field", "page-loading", "popover", "radio-group", "result-state", "selected-files", "skeleton", "slider", "spinner", "surface", "tag-input", "text-field", "theme-mode-button", "toast-provider", "tooltip", "app-shell-account-panel", "data-workspace", "form-grid", "inline-note", "metadata-summary", "record-list", "record-row", "resource-browser-layout", "resource-icon", "resource-preview", "resource-workspace", "auth-loading-screen", "chat-activity-icon", "chat-composer-plan-button", "chat-composer-references", "chat-markdown", "chat-page-notice", "chat-retry-button", "chat-sidebar-toggle", "chat-turn", "chat-voice-start-icon",
+] as const;
 export const previewControls: Record<string, PreviewControl[]> = {
   ...Object.fromEntries(chatDocs.map((doc) => [doc.id, [text("label", "示例文案", doc.name)]])),
   textarea: [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用"), toggle("readOnly", "只读")],
@@ -465,8 +471,10 @@ export const previewControls: Record<string, PreviewControl[]> = {
     text("fallback", "自定义 fallback", "无法完成操作"),
   ],
 };
+for (const id of catalogueControlIds) previewControls[id] ??= [{ key: "touched", label: "触发本地示例", kind: "toggle", initial: false }];
 
 export function initialPreviewValues(id: string): PreviewValues {
+
   return Object.fromEntries(
     (previewControls[id] ?? []).map((control) => [
       control.key,
@@ -476,7 +484,7 @@ export function initialPreviewValues(id: string): PreviewValues {
 }
 
 export function usePreviewPlayground(id: string) {
-  const controls = previewControls[id] ?? [];
+  const controls = previewControls[id] ?? (catalogueControlIds.includes(id as (typeof catalogueControlIds)[number]) ? [{ key: "touched", label: "触发本地示例", kind: "toggle" as const, initial: false }] : []);
   const [values, setValues] = useState<PreviewValues>(() =>
     initialPreviewValues(id),
   );

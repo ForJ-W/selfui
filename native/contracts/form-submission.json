@@ -1,0 +1,29 @@
+{
+  "options": [{"value":"active","label":"可用"},{"value":"locked","label":"不可选","disabled":true}],
+  "cases": [
+    {"name":"untouched default","kind":"text","initial":"演示","expected":"演示"},
+    {"name":"locked field is authoritative","kind":"text","initial":"固定","disabled":true,"draft":"修改","expected":"固定"},
+    {"name":"required whitespace","kind":"text","required":true,"draft":"  ","expected":null},
+    {"name":"password is not trimmed","kind":"password","required":true,"draft":" demo ","expected":" demo "},
+    {"name":"empty checkbox defaults false","kind":"checkbox","expected":"false"},
+    {"name":"required unchecked","kind":"checkbox","required":true,"draft":"false","expected":null},
+    {"name":"required checked","kind":"checkbox","required":true,"draft":"true","expected":"true"},
+    {"name":"optional no selection","kind":"select","expected":""},
+    {"name":"explicit choice","kind":"select","draft":"active","expected":"active"},
+    {"name":"unlisted selection","kind":"select","draft":"other","expected":null},
+    {"name":"disabled selection","kind":"select","draft":"locked","expected":null},
+    {"name":"optional number","kind":"number","expected":""},
+    {"name":"integer preserves input","kind":"number","draft":"02","expected":"02"},
+    {"name":"invalid number","kind":"number","draft":"3x","expected":null},
+    {"name":"no thousands separator","kind":"number","draft":"1,000","expected":null},
+    {"name":"no floating suffix","kind":"number","draft":"1f","expected":null},
+    {"name":"finite number","kind":"number","draft":"1e999","expected":null},
+    {"name":"unsafe integer","kind":"number","draft":"9007199254740992","expected":null},
+    {"name":"fraction requires opt in","kind":"number","draft":"1.5","expected":null},
+    {"name":"fraction and bound inclusive","kind":"number","fraction":true,"min":-1.5,"max":1,"draft":"-1.5","expected":"-1.5"},
+    {"name":"below min","kind":"number","min":0,"draft":"-1","expected":null},
+    {"name":"above max","kind":"number","max":2,"draft":"3","expected":null},
+    {"name":"textarea line endings","kind":"textarea","draft":"一\n二","expected":"一\n二"},
+    {"name":"url is not opened or rewritten","kind":"url","draft":"https://example.test/item","expected":"https://example.test/item"}
+  ]
+}

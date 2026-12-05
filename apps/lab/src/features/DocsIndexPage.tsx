@@ -6,7 +6,13 @@ import {
   type RefObject,
 } from "react";
 import { Button, CopyValue, EmptyState, SearchField } from "@selfui/core";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  MonitorSmartphone,
+  Palette,
+  ShieldCheck,
+  Workflow,
+} from "lucide-react";
 import {
   categoryById,
   collectionById,
@@ -15,7 +21,13 @@ import {
   type DocCategory,
   type DocCollection,
 } from "../docs";
-import { docHref, pageHref, type DemoPage } from "../navigation";
+import {
+  docHref,
+  foundationsHref,
+  type DemoPage,
+} from "../navigation";
+import type { PreviewPlatform } from "../docs/preview-platforms";
+import NativeExamplePreview from "../components/native-preview/NativeExamplePreview";
 import { CatalogPreview } from "./catalog/CatalogPreview";
 
 type DocsScope = "all" | DocCollection;
@@ -24,6 +36,33 @@ const publicCopy = {
   label: "公共",
   description: "独立定义的公共组件、hooks 与工具；应用只引用这些能力",
 };
+
+const foundationEntries = [
+  {
+    id: "principles",
+    label: "设计原则",
+    description: "先语义，后外观；同一契约，各自原生。",
+    icon: Workflow,
+  },
+  {
+    id: "tokens",
+    label: "语义 Token",
+    description: "颜色、间距、字体、圆角与动效的共同语言。",
+    icon: Palette,
+  },
+  {
+    id: "accessibility",
+    label: "可访问性",
+    description: "键盘、焦点、状态、触控和减少动画。",
+    icon: ShieldCheck,
+  },
+  {
+    id: "platforms",
+    label: "多端状态",
+    description: "Web、Windows、Android 与 Apple 的真实证据。",
+    icon: MonitorSmartphone,
+  },
+];
 
 /** Card width for demos that simply fill whatever frame they are given. */
 const FLUID_WIDTH = 820;
@@ -331,21 +370,26 @@ function useMasonryLayout(
 export default function DocsIndexPage({
   scope,
   category,
+  previewPlatform,
   onOpenDoc,
   onOpenPage,
+  onOpenFoundation,
 }: {
   scope: DocsScope;
   category?: DocCategory;
+  previewPlatform: PreviewPlatform;
   onOpenDoc: (id: string) => void;
   onOpenPage: (page: DemoPage) => void;
+  onOpenFoundation?: (section?: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
+  const isWeb = previewPlatform === "web";
   const needle = query.trim().toLowerCase();
   // A query is part of the layout identity: the filtered set is a different
   // wall, so the packer has to re-read the cards instead of repositioning the
   // ones it remembered.
-  useMasonryLayout(gridRef, `${scope}:${category ?? "all"}:${needle}`);
+  useMasonryLayout(gridRef, `${isWeb}:${scope}:${category ?? "all"}:${needle}`);
 
   const allDocs = componentDocs.filter(
     (doc) =>
@@ -362,6 +406,10 @@ export default function DocsIndexPage({
           doc.id,
           docCategory.label,
           docCategory.packageName,
+          ...(doc.whenToUse ?? []),
+          ...(doc.avoid ?? []),
+          ...(doc.accessibility ?? []),
+          ...(doc.tokens ?? []),
         ].some((field) => field.toLowerCase().includes(needle));
       })
     : allDocs;
@@ -369,47 +417,23 @@ export default function DocsIndexPage({
   const categoryCopy = category ? categoryById(category, collection?.id) : undefined;
   const copy = categoryCopy ?? collection ?? publicCopy;
   const itemLabel = collection?.label ?? "能力";
-  const parent: { label: string; page: DemoPage } = categoryCopy && collection
-    ? { label: collection.label, page: collection.id }
-    : categoryCopy || collection
-      ? { label: "公共", page: "public" }
-      : { label: "全部", page: "docs" };
 
   const openDoc = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault();
     onOpenDoc(id);
   };
 
+  const openFoundation = (
+    event: MouseEvent<HTMLAnchorElement>,
+    section?: string,
+  ) => {
+    event.preventDefault();
+    if (onOpenFoundation) onOpenFoundation(section);
+    else onOpenPage("foundations");
+  };
+
   return (
     <section className="docs-index" aria-label={copy.label}>
-      {parent && (
-        <nav className="docs-breadcrumb" aria-label="文档路径">
-          <a
-            className="docs-breadcrumb-back"
-            href={pageHref(parent.page)}
-            aria-label={`返回${parent.label}`}
-            title={`返回${parent.label}`}
-            onClick={(event) => {
-              event.preventDefault();
-              onOpenPage(parent.page);
-            }}
-          >
-            <ArrowLeft aria-hidden="true" />
-          </a>
-          <a
-            className="docs-breadcrumb-link"
-            href={pageHref(parent.page)}
-            onClick={(event) => {
-              event.preventDefault();
-              onOpenPage(parent.page);
-            }}
-          >
-            {parent.label}
-          </a>
-          <span>/</span>
-          <span aria-current="page">{copy.label}</span>
-        </nav>
-      )}
       <div className="docs-index-summary">
         <div>
           <strong>{copy.label}</strong>
@@ -426,8 +450,53 @@ export default function DocsIndexPage({
           <small>{docs.length} 项</small>
         </div>
       </div>
+      {scope === "all" && !category && !needle && (
+        <section
+          className="docs-foundations-strip"
+          aria-labelledby="docs-foundations-title"
+        >
+          <header>
+            <div>
+              <span>PUBLIC FOUNDATION</span>
+              <h2 id="docs-foundations-title">先建立共同语言，再选择组件。</h2>
+              <p>
+                设计原则、语义 token、选型规则、可访问性、多端状态与可复制配方，
+                和应用能力一样只维护一份。
+              </p>
+            </div>
+            <a
+              href={foundationsHref()}
+              onClick={(event) => openFoundation(event)}
+            >
+              完整设计基础
+              <ArrowRight aria-hidden="true" />
+            </a>
+          </header>
+          <div className="docs-foundations-links">
+            {foundationEntries.map(({ id, label, description, icon: Icon }) => (
+              <a
+                key={id}
+                href={foundationsHref(id)}
+                onClick={(event) => openFoundation(event, id)}
+              >
+                <Icon aria-hidden="true" />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{description}</small>
+                </span>
+                <ArrowRight aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
       {docs.length ? (
-        <div className="docs-index-grid" ref={gridRef}>
+        <div
+          className="docs-index-grid"
+          key={isWeb ? "web" : "native"}
+          ref={isWeb ? gridRef : undefined}
+          data-layout={isWeb ? undefined : "availability"}
+        >
         {docs.map((doc) => {
           const docCollection = collectionById(collectionForDoc(doc));
           const docCategory = categoryById(doc.category, docCollection.id);
@@ -467,16 +536,26 @@ export default function DocsIndexPage({
                         : "工具"}
                   </span>
                   <code>{docCategory.packageName}</code>
+                  {doc.whenToUse?.length ? (
+                    <span className="docs-index-card-signal">用法</span>
+                  ) : null}
+                  {doc.nativeParity ? (
+                    <span className="docs-index-card-signal">多端</span>
+                  ) : null}
                 </span>
               </div>
 
               <div
                 className="docs-index-card-preview"
-                data-doc-preview={doc.id}
+                data-doc-preview={isWeb ? doc.id : undefined}
                 role="group"
-                aria-label={`${doc.name} 基础示例`}
+                aria-label={`${doc.name} ${isWeb ? "基础示例" : "原生预览状态"}`}
               >
-                <CatalogPreview id={doc.id} />
+                {isWeb ? (
+                  <CatalogPreview id={doc.id} />
+                ) : (
+                  <NativeExamplePreview platform={previewPlatform} target={`component/${doc.id}`} compact />
+                )}
               </div>
 
               <p>{doc.summary}</p>
@@ -500,7 +579,21 @@ export default function DocsIndexPage({
           className="docs-index-empty"
           title={`没有匹配的${itemLabel}`}
           description={`“${query.trim()}” 没有匹配的名称、说明或分类。`}
-          action={<Button onClick={() => setQuery("")}>清除搜索</Button>}
+          action={
+            <div className="docs-index-empty-actions">
+              <Button onClick={() => setQuery("")}>清除搜索</Button>
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  onOpenFoundation
+                    ? onOpenFoundation()
+                    : onOpenPage("foundations")
+                }
+              >
+                查看设计基础
+              </Button>
+            </div>
+          }
         />
       )}
     </section>

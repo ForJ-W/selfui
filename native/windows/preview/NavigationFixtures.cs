@@ -1,0 +1,133 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media;
+using SelfUI.WinUI.Generated;
+
+namespace SelfUI.WinUI.Preview;
+
+internal sealed partial class PreviewScene
+{
+    private static IEnumerable<T> Descendants<T>(DependencyObject? node) where T : FrameworkElement
+    {
+        if (node is null) yield break;
+        if (node is T typed) yield return typed;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            foreach (var child in Descendants<T>(VisualTreeHelper.GetChild(node, i))) yield return child;
+    }
+
+    private void NavigationFixture(StackPanel panel, Border local)
+    {
+        var status = Text("");
+        switch (fixture)
+        {
+            case "checkbox-group":
+                var checks = new SelfUICheckboxGroup
+                {
+                    Label = "同步范围", Description = "只更改本次演示的选项。",
+                    Options = { new("alpha", "项目说明"), new("beta", "变更历史"), new("locked", "系统日志", Disabled: true) },
+                    SelectedValues = { "alpha" },
+                };
+                status.Text = "已选择 1 项";
+                checks.SelectionChanged += (_, _) => status.Text = $"已选择 {checks.SelectedValues.Count} 项";
+                foreach (var label in new[] { "项目说明", "变更历史" })
+                {
+                    CheckBox? Choice() => Descendants<CheckBox>(checks).FirstOrDefault(check => Equals(check.Content, label));
+                    HitArea(Choice, () => { if (Choice() is { IsEnabled: true } check) check.IsChecked = check.IsChecked != true; }, () => Choice()?.IsEnabled == true);
+                }
+                local.Child = checks;
+                break;
+            case "breadcrumbs":
+                SelfUIBreadcrumbs? breadcrumbs = null;
+                void Crumb(bool details) => local.Child = breadcrumbs = new SelfUIBreadcrumbs
+                {
+                    Items = { new("工作区", () => Crumb(false)), new(details ? "项目详情" : "项目列表") },
+                };
+                Crumb(false);
+                HitArea(() => Descendant<HyperlinkButton>(breadcrumbs), () => Crumb(false));
+                panel.Children.Add(Button("打开演示项目", () => Crumb(true)));
+                return;
+            case "pagination":
+                SelfUIPagination? paginator = null;
+                void Page(int page)
+                {
+                    local.Child = paginator = new SelfUIPagination { Page = page, PageCount = 3 };
+                    paginator.PageChanged += (_, _) => DisplayPage(paginator.Page);
+                    DisplayPage(page);
+                }
+                void DisplayPage(int page) => status.Text = $"第 {page} 页：演示项目 {new[] { "Alpha", "Beta", "Gamma" }[page - 1]}";
+                Page(1);
+                HitArea(() => CaptionButton(paginator!, "上一页"), () => Page(paginator!.Page - 1), () => paginator!.Page > 1);
+                HitArea(() => CaptionButton(paginator!, "下一页"), () => Page(paginator!.Page + 1), () => paginator!.Page < 3);
+                break;
+            case "nav-group":
+                status.Text = "当前：概览";
+                var nav = new SelfUINavGroup
+                {
+                    Title = "工作区", Child = RowOf(Button("概览", () => status.Text = "当前：概览"), Button("详情", () => status.Text = "当前：详情")),
+                };
+                ButtonBase? Header() => Descendants<ButtonBase>(Descendant<Expander>(nav)).FirstOrDefault(control => control.Name == "ExpanderHeader");
+                HitArea(Header, () => { if (Descendant<Expander>(nav) is { } expander) expander.IsExpanded = !expander.IsExpanded; });
+                local.Child = nav;
+                break;
+            case "segmented-control":
+                var segmented = new SelfUISegmentedControl { SelectedValue = "alpha", Label = "显示模式", Options = { new("alpha", "概览"), new("beta", "详情") } };
+                status.Text = "当前：概览";
+                segmented.ValueChanged += (_, _) => { if (segmented.SelectedValue is "alpha" or "beta") status.Text = $"当前：{(segmented.SelectedValue == "alpha" ? "概览" : "详情")}"; };
+                for (var i = 0; i < segmented.Options.Count; i++)
+                {
+                    var index = i;
+                    HitArea(() => Descendants<RadioButton>(segmented).ElementAtOrDefault(index), () => { if (Descendant<RadioButtons>(segmented) is { } group) group.SelectedIndex = index; });
+                }
+                local.Child = segmented;
+                break;
+            case "tabs":
+                var tabs = new SelfUITabs { SelectedValue = "alpha", Tabs = { new("alpha", "概览"), new("beta", "详情"), new("locked", "不可选", true) } };
+                status.Text = "概览 · 演示数据";
+                tabs.ValueChanged += (_, _) => { if (tabs.SelectedValue is "alpha" or "beta") status.Text = $"{(tabs.SelectedValue == "alpha" ? "概览" : "详情")} · 演示数据"; };
+                for (var i = 0; i < 2; i++)
+                {
+                    var index = i;
+                    HitArea(() => Descendant<TabView>(tabs)?.TabItems[index] as TabViewItem, () => { if (Descendant<TabView>(tabs) is { } group) group.SelectedIndex = index; });
+                }
+                local.Child = tabs;
+                break;
+            case "resource-list":
+                var resources = new SelfUIResourceList
+                {
+                    Items = { new("alpha", "设计规范", "公共组件资料", "12 KB"), new("beta", "部署记录", "只读演示报告", "8 KB") },
+                };
+                void Select(SelfUIResourceItem item) => status.Text = $"已选择：{item.Title}";
+                resources.ItemInvoked += (_, item) => Select(item);
+                Select(resources.Items[0]);
+                for (var i = 0; i < resources.Items.Count; i++)
+                {
+                    var index = i;
+                    HitArea(() => Descendants<Microsoft.UI.Xaml.Controls.Button>(resources).ElementAtOrDefault(index), () => Select(resources.Items[index]));
+                }
+                local.Child = resources;
+                break;
+            case "page-transition":
+                var next = false;
+                void Transition() => local.Child = new SelfUIPageTransition { TransitionKey = next ? "detail" : "summary", Child = Text(next ? "详情 · 演示页面" : "概览 · 演示页面") };
+                Transition();
+                panel.Children.Insert(panel.Children.IndexOf(local), Button("切换页面", () => { next = !next; Transition(); }));
+                return;
+            case "error-boundary":
+                SelfUIErrorBoundary? boundary = null;
+                void SetFailed(bool failed)
+                {
+                    boundary = new SelfUIErrorBoundary { Failed = failed, Body = new SelfUIBadge { Text = "工作区正常", Tone = SelfUITone.Success } };
+                    boundary.RetryRequested += (_, _) => SetFailed(false);
+                    local.Child = boundary;
+                }
+                SetFailed(false);
+                HitArea(() => CaptionButton(boundary!, "重新加载"), () => SetFailed(false));
+                panel.Children.Insert(panel.Children.IndexOf(local), Button("模拟失败", () => SetFailed(true)));
+                return;
+            default:
+                throw new InvalidOperationException("Unrecognized preview fixture");
+        }
+        panel.Children.Add(status);
+    }
+}

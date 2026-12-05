@@ -1,0 +1,41 @@
+{
+  "Button": {
+    "variants": ["primary", "secondary", "ghost", "danger"],
+    "sizes": ["small", "default", "large"],
+    "content": "保存更改",
+    "busyContent": "正在保存",
+    "disabledContent": "不可用"
+  },
+  "TextField": {
+    "sizes": ["small", "default", "large"],
+    "label": "邮箱",
+    "placeholder": "name@example.com",
+    "description": "用于接收安全通知。",
+    "error": "请输入有效的邮箱地址。",
+    "value": "notice@example.com"
+  },
+  "Switch": {
+    "sizes": ["small", "default", "large"],
+    "label": "启用通知",
+    "description": "只在安全事件发生时发送邮件。",
+    "error": "通知服务当前不可用。"
+  },
+  "Select": {
+    "sizes": ["small", "default", "large"],
+    "label": "部署区域",
+    "placeholder": "请选择区域",
+    "description": "决定资源所在的数据中心。",
+    "error": "请选择一个部署区域。",
+    "value": "cn-east",
+    "options": [
+      { "value": "cn-east", "label": "华东" },
+      { "value": "cn-north", "label": "华北" }
+    ]
+  },
+  "CheckboxField": {
+    "sizes": ["small", "default", "large"],
+    "label": "接受服务条款",
+    "description": "继续前需要确认已阅读并接受条款。",
+    "error": "必须先接受服务条款。"
+  }
+}

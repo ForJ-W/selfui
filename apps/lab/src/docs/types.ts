@@ -10,6 +10,37 @@ export type ApiRow = {
   description: string;
 };
 
+export type DocTone = "neutral" | "accent" | "success" | "warning" | "danger";
+
+export type DocState = {
+  label: string;
+  description: string;
+  tone?: DocTone;
+};
+
+export type NativeParityStatus =
+  | "verified"
+  | "source-unverified"
+  | "not-implemented";
+
+export type NativeParityRow = {
+  platform: "Web" | "Windows" | "Android" | "macOS" | "iOS";
+  toolkit: string;
+  status: NativeParityStatus;
+  note: string;
+};
+
+export type DocRecipe = {
+  title: string;
+  description: string;
+  code: string;
+};
+
+/**
+ * Public documentation metadata. Base fields are required for every capability;
+ * the richer fields are optional so a new capability can ship its canonical
+ * preview and API immediately, then add guidance without blocking the registry.
+ */
 export type ComponentDoc = {
   id: string;
   name: string;
@@ -21,6 +52,17 @@ export type ComponentDoc = {
   usage: string;
   api: ApiRow[];
   notes: string[];
+  whenToUse?: string[];
+  avoid?: string[];
+  anatomy?: string[];
+  states?: DocState[];
+  accessibility?: string[];
+  responsive?: string[];
+  nativeParity?: NativeParityRow[];
+  related?: string[];
+  recipes?: DocRecipe[];
+  tokens?: string[];
+  since?: string;
 };
 
 export const docCollections: { id: DocCollection; label: string; description: string }[] = [

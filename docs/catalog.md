@@ -34,7 +34,7 @@
 ## 实现归属
 
 - `docs/types.ts`、`docs/index.ts`：公共组件/工具分类与唯一文档索引。`kind=component` 进入组件；hook/utility 进入工具，不能用 npm 包名决定应用归属。
-- `docs/chat.ts`：24 项独立聊天能力的文档；原 ChatWorkspace 只描述布局，不再冒充完整 Chat 应用。
+- `docs/chat.ts`：59 项独立聊天能力的文档；原 ChatWorkspace 只描述布局，不再冒充完整 Chat 应用。
 - `features/previews/chat.tsx`：逐项独立聊天能力示例，不导入 ChatExample。
 - `applications/registry.ts`：3 个应用、4 个功能及引用关系的唯一模型；包含反向查询和引用校验。各功能的宿主组合分别放在 `applications/ai-agent/chat/`、`applications/authentication/` 和 `applications/account/`。
 - `components/CatalogNavigation.tsx`：桌面目录与移动 Sheet 共用同一棵目录树。
@@ -48,7 +48,7 @@ App.tsx 只保留路由同步与薄页面接入。公共预览与应用预览分
 ## 路径与兼容
 
 - `#/docs`：全部概览。
-- `#/public`、`#/public/components`、`#/public/tools`：公共目录。
+- `#/public`、`#/public/components`、`#/public/tools`：公共目录；`#/public/foundations` 汇总设计原则、token、选型规则、可访问性、响应式和原生验证状态。
 - `#/public/components/<id>`、`#/public/tools/<id>`：唯一公共文档路径。各自的 `/category/<id>` 只展示当前集合的条目，即使组件和工具由同一个包维护。
 - `#/application`、`#/application/<application>`、`#/application/<application>/<feature>`：应用、功能及组成关系。
 - 旧 `#/application/ai-agent/chat/preview` 链接仍进入 Chat 功能页；不再提供独立预览页面或入口。每个应用的演示只在功能的「完整预览」内展示。

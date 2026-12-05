@@ -1,6 +1,12 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Dialog, Button, NavGroup, ScrollArea } from "@selfui/core";
-import { BookOpenText, Boxes, LayoutPanelLeft, Menu } from "lucide-react";
+import {
+  BookOpenText,
+  Boxes,
+  LayoutPanelLeft,
+  Menu,
+  Palette,
+} from "lucide-react";
 import {
   categoryById,
   componentDocs,
@@ -16,6 +22,7 @@ import {
   categoryHref,
   docHref,
   featureHref,
+  foundationsHref,
   pageHref,
   publicHref,
   type AppRoute,
@@ -88,7 +95,7 @@ export default function CatalogNavigation({
   const publicActive =
     route.kind === "doc" ||
     (route.kind === "page" &&
-      ["public", "components", "tools"].includes(route.page));
+      ["public", "components", "tools", "foundations"].includes(route.page));
   const appsActive =
     route.kind === "feature" ||
     route.kind === "application" ||
@@ -106,6 +113,22 @@ export default function CatalogNavigation({
           </a>
           <small>独立实现 · 唯一文档</small>
         </div>
+        <a
+          className="lab-doc-guide-link"
+          href={foundationsHref()}
+          onClick={go(foundationsHref())}
+          aria-current={
+            route.kind === "page" && route.page === "foundations"
+              ? "page"
+              : undefined
+          }
+        >
+          <Palette aria-hidden="true" />
+          <span>
+            <strong>设计基础</strong>
+            <small>原则 · Token · 多端</small>
+          </span>
+        </a>
         {(["components", "tools"] as const).map((kind) => {
           const docs = docsForCollection(kind);
           return (
