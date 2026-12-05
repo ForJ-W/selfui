@@ -1,0 +1,26 @@
+{
+  "name": "@selfui/utils",
+  "version": "1.1.12",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ui-policy": "./tooling/ui-policy.mjs"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.*",
+    "tooling",
+    "!tooling/**/*.test.*"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://dev.shenmo.club/ui/selfui.git",
+    "directory": "packages/utils"
+  },
+  "publishConfig": {
+    "registry": "https://dev.shenmo.club/ui/~npm/",
+    "access": "restricted"
+  },
+  "license": "UNLICENSED",
+  "description": "Framework-neutral formatting and validation utilities for SelfUI packages."
+}

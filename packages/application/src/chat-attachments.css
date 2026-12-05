@@ -1,0 +1,190 @@
+.sf-chat-attachments {
+  --sf-chat-attachment-size: 80px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 12px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-inline: auto;
+  scrollbar-width: thin;
+}
+.sf-chat-attachments > li {
+  position: relative;
+  flex: none;
+  height: var(--sf-chat-attachment-size);
+}
+.sf-chat-attachment-image {
+  width: var(--sf-chat-attachment-size);
+}
+.sf-chat-attachment-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--muted);
+  cursor: zoom-in;
+}
+.sf-chat-attachment-open:is(:hover, :focus-visible, :active) {
+  background: transparent;
+}
+.sf-chat-attachment-thumbnail {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--muted);
+}
+.sf-chat-attachment-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sf-chat-attachment-thumbnail > svg {
+  width: 24px;
+  height: 24px;
+}
+.sf-chat-attachment-file {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  max-width: 100%;
+  padding: 8px 28px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.sf-chat-attachment-file .sf-chat-attachment-thumbnail {
+  height: 32px;
+  border-radius: 4px;
+}
+.sf-chat-attachment-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sf-chat-attachment-info :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-chat-attachment-info strong {
+  font-size: 13px;
+  font-weight: 400;
+}
+.sf-chat-attachment-info small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.sf-chat-attachments .sf-chat-attachment-remove {
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-end: -8px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sf-chat-attachments
+  .sf-chat-attachment-remove:is(:hover:not(:disabled), :focus-visible) {
+  background: transparent;
+  box-shadow: none;
+}
+.sf-chat-attachments .sf-chat-attachment-remove > svg {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border: 1px solid #ffffff66;
+  border-radius: 50%;
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 1px 5px #00000066;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+.sf-chat-attachments
+  .sf-chat-attachment-remove:is(:hover:not(:disabled), :focus-visible)
+  > svg {
+  background: #000;
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-chat-attachments .sf-chat-attachment-remove > svg {
+    transition: none;
+  }
+}
+.sf-chat-attachment-preview-host {
+  display: contents;
+}
+.sf-chat-attachment-preview-dialog {
+  width: min(1120px, calc(100vw - 24px));
+}
+.sf-chat-attachment-preview-image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: min(65dvh, 640px);
+  max-height: calc(100dvh - 180px);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+.sf-chat-attachment-preview-image > img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.sf-chat-attachment-preview-loading {
+  position: absolute;
+  color: var(--muted);
+  font-size: 13px;
+}
+.sf-chat-attachment-preview-error {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+.sf-chat-attachment-preview-error p {
+  margin: 0;
+}
+.sf-chat-attachment-preview-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sf-chat-attachment-preview-navigation button {
+  width: 44px;
+  min-height: 44px;
+}
+@container sf-chat (width < 600px) {
+  .sf-chat-attachments {
+    --sf-chat-attachment-size: 72px;
+  }
+}

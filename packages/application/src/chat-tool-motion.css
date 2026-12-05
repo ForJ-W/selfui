@@ -1,0 +1,107 @@
+/* Only the current action moves. Matching words and icons remain real, single
+   DOM nodes; no duplicated overlay text to select, copy or announce. */
+.sf-chat-page[data-paused="true"],
+.sf-chat-disclosure-body[data-state="closed"] {
+  --sf-tool-play: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root:not([data-motion="off"]) :is(
+    .sf-chat-disclosure[data-live] > .sf-chat-disclosure-label,
+    .sf-chat-command[data-status="running"] .sf-chat-command-line-toggle > code
+  ) {
+    background-image: linear-gradient(105deg, var(--muted) 38%, var(--ink) 49%, var(--muted) 60%);
+    background-size: 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: sf-tool-sweep 1.8s linear infinite, sf-tool-receive 240ms ease-out both;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] {
+    animation: sf-tool-receive 200ms ease-out both;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-terminal-cursor {
+    animation: sf-tool-cursor 1.667s linear infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-terminal-lines {
+    animation: sf-tool-lines 1.667s linear infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon[data-active] .sf-chat-turning-page {
+    transform-origin: 8px 8px;
+    animation: sf-tool-turn-page 600ms ease-in-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-search[data-active] > svg {
+    animation: sf-tool-trace 1.2s ease-in-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-edit[data-active] .sf-chat-writing-pen {
+    animation: sf-tool-write 1.2s ease-in-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-edit[data-active] .sf-chat-writing-lines {
+    stroke-dasharray: 12;
+    animation: sf-tool-writing-lines 1.2s ease-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-tool-icon-tool[data-active] > svg {
+    transform-origin: center;
+    animation: sf-tool-wrench 1.2s ease-in-out infinite;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+  :root:not([data-motion="off"]) .sf-chat-command-delta {
+    animation: sf-tool-ink 180ms ease-out both;
+    animation-play-state: var(--sf-tool-play, running);
+  }
+}
+
+@keyframes sf-tool-sweep {
+  0% { background-position: 100% 0; }
+  58%, 100% { background-position: 0 0; }
+}
+@keyframes sf-tool-receive {
+  from { opacity: .35; clip-path: inset(0 85% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@keyframes sf-tool-cursor {
+  0%, 18%, 78%, 100% { opacity: 1; }
+  23%, 72% { opacity: 0; }
+}
+@keyframes sf-tool-lines {
+  0%, 29%, 77%, 100% { opacity: 0; clip-path: inset(0 0 72%); }
+  35% { opacity: 1; clip-path: inset(0 0 55%); }
+  49%, 66% { opacity: 1; clip-path: inset(0); }
+  73% { opacity: .35; clip-path: inset(0 0 40%); }
+}
+@keyframes sf-tool-turn-page {
+  0%, 12% { transform: scaleX(1); }
+  85%, 100% { transform: scaleX(-1); }
+}
+@keyframes sf-tool-trace {
+  0%, 100% { transform: translate(0, 0); }
+  35% { transform: translate(1px, -1px); }
+  70% { transform: translate(-1px, 1px); }
+}
+@keyframes sf-tool-ink {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+@keyframes sf-tool-write {
+  0%, 100% { transform: translate(0, 0); }
+  20%, 60% { transform: translate(.6px, -.6px); }
+  40%, 80% { transform: translate(-.3px, .3px); }
+}
+@keyframes sf-tool-writing-lines {
+  0%, 12% { stroke-dashoffset: 12; opacity: .35; }
+  65%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes sf-tool-wrench {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-10deg); }
+  65% { transform: rotate(8deg); }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@selfui/application",
+  "version": "1.1.12",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./styles.css": "./src/styles.css",
+    "./data-workspace.css": "./src/data-workspace.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@selfui/core": "1.1.12",
+    "@selfui/utils": "1.1.12",
+    "lucide-react": "1.48.0",
+    "react-hook-form": "7.89.0",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "zod": "4.6.7"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.*"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://dev.shenmo.club/ui/selfui.git",
+    "directory": "packages/application"
+  },
+  "publishConfig": {
+    "registry": "https://dev.shenmo.club/ui/~npm/",
+    "access": "restricted"
+  },
+  "license": "UNLICENSED",
+  "description": "Product-neutral application shell and structured dialog patterns."
+}

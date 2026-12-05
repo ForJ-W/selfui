@@ -1,0 +1,36 @@
+{
+  "name": "@selfui/auth",
+  "version": "1.1.12",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./boot": "./src/boot.mjs"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@selfui/core": "1.1.12",
+    "lucide-react": "1.48.0"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.*"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://dev.shenmo.club/ui/selfui.git",
+    "directory": "packages/auth"
+  },
+  "publishConfig": {
+    "registry": "https://dev.shenmo.club/ui/~npm/",
+    "access": "restricted"
+  },
+  "license": "UNLICENSED",
+  "description": "Presentational authentication and OIDC settings components."
+}
