@@ -24,11 +24,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://dev.shenmo.club/ui/selfui.git",
+    "url": "https://for.shenmo.club/ui/selfui.git",
     "directory": "packages/auth"
   },
   "publishConfig": {
-    "registry": "https://dev.shenmo.club/ui/~npm/",
+    "registry": "https://for.shenmo.club/api/packages/ui/npm/",
     "access": "restricted"
   },
   "license": "UNLICENSED",

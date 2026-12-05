@@ -251,7 +251,7 @@ describe("published installation provenance", () => {
   const version = "0.7.0";
   const gitHead = "a".repeat(40);
   const integrity = `sha512-${Buffer.alloc(64).toString("base64")}`;
-  const registry = "https://dev.shenmo.club/ui/~npm/";
+  const registry = "https://for.shenmo.club/api/packages/ui/npm/";
   const tarball = `${registry}@selfui%2Fcore/-/${version}/@selfui%2Fcore-${version}.tgz`;
   const save = (root: string, file: string, value: unknown) =>
     writeFileSync(path.join(root, file), JSON.stringify(value));

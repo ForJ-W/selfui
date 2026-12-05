@@ -592,7 +592,7 @@ export function verifyUIInstallation(root) {
   const pkg = read("package.json");
   const lock = read("package-lock.json");
   const release = read("selfui-release.json");
-  const registry = "https://dev.shenmo.club/ui/~npm/";
+  const registry = "https://for.shenmo.club/api/packages/ui/npm/";
   const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
   const packages = release.packages ?? {};
   if (release.source !== "npm-registry" || release.registry !== registry)
