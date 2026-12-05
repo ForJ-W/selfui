@@ -23,4 +23,4 @@ dotnet pack src/SelfUI.WinUI/SelfUI.WinUI.csproj --configuration Release
 ```
 
 Local verification: Release build passes with 0 warnings / 0 errors and NuGet
-pack succeeds for version `1.1.12`. NuGet publication is not enabled yet.
+pack succeeds for version `1.1.13`. NuGet publication is not enabled yet.

@@ -48,14 +48,14 @@ class BranchGateTests(unittest.TestCase):
                 token = "fixture-only-not-a-real-secret"
                 api = OneDev(token)
                 api.opener = Mock()
-                api.opener.open.side_effect = HTTPError("https://for.shenmo.club/", status, token, {}, None)
+                api.opener.open.side_effect = HTTPError("https://dev.shenmo.club/", status, token, {}, None)
                 with self.assertRaisesRegex(GateError, f"HTTP {status}") as error:
                     api.get("/builds", "application/json")
                 self.assertNotIn(token, str(error.exception))
                 self.assertEqual(api.opener.open.call_count, 1)
                 request = api.opener.open.call_args.args[0]
                 self.assertEqual(request.get_method(), "GET")
-                self.assertEqual(urlsplit(request.full_url).netloc, "for.shenmo.club")
+                self.assertEqual(urlsplit(request.full_url).netloc, "dev.shenmo.club")
 
     def test_checkout_subprocess_does_not_inherit_the_access_token(self):
         token = "fixture-only-not-a-real-secret"
