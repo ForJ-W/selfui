@@ -102,7 +102,7 @@ try {
           "--registry",
           registry,
           "--tag",
-          `release-${manifest.version}`,
+          "candidate",
           "--ignore-scripts",
         ],
         { env },

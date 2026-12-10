@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from forgejo_release import Failure, choose_run, main, restore_members
+from forgejo_release import Failure, choose_run, main, restore_members, verify_checkout
 
 SHA = "1" * 40
 
@@ -21,6 +21,22 @@ def run(repo, project_id, run_id=12, **overrides):
 
 
 class ForgejoReleaseTests(unittest.TestCase):
+    def test_verify_checkout_fetches_live_tag_into_staging_ref(self):
+        calls = []
+        def fake_check_output(cmd, **kwargs):
+            calls.append(cmd)
+            if "rev-parse" in cmd:
+                return SHA + "\n"
+            return ""
+        with patch("forgejo_release.project_version", return_value="1.1.18"), \
+                patch("forgejo_release.subprocess.check_output", side_effect=fake_check_output):
+            tag = verify_checkout("ui/selfui", "refs/tags/1.1.18", SHA, "synthetic-forgejo-job-token")
+        self.assertEqual(tag, "1.1.18")
+        fetch_cmd = [c for c in calls if "fetch" in c][0]
+        self.assertIn("+refs/tags/1.1.18:refs/remotes/forgejo-release/tag", fetch_cmd)
+        rev_cmds = [c for c in calls if "rev-parse" in c]
+        self.assertIn("refs/remotes/forgejo-release/tag^{commit}", rev_cmds[-1])
+
     def test_cross_run_reads_only_use_the_builtin_job_token(self):
         token = "synthetic-forgejo-job-token"
         env = {"FORGEJO_REPOSITORY": "ui/selfui", "FORGEJO_SHA": SHA,

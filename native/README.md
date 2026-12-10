@@ -126,7 +126,7 @@ dotnet pack src/SelfUI.WinUI/SelfUI.WinUI.csproj --configuration Release
 
 ## Distribution boundary
 
-All native development artifacts follow the workspace version (`1.1.17`).
+All native development artifacts follow the workspace version (`1.1.18`).
 Maven, NuGet, Swift Package Registry publication, signing, store packaging and
 production deployment remain separate authorization steps. A successful local
 build is not a publication or deployment.

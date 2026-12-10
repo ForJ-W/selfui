@@ -260,6 +260,9 @@ test("Forgejo promotes only the verified tag artifact and deploys it on explicit
   assert.match(deploy, /node ci\/deploy\.mjs/);
   assert.doesNotMatch(deploy, /REGISTRY_ACCESS_TOKEN|node ci\/publish\.mjs/);
   assert.doesNotMatch(release, /onedev|dev\.shenmo\.club|branch_artifacts\.py/);
+  const publisher = await readFile("ci/publish.mjs", "utf8");
+  assert.match(publisher, /"--tag",\s*"candidate"/);
+  assert.doesNotMatch(publisher, /release-\$\{manifest\.version\}/);
 });
 test("提交门禁覆盖全部应用的功能公共复用", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8"));

@@ -208,8 +208,8 @@ def verify_checkout(repo, ref, sha, token):
     require(git("rev-parse", "HEAD^{commit}") == sha, "The checkout must be the workflow commit")
     require(project_version() == tag, "Tag differs from committed version")
     git("fetch", "--quiet", "--no-tags", "--no-recurse-submodules", url,
-        "+refs/heads/main:refs/remotes/forgejo-release/main", f"{ref}:{ref}")
-    require(git("rev-parse", ref + "^{commit}") == sha, "Live Forgejo release tag points elsewhere")
+        "+refs/heads/main:refs/remotes/forgejo-release/main", f"+{ref}:refs/remotes/forgejo-release/tag")
+    require(git("rev-parse", "refs/remotes/forgejo-release/tag^{commit}") == sha, "Live Forgejo release tag points elsewhere")
     git("merge-base", "--is-ancestor", sha, "refs/remotes/forgejo-release/main")
     return tag
 
