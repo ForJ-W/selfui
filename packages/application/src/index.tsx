@@ -14,7 +14,7 @@ import {
   AppShellAccountPanel,
   type AppShellAccount,
 } from "./app-shell-account";
-export type { AppShellAccount } from "./app-shell-account";
+export { AppShellAccountPanel, type AppShellAccount } from "./app-shell-account";
 import {
   Button,
   Dialog,

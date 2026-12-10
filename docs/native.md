@@ -63,6 +63,15 @@ The five foundational controls (`Button`, `TextField`, `Switch`, `Select` and
 fixture contracts in `components.json`. Other capabilities use explicit native
 APIs and the shared semantic enums in `catalog.json`.
 
+### Web renderer regression coverage
+
+The Web parity surface uses existing core inputs, disclosures, tables and dialogs
+where possible. The added controls use browser-native file, radio and range
+inputs; they do not read file content or decide host permissions. The Lab renders
+every catalogue example in tests, and the core interaction suite exercises keyboard
+selection, duplicate-file removal, stacked feedback and retryable confirmations.
+Source parity and Web tests do not replace the native SDK or runtime gates.
+
 ## Native behavior
 
 ### Android

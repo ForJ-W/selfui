@@ -104,7 +104,7 @@ jobs:
           - name: SELFUI_COMMIT
             value: "@commit_hash@"
           - name: SELFUI_NPM_TOKEN
-            value: "@job_token@:@secret:access-token@"
+            value: "@secret:selfui-forgejo-release-token@"
         useTTY: false
         condition: SUCCESSFUL
         optional: false

@@ -16,6 +16,7 @@ import {
   publishRelease,
   safePath,
   validateArtifacts,
+  validatePackageSources,
 } from "./lib.mjs";
 
 const commit = "a".repeat(40);
@@ -139,6 +140,28 @@ test("已存在版本内容不一致时，在任何上传之前失败", async ()
   await assert.rejects(publishRelease(manifest, state.adapter), /来自其他提交/);
   assert.equal(state.events.length, 0);
 });
+test("Forgejo omission of gitHead is supported only with matching archived bytes", async () => {
+  const manifest = fixture();
+  const matching = registryFixture(manifest, 1);
+  const lookup = matching.adapter.lookup;
+  matching.adapter.lookup = async (...args) => {
+    const value = await lookup(...args);
+    if (!value) return null;
+    const { gitHead, ...rest } = value;
+    return rest;
+  };
+  const report = await publishRelease(manifest, matching.adapter);
+  assert.equal(report.filter((item) => item.reused).length, 1);
+  assert(matching.events.includes("verify:@selfui/utils"));
+
+  const mismatch = registryFixture(manifest, 1);
+  delete mismatch.values.get("@selfui/utils").gitHead;
+  mismatch.adapter.verifyTarball = async () => {
+    throw Error("registry tarball mismatch");
+  };
+  await assert.rejects(publishRelease(manifest, mismatch.adapter), /registry tarball mismatch/);
+  assert.deepEqual(mismatch.events, []);
+});
 test("旧构建不能回退 registry latest", async () => {
   const manifest = fixture(),
     state = registryFixture(manifest);
@@ -158,6 +181,36 @@ test("全部存在且一致的发布可安全重入", async () => {
       (event) => event.startsWith("upload:") || event.startsWith("latest:"),
     ),
   );
+});
+test("the checked package tarball must embed the tagged source, name and version", async () => {
+  const folder = await mkdtemp(path.join(os.tmpdir(), "selfui-source-proof-"));
+  const packageDir = path.join(folder, "package");
+  const manifest = fixture();
+  const item = manifest.packages[0];
+  try {
+    await mkdir(packageDir);
+    await mkdir(path.join(folder, "packages"));
+    async function writeTarball(metadata) {
+      await writeFile(path.join(packageDir, "package.json"), JSON.stringify(metadata));
+      const tar = spawnSync("tar", ["-czf", path.join(folder, item.file), "-C", folder, "package/package.json"]);
+      assert.equal(tar.status, 0, tar.error?.message ?? tar.stderr?.toString());
+    }
+    const correct = { name: item.name, version: manifest.version, gitHead: manifest.commit };
+    const partial = { ...manifest, packages: [item] };
+    await writeTarball(correct);
+    validatePackageSources(folder, partial);
+    for (const change of [
+      { name: "@selfui/wrong" },
+      { version: "9.0.0" },
+      { gitHead: "f".repeat(40) },
+      { gitHead: undefined },
+    ]) {
+      await writeTarball({ ...correct, ...change });
+      assert.throws(() => validatePackageSources(folder, partial), /产物.*不匹配/);
+    }
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 test("产物校验检查实际字节而不是只相信清单", async () => {
   const directory = await mkdtemp(

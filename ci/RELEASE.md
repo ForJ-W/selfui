@@ -22,3 +22,13 @@ Maintenance branch: `main`. New release tag format: `X.Y.Z`. Historical tags are
 
 `ci` runs on `main`. `publish` never schedules that job on a tag. It accepts only the successful OneDev build from `refs/heads/main` for this project and the exact tagged commit, and records the source build number in `artifacts/ci/source-ci.json`. The gate uses the existing OneDev job secret `access-token`. Authorize it for this release job to read the specified build and, when reused, its artifacts. Do not use production deployment credentials for the gate. Missing access, a missing or unsuccessful build, or a mismatched artifact blocks release; it never falls back to rebuilding or retesting the source.
 The tag restores the previously verified files from that build ID and verifies their digests before publication.
+
+The OneDev release job reads npm/Git credentials only from the project job
+secret `selfui-forgejo-release-token`, not from its OneDev worker token or
+build-read secret. Provision a dedicated Forgejo release identity with access
+restricted to this project/package owner; it needs `read:repository` for the
+live Forgejo tag and `main`, and `write:package` for the five `ui` packages.
+Authorize the secret for the trusted `publish` job on release refs only.
+Forgejo does not expose `gitHead` in npm metadata, so `publish` checks the
+source commit inside the CI tarballs and verifies the bytes downloaded back
+from the registry before promoting any package to `latest`.

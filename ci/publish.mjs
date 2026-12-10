@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -14,6 +14,7 @@ import {
   safePath,
   sanitizedError,
   validateArtifacts,
+  validatePackageSources,
 } from "./lib.mjs";
 
 let temporary;
@@ -21,6 +22,7 @@ try {
   const directory = path.resolve("artifacts/ci");
   const manifest = await validateArtifacts(directory);
   const release = assertRelease(manifest);
+  validatePackageSources(directory, manifest);
   const releaseTag = release.tag;
   const token = process.env.SELFUI_NPM_TOKEN;
   assert(

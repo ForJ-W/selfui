@@ -1,4 +1,5 @@
 @import "./scrollbar-thumb.css";
+@import "./catalogue.css";
 
 :root {
   --canvas: #f7f9fb;

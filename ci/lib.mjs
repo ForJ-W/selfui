@@ -165,14 +165,30 @@ export function assertTagTarget(refs, tag, commit) {
   );
 }
 
+// Forgejo's packument omits gitHead. Bind the release to the commit recorded
+// inside each verified archive; compare the registry's actual bytes before
+// promotion instead of treating a packument field as the source of truth.
+export function validatePackageSources(directory, manifest) {
+  for (const item of manifest.packages) {
+    const archive = safePath(directory, item.file);
+    const metadata = JSON.parse(
+      command("tar", ["-xOzf", archive, "package/package.json"], { capture: true }),
+    );
+    assert.equal(metadata.name, item.name, "发布产物的包名不匹配");
+    assert.equal(metadata.version, manifest.version, "发布产物的版本不匹配");
+    assert.equal(metadata.gitHead, manifest.commit, "发布产物的源提交不匹配");
+  }
+}
+
 export function assertPublished(metadata, item, manifest) {
   assert.equal(metadata.name, item.name, "registry 包名不匹配");
   assert.equal(metadata.version, manifest.version, "registry 版本不匹配");
-  assert.equal(
-    metadata.gitHead,
-    manifest.commit,
-    "已发布版本来自其他提交，禁止覆盖或假成功",
-  );
+  if (metadata.gitHead !== undefined)
+    assert.equal(
+      metadata.gitHead,
+      manifest.commit,
+      "已发布版本来自其他提交，禁止覆盖或假成功",
+    );
   assert.equal(
     metadata.dist?.integrity,
     item.integrity,
@@ -185,7 +201,10 @@ export async function publishRelease(manifest, adapter) {
   const state = [];
   for (const item of manifest.packages) {
     const existing = await adapter.lookup(item.name, manifest.version);
-    if (existing) assertPublished(existing, item, manifest);
+    if (existing) {
+      assertPublished(existing, item, manifest);
+      await adapter.verifyTarball(existing, item);
+    }
     const latest = await adapter.lookup(item.name, "latest");
     if (latest && stableVersion.test(latest.version))
       assert(
