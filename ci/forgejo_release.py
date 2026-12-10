@@ -221,7 +221,7 @@ def main(phase):
     token = os.environ.get("FORGEJO_TOKEN", "")
     require(repo in PROJECTS and COMMIT.fullmatch(commit), "Wrong Forgejo project or commit")
     require(os.environ.get("FORGEJO_SERVER_URL", "").rstrip("/") == ORIGIN, "Wrong Forgejo instance")
-    api = Forgejo(repo, os.environ.get("FORGEJO_ARTIFACT_TOKEN") or token)
+    api = Forgejo(repo, token)
     if phase == "probe":
         require(ref == "refs/heads/main", "Run read-only deployment preflight on main")
         run_id, artifact_id = artifact_source(api, repo, "branch", commit, "")

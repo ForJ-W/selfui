@@ -103,7 +103,7 @@ jobs:
             value: "@ref@"
           - name: SELFUI_COMMIT
             value: "@commit_hash@"
-          - name: SELFUI_NPM_TOKEN
+          - name: REGISTRY_ACCESS_TOKEN
             value: "@secret:selfui-forgejo-release-token@"
         useTTY: false
         condition: SUCCESSFUL

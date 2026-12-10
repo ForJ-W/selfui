@@ -12,7 +12,7 @@ The project is pinned to .NET SDK 10.0.404 in `global.json` and Windows App SDK
 2.7.0. Controls are native `Button`, `TextBox`, `ToggleSwitch`, `ComboBox` and
 `CheckBox` wrappers.
 
-The development package follows the workspace source version (`1.1.16`). This project has no NuGet publication, MSIX packaging or production signing yet.
+The development package follows the workspace source version (`1.1.17`). This project has no NuGet publication, MSIX packaging or production signing yet.
 
 ## Staging the live website preview
 

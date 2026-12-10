@@ -21,6 +21,17 @@ def run(repo, project_id, run_id=12, **overrides):
 
 
 class ForgejoReleaseTests(unittest.TestCase):
+    def test_cross_run_reads_only_use_the_builtin_job_token(self):
+        token = "synthetic-forgejo-job-token"
+        env = {"FORGEJO_REPOSITORY": "ui/selfui", "FORGEJO_SHA": SHA,
+               "FORGEJO_SERVER_URL": "https://for.shenmo.club", "FORGEJO_TOKEN": token,
+               "FORGEJO_ARTIFACT_TOKEN": "synthetic-legacy-token"}
+        with patch.dict(os.environ, env, clear=True), \
+                patch("forgejo_release.Forgejo", side_effect=Failure("stop after selecting credential")) as api:
+            with self.assertRaisesRegex(Failure, "stop after selecting credential"):
+                main("probe")
+        api.assert_called_once_with("ui/selfui", token)
+
     def test_exact_successful_non_fork_push_not_a_dispatch_or_foreign_run(self):
         repo = "wen/wen-web"
         data = [run(repo, 31), run(repo, 31, 13, event="workflow_dispatch"),

@@ -35,8 +35,6 @@ jobs:
           persist-credentials: false
       - name: Verify Forgejo API and the already-configured Mac connection
         shell: bash
-        env:
-          FORGEJO_ARTIFACT_TOKEN: ${{ secrets.FORGEJO_ARTIFACT_TOKEN }}
         run: |
           set -euo pipefail
           . ./ci/runner-env.sh
@@ -62,8 +60,6 @@ jobs:
           persist-credentials: false
       - name: Restore the exact successful main artifact
         shell: bash
-        env:
-          FORGEJO_ARTIFACT_TOKEN: ${{ secrets.FORGEJO_ARTIFACT_TOKEN }}
         run: |
           set -euo pipefail
           . ./ci/runner-env.sh
@@ -74,7 +70,7 @@ jobs:
           SELFUI_RELEASE_TAG: ${{ github.ref_name }}
           SELFUI_REF: ${{ github.ref }}
           SELFUI_COMMIT: ${{ github.sha }}
-          SELFUI_NPM_TOKEN: ${{ secrets.SELFUI_NPM_TOKEN }}
+          REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
         run: |
           set -euo pipefail
           . ./ci/runner-env.sh
@@ -103,8 +99,6 @@ jobs:
           persist-credentials: false
       - name: Restore the exact successful tag publication
         shell: bash
-        env:
-          FORGEJO_ARTIFACT_TOKEN: ${{ secrets.FORGEJO_ARTIFACT_TOKEN }}
         run: |
           set -euo pipefail
           . ./ci/runner-env.sh

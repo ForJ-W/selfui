@@ -240,7 +240,7 @@ export async function publishRelease(manifest, adapter) {
 
 export function sanitizedError(error) {
   let text = [error.message, error.stderr].filter(Boolean).join("\n");
-  for (const token of [process.env.SELFUI_NPM_TOKEN, process.env.FORGEJO_TOKEN]) {
+  for (const token of [process.env.REGISTRY_ACCESS_TOKEN, process.env.FORGEJO_TOKEN]) {
     if (!token) continue;
     for (const secret of [token, Buffer.from(token).toString("base64"),
       Buffer.from(`x-access-token:${token}`).toString("base64")])

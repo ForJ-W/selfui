@@ -248,7 +248,8 @@ test("Forgejo promotes only the verified tag artifact and deploys it on explicit
   assert.match(publish, /github\.event_name == 'push'/);
   assert.match(publish, /forgejo_release\.py branch/);
   assert.match(publish, /node ci\/publish\.mjs/);
-  assert.match(publish, /secrets\.SELFUI_NPM_TOKEN/);
+  assert.match(publish, /REGISTRY_ACCESS_TOKEN:\s*\$\{\{ secrets\.REGISTRY_ACCESS_TOKEN \}\}/);
+  assert.doesNotMatch(release, /FORGEJO_ARTIFACT_TOKEN|secrets\.SELFUI_NPM_TOKEN/);
   assert.doesNotMatch(publish, /npm (ci|run verify|run build)|run\.sh ci/);
   assert.match(deploy, /github\.event_name == 'workflow_dispatch'/);
   assert.match(deploy, /inputs\.confirm_production == true/);
@@ -257,7 +258,7 @@ test("Forgejo promotes only the verified tag artifact and deploys it on explicit
   assert.match(launcher, /process\.env\.SELFUI_CONFIRM_PRODUCTION,\s*"true"/);
   assert.match(deploy, /forgejo_release\.py release/);
   assert.match(deploy, /node ci\/deploy\.mjs/);
-  assert.doesNotMatch(deploy, /SELFUI_NPM_TOKEN|node ci\/publish\.mjs/);
+  assert.doesNotMatch(deploy, /REGISTRY_ACCESS_TOKEN|node ci\/publish\.mjs/);
   assert.doesNotMatch(release, /onedev|dev\.shenmo\.club|branch_artifacts\.py/);
 });
 test("提交门禁覆盖全部应用的功能公共复用", async () => {
@@ -364,18 +365,18 @@ test("npm 子进程使用真实命令，不误用 Termux linker64", () => {
 });
 
 test("诊断同时隐藏发布令牌及其编码派生形式", () => {
-  const previous = process.env.SELFUI_NPM_TOKEN;
+  const previous = process.env.REGISTRY_ACCESS_TOKEN;
   try {
-    process.env.SELFUI_NPM_TOKEN = "fake-forgejo-token-for-regression";
-    const base64 = Buffer.from(process.env.SELFUI_NPM_TOKEN).toString("base64");
+    process.env.REGISTRY_ACCESS_TOKEN = "fake-forgejo-token-for-regression";
+    const base64 = Buffer.from(process.env.REGISTRY_ACCESS_TOKEN).toString("base64");
     const result = sanitizedError({
-      message: `${process.env.SELFUI_NPM_TOKEN} ${base64}`,
+      message: `${process.env.REGISTRY_ACCESS_TOKEN} ${base64}`,
       stderr: "fake-forgejo-token-for-regression",
     });
     assert(!result.includes("fake-forgejo-token") && !result.includes(base64));
   } finally {
-    if (previous === undefined) delete process.env.SELFUI_NPM_TOKEN;
-    else process.env.SELFUI_NPM_TOKEN = previous;
+    if (previous === undefined) delete process.env.REGISTRY_ACCESS_TOKEN;
+    else process.env.REGISTRY_ACCESS_TOKEN = previous;
   }
 });
 

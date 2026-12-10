@@ -24,7 +24,7 @@ try {
   const release = assertRelease(manifest);
   validatePackageSources(directory, manifest);
   const releaseTag = release.tag;
-  const token = process.env.SELFUI_NPM_TOKEN;
+  const token = process.env.REGISTRY_ACCESS_TOKEN;
   assert(
     token &&
       !token.includes(":") &&
@@ -35,7 +35,7 @@ try {
   const config = path.join(temporary, "npmrc");
   await writeFile(
     config,
-    "//for.shenmo.club/api/packages/ui/npm/:_authToken=${SELFUI_NPM_TOKEN}\n",
+    "//for.shenmo.club/api/packages/ui/npm/:_authToken=${REGISTRY_ACCESS_TOKEN}\n",
     { mode: 0o600 },
   );
   const checkoutToken = process.env.FORGEJO_TOKEN;

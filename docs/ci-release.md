@@ -26,7 +26,7 @@
 
 执行器沿用 `p60-termux`，不新增 Mac Runner；显式使用 Termux Bash，先设置 exec 预加载再启动子 Bash；仅在已运行 shell 中 export LD_PRELOAD 不足以修复 /usr/bin/env shebang。阶段命令集中在 run.sh，不依赖系统 sh 的命令查找行为。Node CI 回归使用无子进程隔离模式，避免本机 Node 26 fork 参数路径误读；测试本身及失败退出检查不跳过。发布与部署使用相同项目串行组，Mac 再用 `flock` 阻止交叉切换。
 
-只有 `publish` 步骤获得 `SELFUI_NPM_TOKEN`（Forgejo 仓库 secret，使用对 `ui` 有包写入权限的专用身份）。临时 npmrc 只写环境变量引用，0600，任务结束清理；不修改 Runner 的用户 npmrc。普通 CI 与部署不注入该凭据。仓库采用已有 SelfUI registry，不把 npm 令牌提交、放入产物或发送到其他主机。
+只有 `publish` 步骤获得 `REGISTRY_ACCESS_TOKEN`（Forgejo 仓库 secret，使用对 `ui` 有包写入权限的专用身份）。临时 npmrc 只写环境变量引用，0600，任务结束清理；不修改 Runner 的用户 npmrc。普通 CI 与部署不注入该凭据。仓库采用已有 SelfUI registry，不把 npm 令牌提交、放入产物或发送到其他主机。
 
 P60 是现有的共享 Shell Runner，不是新建的不可信代码沙箱。仓库权限、受信 PR 审核、Forgejo 发布 secret 授权和 SSH 身份仍需作为运行前提；此变更不清理或轮换其他任务的历史全局凭据，也不宣称提供跨用户隔离。
 
