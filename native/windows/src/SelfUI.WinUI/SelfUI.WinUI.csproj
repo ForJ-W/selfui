@@ -11,7 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <PackageId>SelfUI.WinUI</PackageId>
-    <Version>1.1.14</Version>
+    <Version>1.1.15</Version>
     <Authors>SelfUI</Authors>
     <Description>Native WinUI 3 renderer for the SelfUI design system.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>

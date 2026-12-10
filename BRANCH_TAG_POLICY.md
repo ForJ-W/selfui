@@ -32,6 +32,7 @@
 
 ## CI 对应关系
 
-- BranchUpdateTrigger：`main`；分支 CI job：`ci`。
-- TagCreateTrigger：tags `*.*.* -*.*.*.* -v* -*-* -*+* -0*`，branch `main`；tag CI job：`publish`。
-- 其他临时分支、PR 和本地构建不得作为自动发布入口。
+- Forgejo Actions `.forgejo/workflows/ci.yml`：`main` 的 `push` 运行 `ci`（`p60-termux`）。手动重跑仅供排障，不能作为正式发布凭据。
+- Forgejo Actions `.forgejo/workflows/release.yml`：正式 `X.Y.Z` tag 的 `push` 运行 `publish`（`p60-termux`），只提升同一提交在 `main` 上成功的 CI 归档，不重新构建。
+- `main` 上手动运行 `operation=probe` 仅验证归档与现有执行/部署线路。生产只对已发布的精确 tag 手动运行 `operation=deploy` 并设置 `confirm_production=true`；打 tag 不会执行部署。
+- `.onedev-buildspec.yml` 仅供历史查阅，不是构建、发布或上线入口。其他临时分支、PR 和本地构建不触发正式发布。

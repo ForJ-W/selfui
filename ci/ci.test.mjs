@@ -236,49 +236,26 @@ test("产物校验检查实际字节而不是只相信清单", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
-test("CI 必须完整校验，发布与部署依赖成功产物且不依赖 tar 缓存", async () => {
-  const yaml = await readFile(".onedev-buildspec.yml", "utf8");
-  assert(!yaml.includes("SetupCacheStep"));
-  const artifactBuilder = await readFile("ci/artifacts.mjs", "utf8");
-  assert(artifactBuilder.includes('"run.sh"'), "下游产物必须包含阶段 shell");
-  const runner = await readFile("ci/run.sh", "utf8");
-  assert(runner.includes("npm run release:check"));
-  assert(runner.includes("SELFUI_CI_PROVIDER"), "CI 必须区分 OneDev 与 Forgejo 提供方");
-  assert(yaml.includes("bash ./ci/run.sh ci"));
-  assert(yaml.includes("bash ./artifacts/ci/runner/run.sh publish"));
-  const publish = yaml.slice(
-    yaml.indexOf("  - name: publish\n"),
-    yaml.indexOf("  - name: deploy\n"),
-  );
-  assert(
-    publish.includes(
-      "branch_artifacts.py --project-id 80 --branch main --job ci --layout selfui",
-    ),
-  );
-  assert(publish.includes("@secret:access-token@"));
-  assert(
-    !publish.includes("jobDependencies:") && !publish.includes("run.sh ci"),
-  );
-  assert(yaml.includes("jobName: publish"));
-  assert.equal((yaml.match(/requireSuccessful: true/g) ?? []).length, 1);
-  const deploy = yaml.slice(yaml.indexOf("  - name: deploy\n"));
-  assert(deploy.includes("bash ./artifacts/ci/runner/run.sh deploy"));
-  assert.doesNotMatch(deploy, /^    triggers:/m, "部署必须由用户手动触发");
-  for (const [name, value] of [
-    ["SELFUI_RELEASE_TAG", "@tag@"],
-    ["SELFUI_REF", "@ref@"],
-    ["SELFUI_COMMIT", "@commit_hash@"],
-  ]) {
-    const binding = new RegExp(
-      `^[ ]+- name: ${name}\n[ ]+value: (["'])${value}\\1$`,
-      "m",
-    );
-    assert.match(publish, binding, `publish 缺少 ${name} 的 OneDev 绑定`);
-    assert.match(deploy, binding, `deploy 缺少 ${name} 的 OneDev 绑定`);
-  }
-  assert(
-    !deploy.includes("access-token") && !deploy.includes("SELFUI_NPM_TOKEN"),
-  );
+test("Forgejo promotes only the verified tag artifact and deploys it on explicit dispatch", async () => {
+  const branch = await readFile(".forgejo/workflows/ci.yml", "utf8");
+  const release = await readFile(".forgejo/workflows/release.yml", "utf8");
+  assert.match(branch, /bash \.\/ci\/run\.sh ci/);
+  const publish = release.slice(release.indexOf("  publish:"), release.indexOf("  deploy:"));
+  const deploy = release.slice(release.indexOf("  deploy:"));
+  assert.match(publish, /github\.event_name == 'push'/);
+  assert.match(publish, /forgejo_release\.py branch/);
+  assert.match(publish, /node ci\/publish\.mjs/);
+  assert.match(publish, /secrets\.SELFUI_NPM_TOKEN/);
+  assert.doesNotMatch(publish, /npm (ci|run verify|run build)|run\.sh ci/);
+  assert.match(deploy, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(deploy, /inputs\.confirm_production == true/);
+  assert.match(deploy, /SELFUI_CONFIRM_PRODUCTION: \$\{\{ inputs\.confirm_production \}\}/);
+  const launcher = await readFile("ci/deploy.mjs", "utf8");
+  assert.match(launcher, /process\.env\.SELFUI_CONFIRM_PRODUCTION,\s*"true"/);
+  assert.match(deploy, /forgejo_release\.py release/);
+  assert.match(deploy, /node ci\/deploy\.mjs/);
+  assert.doesNotMatch(deploy, /SELFUI_NPM_TOKEN|node ci\/publish\.mjs/);
+  assert.doesNotMatch(release, /onedev|dev\.shenmo\.club|branch_artifacts\.py/);
 });
 test("提交门禁覆盖全部应用的功能公共复用", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8"));

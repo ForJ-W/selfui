@@ -38,12 +38,15 @@ try {
     "//for.shenmo.club/api/packages/ui/npm/:_authToken=${SELFUI_NPM_TOKEN}\n",
     { mode: 0o600 },
   );
+  const checkoutToken = process.env.FORGEJO_TOKEN;
+  assert(checkoutToken, "缺少 Forgejo 仓库只读任务凭据");
+  const gitAuthorization = Buffer.from(`x-access-token:${checkoutToken}`).toString("base64");
   const gitEnv = {
     ...process.env,
     GIT_TERMINAL_PROMPT: "0",
     GIT_CONFIG_COUNT: "3",
-    GIT_CONFIG_KEY_0: "http.extraHeader",
-    GIT_CONFIG_VALUE_0: "Authorization: token " + token,
+    GIT_CONFIG_KEY_0: "http.https://for.shenmo.club/ui/selfui.git.extraHeader",
+    GIT_CONFIG_VALUE_0: "Authorization: Basic " + gitAuthorization,
     GIT_CONFIG_KEY_1: "credential.helper",
     GIT_CONFIG_VALUE_1: "",
     GIT_CONFIG_KEY_2: "http.followRedirects",

@@ -10,6 +10,11 @@ import {
 } from "./lib.mjs";
 
 try {
+  assert.equal(
+    process.env.SELFUI_CONFIRM_PRODUCTION,
+    "true",
+    "SelfUI production deployment requires explicit opt-in",
+  );
   const directory = path.resolve("artifacts/ci");
   const manifest = await validateArtifacts(directory);
   assertRelease(manifest);
@@ -20,6 +25,7 @@ try {
     "缺少同一提交的 npm 发布成功回执",
   );
   assert.equal(report.version, manifest.version);
+  assert.equal(report.tag, manifest.version);
   assert.deepEqual(
     report.packages.map(({ name, version, integrity }) => ({
       name,
@@ -60,7 +66,7 @@ try {
     ...options,
     path.join(directory, "site.tar.gz"),
     path.join(directory, "manifest.json"),
-    path.join(directory, "ci/deploy.py"),
+    path.resolve("deploy/mac-selfui/deploy.py"),
     `${host}:${incoming}/incoming/`,
   ]);
   let remoteFailure;
