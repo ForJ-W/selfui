@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           . ./ci/runner-env.sh
           ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o ConnectTimeout=10 \
-            a1@192.168.101.5 '/usr/bin/test -d /Users/a1/home/selfui && /usr/bin/test -x /usr/bin/python3'
+            a1@192.168.101.5 'test -d /Users/a1/home/selfui && test -x /usr/bin/python3 && test -d /Users/a1/home/selfui/html && test -x /usr/local/bin/docker'
 
   publish:
     name: Publish

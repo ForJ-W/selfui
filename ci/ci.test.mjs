@@ -240,6 +240,9 @@ test("Forgejo promotes only the verified tag artifact and deploys it on explicit
   const branch = await readFile(".forgejo/workflows/ci.yml", "utf8");
   const release = await readFile(".forgejo/workflows/release.yml", "utf8");
   assert.match(branch, /bash \.\/ci\/run\.sh ci/);
+  const probe = release.slice(release.indexOf("  probe:"), release.indexOf("  publish:"));
+  assert.match(probe, /'test -d \/Users\/a1\/home\/selfui/);
+  assert.doesNotMatch(probe, /\/usr\/bin\/test/);
   const publish = release.slice(release.indexOf("  publish:"), release.indexOf("  deploy:"));
   const deploy = release.slice(release.indexOf("  deploy:"));
   assert.match(publish, /github\.event_name == 'push'/);
