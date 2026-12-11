@@ -77,7 +77,7 @@ export default function FoundationsPage({
   ).length;
   const toolCount = componentDocs.length - componentCount;
   const enrichedCount = componentDocs.filter(
-    (doc) => doc.whenToUse?.length,
+    (doc) => Boolean(doc.anatomy?.length || doc.states?.length),
   ).length;
 
   useEffect(() => {

@@ -52,8 +52,6 @@ export type ComponentDoc = {
   usage: string;
   api: ApiRow[];
   notes: string[];
-  whenToUse?: string[];
-  avoid?: string[];
   anatomy?: string[];
   states?: DocState[];
   accessibility?: string[];

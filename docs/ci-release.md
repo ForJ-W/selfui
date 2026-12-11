@@ -17,7 +17,7 @@
 
 1. `main` 更新运行 `ci`：`npm ci` → `npm run audit:dependencies` → `npm run release:check` → 生成并保存产物。仅同提交成功的 `main` push CI 可供发布复用；PR 和手动重跑不能替代。
 2. 仅正式版本标签（无 `v`，无 prerelease）触发 `publish`。它只复用 Forgejo 中同提交、成功的 `main` push CI，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用），不接受仅是标签祖先的手动运行。
-3. `deploy` 成功依赖 `publish`，消费原始站点产物及 registry 回执，经 P60 SSH 更新 Mac；正式发布成功且用户单独授权后，在精确 tag 上手动选择 `operation=deploy` 和 `confirm_production=true`。**打 tag 只发布 npm 包，不等于生产部署。**
+3. `deploy` 依赖 `publish`，消费原始站点产物及 registry 回执，经 P60 SSH 更新 Mac；推送正式 tag 在 `publish` 成功后会自动串联执行 `deploy`。若自动部署失败需要人工重试，可在精确 tag 上手动选择 `operation=deploy` 和 `confirm_production=true` 触发补跑。创建/推送正式 tag 本身仍需单独授权。
 4. 不移动或覆盖旧标签，也不重复发布已有但内容不同的 npm 版本。新的正式发布须有新的 SemVer。
 
 `ci` 可使用本任务 `.npm` 缓存。完整门禁包括官方 npm 完整依赖树安全审计、版本、产品/依赖边界、新增 CI/部署回归、类型、全部组件测试、Lab 构建及 npm 打包。审计命令与依赖升级回归见 [依赖安全维护](dependency-security.md)。

@@ -3,7 +3,7 @@ import type { ComponentDoc, NativeParityRow } from "./types";
 /**
  * Optional editorial depth for high-frequency public capabilities. The base
  * registry remains the source of previews, imports and API rows; this file adds
- * usage judgment, states, accessibility, responsive behavior and native parity
+ * anatomy, states, accessibility, responsive behavior and native parity
  * without duplicating the canonical implementation metadata.
  */
 function nativeParityFor(capability: string): NativeParityRow[] {
@@ -43,16 +43,6 @@ function nativeParityFor(capability: string): NativeParityRow[] {
 
 export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
   button: {
-    whenToUse: [
-      "提交表单、保存更改或进入一个明确的下一步。",
-      "在同一区域建立主要、次要和危险操作层级。",
-      "用 asChild 把按钮语义与链接样式合并到唯一子元素。",
-    ],
-    avoid: [
-      "同一区域出现多个 primary 按钮；用户无法判断哪个才是下一步。",
-      "只用禁用按钮解释原因；应在附近说明缺什么条件。",
-      "纯图标按钮没有 aria-label，或危险操作只靠红色表达。",
-    ],
     anatomy: [
       "variant 决定操作层级，size 决定密度，不改变动作含义。",
       "图标辅助识别，文字或可访问名称承担最终语义。",
@@ -118,14 +108,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     ],
   },
   input: {
-    whenToUse: [
-      "输入单行文本、邮箱、搜索词、数字或原生支持的 input 类型。",
-      "需要保留浏览器自动填充、表单提交和原生输入法能力。",
-    ],
-    avoid: [
-      "用 Input 模拟日期、下拉选择或多行编辑；使用对应公共控件。",
-      "只靠 placeholder 说明字段用途，或在错误时移除标签。",
-    ],
     anatomy: [
       "Field 提供可见标签、提示和错误关联。",
       "Input 保留 type、autoComplete、inputMode、required 和表单属性。",
@@ -175,14 +157,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     ],
   },
   textarea: {
-    whenToUse: [
-      "输入多行说明、备注、源码或较长的自然语言内容。",
-      "需要 rows、ref、受控值和原生表单注册时。",
-    ],
-    avoid: [
-      "短单行字段使用 Textarea，会制造不必要的高度。",
-      "自动解析或转换用户内容；解析属于业务层。",
-    ],
     anatomy: [
       "Field 提供标签与提示。",
       "Textarea 保留 rows 和原生输入行为。",
@@ -216,14 +190,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--line-strong", "--radius", "16px mobile text"],
   },
   select: {
-    whenToUse: [
-      "从有限但较长的选项集合中选择一个值。",
-      "需要原生表单提交、分组选项或键盘选择模型。",
-    ],
-    avoid: [
-      "只有两三个互斥选项时，优先 SegmentedControl，减少弹层操作。",
-      "需要多选或搜索型大数据集合时，使用专门的组合控件而不是硬塞 Select。",
-    ],
     anatomy: [
       "Field 提供标签、提示与错误。",
       "Select 渲染可访问触发器，隐藏输入保留表单值。",
@@ -257,14 +223,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--line-strong", "--surface", "--radius", "44px touch target"],
   },
   field: {
-    whenToUse: [
-      "为一个输入控件提供可见标签、提示和错误文案。",
-      "需要把 label、hint 和 error 的关联逻辑集中在一个公共结构里。",
-    ],
-    avoid: [
-      "一个 Field 包裹多个互斥控件；使用 fieldset 或 CheckboxGroup。",
-      "把错误只显示成 toast，或在字段附近重复堆叠多个相同错误。",
-    ],
     anatomy: [
       "label 指向具体控件 id。",
       "hint 与 error 互斥显示并进入 aria-describedby。",
@@ -297,14 +255,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--danger", "--muted", "space.sm", "space.md"],
   },
   "checkbox-field": {
-    whenToUse: [
-      "收集需要提交的布尔选择，例如同意条款或启用某个选项。",
-      "需要标题、说明和错误提示一起构成一个可访问字段。",
-    ],
-    avoid: [
-      "立即生效的设置更适合 Switch；互斥选项应使用单选组。",
-      "外层再包一个 label，造成重复点击目标或双重标签。",
-    ],
     anatomy: [
       "可见标题与原生 checkbox 关联。",
       "说明和错误进入字段描述链。",
@@ -342,14 +292,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["44px touch target", "space.sm", "--danger"],
   },
   switch: {
-    whenToUse: [
-      "设置会立即生效的二态偏好，例如通知开关或界面模式。",
-      "用户不需要再点保存来提交状态。",
-    ],
-    avoid: [
-      "提交型表单中的同意项；使用 CheckboxField。",
-      "需要三个以上状态或互斥模式；使用 SegmentedControl。",
-    ],
     anatomy: [
       "标签说明状态对象。",
       "开关轨道表达当前布尔值。",
@@ -382,14 +324,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--accent", "--line", "44px touch target"],
   },
   "search-field": {
-    whenToUse: [
-      "在已知数据集合中按关键词缩小结果。",
-      "需要清除、提交和结果计数等公共搜索行为。",
-    ],
-    avoid: [
-      "把搜索框当全局导航；导航应由明确目录承担。",
-      "没有空结果说明或清除入口。",
-    ],
     anatomy: [
       "Field 提供搜索标签。",
       "输入与清除动作组成完整控件。",
@@ -426,14 +360,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--surface", "--line-strong", "44px touch target"],
   },
   "empty-state": {
-    whenToUse: [
-      "查询成功但没有数据，或用户还没有创建第一条内容。",
-      "需要给出清晰的下一步、清除筛选或返回入口。",
-    ],
-    avoid: [
-      "把加载失败伪装成空状态；失败需要可重试错误。",
-      "空状态只有一个“暂无数据”，没有下一步。",
-    ],
     anatomy: [
       "图标或视觉锚点。",
       "标题说明当前没有内容。",
@@ -471,14 +397,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--muted", "--surface-soft", "space.lg"],
   },
   dialog: {
-    whenToUse: [
-      "需要用户在当前上下文中完成一个聚焦任务。",
-      "需要阻止背景操作，并在完成后返回原触发点。",
-    ],
-    avoid: [
-      "承载长篇页面或嵌套多个弹层。",
-      "用遮罩掩盖异步提交结果，或忙碌时允许误关闭。",
-    ],
     anatomy: [
       "标题与说明提供上下文。",
       "正文承载表单或决策内容。",
@@ -537,14 +455,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     ],
   },
   "confirm-dialog": {
-    whenToUse: [
-      "删除、覆盖、解绑或其他不可逆动作。",
-      "需要明确说明后果，并让用户主动确认。",
-    ],
-    avoid: [
-      "每次保存都要求确认，造成确认疲劳。",
-      "确认失败后关闭弹层，丢失错误上下文。",
-    ],
     anatomy: [
       "标题指出对象和动作。",
       "说明文字描述不可逆影响。",
@@ -577,11 +487,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--danger", "--danger-soft", "focus.width"],
   },
   "action-menu": {
-    whenToUse: [
-      "收纳卡片或工具栏中的次要操作。",
-      "需要复选项、单选组或带说明的菜单项。",
-    ],
-    avoid: ["把唯一主操作藏进菜单。", "用菜单替代一组需要同时比较的筛选器。"],
     anatomy: [
       "触发器有明确名称。",
       "菜单项按动作、状态和分组组织。",
@@ -618,14 +523,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--surface", "--shadow", "radius.control"],
   },
   tabs: {
-    whenToUse: [
-      "在同一上下文中切换对等视图或内容面板。",
-      "标签数量可控，用户可以快速比较几个视图。",
-    ],
-    avoid: [
-      "把页面导航伪装成标签页；导航应使用链接与当前路径。",
-      "承载步骤流程或大量不可预测的标签。",
-    ],
     anatomy: [
       "tablist 提供整体名称。",
       "每个 tab 关联一个 panel。",
@@ -667,14 +564,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--accent", "--accent-soft", "--line", "motion.fast"],
   },
   table: {
-    whenToUse: [
-      "展示需要按列比较的结构化数据。",
-      "需要保留原生 table 的行列语义和表头关联。",
-    ],
-    avoid: [
-      "把表格用于纯卡片浏览或单列列表。",
-      "在窄屏强行压缩列，导致文字无法阅读。",
-    ],
     anatomy: [
       "caption 描述表格目的。",
       "TableHead 通过 scope 关联列或行。",
@@ -716,14 +605,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--surface-soft", "--line", "--muted", "space.sm"],
   },
   "app-shell": {
-    whenToUse: [
-      "构建产品级应用外壳，统一侧栏、顶部区域和主内容。",
-      "需要跨页面复用导航、账号入口和内容边界。",
-    ],
-    avoid: [
-      "认证页或单页任务也套完整应用外壳。",
-      "把路由策略、权限判断和业务导航数据写进公共壳。",
-    ],
     anatomy: [
       "侧栏承载产品级导航。",
       "主区域承载页面标题、内容和滚动。",
@@ -760,14 +641,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--canvas", "--surface", "--line", "44px touch target"],
   },
   "form-dialog": {
-    whenToUse: [
-      "用字段定义创建或编辑一项结构化资源。",
-      "需要表单校验、错误聚焦、异步提交和可选评审步骤。",
-    ],
-    avoid: [
-      "只有一个字段的轻量操作，可直接在页面内完成。",
-      "超长、需要多阶段导航的业务流程，应使用独立页面。",
-    ],
     anatomy: [
       "字段描述驱动字段渲染。",
       "提交按钮表达唯一主操作。",
@@ -806,14 +679,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--danger", "--line", "radius.dialog", "motion.base"],
   },
   "auth-layout": {
-    whenToUse: [
-      "登录、注册或身份服务跳转等待页面。",
-      "需要把产品说明、主表单和辅助入口放在可信布局中。",
-    ],
-    avoid: [
-      "账户设置页使用认证落地布局。",
-      "把 OAuth 客户端、会话恢复或重定向逻辑塞进展示组件。",
-    ],
     anatomy: [
       "品牌或产品上下文由宿主提供。",
       "表单与进度状态占据主内容。",
@@ -860,14 +725,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     ],
   },
   "account-settings": {
-    whenToUse: [
-      "展示当前账户资料、访问方式和安全操作。",
-      "需要把密码、OAuth、API Key 和退出动作组合在一个页面。",
-    ],
-    avoid: [
-      "把身份运行时、令牌存储或权限判断写进组件。",
-      "资料未就绪时推断绑定状态或开放敏感操作。",
-    ],
     anatomy: [
       "资料区显示身份与当前访问方式。",
       "安全区承载改密、绑定和解绑。",
@@ -901,14 +758,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--line", "--danger", "space.lg", "44px touch target"],
   },
   "chat-page": {
-    whenToUse: [
-      "组合对话历史、消息记录和输入框的完整页面外壳。",
-      "需要宽屏侧栏与窄屏抽屉的统一聊天布局。",
-    ],
-    avoid: [
-      "把模型调用、工具执行、上传或持久化逻辑放进页面组件。",
-      "在对话页面里复制已有 ChatThread 或 ChatComposer。",
-    ],
     anatomy: [
       "sidebar 承载会话导航。",
       "主列承载标题、记录、运行提示和输入。",
@@ -950,14 +799,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--surface", "--line", "48rem reading column", "motion.fast"],
   },
   "chat-composer": {
-    whenToUse: [
-      "输入消息、附加文件或语音，并触发一次对话发送。",
-      "需要把输入、工具选择和运行动作组合在同一个编辑区。",
-    ],
-    avoid: [
-      "把真实上传、转写、模型调用和权限判断写进展示组件。",
-      "让输入框在错误或运行中悄悄清空用户草稿。",
-    ],
     anatomy: [
       "可编辑输入区承载草稿。",
       "附件、模型和语音等工具保持可达但不抢主操作。",
@@ -1025,14 +866,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     ],
   },
   "chat-thread": {
-    whenToUse: [
-      "按顺序呈现用户消息、助手回复、工具活动和批准状态。",
-      "需要把不同类型内容放在统一阅读列中。",
-    ],
-    avoid: [
-      "把工具原始日志直接倾倒给用户。",
-      "用静态 transcript 假装它是可交互的聊天运行时。",
-    ],
     anatomy: [
       "消息按角色和顺序组织。",
       "活动与回复共享阅读列但保持语义差异。",
@@ -1074,14 +907,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--ink", "--muted", "48rem reading column", "space.lg"],
   },
   "chat-activity": {
-    whenToUse: [
-      "表达工具执行、计划步骤、探索和命令输出等过程状态。",
-      "需要让用户理解系统正在做什么，而不是只显示一个旋转图标。",
-    ],
-    avoid: [
-      "展示内部堆栈、密钥或未经整理的命令输出。",
-      "把失败的活动伪装成已完成。",
-    ],
     anatomy: [
       "活动标题说明动作。",
       "状态和耗时提供进度上下文。",
@@ -1119,14 +944,6 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
     tokens: ["--success", "--danger", "--warning", "radius.panel"],
   },
   "load-state": {
-    whenToUse: [
-      "把查询的 pending、error、refetch 和成功内容收敛为一致状态边界。",
-      "页面需要稳定的加载骨架与可重试错误。",
-    ],
-    avoid: [
-      "在公共组件里创建查询客户端或缓存。",
-      "把空结果与错误混为同一种状态。",
-    ],
     anatomy: [
       "isPending 显示 LoadingRows。",
       "isError 显示可重试 ErrorNotice。",

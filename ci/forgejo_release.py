@@ -68,39 +68,76 @@ class Forgejo:
         return json.loads(self.read(route, MAX_JSON, "application/json"))
 
 
-def choose_run(runs, repo, phase, commit, tag):
-    release = phase == "release"
-    workflow = "release.yml" if release else "ci.yml"
-    refs = (tag, "refs/tags/" + tag) if release else ("main", "refs/heads/main")
+def matching_runs(runs, repo, phase, commit, tag, current_run_id=None):
+    is_release = phase in ("release", "current-release")
+    workflow = "release.yml" if is_release else "ci.yml"
+    refs = (tag, "refs/tags/" + tag) if is_release else ("main", "refs/heads/main")
+    if phase == "current-release":
+        require(positive(current_run_id), "Missing Forgejo current run ID")
     project_id = PROJECTS[repo][0]
     candidates = []
     for run in runs:
         identity = run.get("repository") or {}
+        if phase == "branch":
+            status_ok = run.get("status") == "success"
+            id_ok = True
+        elif phase == "current-release":
+            status_ok = run.get("status") in ("running", "waiting", "in_progress", "success")
+            id_ok = run.get("id") == current_run_id
+        else:
+            allowed_statuses = ("success", "failure") if repo == "ui/selfui" else ("success",)
+            status_ok = run.get("status") in allowed_statuses
+            id_ok = not positive(current_run_id) or run.get("id") != current_run_id
         if (identity.get("id") == project_id and identity.get("full_name") == repo
                 and run.get("commit_sha") == commit and run.get("workflow_id") == workflow
-                and run.get("prettyref") in refs and run.get("status") == "success"
+                and run.get("prettyref") in refs and status_ok and id_ok
                 and run.get("event") == "push" and not run.get("is_ref_deleted")
                 and not run.get("is_fork_pull_request") and positive(run.get("id"))):
             candidates.append(run)
+    return candidates
+
+
+def choose_run(runs, repo, phase, commit, tag, current_run_id=None):
+    is_release = phase in ("release", "current-release")
+    workflow = "release.yml" if is_release else "ci.yml"
+    candidates = matching_runs(runs, repo, phase, commit, tag, current_run_id=current_run_id)
     require(candidates, f"No successful Forgejo {workflow} push for the exact commit and ref")
     return max(candidates, key=lambda run: run["id"])
 
 
-def artifact_source(api, repo, phase, commit, tag):
+def artifact_source(api, repo, phase, commit, tag, current_run_id=None):
     run_path = "/actions/runs?" + urlencode({"head_sha": commit, "limit": 50})
     payload = api.json(run_path)
-    run = choose_run(payload["workflow_runs"], repo, phase, commit, tag)
-    run_id = run["id"]
-    jobs = api.json(f"/actions/runs/{run_id}/jobs")
     handle = "CI" if phase == "branch" else "Publish"
-    require(any(job.get("name") == handle and job.get("status") == "success" for job in jobs),
-            f"Forgejo run {run_id} does not contain the successful {handle} job")
     name = PROJECTS[repo][1 if phase == "branch" else 2]
-    artifacts = api.json(f"/actions/runs/{run_id}/artifacts")
-    matches = [a for a in artifacts if a.get("run_id") == run_id and a.get("name") == name
-               and a.get("expired") is False and positive(a.get("id"))]
-    require(len(matches) == 1, f"Forgejo run {run_id} has no unambiguous available {name} artifact")
-    return run_id, matches[0]["id"]
+    if phase in ("branch", "current-release"):
+        run = choose_run(payload["workflow_runs"], repo, phase, commit, tag, current_run_id=current_run_id)
+        run_id = run["id"]
+        jobs = api.json(f"/actions/runs/{run_id}/jobs")
+        require(any(job.get("name") == handle and job.get("status") == "success" for job in jobs),
+                f"Forgejo run {run_id} does not contain the successful {handle} job")
+        artifacts = api.json(f"/actions/runs/{run_id}/artifacts")
+        matches = [a for a in artifacts if a.get("run_id") == run_id and a.get("name") == name
+                   and a.get("expired") is False and positive(a.get("id"))]
+        require(len(matches) == 1, f"Forgejo run {run_id} has no unambiguous available {name} artifact")
+        return run_id, matches[0]["id"]
+    candidates = sorted(
+        matching_runs(payload["workflow_runs"], repo, phase, commit, tag, current_run_id=current_run_id),
+        key=lambda run: run["id"],
+        reverse=True,
+    )
+    require(candidates, "No successful Forgejo release.yml push for the exact commit and ref")
+    for run in candidates:
+        run_id = run["id"]
+        jobs = api.json(f"/actions/runs/{run_id}/jobs")
+        if not any(job.get("name") == handle and job.get("status") == "success" for job in jobs):
+            continue
+        artifacts = api.json(f"/actions/runs/{run_id}/artifacts")
+        matches = [a for a in artifacts if a.get("run_id") == run_id and a.get("name") == name
+                   and a.get("expired") is False and positive(a.get("id"))]
+        require(len(matches) == 1, f"Forgejo run {run_id} has no unambiguous available {name} artifact")
+        return run_id, matches[0]["id"]
+    raise Failure(f"No Forgejo release.yml push run contains the successful {handle} job")
 
 
 def archive_members(archive):
@@ -230,10 +267,19 @@ def main(phase):
             restore_members(archive, Path(folder), repo, "branch", commit, project_version())
         print(f"Read-only preflight: verified Forgejo push run {run_id}, artifact {artifact_id}, {len(data)} bytes")
         return
-    require(phase in ("branch", "release"), "Unknown restoration stage")
+    require(phase in ("branch", "release", "current-release"), "Unknown restoration stage")
     tag = verify_checkout(repo, ref, commit, token)
-    run_id, artifact_id = artifact_source(api, repo, phase, commit, tag)
-    require(str(run_id) != os.environ.get("FORGEJO_RUN_ID"), "A job cannot provide its own upstream release proof")
+    run_id_env = os.environ.get("FORGEJO_RUN_ID", "")
+    if phase == "current-release":
+        require(re.fullmatch(r"[1-9][0-9]*", run_id_env), "Missing Forgejo current run ID")
+        current_run_id = int(run_id_env)
+        run_id, artifact_id = artifact_source(api, repo, "current-release", commit, tag, current_run_id=current_run_id)
+        restore_phase = "release"
+    else:
+        current_run_id = int(run_id_env) if re.fullmatch(r"[1-9][0-9]*", run_id_env) else None
+        run_id, artifact_id = artifact_source(api, repo, phase, commit, tag, current_run_id=current_run_id)
+        require(str(run_id) != run_id_env, "A job cannot provide its own upstream release proof")
+        restore_phase = phase
     parent = Path("artifacts")
     destination = parent / "ci"
     require(not parent.is_symlink() and not os.path.lexists(destination), "Artifact destination must be fresh")
@@ -245,7 +291,7 @@ def main(phase):
         output = temp / "checked"
         output.mkdir()
         with zipfile.ZipFile(archive) as reader:
-            restore_members(reader, output, repo, phase, commit, tag)
+            restore_members(reader, output, repo, restore_phase, commit, tag)
         if phase == "branch":
             (output / "source-ci.json").write_text(json.dumps(branch_receipt(repo, commit, run_id, artifact_id),
                                                               indent=2) + "\n", encoding="utf-8")
@@ -255,7 +301,7 @@ def main(phase):
 
 if __name__ == "__main__":
     try:
-        require(len(sys.argv) == 2, "Require branch, release or probe")
+        require(len(sys.argv) == 2, "Require branch, release, current-release or probe")
         main(sys.argv[1])
     except (ValueError, TypeError, KeyError, OSError, AttributeError, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
         sys.exit(f"Forgejo release blocked: {exc}")

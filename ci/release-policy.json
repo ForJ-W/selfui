@@ -4,7 +4,7 @@
   "strategy": "main",
   "releaseTagPrefix": "",
   "releaseTagImmutable": true,
-  "automaticProductionDeployment": false,
+  "automaticProductionDeployment": true,
   "retention": {
     "ordinaryDays": 7,
     "successfulPerActiveJobBranch": 3,
@@ -15,6 +15,6 @@
   "historicalTags": "preserve; never recreate aliases",
   "cleanup": "only reviewed merged inactive branches; no history rewrite",
   "publishJobConfigured": true,
-  "releaseVerification": "Real publication remains a separate authorized operation; no release performed by this change.",
+  "releaseVerification": "Pushing an exact X.Y.Z tag publishes packages and automatically deploys the static site upon publish success; creating/pushing a release tag remains an authorized operation.",
   "releaseTagSequence": "none; tag equals the committed X.Y.Z product version"
 }

@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from forgejo_release import Failure, choose_run, main, restore_members, verify_checkout
+from forgejo_release import Failure, artifact_source, choose_run, main, restore_members, verify_checkout
 
 SHA = "1" * 40
 
@@ -106,3 +106,86 @@ class ForgejoReleaseTests(unittest.TestCase):
                 restore_members(z, target, repo, "branch", SHA, "1.0.13")
                 self.assertEqual((target / "bundle.tar.gz").read_bytes(), data)
                 self.assertEqual({x.name for x in target.iterdir()}, {"artifact.json", "bundle.tar.gz"})
+
+    def test_current_release_selects_only_matching_running_tag_push_run(self):
+        repo = "ui/selfui"
+        matching = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running")
+        other_id = run(repo, 46, run_id=21, workflow_id="release.yml", prettyref="1.1.19", status="running")
+        dispatch = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running",
+                       event="workflow_dispatch")
+        wrong_tag = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.18", status="running")
+        failed = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="failure")
+        self.assertEqual(
+            choose_run([other_id, matching], repo, "current-release", SHA, "1.1.19", current_run_id=20)["id"],
+            20,
+        )
+        for bad in (other_id, dispatch, wrong_tag, failed):
+            with self.assertRaises(Failure):
+                choose_run([bad], repo, "current-release", SHA, "1.1.19", current_run_id=20)
+        with self.assertRaises(Failure):
+            choose_run([matching], repo, "current-release", SHA, "1.1.19", current_run_id=None)
+
+    def test_current_release_requires_successful_publish_job(self):
+        repo = "ui/selfui"
+        current = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running")
+
+        class FakeApi:
+            def __init__(self, publish_status):
+                self.publish_status = publish_status
+
+            def json(self, route):
+                if route.startswith("/actions/runs?"):
+                    return {"workflow_runs": [current]}
+                if route == "/actions/runs/20/jobs":
+                    return [{"name": "Publish", "status": self.publish_status}]
+                if route == "/actions/runs/20/artifacts":
+                    return [{"id": 99, "run_id": 20, "name": "selfui-release", "expired": False}]
+                raise AssertionError(route)
+
+        self.assertEqual(
+            artifact_source(FakeApi("success"), repo, "current-release", SHA, "1.1.19", current_run_id=20),
+            (20, 99),
+        )
+        for bad_status in ("failure", "running"):
+            with self.assertRaises(Failure):
+                artifact_source(FakeApi(bad_status), repo, "current-release", SHA, "1.1.19", current_run_id=20)
+
+    def test_manual_release_retry_recovers_after_failed_deploy_but_skips_failed_publish(self):
+        repo = "ui/selfui"
+        publish_ok_deploy_failed = run(repo, 46, run_id=20, workflow_id="release.yml",
+                                       prettyref="1.1.19", status="failure")
+        publish_failed = run(repo, 46, run_id=21, workflow_id="release.yml",
+                             prettyref="1.1.19", status="failure")
+        current_run = run(repo, 46, run_id=22, workflow_id="release.yml",
+                          prettyref="1.1.19", status="running")
+
+        class FakeApi:
+            def __init__(self, runs):
+                self.runs = runs
+
+            def json(self, route):
+                if route.startswith("/actions/runs?"):
+                    return {"workflow_runs": self.runs}
+                if route == "/actions/runs/21/jobs":
+                    return [{"name": "Publish", "status": "failure"}]
+                if route == "/actions/runs/20/jobs":
+                    return [{"name": "Publish", "status": "success"}, {"name": "Deploy SelfUI static site", "status": "failure"}]
+                if route == "/actions/runs/20/artifacts":
+                    return [{"id": 88, "run_id": 20, "name": "selfui-release", "expired": False}]
+                raise AssertionError(route)
+
+        self.assertEqual(
+            artifact_source(
+                FakeApi([publish_ok_deploy_failed, publish_failed, current_run]),
+                repo,
+                "release",
+                SHA,
+                "1.1.19",
+                current_run_id=22,
+            ),
+            (20, 88),
+        )
+        with self.assertRaises(Failure):
+            artifact_source(FakeApi([publish_failed, current_run]), repo, "release", SHA, "1.1.19", current_run_id=22)
+        with self.assertRaises(Failure):
+            artifact_source(FakeApi([current_run]), repo, "release", SHA, "1.1.19", current_run_id=22)

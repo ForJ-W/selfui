@@ -847,7 +847,7 @@ it("keeps the Chat browsing context when switching tabs and devices, including o
   post.mockRestore();
 });
 
-it("links a feature to canonical public components and back without duplicating their docs", async () => {
+it("links a feature to canonical public components without duplicating their docs", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/application/ai-agent/chat");
   const { container } = render(<App />);
@@ -863,13 +863,7 @@ it("links a feature to canonical public components and back without duplicating 
   );
   expect(container.querySelector('[role="region"][aria-label="SelfUI Chat"]')).toBeNull();
   expect(container.querySelector('[data-public-capability="chat-composer"]')).not.toBeNull();
-  const usedBy = screen.getByRole("region", { name: "使用此公共能力的应用功能" });
-  await user.click(within(usedBy).getByRole("link", { name: "AI-Agent / Chat" }));
-  await screen.findByRole(
-    "heading",
-    { level: 1, name: "Chat" },
-    lazyRouteWait,
-  );
+  expect(screen.queryByRole("region", { name: "使用此公共能力的应用功能" })).toBeNull();
 });
 
 it("opens a public component document from a hash deep link", async () => {
@@ -1330,15 +1324,30 @@ it("renders the public foundations and richer capability guidance", async () => 
     ),
   ).toBeVisible();
   expect(
-    screen.getByRole("heading", { level: 2, name: "何时使用" }),
+    screen.getByRole("button", { name: "复制 Button 导入语句" }),
+  ).toBeVisible();
+  expect(screen.getByRole("tab", { name: "预览" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 2, name: "属性与参数" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("heading", { level: 2, name: "结构与状态" }),
+    screen.getByRole("heading", { level: 2, name: "使用注意" }),
   ).toBeVisible();
+
+  expect(screen.queryByRole("navigation", { name: "本页章节" })).toBeNull();
   expect(
-    screen.getByRole("heading", { level: 2, name: "多端实现" }),
-  ).toBeVisible();
-  expect(
-    screen.getByRole("heading", { level: 2, name: "组合配方" }),
-  ).toBeVisible();
+    screen.queryByRole("region", { name: "使用此公共能力的应用功能" }),
+  ).toBeNull();
+  for (const removedHeading of [
+    "何时使用",
+    "结构与状态",
+    "交互与响应式",
+    "多端实现",
+    "组合配方",
+    "安装与导入",
+  ]) {
+    expect(
+      screen.queryByRole("heading", { level: 2, name: removedHeading }),
+    ).toBeNull();
+  }
 });

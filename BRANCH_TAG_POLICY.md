@@ -28,11 +28,11 @@
 - 发版只允许指向 `main` 的精确 commit，并必须通过该提交的分支 CI；tag 必须与提交中的正式版本及本仓发布策略一致。
 - 已发布 tag 不覆盖、不移动、不复用、不删除；测试重试、部署和回滚使用 build ID 或镜像 digest。
 - 发布复用同一提交已验证的分支构建或产物，核对 tag、精确 commit、长期分支祖先关系、版本和 SHA256/digest；无法核验时失败关闭。
-- tag 发布不等于生产部署；生产部署始终需要单独明确授权。
+- 推送正式 `X.Y.Z` tag 会自动执行 npm 发版，并在 `publish` 成功后自动触发生产静态站部署；创建和推送发行 tag 本身仍需单独明确授权。
 
 ## CI 对应关系
 
 - Forgejo Actions `.forgejo/workflows/ci.yml`：`main` 的 `push` 运行 `ci`（`p60-termux`）。手动重跑仅供排障，不能作为正式发布凭据。
-- Forgejo Actions `.forgejo/workflows/release.yml`：正式 `X.Y.Z` tag 的 `push` 运行 `publish`（`p60-termux`），只提升同一提交在 `main` 上成功的 CI 归档，不重新构建。
-- `main` 上手动运行 `operation=probe` 仅验证归档与现有执行/部署线路。生产只对已发布的精确 tag 手动运行 `operation=deploy` 并设置 `confirm_production=true`；打 tag 不会执行部署。
+- Forgejo Actions `.forgejo/workflows/release.yml`：正式 `X.Y.Z` tag 的 `push` 先运行 `publish`（`p60-termux`），只提升同一提交在 `main` 上成功的 CI 归档，不重新构建；`publish` 成功后自动串联运行 `deploy`（`p60-termux`）更新生产静态站。
+- `main` 上手动运行 `operation=probe` 仅验证归档与现有执行/部署线路。若自动部署失败，可在已发布的精确 tag 上手动运行 `operation=deploy` 并设置 `confirm_production=true` 重试部署。
 - `.onedev-buildspec.yml` 仅供历史查阅，不是构建、发布或上线入口。其他临时分支、PR 和本地构建不触发正式发布。

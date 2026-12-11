@@ -47,13 +47,13 @@ it("documents every public capability with import, usage and API metadata", () =
 });
 
 it("keeps editorial depth complete and internally linked", () => {
-  const enriched = componentDocs.filter((doc) => doc.whenToUse?.length);
+  const enriched = componentDocs.filter(
+    (doc) => doc.anatomy?.length || doc.states?.length,
+  );
   expect(enriched.length).toBeGreaterThanOrEqual(20);
 
   for (const doc of componentDocs) {
     for (const key of [
-      "whenToUse",
-      "avoid",
       "anatomy",
       "accessibility",
       "responsive",

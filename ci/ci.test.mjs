@@ -236,7 +236,7 @@ test("产物校验检查实际字节而不是只相信清单", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
-test("Forgejo promotes only the verified tag artifact and deploys it on explicit dispatch", async () => {
+test("Forgejo promotes only the verified tag artifact and deploys on tag push with manual retry", async () => {
   const branch = await readFile(".forgejo/workflows/ci.yml", "utf8");
   const release = await readFile(".forgejo/workflows/release.yml", "utf8");
   assert.match(branch, /bash \.\/ci\/run\.sh ci/);
@@ -251,11 +251,22 @@ test("Forgejo promotes only the verified tag artifact and deploys it on explicit
   assert.match(publish, /REGISTRY_ACCESS_TOKEN:\s*\$\{\{ secrets\.REGISTRY_ACCESS_TOKEN \}\}/);
   assert.doesNotMatch(release, /FORGEJO_ARTIFACT_TOKEN|secrets\.SELFUI_NPM_TOKEN/);
   assert.doesNotMatch(publish, /npm (ci|run verify|run build)|run\.sh ci/);
+  assert.match(deploy, /needs: \[publish\]/);
+  assert.match(deploy, /!cancelled\(\)/);
+  assert.match(
+    deploy,
+    /github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\) && needs\.publish\.result == 'success'/,
+  );
   assert.match(deploy, /github\.event_name == 'workflow_dispatch'/);
   assert.match(deploy, /inputs\.confirm_production == true/);
-  assert.match(deploy, /SELFUI_CONFIRM_PRODUCTION: \$\{\{ inputs\.confirm_production \}\}/);
+  assert.match(deploy, /needs\.publish\.result == 'skipped'/);
+  assert.match(
+    deploy,
+    /SELFUI_CONFIRM_PRODUCTION: \$\{\{ github\.event_name == 'push' && 'true' \|\| inputs\.confirm_production \}\}/,
+  );
   const launcher = await readFile("ci/deploy.mjs", "utf8");
   assert.match(launcher, /process\.env\.SELFUI_CONFIRM_PRODUCTION,\s*"true"/);
+  assert.match(deploy, /forgejo_release\.py current-release/);
   assert.match(deploy, /forgejo_release\.py release/);
   assert.match(deploy, /node ci\/deploy\.mjs/);
   assert.doesNotMatch(deploy, /REGISTRY_ACCESS_TOKEN|node ci\/publish\.mjs/);

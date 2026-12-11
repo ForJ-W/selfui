@@ -406,8 +406,6 @@ export default function DocsIndexPage({
           doc.id,
           docCategory.label,
           docCategory.packageName,
-          ...(doc.whenToUse ?? []),
-          ...(doc.avoid ?? []),
           ...(doc.accessibility ?? []),
           ...(doc.tokens ?? []),
         ].some((field) => field.toLowerCase().includes(needle));
@@ -536,9 +534,6 @@ export default function DocsIndexPage({
                         : "工具"}
                   </span>
                   <code>{docCategory.packageName}</code>
-                  {doc.whenToUse?.length ? (
-                    <span className="docs-index-card-signal">用法</span>
-                  ) : null}
                   {doc.nativeParity ? (
                     <span className="docs-index-card-signal">多端</span>
                   ) : null}
