@@ -100,7 +100,7 @@
   min-width: 0;
 }
 .lab-feature-links small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -148,7 +148,7 @@
 }
 .lab-capability-reference-list span,
 .lab-capability-reference-list small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.6;
 }
@@ -159,7 +159,7 @@
 }
 .lab-reference-empty {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   padding: 8px;
 }
 .lab-doc-collection-heading > a {

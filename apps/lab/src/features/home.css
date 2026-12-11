@@ -11,10 +11,53 @@
   --selfui-home-primary-ink: var(--accent-ink);
   --selfui-home-hero-accent: var(--selfui-home-primary);
   --selfui-home-hero-edge: var(--selfui-home-line);
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   overflow-x: clip;
   background: var(--selfui-home-paper);
   color: var(--selfui-home-ink);
+}
+
+.selfui-home-stage {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px 0 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 46%, rgba(32, 37, 43, 0.05), transparent 74%),
+    radial-gradient(circle at 12% 88%, rgba(203, 209, 216, 0.34), transparent 36%),
+    radial-gradient(circle at 90% 14%, rgba(226, 232, 240, 0.45), transparent 38%),
+    var(--selfui-home-paper);
+}
+
+.selfui-home-stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: radial-gradient(rgba(32, 37, 43, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  content: "";
+  pointer-events: none;
+}
+
+.selfui-home-stage::after {
+  position: absolute;
+  bottom: -260px;
+  left: -140px;
+  z-index: -1;
+  width: 640px;
+  height: 640px;
+  border: 1px solid rgba(32, 37, 43, 0.07);
+  border-radius: 50%;
+  box-shadow: 0 0 0 84px rgba(32, 37, 43, 0.028);
+  content: "";
+  pointer-events: none;
 }
 
 .selfui-home *,
@@ -59,10 +102,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 28px;
-  width: min(100%, 1360px);
-  min-height: 66px;
+  width: min(90vw, 1620px);
+  min-height: 64px;
   margin: 0 auto;
-  padding: 9px 28px;
+  padding: 9px 4px;
 }
 
 .selfui-home-brand {
@@ -102,7 +145,7 @@
   padding: 0 13px;
   border-radius: 8px;
   color: var(--selfui-home-muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: var(--weight-ui);
   transition:
     color 180ms var(--ease),
@@ -125,7 +168,7 @@
   border-radius: 8px;
   background: #20252b;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--weight-label);
   box-shadow: 0 1px 2px #11182712;
   transition:
@@ -144,20 +187,48 @@
 }
 
 .selfui-home-hero-shell {
-  padding: 12px 18px 0;
+  position: relative;
+  padding: 0;
+}
+
+.selfui-home-hero-shell::before,
+.selfui-home-hero-shell::after {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(32, 37, 43, 0.1) 12%,
+    rgba(32, 37, 43, 0.1) 88%,
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.selfui-home-hero-shell::before {
+  top: 52px;
+}
+
+.selfui-home-hero-shell::after {
+  bottom: 52px;
 }
 
 .selfui-home-hero {
   position: relative;
+  z-index: 1;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(520px, 1.1fr);
-  gap: clamp(44px, 5.4vw, 76px);
+  grid-template-columns: minmax(0, 0.92fr) minmax(540px, 1.08fr);
+  gap: clamp(36px, 4vw, 60px);
   align-items: center;
-  width: min(100%, 1512px);
-  min-height: clamp(660px, calc(100dvh - 170px), 790px);
+  width: min(90vw, 1620px);
+  min-height: clamp(580px, calc(90dvh - 110px), 740px);
   margin: 0 auto;
-  padding: clamp(58px, 7vw, 90px) clamp(32px, 5vw, 76px) 104px;
+  padding: clamp(40px, 4.2vw, 56px) clamp(36px, 4.2vw, 64px) 74px;
   overflow: hidden;
   border: 1px solid #e3e6e9;
   border-radius: 26px;
@@ -177,9 +248,11 @@
   color: #202124;
   box-shadow:
     0 1px 0 #ffffff inset,
-    0 0 0 1px #ffffff80 inset,
-    0 28px 70px #11182712;
+    0 0 0 1px #ffffff99 inset,
+    0 4px 12px rgba(17, 24, 39, 0.05),
+    0 32px 80px -12px rgba(17, 24, 39, 0.14);
 }
+
 .selfui-home-hero::before {
   position: absolute;
   z-index: -1;
@@ -222,9 +295,9 @@
   gap: 9px;
   color: #657080;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
 }
 
 .selfui-home-eyebrow > span {
@@ -237,22 +310,22 @@
 
 .selfui-home-eyebrow code {
   margin-left: 3px;
-  padding: 3px 6px;
+  padding: 3px 9px;
   border: 1px solid #cbd1d8;
   border-radius: 5px;
   color: #303842;
-  font-size: 8px;
+  font-size: 13px;
   letter-spacing: 0.04em;
 }
 
 .selfui-home-hero h1 {
-  max-width: 10ch;
-  margin: 26px 0 0;
+  max-width: none;
+  margin: 20px 0 0;
   color: #202124;
-  font-size: clamp(54px, 6.4vw, 92px);
-  font-weight: 680;
-  letter-spacing: -0.075em;
-  line-height: 0.94;
+  font-size: clamp(60px, 6.2vw, 88px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
   text-wrap: balance;
 }
 
@@ -262,19 +335,19 @@
 }
 
 .selfui-home-hero-description {
-  max-width: 54ch;
-  margin: 30px 0 0;
+  max-width: 44ch;
+  margin: 22px 0 0;
   color: #657080;
-  font-size: 15px;
-  line-height: 1.85;
+  font-size: 18px;
+  line-height: 1.75;
   text-wrap: pretty;
 }
 
 .selfui-home-hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 32px;
+  gap: 12px;
+  margin-top: 34px;
 }
 
 .selfui-home-action-primary,
@@ -283,10 +356,10 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 46px;
-  padding: 0 18px;
-  border-radius: 9px;
-  font-size: 12px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-size: 15px;
   font-weight: var(--weight-label);
   transition:
     background-color 180ms var(--ease),
@@ -323,15 +396,15 @@
 }
 
 .selfui-home-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 24px;
-  margin-top: 38px;
-  padding-top: 21px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 10px 28px;
+  margin-top: 40px;
+  padding-top: 22px;
   border-top: 1px solid #e3e6e980;
   color: #657080;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 13px;
 }
 
 .selfui-home-facts span {
@@ -341,14 +414,14 @@
 }
 
 .selfui-home-facts svg {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   color: #20252b;
 }
 
 .selfui-home-specimen {
   position: relative;
-  width: min(100%, 620px);
+  width: min(100%, 680px);
   min-width: 0;
   justify-self: end;
   overflow: hidden;
@@ -402,7 +475,7 @@
   flex: 1 1 auto;
   color: #a0a7b0;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   text-align: center;
 }
 
@@ -411,11 +484,11 @@
   border-color: #ffffff1f;
   background: #ffffff14;
   color: #dbe1e7;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .selfui-home-specimen-preview {
-  padding: clamp(22px, 3vw, 30px);
+  padding: clamp(26px, 3vw, 34px);
   background:
     radial-gradient(circle at 100% 0%, #eef2f5cc, transparent 38%), #ffffff;
   color: #303842;
@@ -436,15 +509,15 @@
 .selfui-home-specimen-heading small {
   color: #657080;
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
 }
 
 .selfui-home-specimen-heading h2 {
   margin: 0;
   color: #202124;
-  font-size: clamp(21px, 2.4vw, 29px);
+  font-size: clamp(24px, 2.6vw, 32px);
   font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1.12;
@@ -454,7 +527,7 @@
   min-height: 24px;
   border-color: #cbd1d8;
   background: #ffffffcc;
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .selfui-home-specimen-form {
@@ -469,7 +542,7 @@
   min-width: 0;
   gap: 7px;
   color: #657080;
-  font-size: 9px;
+  font-size: 13px;
   font-weight: 550;
 }
 
@@ -477,14 +550,14 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  height: 42px;
-  padding: 0 12px;
+  height: 46px;
+  padding: 0 14px;
   overflow: hidden;
   border: 1px solid #cbd1d8;
   border-radius: 8px;
   background: #ffffff;
   color: #202124;
-  font-size: 10px;
+  font-size: 14px;
   font-weight: 450;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -515,13 +588,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 13px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 1px solid #cbd1d8;
   border-radius: 7px;
   background: #ffffff;
   color: #303842;
-  font-size: 9px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -549,12 +622,12 @@
   gap: 12px;
   margin-bottom: 9px;
   color: #657080;
-  font-size: 8px;
+  font-size: 13px;
 }
 
 .selfui-home-specimen-progress strong {
   color: #303842;
-  font-size: 8px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -568,7 +641,7 @@
 }
 
 .selfui-home-specimen-progress .ui-progress-track {
-  height: 6px;
+  height: 7px;
   border: 0;
   background: #eef2f5;
   box-shadow: none;
@@ -590,16 +663,16 @@
   border-bottom: 1px solid #ffffff14;
   color: #9ba4af;
   font-family: var(--font-mono);
-  font-size: 7px;
-  letter-spacing: 0.09em;
+  font-size: 12px;
+  letter-spacing: 0.08em;
 }
 
 .selfui-home-specimen-code pre {
   margin: 0;
-  padding: 16px 17px 18px;
+  padding: 18px 20px 20px;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: clamp(9px, 1vw, 11px);
+  font-size: 14px;
   line-height: 1.7;
   white-space: pre-wrap;
 }
@@ -623,40 +696,70 @@
 .selfui-home-packages {
   position: relative;
   z-index: 2;
-  padding: 0 48px;
-  margin-top: -34px;
+  padding: 0;
+  margin-top: -36px;
+  border-top: 0;
+  background: transparent;
 }
 
 .selfui-home-packages-inner {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(100%, 1280px);
+  width: min(84vw, 1500px);
   margin: 0 auto;
   overflow: hidden;
   border: 1px solid var(--selfui-home-line);
-  border-radius: 13px;
-  background: color-mix(in srgb, var(--selfui-home-surface) 96%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--selfui-home-surface) 97%, transparent);
   box-shadow:
     0 1px 0 #ffffff inset,
-    0 16px 38px #1118270f;
+    0 18px 42px #11182712;
 }
 
 .selfui-home-package {
   display: grid;
   min-width: 0;
-  gap: 5px;
-  padding: 17px 18px;
+  gap: 6px;
+  padding: 20px 22px;
+  transition: background-color 160ms var(--ease);
+}
+
+.selfui-home-package:hover {
+  background: var(--selfui-home-paper);
 }
 
 .selfui-home-package + .selfui-home-package {
   border-left: 1px solid var(--selfui-home-line);
 }
 
+.selfui-home-package-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.selfui-home-package-head svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: var(--selfui-home-muted);
+  transition:
+    color 160ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.selfui-home-package:hover .selfui-home-package-head svg {
+  color: var(--selfui-home-ink);
+  transform: translate(1.5px, -1.5px);
+}
+
 .selfui-home-package code {
   overflow: hidden;
   color: #20252b;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -664,316 +767,7 @@
 
 .selfui-home-package span {
   color: var(--selfui-home-muted);
-  font-size: 9px;
-}
-
-.selfui-home-section-index {
-  color: var(--selfui-home-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-}
-
-.selfui-home-system {
-  width: min(100%, 1280px);
-  margin: 0 auto;
-  padding: 124px 28px 108px;
-}
-
-.selfui-home-system-copy {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.6fr);
-  gap: 64px;
-  align-items: end;
-  margin-top: 24px;
-}
-
-.selfui-home-system-copy h2 {
-  max-width: 14ch;
-  margin: 0;
-  font-size: clamp(40px, 5vw, 68px);
-  font-weight: 650;
-  letter-spacing: -0.065em;
-  line-height: 1.02;
-  text-wrap: balance;
-}
-
-.selfui-home-system-copy h2 span {
-  display: block;
-  color: #303842;
-}
-
-.selfui-home-system-copy p {
-  max-width: 46ch;
-  margin: 0 0 5px;
-  color: var(--selfui-home-muted);
-  font-size: 14px;
-  line-height: 1.8;
-  text-wrap: pretty;
-}
-
-.selfui-home-principles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 34px;
-  margin-top: 70px;
-}
-
-.selfui-home-principle {
-  padding-top: 19px;
-  border-top: 1px solid var(--selfui-home-line-strong);
-}
-
-.selfui-home-principle > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-home-principle > div span {
-  font-family: var(--font-mono);
-  font-size: 9px;
-}
-
-.selfui-home-principle svg {
-  width: 18px;
-  height: 18px;
-  color: var(--selfui-home-primary-ink);
-}
-
-.selfui-home-principle h3 {
-  margin: 27px 0 10px;
-  font-size: 19px;
-  font-weight: 630;
-  letter-spacing: -0.03em;
-}
-
-.selfui-home-principle p {
-  margin: 0;
-  color: var(--selfui-home-muted);
-  font-size: 12px;
-  line-height: 1.75;
-}
-
-.selfui-home-explore {
-  border-top: 1px solid var(--selfui-home-line);
-  border-bottom: 1px solid var(--selfui-home-line);
-  background: var(--selfui-home-surface);
-}
-
-.selfui-home-explore-inner {
-  width: min(100%, 1280px);
-  margin: 0 auto;
-  padding: 88px 28px 96px;
-}
-
-.selfui-home-explore header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 32px;
-  margin-bottom: 38px;
-}
-
-.selfui-home-explore h2 {
-  margin: 14px 0 0;
-  font-size: clamp(32px, 4vw, 52px);
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 1.06;
-}
-
-.selfui-home-entry-list {
-  border-top: 1px solid var(--selfui-home-line-strong);
-}
-
-.selfui-home-entry {
-  display: grid;
-  grid-template-columns: 42px 46px minmax(0, 1fr) auto 42px;
-  gap: 20px;
-  align-items: center;
-  min-height: 112px;
-  padding: 20px 16px;
-  border-bottom: 1px solid var(--selfui-home-line-strong);
-  color: var(--selfui-home-ink);
-  transition:
-    color 200ms var(--ease),
-    background-color 200ms var(--ease),
-    padding 200ms var(--ease);
-}
-
-.selfui-home-entry:hover {
-  padding-inline: 24px;
-  background: #303842;
-  color: #f7f9fb;
-}
-
-.selfui-home-entry-index {
-  color: var(--selfui-home-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  transition: color 200ms var(--ease);
-}
-
-.selfui-home-entry-icon {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid
-    color-mix(in srgb, var(--selfui-home-line-strong) 84%, transparent);
-  border-radius: 9px;
-  background: #ffffff;
-  transition:
-    border-color 200ms var(--ease),
-    background-color 200ms var(--ease);
-}
-
-.selfui-home-entry-icon svg {
-  width: 17px;
-  height: 17px;
-}
-
-.selfui-home-entry-copy {
-  display: grid;
-  min-width: 0;
-  gap: 6px;
-}
-
-.selfui-home-entry-copy strong {
-  font-size: 18px;
-  font-weight: 620;
-  letter-spacing: -0.025em;
-}
-
-.selfui-home-entry-copy small {
-  max-width: 58ch;
-  overflow: hidden;
-  color: var(--selfui-home-muted);
-  font-size: 11px;
-  line-height: 1.6;
-  text-overflow: ellipsis;
-  transition: color 200ms var(--ease);
-  white-space: nowrap;
-}
-
-.selfui-home-entry-meta {
-  color: var(--selfui-home-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  transition: color 200ms var(--ease);
-}
-
-.selfui-home-entry-arrow {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border-radius: 50%;
-  background: #ffffff;
-  transition:
-    background-color 200ms var(--ease),
-    transform 200ms var(--ease);
-}
-
-.selfui-home-entry-arrow svg {
-  width: 15px;
-  height: 15px;
-}
-
-.selfui-home-entry:hover .selfui-home-entry-index,
-.selfui-home-entry:hover .selfui-home-entry-copy small,
-.selfui-home-entry:hover .selfui-home-entry-meta {
-  color: #cbd1d8;
-}
-
-.selfui-home-entry:hover .selfui-home-entry-icon {
-  border-color: #ffffff24;
-  background: #ffffff0a;
-}
-
-.selfui-home-entry:hover .selfui-home-entry-arrow {
-  background: #f7f9fb;
-  color: #303842;
-  transform: translate(2px, -2px);
-}
-
-.selfui-home-footer {
-  background: #20252b;
-  color: #ffffff;
-}
-
-.selfui-home-footer-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 38px;
-  align-items: center;
-  width: min(100%, 1280px);
-  margin: 0 auto;
-  padding: 34px 28px;
-}
-
-.selfui-home-footer-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  min-width: 0;
-  min-height: 44px;
-}
-
-.selfui-home-footer-brand .selfui-mark {
-  width: 30px;
-  height: 30px;
-}
-
-.selfui-home-footer-brand > span {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.selfui-home-footer-brand .selfui-wordmark {
-  color: #f7f9fb;
-  font-size: 15px;
-}
-
-.selfui-home-footer-brand .selfui-wordmark > span {
-  color: #cbd1d8;
-}
-
-.selfui-home-footer-brand small {
-  color: #a0a7b0;
-  font-size: 9px;
-}
-
-.selfui-home-footer nav {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.selfui-home-footer nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 10px;
-  border-radius: 7px;
-  color: #cbd1d8;
-  font-size: 10px;
-}
-
-.selfui-home-footer nav a:hover {
-  background: #ffffff0a;
-  color: #ffffff;
-}
-
-.selfui-home-footer-inner > code {
-  color: #a0a7b0;
-  font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 13px;
 }
 
 @media (max-width: 1200px) {
@@ -985,50 +779,27 @@
   .selfui-home-specimen {
     width: 100%;
   }
-
-  .selfui-home-system-copy {
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 0.55fr);
-    gap: 42px;
-  }
 }
 
 @media (max-width: 980px) {
+  .selfui-home-stage {
+    justify-content: flex-start;
+  }
+
   .selfui-home-hero {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
-    padding-top: 66px;
-    padding-bottom: 100px;
+    padding-top: 52px;
+    padding-bottom: 84px;
   }
 
   .selfui-home-hero-copy {
     max-width: 720px;
   }
 
-  .selfui-home-hero h1 {
-    max-width: 12ch;
-  }
-
   .selfui-home-specimen {
     width: min(100%, 720px);
     justify-self: start;
-  }
-
-  .selfui-home-system-copy {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-
-  .selfui-home-principles {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-
-  .selfui-home-entry {
-    grid-template-columns: 38px 44px minmax(0, 1fr) 40px;
-  }
-
-  .selfui-home-entry-meta {
-    display: none;
   }
 }
 
@@ -1059,59 +830,23 @@
   }
 
   .selfui-home-hero-shell {
-    padding: 9px 9px 0;
+    padding: 0;
   }
 
   .selfui-home-hero {
-    padding-inline: 24px;
+    width: calc(100% - 24px);
+    padding: 40px 24px 64px;
     border-radius: 20px;
   }
 
   .selfui-home-packages {
-    padding-inline: 22px;
+    padding: 0;
   }
 
   .selfui-home-packages-inner {
+    width: calc(100% - 44px);
     grid-template-columns: repeat(5, minmax(170px, 1fr));
     overflow-x: auto;
-  }
-
-  .selfui-home-system,
-  .selfui-home-explore-inner,
-  .selfui-home-footer-inner {
-    padding-inline: 22px;
-  }
-
-  .selfui-home-system {
-    padding-top: 88px;
-    padding-bottom: 78px;
-  }
-
-  .selfui-home-explore-inner {
-    padding-top: 72px;
-    padding-bottom: 78px;
-  }
-
-  .selfui-home-entry {
-    grid-template-columns: 34px minmax(0, 1fr) 38px;
-    gap: 14px;
-    padding-inline: 10px;
-  }
-
-  .selfui-home-entry-icon {
-    display: none;
-  }
-
-  .selfui-home-entry-copy small {
-    white-space: normal;
-  }
-
-  .selfui-home-footer-inner {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .selfui-home-footer-inner > code {
-    display: none;
   }
 }
 
@@ -1125,15 +860,15 @@
   }
 
   .selfui-home-hero {
-    padding: 50px 20px 88px;
+    padding: 36px 20px 48px;
   }
 
   .selfui-home-hero h1 {
-    font-size: clamp(46px, 14vw, 62px);
+    font-size: clamp(36px, 11vw, 48px);
   }
 
   .selfui-home-hero-description {
-    margin-top: 24px;
+    margin-top: 16px;
   }
 
   .selfui-home-hero-actions {
@@ -1161,41 +896,11 @@
   }
 
   .selfui-home-specimen-code pre {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .selfui-home-packages {
-    padding-inline: 16px;
-  }
-
-  .selfui-home-system,
-  .selfui-home-explore-inner,
-  .selfui-home-footer-inner {
-    padding-inline: 18px;
-  }
-
-  .selfui-home-system-copy h2 {
-    font-size: 38px;
-  }
-
-  .selfui-home-explore header {
-    display: block;
-  }
-
-  .selfui-home-entry {
-    min-height: 100px;
-  }
-
-  .selfui-home-entry-copy strong {
-    font-size: 16px;
-  }
-
-  .selfui-home-footer-inner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .selfui-home-footer nav {
-    flex-wrap: wrap;
+    padding: 0;
   }
 }
+

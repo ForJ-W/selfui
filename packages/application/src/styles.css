@@ -244,7 +244,7 @@ textarea {
 .sf-list-head {
   padding-block: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   background: var(--surface-soft);
   border-radius: 12px 12px 0 0;
 }
@@ -286,7 +286,7 @@ textarea {
 .sf-row-main small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -302,7 +302,7 @@ textarea {
 .sf-list-footer {
   padding: 12px 20px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   border-top: 1px solid var(--line);
 }
 .sf-alert {
@@ -392,15 +392,31 @@ textarea {
 .sf-skip {
   position: fixed;
   left: 12px;
-  top: -80px;
+  top: 12px;
   z-index: 500;
-  padding: 12px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
   background: var(--ink);
   color: #fff;
   border-radius: 8px;
+  font-size: 13px;
 }
-.sf-skip:focus {
-  top: 12px;
+.sf-skip:focus,
+.sf-skip:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 10px 14px;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  opacity: 1;
+  pointer-events: auto;
 }
 .sf-progress {
   height: 5px;
@@ -545,10 +561,10 @@ a.sf-account-identity:hover,
     padding: 26px;
   }
   .sf-log {
-    font-size: 11px;
+    font-size: 12px;
   }
   .sf-row .ui-badge {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

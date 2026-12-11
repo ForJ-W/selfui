@@ -6,13 +6,7 @@ import {
   type RefObject,
 } from "react";
 import { Button, CopyValue, EmptyState, SearchField } from "@selfui/core";
-import {
-  ArrowRight,
-  MonitorSmartphone,
-  Palette,
-  ShieldCheck,
-  Workflow,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   categoryById,
   collectionById,
@@ -23,7 +17,6 @@ import {
 } from "../docs";
 import {
   docHref,
-  foundationsHref,
   type DemoPage,
 } from "../navigation";
 import type { PreviewPlatform } from "../docs/preview-platforms";
@@ -36,33 +29,6 @@ const publicCopy = {
   label: "公共",
   description: "独立定义的公共组件、hooks 与工具；应用只引用这些能力",
 };
-
-const foundationEntries = [
-  {
-    id: "principles",
-    label: "设计原则",
-    description: "先语义，后外观；同一契约，各自原生。",
-    icon: Workflow,
-  },
-  {
-    id: "tokens",
-    label: "语义 Token",
-    description: "颜色、间距、字体、圆角与动效的共同语言。",
-    icon: Palette,
-  },
-  {
-    id: "accessibility",
-    label: "可访问性",
-    description: "键盘、焦点、状态、触控和减少动画。",
-    icon: ShieldCheck,
-  },
-  {
-    id: "platforms",
-    label: "多端状态",
-    description: "Web、Windows、Android 与 Apple 的真实证据。",
-    icon: MonitorSmartphone,
-  },
-];
 
 /** Card width for demos that simply fill whatever frame they are given. */
 const FLUID_WIDTH = 820;
@@ -372,15 +338,12 @@ export default function DocsIndexPage({
   category,
   previewPlatform,
   onOpenDoc,
-  onOpenPage,
-  onOpenFoundation,
 }: {
   scope: DocsScope;
   category?: DocCategory;
   previewPlatform: PreviewPlatform;
   onOpenDoc: (id: string) => void;
-  onOpenPage: (page: DemoPage) => void;
-  onOpenFoundation?: (section?: string) => void;
+  onOpenPage?: (page: DemoPage) => void;
 }) {
   const [query, setQuery] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
@@ -421,15 +384,6 @@ export default function DocsIndexPage({
     onOpenDoc(id);
   };
 
-  const openFoundation = (
-    event: MouseEvent<HTMLAnchorElement>,
-    section?: string,
-  ) => {
-    event.preventDefault();
-    if (onOpenFoundation) onOpenFoundation(section);
-    else onOpenPage("foundations");
-  };
-
   return (
     <section className="docs-index" aria-label={copy.label}>
       <div className="docs-index-summary">
@@ -448,46 +402,6 @@ export default function DocsIndexPage({
           <small>{docs.length} 项</small>
         </div>
       </div>
-      {scope === "all" && !category && !needle && (
-        <section
-          className="docs-foundations-strip"
-          aria-labelledby="docs-foundations-title"
-        >
-          <header>
-            <div>
-              <span>PUBLIC FOUNDATION</span>
-              <h2 id="docs-foundations-title">先建立共同语言，再选择组件。</h2>
-              <p>
-                设计原则、语义 token、选型规则、可访问性、多端状态与可复制配方，
-                和应用能力一样只维护一份。
-              </p>
-            </div>
-            <a
-              href={foundationsHref()}
-              onClick={(event) => openFoundation(event)}
-            >
-              完整设计基础
-              <ArrowRight aria-hidden="true" />
-            </a>
-          </header>
-          <div className="docs-foundations-links">
-            {foundationEntries.map(({ id, label, description, icon: Icon }) => (
-              <a
-                key={id}
-                href={foundationsHref(id)}
-                onClick={(event) => openFoundation(event, id)}
-              >
-                <Icon aria-hidden="true" />
-                <span>
-                  <strong>{label}</strong>
-                  <small>{description}</small>
-                </span>
-                <ArrowRight aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
       {docs.length ? (
         <div
           className="docs-index-grid"
@@ -577,16 +491,6 @@ export default function DocsIndexPage({
           action={
             <div className="docs-index-empty-actions">
               <Button onClick={() => setQuery("")}>清除搜索</Button>
-              <Button
-                variant="ghost"
-                onClick={() =>
-                  onOpenFoundation
-                    ? onOpenFoundation()
-                    : onOpenPage("foundations")
-                }
-              >
-                查看设计基础
-              </Button>
             </div>
           }
         />

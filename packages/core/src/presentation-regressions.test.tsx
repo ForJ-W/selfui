@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CodeBlock, LoadingRows, ScrollArea } from "./index";
@@ -53,6 +53,37 @@ describe("shared typography", () => {
       expect(rule["letter-spacing"]).toBe("normal");
     });
   }
+
+  it("keeps every font-size at least 12px across packages and lab stylesheets", () => {
+    const cssFiles: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".css")) cssFiles.push(full);
+      }
+    };
+    walk(resolve("packages"));
+    walk(resolve("apps/lab/src"));
+
+    const violations: string[] = [];
+    for (const file of cssFiles) {
+      const stripped = readFileSync(file, "utf8").replace(
+        /\/\*[\s\S]*?\*\//g,
+        (comment) => comment.replace(/[^\n]/g, " "),
+      );
+      for (const match of stripped.matchAll(/font-size\s*:\s*([^;{}]+);/g)) {
+        for (const pxMatch of match[1].matchAll(/(\d+(?:\.\d+)?)px/g)) {
+          if (parseFloat(pxMatch[1]) < 12) {
+            const line =
+              stripped.slice(0, match.index ?? 0).split("\n").length;
+            violations.push(`${file}:${line}: font-size: ${match[1].trim()}`);
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });
 
 describe("fenced code snippet toolbar", () => {

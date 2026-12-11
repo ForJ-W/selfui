@@ -181,7 +181,7 @@
   line-height: 1.4;
 }
 .sf-chat-execution-group .sf-chat-disclosure-meta {
-  font-size: 11px;
+  font-size: 12px;
 }
 .sf-chat-execution-group .sf-chat-tool > .sf-chat-disclosure-body > .sf-chat-disclosure-body-content {
   margin-block: 1px 2px;
@@ -297,7 +297,7 @@
     margin-inline-end: auto;
   }
   .sf-chat-disclosure-meta {
-    font-size: 11px;
+    font-size: 12px;
   }
   .sf-chat-tool-title-wide {
     display: none;
@@ -400,7 +400,7 @@
   margin: 0;
   max-width: 9rem;
   padding: 2px 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 /* Command and output are independent hover/focus regions, not one card. */
 @media (hover: hover) and (pointer: fine) {
@@ -605,7 +605,7 @@
   border-radius: 10px;
   background: var(--surface-soft);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .sf-chat-image-activity-placeholder > svg {
   width: 20px;
@@ -858,7 +858,7 @@
 }
 .sf-chat-plan-count {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -945,7 +945,7 @@
 }
 .sf-chat-plan-detail {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

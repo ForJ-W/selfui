@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  categoryById,
   collectionById,
   collectionForDoc,
   componentDocs,
@@ -95,7 +94,6 @@ export default function ComponentDocPage({
   }
 
   const collection = collectionById(collectionForDoc(doc));
-  const category = categoryById(doc.category, collection.id);
   const relatedDocs = (doc.related ?? []).flatMap((relatedId) => {
     const related = docById.get(relatedId);
     return related ? [related] : [];
@@ -106,19 +104,11 @@ export default function ComponentDocPage({
   const position = categoryDocs.findIndex((item) => item.id === doc.id);
   const previous = categoryDocs[position - 1];
   const next = categoryDocs[position + 1];
-  const kindLabel =
-    doc.kind === "component" ? "组件" : doc.kind === "hook" ? "Hook" : "工具";
 
   return (
     <article className="docs-detail">
       <header className="ui-page-header docs-component-header">
         <div>
-          <div className="docs-component-eyebrow">
-            <Badge tone="neutral">{category.label}</Badge>
-            <span>{kindLabel}</span>
-            <code>{category.packageName}</code>
-            {doc.since && <span>自 {doc.since}</span>}
-          </div>
           <div className="docs-name-heading">
             <h1 tabIndex={-1}>{doc.name}</h1>
             <CopyValue

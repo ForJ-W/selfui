@@ -56,7 +56,7 @@ it("renders a documentation-first homepage without the canvas builder", () => {
   expect(
     screen.getByRole("heading", {
       level: 1,
-      name: /界面基础/,
+      name: /^SelfUI$/,
     }),
   ).toBeVisible();
   expect(screen.getByRole("link", { name: "SelfUI 首页" })).toBeVisible();
@@ -1207,9 +1207,9 @@ it("offers the same reference tree in the mobile directory and closes it after f
  await screen.findByRole("heading", { level: 1, name: "Chat" }, lazyRouteWait);
  await user.click(screen.getByRole("button", { name: "目录" }));
  const dialog = screen.getByRole("dialog", { name: "全部目录" });
- await user.click(within(dialog).getByRole("button", { name: /^包含的组件/ }));
- await user.click(within(dialog).getByRole("link", { name: "AI-Agent / Chat 引用 ChatComposer" }));
- await screen.findByRole("heading", { level: 1, name: "ChatComposer" }, lazyRouteWait);
+ await user.click(within(dialog).getByRole("button", { name: /^基础组件/ }));
+ await user.click(within(dialog).getByRole("link", { name: "Button" }));
+ await screen.findByRole("heading", { level: 1, name: "Button" }, lazyRouteWait);
  expect(screen.queryByRole("dialog", { name: "全部目录" })).toBeNull();
  const ids = [...container.querySelectorAll("[id]")].map((node) => node.id);
  expect(new Set(ids).size).toBe(ids.length);
@@ -1297,24 +1297,23 @@ it("unmounts the Web application preview and its state controls on a native plat
   expect(restored.closest("[data-feature-preview]")).not.toHaveAttribute("hidden");
 });
 
-it("renders the public foundations and richer capability guidance", async () => {
+it("renders the single-screen homepage and streamlined capability docs", async () => {
   window.history.replaceState(null, "", "#/public/foundations");
   const { unmount } = render(<App />);
 
   expect(
     await screen.findByRole(
       "heading",
-      { level: 1, name: /公共内容先解决判断/ },
+      { level: 1, name: /^SelfUI$/ },
       lazyRouteWait,
     ),
   ).toBeVisible();
+  expect(screen.queryByText(/界面基础，/)).toBeNull();
   expect(
-    screen.getByRole("heading", { level: 2, name: "语义 Token" }),
-  ).toBeVisible();
-  expect(
-    screen.getByRole("heading", { level: 2, name: "多端原生状态" }),
-  ).toBeVisible();
-  expect(screen.getAllByText("源码完成 · 待 Xcode").length).toBeGreaterThan(0);
+    screen.queryByRole("heading", { level: 2, name: "设计基础" }),
+  ).toBeNull();
+  expect(screen.queryByText("01 / SYSTEM")).toBeNull();
+  expect(screen.queryByText("02 / EXPLORE")).toBeNull();
 
   unmount();
   window.history.replaceState(null, "", "#/public/components/button");

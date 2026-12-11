@@ -6,7 +6,6 @@ import {
   pageHref,
   routeFromHash,
   docHref,
-  foundationsHref,
   publicHref,
   type DemoPage,
 } from "./navigation";
@@ -22,7 +21,6 @@ const Studio = lazy(() => import("./features/Studio"));
 const ComponentDocPage = lazy(() => import("./features/ComponentDocPage"));
 const DocsIndexPage = lazy(() => import("./features/DocsIndexPage"));
 const DirectoryPage = lazy(() => import("./features/DirectoryPage"));
-const FoundationsPage = lazy(() => import("./features/FoundationsPage"));
 const ApplicationFeaturePage = lazy(
   () => import("./features/ApplicationFeaturePage"),
 );
@@ -48,15 +46,6 @@ function Lab() {
     };
   }, []);
   useEffect(() => {
-    // A foundation section is a deep link. Its page owns the final scroll
-    // position after the route has rendered; resetting here would undo it.
-    if (
-      route.kind === "page" &&
-      route.page === "foundations" &&
-      route.foundationSection
-    ) {
-      return;
-    }
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
@@ -74,7 +63,10 @@ function Lab() {
   };
   const navigatePage = (page: DemoPage) => navigate(pageHref(page));
   const loading = <AppLoadingScreen variant="page" label="正在加载目录" />;
-  if (route.kind === "page" && route.page === "home")
+  if (
+    route.kind === "page" &&
+    (route.page === "home" || route.page === "foundations")
+  )
     return (
       <ScrollArea
         className="selfui-home-scroll"
@@ -85,7 +77,7 @@ function Lab() {
           transitionKey={routeKey}
           className="selfui-home-route"
         >
-          <HomePage onNavigate={navigatePage} />
+          <HomePage onNavigate={navigatePage} onNavigateHref={navigate} />
         </PageTransition>
       </ScrollArea>
     );
@@ -155,12 +147,6 @@ function Lab() {
                     scope="applications"
                     applicationId={route.applicationId}
                   />
-                ) : route.page === "foundations" ? (
-                  <FoundationsPage
-                    section={route.foundationSection}
-                    onOpenDoc={(id) => navigate(docHref(id))}
-                    onOpenDocs={() => navigatePage("public")}
-                  />
                 ) : route.page === "application" ? (
                   <DirectoryPage scope="applications" />
                 ) : ["public", "components", "tools"].includes(route.page) ? (
@@ -177,9 +163,6 @@ function Lab() {
                     previewPlatform={previewPlatform}
                     onOpenDoc={(id) => navigate(docHref(id))}
                     onOpenPage={navigatePage}
-                    onOpenFoundation={(section) =>
-                      navigate(foundationsHref(section))
-                    }
                   />
                 ) : (
                   <DirectoryPage />

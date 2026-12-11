@@ -610,7 +610,7 @@ describe("shared chat presentation contracts", () => {
       ),
     ).toMatchObject({
       "min-height": "24px",
-      "font-size": "11px",
+      "font-size": "12px",
       "line-height": "18px",
     });
   });
@@ -934,7 +934,7 @@ describe("shared chat presentation contracts", () => {
       declarations(activity, ".sf-chat-command-heading")["border-bottom"],
     ).toBe("0");
   });
-  it("retains full-width touch rows and 11px timing in a narrow chat container", () => {
+  it("retains full-width touch rows and 12px timing in a narrow chat container", () => {
     expect(declarations(narrowActivity, ".sf-chat-disclosure")).toMatchObject({
       "min-height": "44px",
       "padding-block": "8px",
@@ -944,7 +944,7 @@ describe("shared chat presentation contracts", () => {
     ).toBe("100%");
     expect(
       declarations(narrowActivity, ".sf-chat-disclosure-meta")["font-size"],
-    ).toBe("11px");
+    ).toBe("12px");
   });
 
   it("uses a block formatting context and source-matched heading/list-to-paragraph rhythm", () => {

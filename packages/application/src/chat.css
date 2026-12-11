@@ -221,7 +221,7 @@
   margin-left: auto;
 }
 .sf-chat-file-count {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   font-weight: normal;
 }
@@ -388,7 +388,7 @@
   gap: 10px;
   padding-top: 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .sf-chat-compose-caption:empty {
   display: none;
@@ -414,7 +414,7 @@
   display: block;
   text-align: end;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .sf-chat-plan-note {
   color: var(--muted);
@@ -531,7 +531,7 @@
 }
 .sf-chat-footnote {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .sf-chat-source-sheet .sf-chat-artifact {
   height: auto;
@@ -672,7 +672,7 @@
     min-height: 44px;
   }
   .sf-chat-configure-model {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 

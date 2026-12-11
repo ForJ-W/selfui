@@ -331,7 +331,7 @@
   padding-inline: 0;
   opacity: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   text-align: end;
   white-space: nowrap;
   transform: translateX(4px);
@@ -448,12 +448,12 @@
 }
 .sf-chat-suggestion-copy > small {
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .sf-chat-suggestion-picker code {
   flex: none;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 .sf-chat-suggestion-meta {
   flex: none;
@@ -461,5 +461,5 @@
   border-radius: 999px;
   background: var(--surface-soft);
   color: var(--muted);
-  font-size: 9.5px;
+  font-size: 12px;
 }

@@ -43,6 +43,10 @@
      generic monospace fallback for consistent filenames and comments. */
   --font-mono:
     "SFMono-Regular", Consolas, "Liberation Mono", Menlo, var(--font-cjk), monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
   --weight-ui: 500;
   --weight-label: 520;
   --weight-strong: 590;
@@ -497,7 +501,7 @@ code,
 .ui-date-weekdays {
   margin-bottom: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 .ui-date-weekdays span {
@@ -711,7 +715,7 @@ code,
 .ui-select-label {
   padding: 8px 11px 5px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--weight-label);
 }
 .ui-select-empty {
@@ -944,14 +948,14 @@ code,
   white-space: nowrap;
   border-radius: 6px;
   padding: 3px 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   font-weight: var(--weight-label);
 }
 .ui-badge[data-size="small"] {
   gap: 5px;
   padding: 2px 7px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .ui-badge[data-size="large"] {
   gap: 7px;
@@ -1046,7 +1050,7 @@ code,
   border-radius: 7px;
   background: var(--tag-bg);
   color: var(--tag-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--weight-label);
   line-height: 1.45;
   white-space: nowrap;
@@ -1056,7 +1060,7 @@ code,
   min-height: 22px;
   padding: 1px 6px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .ui-tag[data-size="large"] {
   gap: 7px;
@@ -1175,7 +1179,7 @@ code,
 .ui-eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.13em;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: var(--weight-strong);
   color: var(--muted);
   margin-bottom: 6px;
@@ -1252,7 +1256,7 @@ code,
 }
 .ui-pagination[data-size="small"] .ui-pagination-summary,
 .ui-pagination[data-size="small"] .ui-pagination-size {
-  font-size: 11px;
+  font-size: 12px;
 }
 .ui-pagination[data-size="small"] .ui-button-icon {
   width: 32px;
@@ -1826,7 +1830,7 @@ code,
   min-height: 30px;
   padding: 2px 8px 4px;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .ui-menu-label-action {
@@ -1876,7 +1880,7 @@ code,
 .ui-menu-item-description {
   overflow: hidden;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1891,7 +1895,7 @@ code,
 .ui-menu-item-trailing {
   flex: none;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   white-space: nowrap;
 }
@@ -2058,7 +2062,7 @@ code,
 }
 .ui-key-values[data-size="small"] dt,
 .ui-key-values[data-size="small"] dd {
-  font-size: 11px;
+  font-size: 12px;
 }
 .ui-key-values[data-size="large"] dt,
 .ui-key-values[data-size="large"] dd {
@@ -2467,7 +2471,7 @@ code,
   width: 24px;
   height: 24px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ui-avatar[data-size="large"] {
   width: 42px;
@@ -2785,7 +2789,7 @@ code,
   gap: 5px 9px;
   min-width: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .ui-statistic-trend {
@@ -2913,7 +2917,7 @@ code,
 }
 .ui-timeline-heading > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -3097,7 +3101,7 @@ code,
   background: #272e37;
   color: #cbd5e1;
   box-shadow: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ui-code-block-actions > .ui-button:not(.ui-code-block-tool):hover {
   border-color: #566273;
@@ -3135,7 +3139,7 @@ code,
 }
 .ui-code-block[data-size="small"] .ui-code-block-pre {
   padding: 12px 14px 14px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ui-code-block[data-size="large"] .ui-code-block-header {
   min-height: 50px;
@@ -3243,7 +3247,7 @@ code,
     padding-inline: 11px 4px;
   }
   .ui-code-block[data-variant="snippet"] .ui-code-block-language {
-    font-size: 11px;
+    font-size: 12px;
   }
   .ui-code-block[data-variant="snippet"] .ui-code-block-tool {
     width: 44px;
@@ -3320,8 +3324,8 @@ code,
 .ui-nav-group-head[aria-expanded="true"] { color: var(--ink); }
 .ui-nav-group-text { display: grid; min-width: 0; }
 .ui-nav-group-text strong { overflow: hidden; font-size: 13px; font-weight: var(--weight-label); text-overflow: ellipsis; white-space: nowrap; }
-.ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-sans); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.ui-nav-group-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 10px; font-weight: var(--weight-label); font-variant-numeric: tabular-nums; }
+.ui-nav-group-text small { overflow: hidden; margin-top: 1px; color: var(--muted); font-family: var(--font-sans); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ui-nav-group-count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding-inline: 5px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 12px; font-weight: var(--weight-label); font-variant-numeric: tabular-nums; }
 .ui-nav-group-chevron { width: 14px; height: 14px; color: var(--muted); transition: transform var(--motion-fast) var(--ease); }
 .ui-nav-group[data-expanded] > .ui-nav-group-head > .ui-nav-group-chevron { transform: rotate(180deg); }
 /* The group's own page is a row inside the panel, not a second hit target in
