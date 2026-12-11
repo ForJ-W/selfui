@@ -10,6 +10,7 @@ import {
   assertReleaseAncestry,
   assertTagTarget,
   npm as runNpm,
+  parseNpmViewOutput,
   sanitizedError,
   compareVersions,
   integrity,
@@ -422,4 +423,13 @@ test("发布必须读取正式标签与 main，并验证实际祖先", () => {
   assert(calls[1][1].includes("refs/heads/main:refs/heads/release-main"));
   assert(calls[2][1].includes("--is-ancestor"));
   assert.throws(() => assertReleaseAncestry("/tmp/test-source", "v1.0.0", commit, {}, () => {}));
+});
+
+test("首次发布尚无 latest 标签时，npm view 空输出视为未发布而非 JSON 解析失败", async () => {
+  assert.equal(parseNpmViewOutput(""), null);
+  assert.equal(parseNpmViewOutput("  \n "), null);
+  assert.deepEqual(parseNpmViewOutput('{"version":"1.1.22"}'), { version: "1.1.22" });
+  assert.throws(() => parseNpmViewOutput("not-json"), SyntaxError);
+  const publisher = await readFile("ci/publish.mjs", "utf8");
+  assert.match(publisher, /\bparseNpmViewOutput\b/);
 });

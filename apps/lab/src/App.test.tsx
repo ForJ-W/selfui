@@ -50,7 +50,8 @@ async function findStudio() {
   await screen.findByRole("tab", { name: "组件" }, lazyRouteWait);
 }
 
-it("renders a documentation-first homepage without the canvas builder", () => {
+it("renders a documentation-first homepage without the canvas builder", async () => {
+  const user = userEvent.setup();
   const { container } = render(<App />);
 
   expect(
@@ -64,6 +65,23 @@ it("renders a documentation-first homepage without the canvas builder", () => {
     "href",
     "/llms.txt",
   );
+  const carousel = screen.getByRole("region", { name: "应用效果轮播" });
+  expect(within(carousel).getByRole("button", { name: "AI 对话" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(within(carousel).getByRole("link", { name: /查看示例/ })).toHaveAttribute(
+    "href",
+    "#/application/ai-agent/chat",
+  );
+  await user.click(within(carousel).getByRole("button", { name: "登录认证" }));
+  expect(within(carousel).getByText("登录工作空间")).toBeVisible();
+  expect(within(carousel).getByRole("link", { name: /查看示例/ })).toHaveAttribute(
+    "href",
+    "#/application/authentication/sign-in",
+  );
+  await user.click(within(carousel).getByRole("button", { name: "账户中心" }));
+  expect(within(carousel).getByText("Example User")).toBeVisible();
   expect(container.querySelector(".selfui-home")).not.toBeNull();
   expect(container.querySelector(".selfui-home-scroll")).toHaveClass(
     "ui-scroll-area-vertical",

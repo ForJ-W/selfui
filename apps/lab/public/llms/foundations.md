@@ -1,6 +1,6 @@
 # SelfUI Design Foundations
 
-> Version: `1.1.21` · Web Foundations: https://selfui.shenmo.club/#/public/foundations
+> Version: `1.1.22` · Web Foundations: https://selfui.shenmo.club/#/public/foundations
 
 ## Design Principles
 
@@ -138,7 +138,7 @@ Web 使用 React DOM；Windows 使用 WinUI 3；Android 使用 Compose；Apple �
 
 ## Cross-Platform Token Contract (`native/contracts/tokens.json`)
 
-Contract version: `1.0.0` (source `1.1.21`).
+Contract version: `1.0.0` (source `1.1.22`).
 
 ### `colors`
 

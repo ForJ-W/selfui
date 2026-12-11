@@ -9,6 +9,7 @@ import {
   command,
   integrity,
   npm,
+  parseNpmViewOutput,
   publishRelease,
   registry,
   safePath,
@@ -74,7 +75,7 @@ try {
   };
   function lookup(name, version) {
     try {
-      return JSON.parse(
+      return parseNpmViewOutput(
         npm(["view", `${name}@${version}`, "--registry", registry, "--json"], {
           env,
           capture: true,

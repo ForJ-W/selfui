@@ -25,7 +25,7 @@ cd native/android
 ```
 
 Local verification: Kotlin compilation, unit tests, Debug/Release AAR builds and
-Android lint pass. The development artifact follows workspace version `1.1.21`.
+Android lint pass. The development artifact follows workspace version `1.1.22`.
 It is not yet published to Maven and has no production signing.
 
 ## Staging the live website preview

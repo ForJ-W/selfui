@@ -16,6 +16,12 @@ export const integrity = (bytes) =>
 export const jsonFile = async (file) =>
   JSON.parse(await readFile(file, "utf8"));
 
+export function parseNpmViewOutput(output) {
+  const trimmed = String(output ?? "").trim();
+  if (!trimmed) return null;
+  return JSON.parse(trimmed);
+}
+
 export function compareVersions(a, b) {
   assert(
     stableVersion.test(a) && stableVersion.test(b),

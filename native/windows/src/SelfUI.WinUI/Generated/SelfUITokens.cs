@@ -11,7 +11,7 @@ namespace SelfUI.WinUI.Generated;
 public static class SelfUITokens
 {
     public const string ContractVersion = "1.0.0";
-    public const string SourceVersion = "1.1.21";
+    public const string SourceVersion = "1.1.22";
 
     public static Color Canvas { get; } = Color.FromArgb(255, 0xF7, 0xF9, 0xFB);
     public static SolidColorBrush CanvasBrush { get; } = new(Canvas);

@@ -1,16 +1,15 @@
-import { Badge, Progress } from "@selfui/core";
 import type { MouseEvent } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
-  Plus,
 } from "lucide-react";
 import { applications } from "../applications/registry";
 import { BrandMark, BrandWordmark } from "../components/BrandMark";
 import { componentDocs } from "../docs";
 import { categoryHref, publicHref, type DemoPage } from "../navigation";
 import workspacePackage from "../../../../package.json";
+import HomeAppCarousel from "./HomeAppCarousel";
 import "./home.css";
 
 const componentCount = componentDocs.filter(
@@ -160,78 +159,12 @@ export default function HomePage({
               </div>
             </div>
 
-            <div className="selfui-home-specimen" aria-hidden="true">
-              <div className="selfui-home-specimen-toolbar">
-                <span className="selfui-home-window-dots">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <code>project-setup.tsx</code>
-                <Badge tone="info" size="small" dot>
-                  Stable
-                </Badge>
-              </div>
-              <div className="selfui-home-specimen-preview">
-                <div className="selfui-home-specimen-heading">
-                  <div>
-                    <small>PROJECT SETUP</small>
-                    <h2>创建一个新项目</h2>
-                  </div>
-                  <Badge tone="info" size="small">
-                    Draft
-                  </Badge>
-                </div>
-                <div className="selfui-home-specimen-form">
-                  <label>
-                    <span>项目名称</span>
-                    <span className="selfui-home-fake-input">
-                      SelfUI workspace
-                    </span>
-                  </label>
-                  <label>
-                    <span>可见范围</span>
-                    <span className="selfui-home-fake-input is-select">
-                      团队空间
-                      <i />
-                    </span>
-                  </label>
-                </div>
-                <div className="selfui-home-specimen-actions">
-                  <span className="is-primary">
-                    <Plus aria-hidden="true" />
-                    创建项目
-                  </span>
-                  <span>取消</span>
-                </div>
-                <div className="selfui-home-specimen-progress">
-                  <div>
-                    <span>基础配置</span>
-                    <strong>已完成 86%</strong>
-                  </div>
-                  <Progress label="基础配置完成度" value={86} tone="info" />
-                </div>
-              </div>
-              <div className="selfui-home-specimen-code">
-                <div>
-                  <span>BUTTON.TSX</span>
-                  <span>TSX</span>
-                </div>
-                <pre>
-                  <code>
-                    <span className="is-keyword">import</span>
-                    {" { Button } from "}
-                    <span className="is-string">"@selfui/core"</span>
-                    {";\n\n"}
-                    <span className="is-tag">{"<Button"}</span>
-                    {" variant="}
-                    <span className="is-string">"primary"</span>
-                    {">\n  创建项目\n"}
-                    <span className="is-tag">{"</Button>"}</span>
-                  </code>
-                </pre>
-              </div>
-            </div>
+            <HomeAppCarousel
+              onOpenHref={(href) => {
+                if (onNavigateHref) onNavigateHref(href);
+                else window.location.hash = href;
+              }}
+            />
           </div>
         </section>
 
