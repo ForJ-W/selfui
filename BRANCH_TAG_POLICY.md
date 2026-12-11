@@ -32,7 +32,8 @@
 
 ## CI 对应关系
 
-- Forgejo Actions `.forgejo/workflows/ci.yml`：`main` 的 `push` 运行 `ci`（`p60-termux`）。手动重跑仅供排障，不能作为正式发布凭据。
-- Forgejo Actions `.forgejo/workflows/release.yml`：正式 `X.Y.Z` tag 的 `push` 先运行 `publish`（`p60-termux`），只提升同一提交在 `main` 上成功的 CI 归档，不重新构建；`publish` 成功后自动串联运行 `deploy`（`p60-termux`）更新生产静态站。
-- `main` 上手动运行 `operation=probe` 仅验证归档与现有执行/部署线路。若自动部署失败，可在已发布的精确 tag 上手动运行 `operation=deploy` 并设置 `confirm_production=true` 重试部署。
+- Forgejo Actions 唯一工作流 `.forgejo/workflows/ci.yml` 全自动执行全部阶段（无手动 `workflow_dispatch`，不跨机执行）：
+  - `main` 的 `push` 运行 `ci`（`p60-termux`），生成并归档不可变 `npm` 产物；
+  - 正式 `X.Y.Z` tag 的 `push` 先运行 `publish`（`p60-termux`），只提升同一提交在 `main` 上成功的 `ci` 归档，不重新构建；
+  - `publish` 成功后自动串联运行 `deploy`（Mac 本机全局 Runner `mbp17-c02`），在 Mac 本机直接完成静态站原子更新与验收。
 - `.onedev-buildspec.yml` 仅供历史查阅，不是构建、发布或上线入口。其他临时分支、PR 和本地构建不触发正式发布。

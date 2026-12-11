@@ -6,7 +6,7 @@
 
 ## 模块与薄接入点
 
-- `.forgejo/workflows/ci.yml` 和 `release.yml` 声明触发、执行器和归档；`.onedev-buildspec.yml` 只保留作历史参考。
+- 唯一工作流 `.forgejo/workflows/ci.yml` 声明触发、执行器、发布和本机部署；`.onedev-buildspec.yml` 只保留作历史参考。
 - `ci/lib.mjs` 维护版本、路径、摘要、已发布内容及幂等发布的单一校验归属。
 - `ci/artifacts.mjs` 生成包含源提交、精确版本、五个 tarball 和站点逐文件摘要的不可变清单。实际 tarball 内记录 `gitHead`，不是仅给 registry 旁挂来源声明。
 - `ci/publish.mjs` 只消费通过 CI 的产物；`deploy.mjs` 只消费正式发布成功的产物和回执。
@@ -15,20 +15,18 @@
 
 ## 触发及成功链
 
-1. `main` 更新运行 `ci`：`npm ci` → `npm run audit:dependencies` → `npm run release:check` → 生成并保存产物。仅同提交成功的 `main` push CI 可供发布复用；PR 和手动重跑不能替代。
-2. 仅正式版本标签（无 `v`，无 prerelease）触发 `publish`。它只复用 Forgejo 中同提交、成功的 `main` push CI，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用），不接受仅是标签祖先的手动运行。
-3. `deploy` 依赖 `publish`，消费原始站点产物及 registry 回执，经 P60 SSH 更新 Mac；推送正式 tag 在 `publish` 成功后会自动串联执行 `deploy`。若自动部署失败需要人工重试，可在精确 tag 上手动选择 `operation=deploy` 和 `confirm_production=true` 触发补跑。创建/推送正式 tag 本身仍需单独授权。
+1. `main` 更新运行 `ci`（`p60-termux`）：`npm ci` → `npm run audit:dependencies` → `npm run release:check` → 生成并保存 `npm` 产物。仅同提交成功的 `main` push `ci` 可供发布复用。
+2. 仅正式版本标签（无 `v`，无 prerelease）在同一 `.forgejo/workflows/ci.yml` 中触发 `publish`（`p60-termux`）。它只复用 Forgejo 中同提交、成功的 `main` push `ci` 产物，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用）。
+3. `deploy` 依赖 `publish`，在 `publish` 成功后自动调度到 Mac 本机全局 Runner（`mbp17-c02`，以 `a1` 运行），本机直接恢复本次运行的 `selfui-release` 产物并调用 `deploy/mac-selfui/deploy.py` 完成静态站更新与验收；全程全自动执行，不保留手动 `workflow_dispatch`，也不经其他机器跨机执行。创建/推送正式 tag 本身仍需单独授权。
 4. 不移动或覆盖旧标签，也不重复发布已有但内容不同的 npm 版本。新的正式发布须有新的 SemVer。
 
 `ci` 可使用本任务 `.npm` 缓存。完整门禁包括官方 npm 完整依赖树安全审计、版本、产品/依赖边界、新增 CI/部署回归、类型、全部组件测试、Lab 构建及 npm 打包。审计命令与依赖升级回归见 [依赖安全维护](dependency-security.md)。
 
 ## Runner 与权限
 
-执行器沿用 `p60-termux`，不新增 Mac Runner；显式使用 Termux Bash，先设置 exec 预加载再启动子 Bash；仅在已运行 shell 中 export LD_PRELOAD 不足以修复 /usr/bin/env shebang。阶段命令集中在 run.sh，不依赖系统 sh 的命令查找行为。Node CI 回归使用无子进程隔离模式，避免本机 Node 26 fork 参数路径误读；测试本身及失败退出检查不跳过。发布与部署使用相同项目串行组，Mac 再用 `flock` 阻止交叉切换。
+`ci` 与 `publish` 阶段运行在 `p60-termux`；`deploy` 阶段直接运行在 Mac 本机全局 Runner `mbp17-c02`（用户 `a1`）上，不跨机器执行。P60 阶段显式加载 `./ci/runner-env.sh` 设置 Termux Exec 预加载；Mac 本机阶段直接运行 `python3` 与 `node`，不加载 Termux 环境脚本。Node CI 回归使用无子进程隔离模式，避免本机 Node 26 fork 参数路径误读；测试本身及失败退出检查不跳过。项目串行组 `selfui-ci` 与 Mac 侧 `flock` 阻止并发切换。
 
 只有 `publish` 步骤获得 `REGISTRY_ACCESS_TOKEN`（Forgejo 仓库 secret，使用对 `ui` 有包写入权限的专用身份）。临时 npmrc 只写环境变量引用，0600，任务结束清理；不修改 Runner 的用户 npmrc。普通 CI 与部署不注入该凭据。仓库采用已有 SelfUI registry，不把 npm 令牌提交、放入产物或发送到其他主机。
-
-P60 是现有的共享 Shell Runner，不是新建的不可信代码沙箱。仓库权限、受信 PR 审核、Forgejo 发布 secret 授权和 SSH 身份仍需作为运行前提；此变更不清理或轮换其他任务的历史全局凭据，也不宣称提供跨用户隔离。
 
 ## 发布失败与恢复
 
@@ -38,13 +36,13 @@ P60 是现有的共享 Shell Runner，不是新建的不可信代码沙箱。仓
 
 ## Mac 边界与不中断更新
 
-仅允许 `a1@192.168.101.5` 的 `/Users/a1/home/selfui` 和公开入口 `https://selfui.shenmo.club`；复用已有 SSH 身份与 known_hosts，禁止跳过主机校验，不新增凭据。
+仅允许当前 `a1` 用户本机的 `/Users/a1/home/selfui` 和公开入口 `https://selfui.shenmo.club`，由 Mac 本机 `mbp17-c02` Runner 直接部署，不经其他机器远程登录执行。
 
 保留已有 `html/` 目录及容器挂载 inode。新版本归档和摘要先到 `releases/<version>-<commit>/incoming/`，拒绝越界、链接、非普通文件、重复文件、集合/摘要不一致及超限归档。所有资源先到位，最后同目录原子替换 HTML 入口和版本记录。旧哈希资源不删除，因此旧页面/切换中客户端仍能读取旧资源。不会执行 compose、pull、restart、清卷或启动 Docker。
 
 验收检查容器实际提供的全部新文件、公开入口的 HTML/版本记录/所有 JS/CSS，以及容器 ID、启动时间、restart count 未变。任何探针或生命周期核验失败会恢复原入口及被替换的非哈希文件并再次验收；新增资源保留以照顾已拿到新 HTML 的客户端。失败不能写成成功。
 
-当前无版本记录的旧站点可做一次受限接管；之后较旧版本、同版本不同提交都拒绝覆盖。CI 的幂等重跑仍重新做真实探针。机器掉电、SSH 中断等不确定完成状态须核查回执并重跑验收，不能仅凭进程退出码声称已回退。
+当前无版本记录的旧站点可做一次受限接管；之后较旧版本、同版本不同提交都拒绝覆盖。CI 的幂等重跑仍重新做真实探针。机器掉电或进程意外中断等不确定完成状态须核查回执并重跑验收，不能仅凭进程退出码声称已回退。
 
 `/healthz` 仍只是 Nginx 存活探针，不能冒充发布验收。本流程未使用它代替内容检查，也不包含任意终端的完整浏览器交互/浸泡验收。
 

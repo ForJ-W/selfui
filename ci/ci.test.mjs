@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile, mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -236,41 +237,51 @@ test("产物校验检查实际字节而不是只相信清单", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
-test("Forgejo promotes only the verified tag artifact and deploys on tag push with manual retry", async () => {
-  const branch = await readFile(".forgejo/workflows/ci.yml", "utf8");
-  const release = await readFile(".forgejo/workflows/release.yml", "utf8");
-  assert.match(branch, /bash \.\/ci\/run\.sh ci/);
-  const probe = release.slice(release.indexOf("  probe:"), release.indexOf("  publish:"));
-  assert.match(probe, /'test -d \/Users\/a1\/home\/selfui/);
-  assert.doesNotMatch(probe, /\/usr\/bin\/test/);
-  const publish = release.slice(release.indexOf("  publish:"), release.indexOf("  deploy:"));
-  const deploy = release.slice(release.indexOf("  deploy:"));
-  assert.match(publish, /github\.event_name == 'push'/);
-  assert.match(publish, /forgejo_release\.py branch/);
-  assert.match(publish, /node ci\/publish\.mjs/);
-  assert.match(publish, /REGISTRY_ACCESS_TOKEN:\s*\$\{\{ secrets\.REGISTRY_ACCESS_TOKEN \}\}/);
-  assert.doesNotMatch(release, /FORGEJO_ARTIFACT_TOKEN|secrets\.SELFUI_NPM_TOKEN/);
-  assert.doesNotMatch(publish, /npm (ci|run verify|run build)|run\.sh ci/);
-  assert.match(deploy, /needs: \[publish\]/);
-  assert.match(deploy, /!cancelled\(\)/);
-  assert.match(
-    deploy,
-    /github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\) && needs\.publish\.result == 'success'/,
+test("Forgejo uses a single automated ci.yml with local Mac deployment", async () => {
+  assert.equal(existsSync(".forgejo/workflows/release.yml"), false);
+  const workflow = await readFile(".forgejo/workflows/ci.yml", "utf8");
+  assert.doesNotMatch(
+    workflow,
+    /workflow_dispatch|\bprobe:|FORGEJO_ARTIFACT_TOKEN|secrets\.SELFUI_NPM_TOKEN|onedev|dev\.shenmo\.club|branch_artifacts\.py|\bssh\b|\bscp\b|a1@192\.168\.101\.5|SELFUI_DEPLOY_HOST|SELFUI_CONFIRM_PRODUCTION/,
   );
-  assert.match(deploy, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(deploy, /inputs\.confirm_production == true/);
-  assert.match(deploy, /needs\.publish\.result == 'skipped'/);
-  assert.match(
-    deploy,
-    /SELFUI_CONFIRM_PRODUCTION: \$\{\{ github\.event_name == 'push' && 'true' \|\| inputs\.confirm_production \}\}/,
-  );
+
+  const ciIndex = workflow.indexOf("  ci:");
+  const publishIndex = workflow.indexOf("  publish:");
+  const deployIndex = workflow.indexOf("  deploy:");
+  assert(ciIndex > 0 && publishIndex > ciIndex && deployIndex > publishIndex);
+
+  const ciJob = workflow.slice(ciIndex, publishIndex);
+  const publishJob = workflow.slice(publishIndex, deployIndex);
+  const deployJob = workflow.slice(deployIndex);
+
+  assert.match(ciJob, /runs-on:\s*p60-termux/);
+  assert.match(ciJob, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(ciJob, /bash \.\/ci\/run\.sh ci/);
+  assert.doesNotMatch(ciJob, /REGISTRY_ACCESS_TOKEN/);
+
+  assert.match(publishJob, /runs-on:\s*p60-termux/);
+  assert.match(publishJob, /github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\)/);
+  assert.match(publishJob, /forgejo_release\.py branch/);
+  assert.match(publishJob, /node ci\/publish\.mjs/);
+  assert.match(publishJob, /REGISTRY_ACCESS_TOKEN:\s*\$\{\{ secrets\.REGISTRY_ACCESS_TOKEN \}\}/);
+  assert.doesNotMatch(publishJob, /npm (ci|run verify|run build)|run\.sh ci/);
+
+  assert.match(deployJob, /needs:\s*\[publish\]/);
+  assert.match(deployJob, /runs-on:\s*mbp17-c02/);
+  assert.match(deployJob, /!cancelled\(\) && github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\) && needs\.publish\.result == 'success'/);
+  assert.match(deployJob, /python3 -B ci\/forgejo_release\.py current-release/);
+  assert.match(deployJob, /node ci\/deploy\.mjs/);
+  assert.match(deployJob, /SELFUI_DEPLOY_ROOT:\s*\/Users\/a1\/home\/selfui/);
+  assert.match(deployJob, /SELFUI_SITE_URL:\s*https:\/\/selfui\.shenmo\.club/);
+  assert.doesNotMatch(deployJob, /runner-env\.sh|REGISTRY_ACCESS_TOKEN|node ci\/publish\.mjs/);
+
   const launcher = await readFile("ci/deploy.mjs", "utf8");
-  assert.match(launcher, /process\.env\.SELFUI_CONFIRM_PRODUCTION,\s*"true"/);
-  assert.match(deploy, /forgejo_release\.py current-release/);
-  assert.match(deploy, /forgejo_release\.py release/);
-  assert.match(deploy, /node ci\/deploy\.mjs/);
-  assert.doesNotMatch(deploy, /REGISTRY_ACCESS_TOKEN|node ci\/publish\.mjs/);
-  assert.doesNotMatch(release, /onedev|dev\.shenmo\.club|branch_artifacts\.py/);
+  assert.doesNotMatch(
+    launcher,
+    /\bssh\b|\bscp\b|a1@192\.168\.101\.5|SELFUI_DEPLOY_HOST|SELFUI_CONFIRM_PRODUCTION/,
+  );
+  assert.match(launcher, /command\("\/usr\/bin\/python3"/);
+
   const publisher = await readFile("ci/publish.mjs", "utf8");
   assert.match(publisher, /"--tag",\s*"candidate"/);
   assert.doesNotMatch(publisher, /release-\$\{manifest\.version\}/);
