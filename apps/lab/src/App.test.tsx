@@ -70,18 +70,37 @@ it("renders a documentation-first homepage without the canvas builder", async ()
     "aria-pressed",
     "true",
   );
+  expect(
+    within(carousel).getByTitle("应用预览：AI-Agent / Chat"),
+  ).toHaveAttribute("src", "?lab-preview=chat");
   expect(within(carousel).getByRole("link", { name: /查看示例/ })).toHaveAttribute(
     "href",
     "#/application/ai-agent/chat",
   );
   await user.click(within(carousel).getByRole("button", { name: "登录认证" }));
-  expect(within(carousel).getByText("登录工作空间")).toBeVisible();
+  expect(
+    within(carousel).getByTitle("应用预览：Authentication / SignIn"),
+  ).toHaveAttribute("src", "?lab-preview=auth");
   expect(within(carousel).getByRole("link", { name: /查看示例/ })).toHaveAttribute(
     "href",
     "#/application/authentication/sign-in",
   );
+  await user.click(within(carousel).getByRole("button", { name: "OIDC 设置" }));
+  expect(
+    within(carousel).getByTitle("应用预览：Authentication / Settings"),
+  ).toHaveAttribute("src", "?lab-preview=settings");
+  expect(within(carousel).getByRole("link", { name: /查看示例/ })).toHaveAttribute(
+    "href",
+    "#/application/authentication/settings",
+  );
   await user.click(within(carousel).getByRole("button", { name: "账户中心" }));
-  expect(within(carousel).getByText("Example User")).toBeVisible();
+  expect(
+    within(carousel).getByTitle("应用预览：Account / Settings"),
+  ).toHaveAttribute("src", "?lab-preview=account");
+  expect(within(carousel).getByRole("link", { name: /查看示例/ })).toHaveAttribute(
+    "href",
+    "#/application/account/settings",
+  );
   expect(container.querySelector(".selfui-home")).not.toBeNull();
   expect(container.querySelector(".selfui-home-scroll")).toHaveClass(
     "ui-scroll-area-vertical",

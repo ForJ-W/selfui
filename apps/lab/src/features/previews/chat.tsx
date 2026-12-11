@@ -1019,37 +1019,37 @@ export function ChatComponentPreview({
     case "chat-history-sidebar": {
       const sessionExamples = [
         {
-          title: "修复 WSL AUS Agent 构建失败",
+          title: "构建流水线排查示例",
           description:
-            "排查 WSL 构建机缺少 linux/arm64 平台的问题，并核对 OneDev OCI 镜像门禁。",
-          context: "selfing-net",
+            "演示如何排查构建环境与依赖校验失败的日志输出。",
+          context: "web",
         },
         {
-          title: "修复输入框的换行布局",
+          title: "多行输入布局示例",
           description:
             "单行保持紧凑，换行后切换上下布局，同时保留草稿和附件状态。",
           context: "main",
         },
         {
-          title: "检查侧栏键盘焦点",
+          title: "键盘焦点顺序检查",
           description:
-            "核对打开、Escape 关闭、遮罩点击，以及选择会话后的焦点恢复。",
+            "核对抽屉打开、Escape 关闭以及选中会话后的焦点恢复。",
           context: "main",
         },
         {
-          title: "优化移动端会话入口",
-          description: "窄屏下用左侧抽屉承载会话列表，并保留草稿与附件状态。",
+          title: "窄屏会话抽屉适配",
+          description: "窄屏下用左侧抽屉承载示例会话列表，并保留草稿与附件状态。",
           context: "main",
         },
         {
-          title: "整理 0.10.1 发布说明",
-          description: "汇总聊天、文档和滚动区域改动，按用户影响整理发布说明。",
+          title: "版本变更说明草稿",
+          description: "汇总示例组件的界面与交互调整，按影响范围整理变更说明。",
           context: "main",
         },
         {
-          title: "校对组件使用说明",
-          description: "核对文档中的组件用法与预览交互。",
-          context: "docs-site",
+          title: "文档站资源清单核对",
+          description: "核对示例文档站点的静态资源引用与未使用文件清单。",
+          context: "docs",
         },
       ];
       const items = Array.from({ length: Math.max(count, 6) }, (_, index) => {
@@ -1161,14 +1161,14 @@ export function ChatComponentPreview({
                 items: showPriority ? items.slice(0, 2) : [],
               },
               {
-                id: "selfing-net",
-                title: "selfing-net",
+                id: "web",
+                title: "web",
                 icon: <Folder aria-hidden="true" />,
                 items: items.slice(historyActivity ? 2 : 0, 5),
               },
               {
-                id: "docs-site",
-                title: "docs-site",
+                id: "docs",
+                title: "docs",
                 icon: <Folder aria-hidden="true" />,
                 items: items.slice(5),
               },

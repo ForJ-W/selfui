@@ -1,6 +1,6 @@
 # SelfUI Application Compositions
 
-> Version: `1.1.22` · Web Applications: https://selfui.shenmo.club/#/application
+> Version: `1.1.23` · Web Applications: https://selfui.shenmo.club/#/application
 
 Application examples demonstrate how host applications compose public SelfUI capabilities while keeping APIs, authentication runtimes, permissions, routing, and persistence in host code.
 

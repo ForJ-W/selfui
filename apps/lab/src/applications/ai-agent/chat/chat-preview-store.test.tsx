@@ -155,11 +155,11 @@ it("prunes retired new-api samples while preserving unrelated user chats", () =>
   );
   expect(archived).toEqual(
     expect.objectContaining({
-      title: "旧版登录流程排查",
+      title: "已归档会话示例",
       archived: true,
     }),
   );
-  expect(restored.sampleRevision).toBe(2);
+  expect(restored.sampleRevision).toBe(3);
   expect(restored.preferences).toMatchObject({ activity: false, grouping: "project" });
   const restoredAgain = restoreChatPreview(restored);
   expect(
@@ -181,7 +181,7 @@ it("migrates retired demo copy from saved chat labels and attachments", () => {
     workspace: {
       ...saved.workspace,
       projects: saved.workspace.projects.map((project) =>
-        project.id === "docs-site"
+        project.id === "docs"
           ? { ...project, connection: "示例远程连接" }
           : project,
       ),
@@ -211,9 +211,54 @@ it("migrates retired demo copy from saved chat labels and attachments", () => {
   });
   expect(migrated?.draft.attachments[0]?.detail).toBe("12 B");
   expect(
-    restored.workspace.projects.find((project) => project.id === "docs-site")
+    restored.workspace.projects.find((project) => project.id === "docs")
       ?.connection,
   ).toBe("远程连接");
+
+  const legacyNames = restoreChatPreview({
+    ...saved,
+    sampleRevision: 2,
+    workspace: {
+      ...saved.workspace,
+      projects: [
+        { id: "legacy-proj-a", title: "legacy-proj-a", connection: "本机" },
+        { id: "legacy-proj-b", title: "legacy-proj-b", connection: "远程连接" },
+      ],
+      sessions: [
+        {
+          ...session,
+          id: "release-agent-build",
+          projectId: "legacy-proj-a",
+          title: "旧项目任务标题 A",
+        },
+        {
+          ...session,
+          id: "archived-login-flow",
+          projectId: "legacy-proj-b",
+          title: "旧项目归档标题 B",
+          archived: true,
+        },
+        {
+          ...session,
+          id: "custom-user-chat",
+          projectId: "legacy-proj-a",
+          title: "我的自定义会话",
+        },
+      ],
+    },
+  });
+  expect(legacyNames.sampleRevision).toBe(3);
+  expect(legacyNames.workspace.projects.map((p) => p.title)).toEqual([
+    "web",
+    "docs",
+  ]);
+  expect(
+    legacyNames.workspace.sessions.map((s) => [s.projectId, s.title]),
+  ).toEqual([
+    ["web", "构建流水线排查示例"],
+    ["docs", "已归档会话示例"],
+    ["web", "我的自定义会话"],
+  ]);
 });
 
 it("fails back to memory if the browser refuses local storage", async () => {

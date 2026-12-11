@@ -1,251 +1,71 @@
-import { Badge } from "@selfui/core";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  ArrowUpRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  KeyRound,
-  Link2,
-  Lock,
-  MessageSquare,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { BrandMark } from "../components/BrandMark";
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
+import {
+  previewFrameSrc,
+  type FeaturePreview,
+} from "../applications/preview-request";
 import { featureHref } from "../navigation";
 
 type CarouselSlide = {
   id: string;
+  preview: FeaturePreview;
   label: string;
   file: string;
-  packageName: string;
+  title: string;
+  importStatement: string;
   href: string;
-  code: ReactNode;
-  renderPreview: () => ReactNode;
 };
 
 const SLIDES: readonly CarouselSlide[] = [
   {
     id: "chat",
+    preview: "chat",
     label: "AI 对话",
     file: "ai-agent / chat.tsx",
-    packageName: "@selfui/application",
+    title: "应用预览：AI-Agent / Chat",
+    importStatement:
+      'import { ChatPage, ChatThread, ChatComposer } from "@selfui/application";',
     href: featureHref("ai-agent", "chat"),
-    code: (
-      <>
-        <span className="is-tag">{"<ChatPage"}</span>
-        {" appearance="}
-        <span className="is-string">"agent"</span>
-        {" sidebar={<ChatConversationSidebar />}>\n"}
-        {"  "}
-        <span className="is-tag">{"<ChatThread"}</span>
-        {" /> "}
-        <span className="is-tag">{"<ChatComposer"}</span>
-        {" layout="}
-        <span className="is-string">"adaptive"</span>
-        {" />\n"}
-        <span className="is-tag">{"</ChatPage>"}</span>
-      </>
-    ),
-    renderPreview: () => (
-      <div className="selfui-app-chat">
-        <aside className="selfui-app-chat-rail" aria-hidden="true">
-          <div className="selfui-app-chat-rail-head">
-            <MessageSquare size={14} />
-            <span>会话</span>
-          </div>
-          <div className="selfui-app-chat-session is-active">组件边界检查</div>
-          <div className="selfui-app-chat-session">OIDC 登录方案</div>
-          <div className="selfui-app-chat-session">版本发布检查</div>
-        </aside>
-        <div className="selfui-app-chat-main">
-          <div className="selfui-app-chat-user">
-            帮我确认本次 UI 改动是否满足发布要求
-          </div>
-          <div className="selfui-app-chat-task">
-            <Check size={13} aria-hidden="true" />
-            <code>npm run verify</code>
-            <span>71 套件 · 0 errors</span>
-          </div>
-          <div className="selfui-app-chat-reply">
-            已通过类型、边界与打包校验，所有产物均已就绪。
-          </div>
-          <div className="selfui-app-chat-composer" aria-hidden="true">
-            <span>输入消息或 @ 引用文件…</span>
-            <span className="selfui-app-send-btn">
-              <Send size={13} />
-            </span>
-          </div>
-        </div>
-      </div>
-    ),
   },
   {
     id: "sign-in",
+    preview: "auth",
     label: "登录认证",
-    file: "auth / sign-in.tsx",
-    packageName: "@selfui/auth",
+    file: "authentication / sign-in.tsx",
+    title: "应用预览：Authentication / SignIn",
+    importStatement:
+      'import { AuthLayout, PasswordInput, Button } from "@selfui/auth";',
     href: featureHref("authentication", "sign-in"),
-    code: (
-      <>
-        <span className="is-tag">{"<AuthLayout"}</span>
-        {" name="}
-        <span className="is-string">"SelfUI"</span>
-        {" title="}
-        <span className="is-string">"登录"</span>
-        {">\n"}
-        {"  "}
-        <span className="is-tag">{"<PasswordInput"}</span>
-        {" autoComplete="}
-        <span className="is-string">"current-password"</span>
-        {" />\n"}
-        {"  "}
-        <span className="is-tag">{"<Button"}</span>
-        {" variant="}
-        <span className="is-string">"primary"</span>
-        {">登录</Button>\n"}
-        <span className="is-tag">{"</AuthLayout>"}</span>
-      </>
-    ),
-    renderPreview: () => (
-      <div className="selfui-app-signin">
-        <div className="selfui-app-signin-card">
-          <div className="selfui-app-signin-head">
-            <BrandMark compact />
-            <div>
-              <strong>登录工作空间</strong>
-              <span>AuthLayout · PasswordInput</span>
-            </div>
-          </div>
-          <div className="selfui-app-signin-fields">
-            <div className="selfui-app-mini-input">demo@selfui.dev</div>
-            <div className="selfui-app-mini-input">••••••••••••</div>
-          </div>
-          <div className="selfui-app-mini-btn is-primary">登录</div>
-          <div className="selfui-app-signin-divider">
-            <span>或通过外部身份提供商继续</span>
-          </div>
-        </div>
-      </div>
-    ),
   },
   {
-    id: "auth-settings",
+    id: "oidc",
+    preview: "settings",
     label: "OIDC 设置",
-    file: "auth / settings.tsx",
-    packageName: "@selfui/auth",
+    file: "authentication / settings.tsx",
+    title: "应用预览：Authentication / Settings",
+    importStatement: 'import { AuthenticationSettings } from "@selfui/auth";',
     href: featureHref("authentication", "settings"),
-    code: (
-      <>
-        <span className="is-keyword">import</span>
-        {" { AuthenticationSettings } from "}
-        <span className="is-string">"@selfui/auth"</span>
-        {";\n\n"}
-        <span className="is-tag">{"<AuthenticationSettings"}</span>
-        {" actions={hostActions} />"}
-      </>
-    ),
-    renderPreview: () => (
-      <div className="selfui-app-oidc">
-        <div className="selfui-app-panel-head">
-          <div>
-            <strong>身份认证设置</strong>
-            <span>展示 OIDC 客户端与连接验证边界</span>
-          </div>
-          <Badge tone="success" size="small" dot>
-            已启用
-          </Badge>
-        </div>
-        <div className="selfui-app-kv-list">
-          <div>
-            <span>Issuer</span>
-            <code>https://id.example.com</code>
-          </div>
-          <div>
-            <span>Client ID</span>
-            <code>selfui-web-prod</code>
-          </div>
-          <div>
-            <span>回调地址</span>
-            <code>/oidc/callback</code>
-          </div>
-        </div>
-        <div className="selfui-app-panel-actions">
-          <span className="selfui-app-mini-btn">
-            <ShieldCheck size={13} aria-hidden="true" />
-            测试连接
-          </span>
-          <span className="selfui-app-mini-btn is-primary">保存配置</span>
-        </div>
-      </div>
-    ),
   },
   {
     id: "account",
+    preview: "account",
     label: "账户中心",
     file: "account / settings.tsx",
-    packageName: "@selfui/account",
+    title: "应用预览：Account / Settings",
+    importStatement: 'import { AccountSettings } from "@selfui/account";',
     href: featureHref("account", "settings"),
-    code: (
-      <>
-        <span className="is-tag">{"<AccountSettings"}</span>
-        {" identity={identity}\n"}
-        {"  password={passwordActions} oauth={oauthActions}\n"}
-        {"  onLogout={logout} />"}
-      </>
-    ),
-    renderPreview: () => (
-      <div className="selfui-app-account">
-        <div className="selfui-app-account-id">
-          <div className="selfui-app-avatar" aria-hidden="true">
-            SF
-          </div>
-          <div className="selfui-app-account-copy">
-            <div>
-              <strong>Example User</strong>
-              <Badge tone="neutral" size="small">
-                成员
-              </Badge>
-            </div>
-            <span>example@selfui.dev</span>
-          </div>
-          <span className="selfui-app-mini-btn">退出登录</span>
-        </div>
-        <div className="selfui-app-account-rows">
-          <div>
-            <KeyRound size={14} aria-hidden="true" />
-            <div>
-              <strong>登录密码</strong>
-              <span>已设置强密码保护</span>
-            </div>
-            <span className="selfui-app-mini-btn">修改</span>
-          </div>
-          <div>
-            <Link2 size={14} aria-hidden="true" />
-            <div>
-              <strong>第三方 OIDC 账号</strong>
-              <span>已连接外部身份提供商</span>
-            </div>
-            <span className="selfui-app-mini-btn">管理</span>
-          </div>
-          <div>
-            <Lock size={14} aria-hidden="true" />
-            <div>
-              <strong>会话边界</strong>
-              <span>令牌与退出动作由宿主接管</span>
-            </div>
-            <Badge tone="info" size="small">
-              仅展示
-            </Badge>
-          </div>
-        </div>
-      </div>
-    ),
   },
 ];
 
 const AUTO_PLAY_MS = 4500;
+const DESKTOP_VIRTUAL_MIN_WIDTH = 1280;
 
 export default function HomeAppCarousel({
   onOpenHref,
@@ -253,9 +73,44 @@ export default function HomeAppCarousel({
   onOpenHref: (href: string) => void;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [mountedPreviews, setMountedPreviews] = useState<FeaturePreview[]>(() => [
+    SLIDES[0].preview,
+  ]);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const slide = SLIDES[index] ?? SLIDES[0];
+  const paused = hovered || focused;
+
+  useEffect(() => {
+    setMountedPreviews((current) =>
+      current.includes(slide.preview) ? current : [...current, slide.preview],
+    );
+  }, [slide.preview]);
+
+  useLayoutEffect(() => {
+    const element = stageRef.current;
+    if (!element) return;
+    const measure = () => {
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      setStageSize((current) =>
+        current.width === width && current.height === height
+          ? current
+          : { width, height },
+      );
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (paused) return;
@@ -279,18 +134,37 @@ export default function HomeAppCarousel({
     onOpenHref(slide.href);
   };
 
+  let frameStyle: CSSProperties = { width: "100%", height: "100%" };
+  if (stageSize.width >= 600 && stageSize.height > 0) {
+    const virtualWidth = Math.max(stageSize.width, DESKTOP_VIRTUAL_MIN_WIDTH);
+    const scale = stageSize.width / virtualWidth;
+    const virtualHeight = Math.ceil(stageSize.height / scale);
+    frameStyle = {
+      width: virtualWidth,
+      height: virtualHeight,
+      transform: `scale(${scale})`,
+    };
+  }
+
   return (
     <div
       className="selfui-home-specimen"
       role="region"
       aria-roledescription="carousel"
       aria-label="应用效果轮播"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setPaused(false);
+        const container = event.currentTarget;
+        const relatedInside = container.contains(
+          event.relatedTarget as Node | null,
+        );
+        const iframeFocused =
+          document.activeElement instanceof HTMLIFrameElement &&
+          container.contains(document.activeElement);
+        if (!relatedInside && !iframeFocused) {
+          setFocused(false);
         }
       }}
     >
@@ -349,20 +223,36 @@ export default function HomeAppCarousel({
         </div>
       </div>
 
-      <div className="selfui-home-specimen-preview selfui-home-carousel-stage">
-        <div key={slide.id} className="selfui-home-carousel-panel">
-          {slide.renderPreview()}
-        </div>
+      <div
+        ref={stageRef}
+        className="selfui-home-specimen-preview selfui-home-carousel-stage"
+      >
+        {SLIDES.map((item, idx) => {
+          if (!mountedPreviews.includes(item.preview)) return null;
+          const isActive = idx === index;
+          return (
+            <div
+              key={item.id}
+              className={`selfui-home-carousel-frame-slot ${isActive ? "is-active" : ""}`}
+              aria-hidden={!isActive}
+            >
+              <iframe
+                className="selfui-home-carousel-iframe"
+                src={previewFrameSrc(item.preview)}
+                title={item.title}
+                style={frameStyle}
+                tabIndex={isActive ? 0 : -1}
+              />
+            </div>
+          );
+        })}
       </div>
 
-      <div className="selfui-home-specimen-code">
-        <div>
-          <span>{slide.packageName}</span>
-          <span>TSX</span>
-        </div>
-        <pre>
-          <code>{slide.code}</code>
-        </pre>
+      <div className="selfui-home-carousel-foot">
+        <code>{slide.importStatement}</code>
+        <span>
+          {index + 1} / {SLIDES.length}
+        </span>
       </div>
     </div>
   );

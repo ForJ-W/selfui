@@ -7,6 +7,7 @@ import { chatAttachmentExamples } from "../../../fixtures/chat-attachments";
 import { getChatDemo, stopChatDemo } from "./chat-demo";
 import {
   createArchivedChatPreviewSample,
+  getBuiltInChatPreviewSamples,
   removeRetiredChatPreviewSamples,
   type DemoWorkspace,
 } from "./chat-demo-workspace";
@@ -15,7 +16,12 @@ export type SavedChatPreview = {
   workspace: DemoWorkspace;
   preferences: ChatHistoryPreferences;
   /** Version of optional Lab-only content migrations. */
-  sampleRevision?: 1 | 2;
+  sampleRevision?: 1 | 2 | 3;
+};
+
+const renamedProjectIds: Record<string, string> = {
+  "demo-web": "web",
+  "demo-docs": "docs",
 };
 
 // The preview persists text and attachment names, never user-selected file bytes or blob URLs.
@@ -28,7 +34,7 @@ export function snapshotChatPreview(
     attachments.map(({ id, name, detail }) => ({ id, name, detail }));
   return {
     preferences,
-    sampleRevision: 2,
+    sampleRevision: 3,
     workspace: {
       ...workspace,
       sessions: workspace.sessions.map((chat) => ({
@@ -78,21 +84,78 @@ export function restoreChatPreview(saved: StoredChatPreview): SavedChatPreview {
         detail: attachment.detail?.replace(/ · 仅本地$/, ""),
       };
     });
+  const savedRevision = saved.sampleRevision ?? 0;
+  const projectIdMap = new Map<string, string>(
+    Object.entries(renamedProjectIds),
+  );
+  const freshSamples =
+    savedRevision < 3 ? getBuiltInChatPreviewSamples() : undefined;
+  const freshSessionById = new Map(
+    freshSamples?.sessions.map((item) => [item.id, item]) ?? [],
+  );
+  const freshProjectById = new Map(
+    freshSamples?.projects.map((item) => [item.id, item]) ?? [],
+  );
+  if (freshSamples) {
+    for (const chat of saved.workspace.sessions) {
+      const freshSeed = freshSessionById.get(chat.id);
+      if (
+        chat.projectId &&
+        freshSeed?.projectId &&
+        chat.projectId !== freshSeed.projectId
+      ) {
+        projectIdMap.set(chat.projectId, freshSeed.projectId);
+      }
+    }
+  }
+
+  const migratedProjects: DemoWorkspace["projects"] = [];
+  const seenProjectIds = new Set<string>();
+  for (const project of saved.workspace.projects) {
+    const mappedId = projectIdMap.get(project.id) ?? project.id;
+    if (seenProjectIds.has(mappedId)) continue;
+    seenProjectIds.add(mappedId);
+    const freshProject = freshProjectById.get(mappedId);
+    const connection =
+      project.connection === "示例远程连接" ? "远程连接" : project.connection;
+    migratedProjects.push(
+      freshProject && mappedId !== project.id
+        ? { ...freshProject, connection: connection ?? freshProject.connection }
+        : {
+            ...project,
+            id: mappedId,
+            title: projectIdMap.get(project.title) ?? project.title,
+            connection,
+          },
+    );
+  }
+
   const workspace = removeRetiredChatPreviewSamples({
     ...saved.workspace,
-    projects: saved.workspace.projects.map((project) =>
-      project.connection === "示例远程连接"
-        ? { ...project, connection: "远程连接" }
-        : project,
-    ),
-    sessions: saved.workspace.sessions.map(
-      (chat) => ({
+    projects: migratedProjects,
+    sessions: saved.workspace.sessions.map((chat) => {
+      const freshSeed = freshSessionById.get(chat.id);
+      const isLegacyTitle = chat.title === "本地演示";
+      const migratedTitle = isLegacyTitle
+        ? "当前任务"
+        : freshSeed
+          ? freshSeed.title
+          : chat.title;
+      const migratedDescription =
+        chat.description ===
+        "已结束的历史会话，用于演示已归档分组和恢复入口。"
+          ? "已结束的历史会话，可在归档中恢复。"
+          : freshSeed
+            ? freshSeed.description
+            : chat.description;
+      const migratedProjectId = chat.projectId
+        ? projectIdMap.get(chat.projectId) ?? chat.projectId
+        : chat.projectId;
+      return {
         ...chat,
-        title: chat.title === "本地演示" ? "当前任务" : chat.title,
-        description:
-          chat.description === "已结束的历史会话，用于演示已归档分组和恢复入口。"
-            ? "已结束的历史会话，可在归档中恢复。"
-            : chat.description,
+        projectId: migratedProjectId,
+        title: migratedTitle,
+        description: migratedDescription,
         settings: {
           ...chat.settings,
           permissions:
@@ -105,18 +168,25 @@ export function restoreChatPreview(saved: StoredChatPreview): SavedChatPreview {
           ...message,
           attachments: restore(message.attachments),
         })),
-        turns: chat.turns.map((turn) => ({
-          ...turn,
-          attachments: restore(turn.attachments),
-          steers: turn.steers.map((message) => ({
-            ...message,
-            attachments: restore(message.attachments),
-          })),
-        })),
-      }),
-    ),
+        turns: chat.turns.map((turn) => {
+          const seedTurn = freshSeed?.turns[0];
+          const refreshedText =
+            freshSeed && seedTurn && turn.id === `${chat.id}-seed`
+              ? seedTurn.text
+              : turn.text;
+          return {
+            ...turn,
+            text: refreshedText,
+            attachments: restore(turn.attachments),
+            steers: turn.steers.map((message) => ({
+              ...message,
+              attachments: restore(message.attachments),
+            })),
+          };
+        }),
+      };
+    }),
   });
-  const savedRevision = saved.sampleRevision ?? 0;
   const needsArchivedSample =
     savedRevision < 1 &&
     !workspace.sessions.some(
@@ -127,7 +197,7 @@ export function restoreChatPreview(saved: StoredChatPreview): SavedChatPreview {
     : undefined;
   return {
     ...saved,
-    sampleRevision: 2,
+    sampleRevision: 3,
     preferences:
       savedRevision < 2
         ? { ...saved.preferences, activity: false, grouping: "project" }

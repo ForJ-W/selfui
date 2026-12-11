@@ -116,7 +116,7 @@ it("retains image URLs while a chat is in history and releases them on unmount",
     fireEvent.click(screen.getByRole("button", { name: "新聊天" })),
   );
   expect(revoke).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: /^修复输入框的换行布局，/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^多行输入布局示例，/ }));
   expect(screen.getByRole("button", { name: "预览 local.png" })).toBeVisible();
   unmount();
   expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:http://localhost/test-1");

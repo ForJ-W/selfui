@@ -77,95 +77,95 @@ function createDemoSeeds(
   return [
     {
       id: "release-agent-build",
-      title: "修复 WSL AUS Agent 构建失败",
+      title: "构建流水线排查示例",
       description:
-        "排查 WSL 构建机缺少 linux/arm64 平台的问题，并核对 OneDev OCI 镜像门禁。",
+        "演示如何排查构建环境与依赖校验失败的日志输出。",
       scenario: "replay",
       prompt:
-        "排查 WSL 中 AUS OneDev Agent 缺少 linux/arm64 平台导致 OCI 镜像 CI gate 失败。",
-      projectId: "selfing-net",
+        "排查示例项目的构建失败日志，并核对依赖校验步骤。",
+      projectId: "web",
       unread: true,
     },
     {
       id: "current",
       title: currentTitle,
       description:
-        "已经改成 Codex App 风格的会话列表，保留优先事项、项目分组和未读状态。",
+        "演示多行输入框切换布局、草稿保留与附件状态。",
       scenario: currentScenario,
       prompt: initialPrompt,
-      projectId: "selfing-net",
+      projectId: "web",
       pinned: true,
     },
     {
       id: "keyboard-review",
-      title: "检查侧栏键盘焦点",
+      title: "键盘焦点顺序检查",
       description:
-        "核对打开、Escape 关闭、遮罩点击，以及选择会话后的焦点恢复。",
+        "核对抽屉打开、Escape 关闭以及选中会话后的焦点恢复。",
       scenario: "rich",
       prompt:
-        "检查会话侧栏的键盘焦点顺序，并确认选中项、新建会话和横向滚动不会互相干扰。",
-      projectId: "selfing-net",
+        "检查示例会话侧栏的键盘焦点顺序，确认选中项与新建会话互不干扰。",
+      projectId: "web",
     },
     {
       id: "mobile-navigation",
-      title: "优化移动端会话入口",
-      description: "窄屏下用左侧抽屉承载同一份会话列表，并保留草稿与附件状态。",
+      title: "窄屏会话抽屉适配",
+      description: "窄屏下用左侧抽屉承载示例会话列表，并保留草稿与附件状态。",
       scenario: "files",
       prompt:
-        "整理移动端聊天页的会话入口，保留当前草稿，并确保打开历史列表时不会丢失附件状态。",
-      projectId: "selfing-net",
+        "检查示例聊天页在窄屏下的左侧抽屉交互，确保保留草稿与附件状态。",
+      projectId: "web",
     },
     {
       id: "release-notes",
-      title: "整理 0.10.1 发布说明",
-      description: "汇总聊天、文档和滚动区域改动，按用户影响整理发布说明。",
+      title: "版本变更说明草稿",
+      description: "汇总示例组件的界面与交互调整，按影响范围整理变更说明。",
       scenario: "complete",
       prompt:
-        "汇总 0.10.1 的聊天、文档和滚动区域改动，按用户影响整理发布说明。",
-      projectId: "selfing-net",
+        "汇总示例项目的近期改动，按影响范围整理一份版本变更说明。",
+      projectId: "web",
     },
     {
       id: "object-storage-cleanup",
-      title: "查找后端对象存储文件清理功能",
+      title: "文档站资源清单核对",
       description:
-        "检查服务端是否已有对象存储文件清理任务，以及无引用文件的处理方式。",
+        "核对示例文档站点的静态资源引用与未使用文件清单。",
       scenario: "files",
       prompt:
-        "检查服务端是否已有对象存储文件清理任务，以及它如何处理无引用文件。",
-      projectId: "docs-site",
+        "核对示例文档站点的静态资源清单，整理未被引用的示例文件。",
+      projectId: "docs",
     },
     {
       id: "login-error",
-      title: "排查登录时报错",
+      title: "表单校验状态演示",
       description:
-        "排查登录期间 Redis 消息反序列化失败，并收窄允许反序列化的类型边界。",
+        "演示登录表单提交失败时的错误提示与重试恢复流程。",
       scenario: "rich",
       prompt:
-        "排查登录期间 Redis 消息反序列化失败，并检查允许反序列化的类型边界。",
-      projectId: "docs-site",
+        "排查示例登录表单的校验状态提示，确认重试后可正常恢复。",
+      projectId: "docs",
     },
     {
       id: "chat-notes",
-      title: "整理聊天体验反馈",
-      description: "汇总不绑定项目的工作区使用笔记。",
+      title: "日常会话记录示例",
+      description: "演示未归属到具体项目的独立会话记录。",
       scenario: "complete",
-      prompt: "整理聊天工作台的体验笔记及后续检查项。",
+      prompt: "整理这份独立示例会话的待办事项与验证清单。",
     },
     {
       id: "archived-login-flow",
-      title: "旧版登录流程排查",
-      description: "已结束的历史会话，可在归档中恢复。",
+      title: "已归档会话示例",
+      description: "已结束的历史示例会话，可在归档分组中恢复。",
       scenario: "complete",
-      prompt: "回顾旧版登录流程的排查记录，并保留结论。",
-      projectId: "docs-site",
+      prompt: "回顾这份已归档示例会话的处理结论并保留记录。",
+      projectId: "docs",
       archived: true,
     },
   ];
 }
 
 const demoProjects: ChatConversationProject[] = [
-  { id: "selfing-net", title: "selfing-net", connection: "本机" },
-  { id: "docs-site", title: "docs-site", connection: "远程连接" },
+  { id: "web", title: "web", connection: "本机" },
+  { id: "docs", title: "docs", connection: "远程连接" },
 ];
 
 export type DemoWorkspace = {
@@ -241,6 +241,15 @@ export function createArchivedChatPreviewSample(): DemoSession | undefined {
   return seed("", "complete").sessions.find(
     (chat) => chat.id === "archived-login-flow",
   );
+}
+
+/** Built-in project and session seeds for migrating legacy demo workspaces. */
+export function getBuiltInChatPreviewSamples(): {
+  projects: readonly ChatConversationProject[];
+  sessions: readonly DemoSession[];
+} {
+  const { projects, sessions } = seed("多行输入布局示例", "complete");
+  return { projects, sessions };
 }
 
 export const latestTurn = (session: DemoSession) => session.turns.at(-1);

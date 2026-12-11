@@ -26,7 +26,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 14px 0 22px;
+  padding: 12px 0 18px;
   overflow: hidden;
   background:
     radial-gradient(ellipse 68% 58% at 50% 46%, rgba(32, 37, 43, 0.05), transparent 74%),
@@ -102,7 +102,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 28px;
-  width: min(90vw, 1620px);
+  width: min(92vw, 1840px);
   min-height: 64px;
   margin: 0 auto;
   padding: 9px 4px;
@@ -222,13 +222,13 @@
   z-index: 1;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(540px, 1.08fr);
-  gap: clamp(36px, 4vw, 60px);
+  grid-template-columns: minmax(340px, 0.68fr) minmax(580px, 1.32fr);
+  gap: clamp(32px, 3.6vw, 56px);
   align-items: center;
-  width: min(90vw, 1620px);
-  min-height: clamp(580px, calc(90dvh - 110px), 740px);
+  width: min(92vw, 1840px);
+  min-height: clamp(580px, calc(100dvh - 175px), 860px);
   margin: 0 auto;
-  padding: clamp(40px, 4.2vw, 56px) clamp(36px, 4.2vw, 64px) 74px;
+  padding: clamp(28px, 3vw, 44px) clamp(32px, 3.6vw, 56px) 58px;
   overflow: hidden;
   border: 1px solid #e3e6e9;
   border-radius: 26px;
@@ -421,9 +421,10 @@
 
 .selfui-home-specimen {
   position: relative;
-  width: min(100%, 680px);
+  width: 100%;
+  max-width: 1060px;
   min-width: 0;
-  justify-self: end;
+  justify-self: stretch;
   overflow: hidden;
   border: 1px solid #cbd1d880;
   border-radius: 18px;
@@ -577,437 +578,62 @@
 }
 
 .selfui-home-carousel-stage {
-  height: 276px;
-  padding: 18px 20px;
-  background:
-    radial-gradient(circle at 100% 0%, #eef2f5cc, transparent 42%), #ffffff;
-  color: #303842;
+  position: relative;
+  height: clamp(410px, calc(100dvh - 410px), 580px);
+  padding: 0;
+  background: var(--selfui-home-paper);
   overflow: hidden;
 }
 
-.selfui-home-carousel-panel {
-  height: 100%;
-  animation: selfui-slide-in 240ms var(--ease) both;
+.selfui-home-carousel-frame-slot {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease);
 }
 
-@keyframes selfui-slide-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.selfui-home-carousel-frame-slot.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
 }
 
-/* Slide 1: AI-Agent / Chat */
-.selfui-app-chat {
-  display: grid;
-  grid-template-columns: 158px minmax(0, 1fr);
-  height: 100%;
-  border: 1px solid var(--selfui-home-line);
-  border-radius: 11px;
-  overflow: hidden;
-  background: #ffffff;
-}
-
-.selfui-app-chat-rail {
-  padding: 10px;
-  background: #f5f7f9;
-  border-right: 1px solid var(--selfui-home-line);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.selfui-app-chat-rail-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-chat-session {
-  padding: 6px 8px;
-  border-radius: 7px;
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.selfui-app-chat-session.is-active {
-  background: #ffffff;
-  color: var(--selfui-home-ink);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05);
-}
-
-.selfui-app-chat-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  min-width: 0;
-}
-
-.selfui-app-chat-user {
-  align-self: flex-end;
-  max-width: 84%;
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: #20252b;
-  color: #ffffff;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.selfui-app-chat-task {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border: 1px solid var(--selfui-home-line);
-  border-radius: 8px;
-  background: #f6f8fa;
-  font-size: 12px;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-chat-task svg {
-  color: var(--success);
-}
-
-.selfui-app-chat-task code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.selfui-app-chat-task span {
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-chat-reply {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-chat-composer {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 36px;
-  padding: 0 6px 0 12px;
-  border: 1px solid var(--selfui-home-line-strong);
-  border-radius: 9px;
-  background: #ffffff;
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-send-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: #20252b;
-  color: #ffffff;
-}
-
-/* Shared miniature controls */
-.selfui-app-mini-input {
-  display: flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--selfui-home-line-strong);
-  border-radius: 8px;
-  background: #ffffff;
-  font-size: 13px;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-mini-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--selfui-home-line-strong);
-  border-radius: 7px;
-  background: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--selfui-home-ink);
-  white-space: nowrap;
-}
-
-.selfui-app-mini-btn.is-primary {
-  border-color: #20252b;
-  background: #20252b;
-  color: #ffffff;
-}
-
-/* Slide 2: Authentication / SignIn */
-.selfui-app-signin {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-}
-
-.selfui-app-signin-card {
-  width: min(100%, 360px);
-  padding: 16px 18px;
-  border: 1px solid var(--selfui-home-line);
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(17, 24, 39, 0.05);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.selfui-app-signin-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.selfui-app-signin-head strong {
+.selfui-home-carousel-iframe {
   display: block;
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-signin-head span {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-signin-fields {
-  display: grid;
-  gap: 8px;
-}
-
-.selfui-app-signin-divider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-signin-divider::before,
-.selfui-app-signin-divider::after {
-  content: "";
-  flex: 1 1 auto;
-  height: 1px;
-  background: var(--selfui-home-line);
-}
-
-/* Slide 3: Authentication / OIDC Settings */
-.selfui-app-oidc,
-.selfui-app-account {
+  width: 100%;
   height: 100%;
-  border: 1px solid var(--selfui-home-line);
-  border-radius: 11px;
-  padding: 16px 18px;
-  background: #ffffff;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
+  border: 0;
+  transform-origin: top left;
+  background: var(--selfui-home-paper);
 }
 
-.selfui-app-panel-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.selfui-app-panel-head strong {
-  display: block;
-  font-size: 15px;
-  font-weight: 650;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-panel-head span {
-  display: block;
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-  margin-top: 2px;
-}
-
-.selfui-app-kv-list {
-  border-top: 1px solid var(--selfui-home-line);
-}
-
-.selfui-app-kv-list > div {
+.selfui-home-carousel-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 38px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--selfui-home-line);
-  font-size: 13px;
-}
-
-.selfui-app-kv-list span {
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-kv-list code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-panel-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-/* Slide 4: Account / Settings */
-.selfui-app-account-id {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--selfui-home-line);
-}
-
-.selfui-app-avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #20252b;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 650;
-  flex: 0 0 auto;
-}
-
-.selfui-app-account-copy {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.selfui-app-account-copy > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.selfui-app-account-copy strong {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-account-copy > span {
-  display: block;
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-account-rows {
-  display: grid;
-  gap: 8px;
-}
-
-.selfui-app-account-rows > div {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-}
-
-.selfui-app-account-rows > div > svg {
-  color: var(--selfui-home-muted);
-}
-
-.selfui-app-account-rows strong {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--selfui-home-ink);
-}
-
-.selfui-app-account-rows span {
-  display: block;
-  font-size: 12px;
-  color: var(--selfui-home-muted);
-}
-
-.selfui-home-specimen-code {
+  height: 42px;
+  padding: 0 18px;
   border-top: 1px solid #3f4852;
   background: var(--selfui-home-primary-ink);
   color: #dbe1e7;
-}
-
-.selfui-home-specimen-code > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 34px;
-  padding: 6px 15px;
-  border-bottom: 1px solid #ffffff14;
-  color: #9ba4af;
   font-family: var(--font-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
 }
 
-.selfui-home-specimen-code pre {
-  margin: 0;
-  padding: 14px 18px 16px;
-  min-height: 98px;
+.selfui-home-carousel-foot code {
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-}
-
-.selfui-home-specimen-code code {
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #dbe1e7;
 }
 
-.selfui-home-specimen-code .is-keyword {
-  color: #dbe1e7;
-}
-
-.selfui-home-specimen-code .is-string {
-  color: #cbd1d8;
-}
-
-.selfui-home-specimen-code .is-tag {
-  color: #f7f9fb;
+.selfui-home-carousel-foot span {
+  flex: 0 0 auto;
+  color: #9ba4af;
 }
 
 .selfui-home-packages {
@@ -1022,7 +648,7 @@
 .selfui-home-packages-inner {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(84vw, 1500px);
+  width: min(86vw, 1720px);
   margin: 0 auto;
   overflow: hidden;
   border: 1px solid var(--selfui-home-line);
@@ -1089,12 +715,13 @@
 
 @media (max-width: 1200px) {
   .selfui-home-hero {
-    grid-template-columns: minmax(0, 0.92fr) minmax(470px, 1.08fr);
-    gap: 42px;
+    grid-template-columns: minmax(300px, 0.72fr) minmax(470px, 1.28fr);
+    gap: 36px;
   }
 
   .selfui-home-specimen {
     width: 100%;
+    max-width: 100%;
   }
 }
 
@@ -1205,21 +832,8 @@
   }
 
   .selfui-home-carousel-stage {
-    height: auto;
-    min-height: 268px;
-    padding: 14px;
-  }
-
-  .selfui-app-chat {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .selfui-app-chat-rail {
-    display: none;
-  }
-
-  .selfui-home-specimen-code pre {
-    font-size: 12px;
+    height: 420px;
+    padding: 0;
   }
 
   .selfui-home-packages {
@@ -1228,8 +842,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .selfui-home-carousel-panel {
-    animation: none;
+  .selfui-home-carousel-frame-slot {
+    transition: none;
   }
 }
 

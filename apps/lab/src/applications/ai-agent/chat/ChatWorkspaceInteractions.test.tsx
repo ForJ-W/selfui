@@ -31,9 +31,9 @@ it("remounts the chat surface when another conversation is selected", async () =
   const { container } = render(<ChatExample />);
   const first = container.querySelector(".sf-chat-page-transition");
   expect(first).toHaveClass("ui-page-transition");
-  await user.click(row("整理 0.10.1 发布说明"));
+  await user.click(row("版本变更说明草稿"));
   await screen.findByRole("heading", {
-    name: "整理 0.10.1 发布说明",
+    name: "版本变更说明草稿",
     level: 1,
   });
   const second = container.querySelector(".sf-chat-page-transition");
@@ -44,7 +44,7 @@ it("remounts the chat surface when another conversation is selected", async () =
 it("renames, pins and marks the same chat unread from actual row actions", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  const originalTitle = "检查侧栏键盘焦点";
+  const originalTitle = "键盘焦点顺序检查";
   const newTitle = "侧栏回归记录";
   fireEvent.contextMenu(row(originalTitle));
   await user.click(menu().getByRole("menuitem", { name: "重命名聊天" }));
@@ -87,7 +87,7 @@ it("renames, pins and marks the same chat unread from actual row actions", async
 it("shows a populated archived group and restores an archived chat", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  const title = "旧版登录流程排查";
+  const title = "已归档会话示例";
   const archived = within(sidebar().getByRole("region", { name: "已归档" }));
   expect(
     archived.getByRole("button", { name: new RegExp(`^${title}，`) }),
@@ -112,7 +112,7 @@ it("shows a populated archived group and restores an archived chat", async () =>
 it("archives a chat from its row menu and restores it from the archived group", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  const title = "整理聊天体验反馈";
+  const title = "日常会话记录示例";
   await user.click(
     sidebar().getByRole("button", { name: `${title}的聊天操作` }),
   );
@@ -139,7 +139,7 @@ it("archives a chat from its row menu and restores it from the archived group", 
 it("opens another conversation after archiving the current chat", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  const title = "修复输入框的换行布局";
+  const title = "多行输入布局示例";
   expect(
     screen.getByRole("heading", { name: title, level: 1 }),
   ).toBeVisible();
@@ -154,7 +154,7 @@ it("opens another conversation after archiving the current chat", async () => {
   ).toBeVisible();
   expect(
     screen.getByRole("heading", {
-      name: "修复 WSL AUS Agent 构建失败",
+      name: "构建流水线排查示例",
       level: 1,
     }),
   ).toBeVisible();
@@ -163,8 +163,8 @@ it("opens another conversation after archiving the current chat", async () => {
 it("bulk archives and restores the selected chats", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  const first = "检查侧栏键盘焦点";
-  const second = "优化移动端会话入口";
+  const first = "键盘焦点顺序检查";
+  const second = "窄屏会话抽屉适配";
   fireEvent.click(row(first), { ctrlKey: true });
   fireEvent.click(row(second), { ctrlKey: true });
   await user.click(sidebar().getByRole("button", { name: "批量操作" }));
@@ -211,10 +211,10 @@ it("switches layouts from the branded menu and adds a project from its section",
   const { container } = render(<ChatExample />);
   const projects = sidebar().getByRole("region", { name: "项目" });
   const recent = sidebar().getByRole("region", { name: "昨天" });
-  expect(projects).toContainElement(row("检查侧栏键盘焦点"));
+  expect(projects).toContainElement(row("键盘焦点顺序检查"));
   expect(within(projects).queryByRole("region", { name: "new-api" })).toBeNull();
   expect(rowIfPresent("排查 Codex 流式断连")).toBe(false);
-  expect(recent).toContainElement(row("整理聊天体验反馈"));
+  expect(recent).toContainElement(row("日常会话记录示例"));
   expect(container.querySelector(".sf-chat-history-sidebar-footer")).toBeNull();
 
   await user.click(within(projects).getByRole("button", { name: "添加项目" }));
@@ -229,10 +229,10 @@ it("switches layouts from the branded menu and adds a project from its section",
   expect(sidebar().queryByRole("region", { name: "项目" })).toBeNull();
   expect(
     sidebar().getByRole("region", { name: "今天" }),
-  ).toContainElement(row("检查侧栏键盘焦点"));
+  ).toContainElement(row("键盘焦点顺序检查"));
   expect(
     sidebar().getByRole("region", { name: "昨天" }),
-  ).toContainElement(row("整理聊天体验反馈"));
+  ).toContainElement(row("日常会话记录示例"));
   await user.click(switcher);
   await user.click(menu().getByRole("menuitemradio", { name: "项目工作台" }));
   expect(sidebar().getByRole("region", { name: "组件验证" })).toBeVisible();
@@ -241,7 +241,7 @@ it("switches layouts from the branded menu and adds a project from its section",
 it("creates a blank chat in the selected project and inserts it in history only after sending", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  await user.click(sidebar().getByRole("button", { name: "docs-site选项" }));
+  await user.click(sidebar().getByRole("button", { name: "docs选项" }));
   await user.click(menu().getByRole("menuitem", { name: "在项目中新建聊天" }));
   expect(
     screen.getByRole("heading", { name: "接下来要做什么？" }),
@@ -250,10 +250,10 @@ it("creates a blank chat in the selected project and inserts it in history only 
   typeDraft("在指定项目开始的第一条消息");
   fireEvent.keyDown(editor(), { key: "Enter" });
   expect(message("在指定项目开始的第一条消息")).toBeVisible();
-  const project = within(sidebar().getByRole("region", { name: "docs-site" }));
+  const project = within(sidebar().getByRole("region", { name: "docs" }));
   expect(
     project.getByRole("button", {
-      name: /^在指定项目开始的第一条消息，docs-site/,
+      name: /^在指定项目开始的第一条消息，docs/,
     }),
   ).toHaveAttribute("aria-current", "page");
 });
@@ -272,7 +272,7 @@ it("shares the composer control layout between a new and active chat without sub
   );
   expect(form).not.toContainElement(screen.getByRole("button", { name: "选择项目" }));
   await user.click(screen.getByRole("button", { name: "选择项目" }));
-  await user.click(menu().getByRole("menuitemradio", { name: "docs-site" }));
+  await user.click(menu().getByRole("menuitemradio", { name: "docs" }));
   await user.click(screen.getByRole("button", { name: "权限" }));
   const permissionMenu = menu();
   expect(permissionMenu.getByText("应如何批准操作？")).toBeVisible();
@@ -372,14 +372,14 @@ it("continues a running conversation in the background and marks its completion 
   render(<ChatExample />);
   typeDraft("在第一个聊天后台运行");
   fireEvent.submit(editor().closest("form")!);
-  fireEvent.click(row("检查侧栏键盘焦点"));
+  fireEvent.click(row("键盘焦点顺序检查"));
   typeDraft("第二个聊天的草稿");
   act(() => vi.advanceTimersByTime(20_000));
   expect(editor()).toHaveValue("第二个聊天的草稿");
-  const running = row("修复输入框的换行布局");
+  const running = row("多行输入布局示例");
   expect(running).toHaveAttribute("data-unread");
   fireEvent.click(running);
-  expect(row("修复输入框的换行布局")).not.toHaveAttribute("data-unread");
+  expect(row("多行输入布局示例")).not.toHaveAttribute("data-unread");
   expect(message("在第一个聊天后台运行")).toBeVisible();
   expect(screen.queryByRole("button", { name: "停止" })).toBeNull();
 });
@@ -492,15 +492,15 @@ it("forks chat history into an independent chat and edits an earlier turn only a
   );
   expect(message("从旧消息重新开始")).toBeVisible();
   expect(screen.queryByText("第二轮仍留在原聊天")).toBeNull();
-  fireEvent.click(row("修复输入框的换行布局"));
+  fireEvent.click(row("多行输入布局示例"));
   expect(message("第二轮仍留在原聊天")).toBeVisible();
 });
 
 it("reorders pinned chats and deletes only the selected range after confirmation", async () => {
   const user = userEvent.setup();
   render(<ChatExample />);
-  const a = "修复输入框的换行布局";
-  const b = "整理 0.10.1 发布说明";
+  const a = "多行输入布局示例";
+  const b = "版本变更说明草稿";
   await user.click(sidebar().getByRole("button", { name: `${b}的聊天操作` }));
   await user.click(menu().getByRole("menuitem", { name: "置顶聊天" }));
   await user.click(sidebar().getByRole("button", { name: `${b}的聊天操作` }));
@@ -512,8 +512,8 @@ it("reorders pinned chats and deletes only the selected range after confirmation
       .map((item) => item.querySelector("strong")?.textContent),
   ).toEqual([a, b]);
 
-  const c = "检查侧栏键盘焦点";
-  const d = "优化移动端会话入口";
+  const c = "键盘焦点顺序检查";
+  const d = "窄屏会话抽屉适配";
   fireEvent.click(row(c), { ctrlKey: true });
   fireEvent.click(row(d), { shiftKey: true });
   expect(row(c)).toHaveAttribute("aria-pressed", "true");

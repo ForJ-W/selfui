@@ -127,24 +127,24 @@ describe("local chat application", () => {
     expect(sessionMenu.querySelector(".lucide-message-circle")).toBeVisible();
     await user.hover(sessionMenu);
     fireEvent.click(
-      await screen.findByRole("menuitem", { name: "检查侧栏键盘焦点" }),
+      await screen.findByRole("menuitem", { name: "键盘焦点顺序检查" }),
     );
     const references = screen.getByRole("list", { name: "引用的会话" });
     expect(
-      within(references).getByText("检查侧栏键盘焦点"),
+      within(references).getByText("键盘焦点顺序检查"),
     ).toBeVisible();
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "修复输入框的换行布局",
+        name: "多行输入布局示例",
       }),
     ).toBeVisible();
     expect(
-      screen.queryByRole("heading", { name: "检查侧栏键盘焦点" }),
+      screen.queryByRole("heading", { name: "键盘焦点顺序检查" }),
     ).not.toBeInTheDocument();
     await user.click(
       within(references).getByRole("button", {
-        name: "移除引用 检查侧栏键盘焦点",
+        name: "移除引用 键盘焦点顺序检查",
       }),
     );
     expect(
@@ -594,13 +594,13 @@ describe("local chat application", () => {
     ).toBeVisible();
 
     fireEvent.click(
-      within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
+      within(sidebar).getByRole("button", { name: /^键盘焦点顺序检查，/ }),
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: "检查侧栏键盘焦点" }),
+      screen.getByRole("heading", { level: 1, name: "键盘焦点顺序检查" }),
     ).toBeVisible();
     expect(
-      within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
+      within(sidebar).getByRole("button", { name: /^键盘焦点顺序检查，/ }),
     ).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(within(sidebar).getByRole("button", { name: "新聊天" }));
@@ -636,7 +636,7 @@ describe("local chat application", () => {
     const sidebar = screen.getByRole("complementary", { name: "聊天历史" });
 
     expect(
-      within(sidebar).queryByText(/排查 WSL 构建机缺少 linux\/arm64 平台/),
+      within(sidebar).queryByText(/演示如何排查构建环境与依赖校验失败/),
     ).not.toBeInTheDocument();
     fireEvent.click(within(sidebar).getByRole("button", { name: "搜索聊天" }));
     const dialog = screen.getByRole("dialog", { name: "搜索聊天" });
@@ -651,15 +651,15 @@ describe("local chat application", () => {
     const search = within(dialog).getByRole("combobox", {
       name: "搜索聊天",
     });
-    fireEvent.change(search, { target: { value: "linux/arm64" } });
+    fireEvent.change(search, { target: { value: "依赖校验" } });
 
     expect(
       within(dialog).getByRole("option", {
-        name: /修复 WSL AUS Agent 构建失败/,
+        name: /构建流水线排查示例/,
       }),
     ).toBeVisible();
     expect(
-      within(dialog).queryByRole("option", { name: /检查侧栏键盘焦点/ }),
+      within(dialog).queryByRole("option", { name: /键盘焦点顺序检查/ }),
     ).toBeNull();
 
     fireEvent.keyDown(search, { key: "Enter" });
@@ -669,7 +669,7 @@ describe("local chat application", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "修复 WSL AUS Agent 构建失败",
+        name: "构建流水线排查示例",
       }),
     ).toBeVisible();
   });
@@ -766,7 +766,7 @@ describe("local chat application", () => {
     fireEvent.click(current);
     expect(editor()).toHaveValue("Keep this draft");
     fireEvent.click(
-      within(sidebar).getByRole("button", { name: /^检查侧栏键盘焦点，/ }),
+      within(sidebar).getByRole("button", { name: /^键盘焦点顺序检查，/ }),
     );
     expect(editor()).toHaveValue("");
     expect(

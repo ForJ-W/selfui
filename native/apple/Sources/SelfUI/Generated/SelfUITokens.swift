@@ -8,7 +8,7 @@ import SwiftUI
 /// Canonical SelfUI values. Hosts may override them through SelfUITheme.
 public enum SelfUITokens {
     public static let contractVersion = "1.0.0"
-    public static let sourceVersion = "1.1.22"
+    public static let sourceVersion = "1.1.23"
 
     public enum Colors {
         public static let canvas = Color(red: 0.968627, green: 0.976471, blue: 0.984314)

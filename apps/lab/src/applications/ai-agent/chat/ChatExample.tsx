@@ -209,7 +209,7 @@ export default function ChatExample(props: ChatExampleProps) {
 }
 
 function ChatExampleView({
-  title = "修复输入框的换行布局",
+  title = "多行输入布局示例",
   subtitle = "chat-ui · main",
   initialScenario = "complete",
   embeddedPreview = false,
