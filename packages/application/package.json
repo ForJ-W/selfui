@@ -1,6 +1,6 @@
 {
   "name": "@selfui/application",
-  "version": "1.1.20",
+  "version": "1.1.21",
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
@@ -12,8 +12,8 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@selfui/core": "1.1.20",
-    "@selfui/utils": "1.1.20",
+    "@selfui/core": "1.1.21",
+    "@selfui/utils": "1.1.21",
     "lucide-react": "1.48.0",
     "react-hook-form": "7.89.0",
     "react-markdown": "10.1.0",
@@ -33,8 +33,8 @@
     "directory": "packages/application"
   },
   "publishConfig": {
-    "registry": "https://for.shenmo.club/api/packages/ui/npm/",
-    "access": "restricted"
+    "registry": "https://for.shenmo.club/api/packages/pub/npm/",
+    "access": "public"
   },
   "license": "UNLICENSED",
   "description": "Product-neutral application shell and structured dialog patterns."

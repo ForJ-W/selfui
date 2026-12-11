@@ -1,6 +1,6 @@
 # SelfUI UI Ownership & Consumer Rules
 
-> Version: `1.1.20`
+> Version: `1.1.21`
 
 ## Boundary
 
@@ -38,7 +38,7 @@ Style sheets in application are split into `chat.css`, `chat-activity.css`, `cha
 
 ## Published registry integration only
 
-All consumer projects use the same exact stable SelfUI version from `https://for.shenmo.club/api/packages/ui/npm/`. No `file:`, `link:`, `workspace:`, Git/URL, local archive, vendor or prerelease fallback is allowed, including during local development. Missing capabilities must be implemented and verified in SelfUI, then published with separate authorization before consumers change their dependencies.
+All consumer projects use the same exact stable SelfUI version from `https://for.shenmo.club/api/packages/pub/npm/`. No `file:`, `link:`, `workspace:`, Git/URL, local archive, vendor or prerelease fallback is allowed, including during local development. Missing capabilities must be implemented and verified in SelfUI, then published with separate authorization before consumers change their dependencies.
 
 The release uses a matching version tag and the existing `utils → core → application → auth → account` CI publish workflow. Consumer `.npmrc` files declare the scoped registry without credentials and save exact versions. `selfui-release.json` records `npm-registry`, version, registry, package gitHead, tarball URL and integrity from the actual published metadata. The lock and installed package names/versions must match; integrity remains mandatory when npm omits registry-resolved URLs from lockfiles. Source snapshot generation is not supported.
 

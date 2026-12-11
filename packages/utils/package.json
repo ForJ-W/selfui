@@ -1,6 +1,6 @@
 {
   "name": "@selfui/utils",
-  "version": "1.1.20",
+  "version": "1.1.21",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -18,8 +18,8 @@
     "directory": "packages/utils"
   },
   "publishConfig": {
-    "registry": "https://for.shenmo.club/api/packages/ui/npm/",
-    "access": "restricted"
+    "registry": "https://for.shenmo.club/api/packages/pub/npm/",
+    "access": "public"
   },
   "license": "UNLICENSED",
   "description": "Framework-neutral formatting and validation utilities for SelfUI packages."

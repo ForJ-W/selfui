@@ -15,6 +15,7 @@ import {
   integrity,
   packageOrder,
   publishRelease,
+  registry,
   safePath,
   validateArtifacts,
   validatePackageSources,
@@ -282,9 +283,17 @@ test("Forgejo uses a single automated ci.yml with local Mac deployment", async (
   );
   assert.match(launcher, /command\("\/usr\/bin\/python3"/);
 
+  assert.equal(registry, "https://for.shenmo.club/api/packages/pub/npm/");
+
   const publisher = await readFile("ci/publish.mjs", "utf8");
   assert.match(publisher, /"--tag",\s*"candidate"/);
   assert.doesNotMatch(publisher, /release-\$\{manifest\.version\}/);
+  assert.match(
+    publisher,
+    /\/\/for\.shenmo\.club\/api\/packages\/pub\/npm\/:_authToken=\$\{REGISTRY_ACCESS_TOKEN\}/,
+  );
+  const verifySection = publisher.slice(publisher.indexOf("async verifyTarball"));
+  assert.doesNotMatch(verifySection, /Authorization:\s*`token/);
 });
 test("提交门禁覆盖全部应用的功能公共复用", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8"));

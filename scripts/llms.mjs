@@ -6,7 +6,7 @@ import typescript from "typescript";
 
 export const SITE_ORIGIN = "https://selfui.shenmo.club";
 export const REPO_BROWSE_ORIGIN = "https://for.shenmo.club/ui/selfui/src/branch/main";
-export const REGISTRY_URL = "https://for.shenmo.club/api/packages/ui/npm/";
+export const REGISTRY_URL = "https://for.shenmo.club/api/packages/pub/npm/";
 export const PACKAGE_ORDER = ["utils", "core", "application", "auth", "account"];
 
 const CATEGORY_FILES = new Map([
@@ -197,12 +197,9 @@ SelfUI is a product-neutral, multi-renderer UI design system. Web uses React DOM
 
 ## Installation
 
-Configure the scoped Forgejo npm registry in your consumer \`.npmrc\` (without committing credentials):
+Configure the scoped public Forgejo npm registry in your consumer \`.npmrc\` (no download token required):
 
-${codeFence(
-  `@selfui:registry=${REGISTRY_URL}\n//for.shenmo.club/api/packages/ui/npm/:_authToken=\${FORGEJO_TOKEN}`,
-  "ini",
-)}
+${codeFence(`@selfui:registry=${REGISTRY_URL}`, "ini")}
 
 Install exact stable versions from the official registry. Local \`file:\`, \`link:\`, \`workspace:\`, Git/URL, archive, vendor, and prerelease dependencies are forbidden in consumer repositories:
 

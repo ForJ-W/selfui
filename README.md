@@ -71,11 +71,10 @@ npm run release:check
 
 ## 安装与导入
 
-先在 Forgejo 创建具有 `ui` 组织包读取权限的 Access Token，并在消费项目的 `.npmrc` 中配置：
+`@selfui/*` 发布到公开组织 `pub` 下的 Forgejo npm 仓库，无需配置下载认证令牌；只需在消费项目的 `.npmrc` 中配置 scope registry：
 
 ```ini
-@selfui:registry=https://for.shenmo.club/api/packages/ui/npm/
-//for.shenmo.club/api/packages/ui/npm/:_authToken=${FORGEJO_TOKEN}
+@selfui:registry=https://for.shenmo.club/api/packages/pub/npm/
 ```
 
 ```powershell

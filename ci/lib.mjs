@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-export const registry = "https://for.shenmo.club/api/packages/ui/npm/";
+export const registry = "https://for.shenmo.club/api/packages/pub/npm/";
 export const packageOrder = ["utils", "core", "application", "auth", "account"];
 export const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const releaseTagPattern = /^[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;

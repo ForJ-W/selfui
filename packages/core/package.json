@@ -1,6 +1,6 @@
 {
   "name": "@selfui/core",
-  "version": "1.1.20",
+  "version": "1.1.21",
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
@@ -36,8 +36,8 @@
     "directory": "packages/core"
   },
   "publishConfig": {
-    "registry": "https://for.shenmo.club/api/packages/ui/npm/",
-    "access": "restricted"
+    "registry": "https://for.shenmo.club/api/packages/pub/npm/",
+    "access": "public"
   },
   "license": "UNLICENSED",
   "description": "Product-neutral React UI primitives and interaction patterns.",

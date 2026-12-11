@@ -35,7 +35,7 @@ try {
   const config = path.join(temporary, "npmrc");
   await writeFile(
     config,
-    "//for.shenmo.club/api/packages/ui/npm/:_authToken=${REGISTRY_ACCESS_TOKEN}\n",
+    "//for.shenmo.club/api/packages/pub/npm/:_authToken=${REGISTRY_ACCESS_TOKEN}\n",
     { mode: 0o600 },
   );
   const checkoutToken = process.env.FORGEJO_TOKEN;
@@ -130,11 +130,10 @@ try {
         "registry 返回了未授权的 tarball 地址",
       );
       const response = await fetch(url, {
-        headers: { Authorization: `token ${token}` },
         redirect: "error",
         signal: AbortSignal.timeout(30_000),
       });
-      assert(response.ok, `无法下载已发布包：HTTP ${response.status}`);
+      assert(response.ok, `无法匿名下载已发布包：HTTP ${response.status}`);
       assert.equal(
         integrity(Buffer.from(await response.arrayBuffer())),
         item.integrity,
