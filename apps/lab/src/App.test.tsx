@@ -60,6 +60,10 @@ it("renders a documentation-first homepage without the canvas builder", () => {
     }),
   ).toBeVisible();
   expect(screen.getByRole("link", { name: "SelfUI 首页" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "llms.txt" })).toHaveAttribute(
+    "href",
+    "/llms.txt",
+  );
   expect(container.querySelector(".selfui-home")).not.toBeNull();
   expect(container.querySelector(".selfui-home-scroll")).toHaveClass(
     "ui-scroll-area-vertical",

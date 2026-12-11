@@ -228,7 +228,7 @@ def real_probe(site, files):
         data = subprocess.check_output(["/usr/local/bin/docker", "exec", "selfui", "curl", "--fail", "--silent", "--show-error", "--max-time", "20", "http://127.0.0.1/" + relative])
         if sha256(data) != expected:
             raise RuntimeError("容器实际提供的文件不匹配: " + name)
-        if name in ("index.html", "selfui-release.json") or name.endswith((".js", ".css")):
+        if name in ("index.html", "selfui-release.json", "llms.txt", "llms-full.txt") or name.endswith((".js", ".css")):
             request = urllib.request.Request(site + "/" + relative + "?selfui-check=" + expected, headers={"Cache-Control": "no-cache"})
             with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
                 if response.status != 200 or sha256(response.read()) != expected:

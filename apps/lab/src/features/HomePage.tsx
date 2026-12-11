@@ -361,6 +361,7 @@ export default function HomePage({
             >
               应用示例
             </a>
+            <a href="/llms.txt">llms.txt</a>
           </nav>
           <code>SelfUI / {workspacePackage.version}</code>
         </div>

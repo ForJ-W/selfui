@@ -4,7 +4,7 @@
 
 SelfUI 是一个产品中立的多端 UI 设计系统。Web 使用 React DOM 与独立 npm 包；Windows、macOS、iOS 和 Android 使用各自的原生 UI 工具包。宿主项目负责 API、权限、路由、认证运行时和业务页面。
 
-官网与完整文档：[https://selfui.shenmo.club/](https://selfui.shenmo.club/)
+官网与完整文档：[https://selfui.shenmo.club/](https://selfui.shenmo.club/) · LLM 文档索引：[`llms.txt`](https://selfui.shenmo.club/llms.txt) / [`llms-full.txt`](https://selfui.shenmo.club/llms-full.txt)
 
 图形标识以连续界面路径构成字母 S，两端以组件节点收束，表达自足、可组合和产品中立的界面能力。品牌资产与使用规则见 [`docs/BRAND.md`](docs/BRAND.md)。
 
@@ -67,7 +67,7 @@ npm run verify
 npm run release:check
 ```
 
-`verify` 会依次执行版本同步、全部应用公共复用与 UI 归属边界检查、CI 单测、原生契约校验、TypeScript、Vitest 和生产构建。原生 SDK 编译需要对应的 Android、Apple 和 Windows 执行器。
+`verify` 会依次执行版本同步、全部应用公共复用与 UI 归属边界检查、CI 单测、原生契约校验、`llms` 文档同步校验（可用 `npm run llms:generate` 重新生成）、TypeScript、Vitest 和生产构建。原生 SDK 编译需要对应的 Android、Apple 和 Windows 执行器。
 
 ## 安装与导入
 
