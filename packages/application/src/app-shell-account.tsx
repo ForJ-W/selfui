@@ -20,7 +20,7 @@ export function AppShellAccountPanel({
   onNavigate,
   onLogout,
 }: {
-  user: string;
+  user?: string;
   avatar?: string;
   accountLink?: AppShellAccount;
   currentHref?: string;
@@ -28,45 +28,59 @@ export function AppShellAccountPanel({
   busy: boolean;
   error?: string;
   onNavigate?: () => void;
-  onLogout: () => Promise<void>;
+  onLogout?: () => Promise<void>;
 }) {
-  const identity = (
-    <>
-      <Avatar name={user} src={avatar} />
-      <span title={user}>{user}</span>
-    </>
-  );
+  const hasUser = Boolean(user && user.trim());
+  const hasActions = Boolean(accountActions || onLogout);
+  if (!hasUser && !hasActions && !error) return null;
+
+  const identity =
+    user && hasUser ? (
+      <>
+        <Avatar name={user} src={avatar} />
+        <span title={user}>{user}</span>
+      </>
+    ) : null;
   return (
     <div className="sf-account">
-      <div className="sf-account-row">
-        {accountLink ? (
-          <a
-            className="sf-account-identity"
-            href={accountLink.href}
-            aria-label={accountLink.label ?? "账户设置"}
-            aria-current={currentHref === accountLink.href ? "page" : undefined}
-            onClick={onNavigate}
-          >
-            {identity}
-            <Settings aria-hidden="true" />
-          </a>
-        ) : (
-          <span className="sf-account-identity">{identity}</span>
-        )}
-        <div className="sf-account-actions">
-          {accountActions}
-          <Button
-            size="icon"
-            variant="ghost"
-            aria-label="退出登录"
-            title="退出登录"
-            busy={busy}
-            onClick={onLogout}
-          >
-            <LogOut aria-hidden="true" />
-          </Button>
+      {(hasUser || hasActions) && (
+        <div className="sf-account-row">
+          {hasUser &&
+            (accountLink ? (
+              <a
+                className="sf-account-identity"
+                href={accountLink.href}
+                aria-label={accountLink.label ?? "账户设置"}
+                aria-current={
+                  currentHref === accountLink.href ? "page" : undefined
+                }
+                onClick={onNavigate}
+              >
+                {identity}
+                <Settings aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="sf-account-identity">{identity}</span>
+            ))}
+          {hasActions && (
+            <div className="sf-account-actions">
+              {accountActions}
+              {onLogout && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="退出登录"
+                  title="退出登录"
+                  busy={busy}
+                  onClick={onLogout}
+                >
+                  <LogOut aria-hidden="true" />
+                </Button>
+              )}
+            </div>
+          )}
         </div>
-      </div>
+      )}
       {error && (
         <p className="sf-account-error" role="alert">
           {error}

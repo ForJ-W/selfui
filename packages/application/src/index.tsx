@@ -367,7 +367,7 @@ export function AppShell({
   showBrandName?: boolean;
   logoShape?: "auto" | "square";
   homeHref?: string;
-  user: string;
+  user?: string;
   avatar?: string;
   links: AppShellLink[];
   currentHref?: string;
@@ -375,7 +375,7 @@ export function AppShell({
   navigationHeader?: ReactNode;
   navigationFooter?: ReactNode;
   accountActions?: ReactNode;
-  onLogout: () => Promise<void>;
+  onLogout?: () => Promise<void>;
   children: ReactNode | ((slots: AppShellSlots) => ReactNode);
 }) {
   const [open, setOpen] = useState(false),
@@ -407,18 +407,23 @@ export function AppShell({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
-  const logout = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await onLogout();
-    } catch (e) {
-      setError("退出未完成：" + getErrorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const logout = onLogout
+    ? async () => {
+        if (busy) return;
+        setBusy(true);
+        setError("");
+        try {
+          await onLogout();
+        } catch (e) {
+          setError("退出未完成：" + getErrorMessage(e));
+        } finally {
+          setBusy(false);
+        }
+      }
+    : undefined;
+  const hasAccountPanel = Boolean(
+    (user && user.trim()) || accountActions || onLogout,
+  );
   const account = {
     user,
     avatar,
@@ -510,7 +515,7 @@ export function AppShell({
           >
             {navigation}
           </ScrollArea>
-          <AppShellAccountPanel {...account} />
+          {hasAccountPanel && <AppShellAccountPanel {...account} />}
         </aside>
         <div className="sf-main">
           {!inlineNavigation && (
@@ -544,11 +549,13 @@ export function AppShell({
         size="sheet"
         className="sf-nav-dialog"
         footer={
-          <AppShellAccountPanel
-            {...account}
-            error={error}
-            onNavigate={() => setOpen(false)}
-          />
+          hasAccountPanel ? (
+            <AppShellAccountPanel
+              {...account}
+              error={error}
+              onNavigate={() => setOpen(false)}
+            />
+          ) : undefined
         }
       >
         {navigation}

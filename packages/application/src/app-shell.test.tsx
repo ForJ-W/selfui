@@ -355,3 +355,60 @@ it("keeps a failed logout error accessible in main content after the sheet is cl
     "退出未完成：Retry later",
   );
 });
+
+it("omits the account row and logout button when user and onLogout are not provided", async () => {
+  render(
+    <AppShell
+      brand="Example"
+      logo="/logo.svg"
+      links={[{ href: "#overview", label: "概览", current: true }]}
+      currentHref="#overview"
+    >
+      <h1>控制台</h1>
+    </AppShell>,
+  );
+  const sidebar = screen.getByRole("complementary", { name: "应用侧栏" });
+  expect(sidebar.querySelector(".sf-account")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "退出登录" }),
+  ).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  const drawer = within(screen.getByRole("dialog", { name: "导航" }));
+  expect(
+    drawer.queryByRole("button", { name: "退出登录" }),
+  ).not.toBeInTheDocument();
+});
+
+it("renders accountActions without avatar or logout when unauthenticated", async () => {
+  render(
+    <AppShell
+      brand="Example"
+      logo="/logo.svg"
+      links={[{ href: "#overview", label: "概览", current: true }]}
+      currentHref="#overview"
+      accountActions={<button type="button">切换主题</button>}
+    >
+      <h1>控制台</h1>
+    </AppShell>,
+  );
+  const sidebar = screen.getByRole("complementary", { name: "应用侧栏" });
+  const account = sidebar.querySelector(".sf-account");
+  expect(account).not.toBeNull();
+  expect(account?.querySelector(".sf-account-identity")).toBeNull();
+  expect(
+    within(sidebar).getByRole("button", { name: "切换主题" }),
+  ).toBeVisible();
+  expect(
+    within(sidebar).queryByRole("button", { name: "退出登录" }),
+  ).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "打开导航" }));
+  const drawer = within(screen.getByRole("dialog", { name: "导航" }));
+  expect(
+    drawer.getByRole("button", { name: "切换主题" }),
+  ).toBeVisible();
+  expect(
+    drawer.queryByRole("button", { name: "退出登录" }),
+  ).not.toBeInTheDocument();
+});
