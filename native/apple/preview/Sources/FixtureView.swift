@@ -11,7 +11,7 @@ import UIKit
 private let previewSpace = SelfUIPreviewSurface.space
 
 enum PreviewTarget: String {
-    case affix = "affix", autocomplete = "autocomplete", codeEditor = "code-editor"
+    case affix = "affix", autocomplete = "autocomplete", carousel = "carousel", codeEditor = "code-editor"
     case collapse = "collapse", colorSwatchGroup = "color-swatch-group", dataTable = "data-table"
     case disclosure = "disclosure", feedbackProvider = "feedback-provider", fileDropzone = "file-dropzone"
     case filePicker = "file-picker", gradientText = "gradient-text", icon = "icon"
@@ -429,7 +429,7 @@ struct FixtureView: View {
             case .authSettings: authSettings
             case .accountSettings, .accountPasswordDialog, .accountOAuthDialog:
                 AccountControlFixture(target: state.target, platform: platform)
-            case .affix, .autocomplete, .codeEditor, .collapse,
+            case .affix, .autocomplete, .carousel, .codeEditor, .collapse,
                  .colorSwatchGroup, .dataTable, .disclosure, .feedbackProvider,
                  .fileDropzone, .filePicker, .gradientText, .icon,
                  .imageViewer, .infiniteList, .inlineAlert, .numberField,

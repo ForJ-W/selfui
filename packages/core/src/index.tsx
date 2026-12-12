@@ -36,6 +36,7 @@ import {
 import { cn } from "./cn";
 import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
+import { isZeroTransitionDuration, useCollapseMotion } from "./collapse-motion";
 import { useSlidingHighlight } from "./sliding-highlight";
 import { useTabContentMotion } from "./tab-content-motion";
 import type { ControlSize } from "./types";
@@ -119,20 +120,35 @@ export function Field({
   children: ReactNode;
   htmlFor: string;
 }) {
+  const errorMotion = useCollapseMotion(Boolean(error), error);
   return (
     <div className="ui-field">
       <label htmlFor={htmlFor}>{label}</label>
       {children}
-      {error ? (
-        <p role="alert" id={`${htmlFor}-error`} className="ui-field-error">
-          {error}
+      {errorMotion.mounted && (
+        <div
+          ref={errorMotion.ref}
+          className="ui-collapse-motion"
+          data-open={errorMotion.open ? "true" : "false"}
+          aria-hidden={errorMotion.open ? undefined : true}
+          inert={errorMotion.open ? undefined : true}
+          onTransitionEnd={errorMotion.onTransitionEnd}
+        >
+          <div className="ui-collapse-motion-inner">
+            <p
+              role={errorMotion.open ? "alert" : undefined}
+              id={`${htmlFor}-error`}
+              className="ui-field-error"
+            >
+              {errorMotion.value}
+            </p>
+          </div>
+        </div>
+      )}
+      {!error && !errorMotion.mounted && hint && (
+        <p id={`${htmlFor}-hint`} className="ui-field-hint">
+          {hint}
         </p>
-      ) : (
-        hint && (
-          <p id={`${htmlFor}-hint`} className="ui-field-hint">
-            {hint}
-          </p>
-        )
       )}
     </div>
   );
@@ -2113,27 +2129,53 @@ export function ToastProvider({
   position?: "top" | "bottom";
 }) {
   const [toast, setToast] = useState("");
+  const [rendered, setRendered] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const toastRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (toast) {
+      setRendered(toast);
+      return;
+    }
+    if (!rendered) return;
+    if (isZeroTransitionDuration(toastRef.current)) {
+      setRendered("");
+      return;
+    }
+    const clear = window.setTimeout(() => setRendered(""), 320);
+    return () => window.clearTimeout(clear);
+  }, [toast, rendered]);
   return (
     <ToastContext.Provider
       value={(message) => {
         setToast(message);
+        if (message) setRendered(message);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setToast(""), 3800);
       }}
     >
       {children}
       <div
+        ref={toastRef}
         className={cn("ui-toast", !toast && "ui-toast-hidden")}
         role="status"
         aria-live="polite"
         data-position={position}
+        onTransitionEnd={(event) => {
+          if (
+            !toast &&
+            event.target === toastRef.current &&
+            event.propertyName === "opacity"
+          ) {
+            setRendered("");
+          }
+        }}
       >
-        {toast && (
+        {rendered && (
           <>
             <Check />
-            {toast}
+            {rendered}
           </>
         )}
       </div>
@@ -2148,6 +2190,15 @@ export function useFieldId(prefix: string) {
 }
 
 export { Avatar, avatarSource } from "./avatar";
+export {
+  Carousel,
+  type CarouselItem,
+  type CarouselProps,
+} from "./carousel";
+export {
+  useCollapseMotion,
+  type CollapseMotionResult,
+} from "./collapse-motion";
 export { useSlidingHighlight, type SlidingBox } from "./sliding-highlight";
 export { NavGroup, type NavGroupProps } from "./nav-group";
 export {

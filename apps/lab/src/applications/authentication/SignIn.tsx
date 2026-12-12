@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Field, Input } from "@selfui/core";
+import { Button, Field, Input, useCollapseMotion } from "@selfui/core";
 import {
   AuthDivider,
   AuthError,
@@ -9,6 +9,7 @@ import {
 
 export default function AuthPage() {
   const [error, setError] = useState(false);
+  const errorMotion = useCollapseMotion(error);
   return (
     <AuthLayout
       name="Example"
@@ -39,12 +40,23 @@ export default function AuthPage() {
       <Button variant="ghost" onClick={() => setError(!error)}>
         切换错误状态
       </Button>
-      {error && (
-        <AuthError
-          message="身份服务暂不可用，可重试或使用本地密码。"
-          onRetry={() => setError(false)}
-          onPasswordLogin={() => setError(false)}
-        />
+      {errorMotion.mounted && (
+        <div
+          ref={errorMotion.ref}
+          className="ui-collapse-motion"
+          data-open={errorMotion.open ? "true" : "false"}
+          aria-hidden={errorMotion.open ? undefined : true}
+          inert={errorMotion.open ? undefined : true}
+          onTransitionEnd={errorMotion.onTransitionEnd}
+        >
+          <div className="ui-collapse-motion-inner">
+            <AuthError
+              message="身份服务暂不可用，可重试或使用本地密码。"
+              onRetry={() => setError(false)}
+              onPasswordLogin={() => setError(false)}
+            />
+          </div>
+        </div>
       )}
     </AuthLayout>
   );

@@ -1,5 +1,6 @@
 package dev.selfui.core
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,6 +63,13 @@ public data class SelfUIBreadcrumbItem(
 /** One native tab definition. */
 public data class SelfUITabItem(
     public val value: String,
+    public val label: String,
+    public val disabled: Boolean = false,
+)
+
+/** One native carousel slide definition. */
+public data class SelfUICarouselItem(
+    public val id: String,
     public val label: String,
     public val disabled: Boolean = false,
 )
@@ -213,6 +221,76 @@ public fun SelfUIDisclosure(
             if (meta != null) Text(meta, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
         if (expanded) Box(Modifier.padding(start = SelfUITokens.spaceLg, bottom = SelfUITokens.spaceSm)) { content() }
+    }
+}
+
+/** Native carousel with tab switcher, step controls, and crossfading stage. */
+@Composable
+public fun SelfUICarousel(
+    items: List<SelfUICarouselItem>,
+    activeId: String,
+    onActiveIdChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    showArrows: Boolean = true,
+    content: @Composable (SelfUICarouselItem) -> Unit,
+): Unit {
+    val activeIndex = items.indexOfFirst { it.id == activeId }.let { if (it >= 0) it else 0 }
+    val current = items.getOrNull(activeIndex)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusPanel))
+            .clip(RoundedCornerShape(SelfUITokens.radiusPanel))
+            .background(SelfUITokens.colorSurface),
+    ) {
+        if (items.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(SelfUITokens.colorSurfaceSoft)
+                    .padding(horizontal = SelfUITokens.spaceMd, vertical = SelfUITokens.spaceSm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
+                ) {
+                    items.forEach { item ->
+                        FilterChip(
+                            selected = item.id == current?.id,
+                            onClick = { onActiveIdChange(item.id) },
+                            enabled = !item.disabled,
+                            label = { Text(item.label, fontSize = SelfUITokens.fontSmall) },
+                        )
+                    }
+                }
+                if (showArrows && items.size > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+                        OutlinedButton(
+                            onClick = {
+                                val next = items[(activeIndex - 1 + items.size) % items.size]
+                                if (!next.disabled) onActiveIdChange(next.id)
+                            },
+                        ) { Text("‹") }
+                        OutlinedButton(
+                            onClick = {
+                                val next = items[(activeIndex + 1) % items.size]
+                                if (!next.disabled) onActiveIdChange(next.id)
+                            },
+                        ) { Text("›") }
+                    }
+                }
+            }
+            HorizontalDivider(color = SelfUITokens.colorLine)
+        }
+        if (current != null) {
+            Box(modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceLg)) {
+                Crossfade(targetState = current, label = "SelfUICarouselStage") { item ->
+                    content(item)
+                }
+            }
+        }
     }
 }
 

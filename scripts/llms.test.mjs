@@ -66,7 +66,7 @@ test("llms.txt follows llmstxt.org format and indexes every generated file", asy
   }
 });
 
-test("generated docs cover all 172 capabilities, 5 packages, and exports", async () => {
+test("generated docs cover all 173 capabilities, 5 packages, and exports", async () => {
   const [files, registries] = await Promise.all([
     generateLlmsFiles(root),
     loadLabRegistries(root),
@@ -75,7 +75,7 @@ test("generated docs cover all 172 capabilities, 5 packages, and exports", async
   const gettingStarted = files.get("apps/lab/public/llms/getting-started.md");
   assert.ok(fullDoc && gettingStarted);
 
-  assert.equal(registries.componentDocs.length, 172);
+  assert.equal(registries.componentDocs.length, 173);
   for (const doc of registries.componentDocs) {
     const categoryFile = files.get(
       `apps/lab/public/llms/packages-${doc.category}.md`,

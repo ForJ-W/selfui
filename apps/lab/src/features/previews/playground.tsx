@@ -145,6 +145,10 @@ export const previewControls: Record<string, PreviewControl[]> = {
     number("count", "计数", 3, 0, 99),
     toggle("expanded", "默认展开", true),
   ],
+  carousel: [
+    toggle("showArrows", "显示切换箭头", true),
+    toggle("keepMounted", "保持已访问页挂载", false),
+  ],
   field: [
     text("label", "标签", "工作区名称"),
     text("hint", "提示", "支持英文和中文"),

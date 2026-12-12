@@ -25,6 +25,7 @@ internal fun CatalogueExample(fixture: PreviewFixture) {
     when (fixture) {
         PreviewFixture.Affix -> SelfUIAffix { SelfUIBadge("工作区文档") }
         PreviewFixture.Autocomplete -> SelfUIAutocomplete(text, { text = it }, listOf(SelfUIAutocompleteOption("design", "设计"), SelfUIAutocompleteOption("build", "研发")), label = "团队")
+        PreviewFixture.Carousel -> SelfUICarousel(documents.map { SelfUICarouselItem(it.id, it.title) }, choice, { choice = it }) { Text("${it.label} · 文档就绪") }
         PreviewFixture.CodeEditor -> { var source by remember { mutableStateOf("const ready = true;") }; SelfUICodeEditor(source, { source = it }, label = "演示代码", minLines = 4) }
         PreviewFixture.Collapse -> SelfUICollapse(documents.map { SelfUICollapseItem(it.id, it.title) }) { Text("发布说明 · ${it.title}") }
         PreviewFixture.ColorSwatchGroup -> SelfUIColorSwatchGroup(choice, listOf(SelfUIColorOption("design", "设计", SelfUITokens.colorAccent), SelfUIColorOption("build", "研发", SelfUITokens.colorWarning)), { choice = it })

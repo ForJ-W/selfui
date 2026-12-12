@@ -130,9 +130,10 @@
   min-width: 0;
   opacity: 0;
   visibility: hidden;
+  overflow-anchor: none;
   transition:
     grid-template-rows var(--motion-base) var(--ease-out),
-    opacity var(--motion-fast) var(--ease),
+    opacity var(--motion-base) var(--ease-out),
     visibility 0s linear var(--motion-base);
 }
 .sf-chat-disclosure-body[data-state="open"] {
@@ -142,6 +143,7 @@
   transition-delay: 0s;
 }
 .sf-chat-disclosure-body-content {
+  align-content: start;
   min-width: 0;
   min-height: 0;
   overflow: hidden;

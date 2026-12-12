@@ -100,6 +100,7 @@ public sealed record SelfUIAutocompleteOption(string Value, string Label, string
 public sealed record SelfUIColorOption(string Value, string Label, Windows.UI.Color Color, bool Disabled = false);
 public sealed record SelfUIBreadcrumbItem(string Label, Action? OnSelect = null);
 public sealed record SelfUITabItem(string Value, string Label, bool Disabled = false);
+public sealed record SelfUICarouselItem(string Id, string Label, bool Disabled = false);
 public sealed record SelfUICollapseItem(string Value, string Title, string? Meta = null, bool Disabled = false);
 public sealed record SelfUITableColumn(string Key, string Label, double? Width = null);
 public sealed record SelfUITableRow(IReadOnlyDictionary<string, string> Values);

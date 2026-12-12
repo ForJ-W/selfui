@@ -1,6 +1,6 @@
 # 基础组件 (`@selfui/core`)
 
-> Package: `@selfui/core@1.1.24` · Capabilities: 73 (70 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
+> Package: `@selfui/core@1.1.25` · Capabilities: 74 (71 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
 
 交互原语、表单、反馈与弹层。
 
@@ -31,6 +31,7 @@
 | Pagination | `pagination` | `component` | 完整分页、范围摘要和每页条数。 | `import { Pagination } from "@selfui/core";` |
 | ErrorNotice | `error-notice` | `component` | 在失败上下文内提供重试和补充操作。 | `import { ErrorNotice } from "@selfui/core";` |
 | NavGroup | `nav-group` | `component` | 整行可点击展开收起的折叠导航分组。 | `import { NavGroup } from "@selfui/core";` |
+| Carousel | `carousel` | `component` | 带滑动选中指示器、前后切换与可选自动轮播的多页展示容器。 | `import { Carousel } from "@selfui/core";` |
 | Dialog | `dialog` | `component` | 带焦点管理、遮罩和回退焦点的通用弹层。 | `import { Dialog, Button } from "@selfui/core";` |
 | ConfirmDialog | `confirm-dialog` | `component` | 用于不可逆操作确认，并保留异步错误。 | `import { ConfirmDialog } from "@selfui/core";` |
 | ActionMenu | `action-menu` | `component` | 把次要操作收纳进可访问的下拉菜单。 | `import { ActionMenu } from "@selfui/core";` |
@@ -1426,6 +1427,53 @@ import { NavGroup } from "@selfui/core";
 - 面板收起时设置 aria-hidden 和 inert，链接不会留在 Tab 顺序里。
 - 高度用 grid-template-rows 从 0fr 过渡到 1fr，不测量 scrollHeight。
 - prefers-reduced-motion 下关闭过渡。
+
+### Carousel (`carousel`)
+
+ID: `carousel` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/carousel
+
+带滑动选中指示器、前后切换与可选自动轮播的多页展示容器。
+
+用于在同一舞台区域内平滑切换多个视图，提供选项卡、前后步进按钮、键盘方向键、交互暂停及按需懒加载保持挂载（keepMounted）能力。
+
+#### Import
+
+```tsx
+import { Carousel } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<Carousel
+  items={[
+    { id: "chat", label: "AI 对话", content: <ChatShowcase /> },
+    { id: "auth", label: "登录认证", content: <AuthShowcase /> },
+    { id: "account", label: "账户中心", content: <AccountShowcase /> },
+  ]}
+  autoPlayMs={4500}
+  keepMounted
+/>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `items` | `readonly CarouselItem[]` | - | Yes | 每页包含 id、label、content 与可选 disabled。 |
+| `activeId / defaultActiveId / onActiveIdChange` | `string / string / (id: string) => void` | - | No | 受控或非受控当前页标识。 |
+| `autoPlayMs` | `number` | `0` | No | 自动轮播间隔毫秒数；为 0 时关闭自动切换。 |
+| `pauseOnInteraction` | `boolean` | `true` | No | 鼠标悬停或焦点位于内部（含嵌套 iframe）时暂停自动轮播。 |
+| `keepMounted` | `boolean` | `false` | No | 仅首次访问后保留挂载已浏览页面并设置 inert。 |
+| `showControls / showArrows` | `boolean / boolean` | `true / true` | No | 控制顶部切换栏与左右步进按钮的显示。 |
+| `header / footer` | `ReactNode / ReactNode` | - | No | 可选窗口头部与底部插槽。 |
+
+#### Notes
+
+- 当前选项卡高亮使用 useSlidingHighlight 平滑滑动定位。
+- 切换动画仅作用于透明度，不平移文字以避免 DPI 缩放下文字抖动。
+- 非激活页设置 aria-hidden 与 inert，避免焦点误入隐藏区域。
+- 系统开启 prefers-reduced-motion 时自动停用轮播计时和过渡。
 
 ### Dialog (`dialog`)
 

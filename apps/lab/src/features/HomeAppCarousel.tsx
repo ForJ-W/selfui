@@ -1,6 +1,6 @@
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { Carousel, type CarouselItem } from "@selfui/core";
+import { ArrowUpRight } from "lucide-react";
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -72,23 +72,15 @@ export default function HomeAppCarousel({
 }: {
   onOpenHref: (href: string) => void;
 }) {
-  const [index, setIndex] = useState(0);
-  const [mountedPreviews, setMountedPreviews] = useState<FeaturePreview[]>(() => [
-    SLIDES[0].preview,
-  ]);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const [activeId, setActiveId] = useState(SLIDES[0].id);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
-  const stageRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const slide = SLIDES[index] ?? SLIDES[0];
-  const paused = hovered || focused;
-
-  useEffect(() => {
-    setMountedPreviews((current) =>
-      current.includes(slide.preview) ? current : [...current, slide.preview],
-    );
-  }, [slide.preview]);
+  const activeIndex = Math.max(
+    0,
+    SLIDES.findIndex((item) => item.id === activeId),
+  );
+  const slide = SLIDES[activeIndex] ?? SLIDES[0];
 
   useLayoutEffect(() => {
     const element = stageRef.current;
@@ -112,23 +104,6 @@ export default function HomeAppCarousel({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (paused) return;
-    if (
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
-    ) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % SLIDES.length);
-    }, AUTO_PLAY_MS);
-    return () => window.clearInterval(timer);
-  }, [paused]);
-
-  const step = (delta: number) =>
-    setIndex((current) => (current + delta + SLIDES.length) % SLIDES.length);
-
   const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     onOpenHref(slide.href);
@@ -146,114 +121,63 @@ export default function HomeAppCarousel({
     };
   }
 
+  const items: CarouselItem[] = SLIDES.map((item) => {
+    const isActive = item.id === slide.id;
+    return {
+      id: item.id,
+      label: item.label,
+      content: (
+        <iframe
+          className="selfui-home-carousel-iframe"
+          src={previewFrameSrc(item.preview)}
+          title={item.title}
+          style={frameStyle}
+          tabIndex={isActive ? 0 : -1}
+        />
+      ),
+    };
+  });
+
   return (
-    <div
+    <Carousel
       className="selfui-home-specimen"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="应用效果轮播"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(event) => {
-        const container = event.currentTarget;
-        const relatedInside = container.contains(
-          event.relatedTarget as Node | null,
-        );
-        const iframeFocused =
-          document.activeElement instanceof HTMLIFrameElement &&
-          container.contains(document.activeElement);
-        if (!relatedInside && !iframeFocused) {
-          setFocused(false);
-        }
-      }}
-    >
-      <div className="selfui-home-specimen-toolbar">
-        <span className="selfui-home-window-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <code>{slide.file}</code>
-        <a
-          className="selfui-home-specimen-link"
-          href={slide.href}
-          onClick={handleOpen}
-        >
-          查看示例
-          <ArrowUpRight size={13} aria-hidden="true" />
-        </a>
-      </div>
-
-      <div className="selfui-home-carousel-bar">
-        <div
-          className="selfui-home-carousel-tabs"
-          role="group"
-          aria-label="切换应用示例"
-        >
-          {SLIDES.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`selfui-home-carousel-tab ${idx === index ? "is-active" : ""}`}
-              aria-pressed={idx === index}
-              onClick={() => setIndex(idx)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="selfui-home-carousel-arrows">
-          <button
-            type="button"
-            className="selfui-home-carousel-arrow"
-            aria-label="上一个应用"
-            onClick={() => step(-1)}
+      label="应用效果轮播"
+      controlsLabel="切换应用示例"
+      previousLabel="上一个应用"
+      nextLabel="下一个应用"
+      items={items}
+      activeId={slide.id}
+      onActiveIdChange={setActiveId}
+      autoPlayMs={AUTO_PLAY_MS}
+      keepMounted
+      stageRef={stageRef}
+      stageClassName="selfui-home-carousel-stage"
+      header={
+        <div className="selfui-home-specimen-toolbar">
+          <span className="selfui-home-window-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <code>{slide.file}</code>
+          <a
+            className="selfui-home-specimen-link"
+            href={slide.href}
+            onClick={handleOpen}
           >
-            <ChevronLeft size={15} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="selfui-home-carousel-arrow"
-            aria-label="下一个应用"
-            onClick={() => step(1)}
-          >
-            <ChevronRight size={15} aria-hidden="true" />
-          </button>
+            查看示例
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
         </div>
-      </div>
-
-      <div
-        ref={stageRef}
-        className="selfui-home-specimen-preview selfui-home-carousel-stage"
-      >
-        {SLIDES.map((item, idx) => {
-          if (!mountedPreviews.includes(item.preview)) return null;
-          const isActive = idx === index;
-          return (
-            <div
-              key={item.id}
-              className={`selfui-home-carousel-frame-slot ${isActive ? "is-active" : ""}`}
-              aria-hidden={!isActive}
-            >
-              <iframe
-                className="selfui-home-carousel-iframe"
-                src={previewFrameSrc(item.preview)}
-                title={item.title}
-                style={frameStyle}
-                tabIndex={isActive ? 0 : -1}
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="selfui-home-carousel-foot">
-        <code>{slide.importStatement}</code>
-        <span>
-          {index + 1} / {SLIDES.length}
-        </span>
-      </div>
-    </div>
+      }
+      footer={
+        <div className="selfui-home-carousel-foot">
+          <code>{slide.importStatement}</code>
+          <span>
+            {activeIndex + 1} / {SLIDES.length}
+          </span>
+        </div>
+      }
+    />
   );
 }

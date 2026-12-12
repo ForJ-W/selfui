@@ -36,6 +36,7 @@ internal sealed partial class PreviewScene
         {
             case "affix": box.Child = new SelfUIAffix { Child = new SelfUIBadge { Text = "工作区文档" } }; break;
             case "autocomplete": box.Child = new SelfUIAutocomplete { Label = "团队", Options = { new("design", "设计"), new("build", "研发") } }; break;
+            case "carousel": box.Child = new SelfUICarousel { Items = { new("notes", "发布清单"), new("guide", "组件指南") }, ActiveId = "notes", ContentFactory = item => Text($"{item.Label} · 文档就绪") }; break;
             case "code-editor": box.Child = new SelfUICodeEditor { Value = "const ready = true;" }; break;
             case "collapse": box.Child = new SelfUICollapse { Items = { new("notes", "发布清单"), new("guide", "组件指南") }, Panel = Text("文档就绪") }; break;
             case "color-swatch-group": box.Child = new SelfUIColorSwatchGroup { SelectedValue = "design", Options = { new("design", "设计", SelfUITokens.Accent), new("build", "研发", SelfUITokens.Warning) } }; break;

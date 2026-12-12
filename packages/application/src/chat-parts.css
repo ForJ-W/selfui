@@ -14,9 +14,10 @@
   min-width: 0;
   opacity: 1;
   visibility: visible;
+  overflow-anchor: none;
   transition:
-    grid-template-rows var(--motion-base) var(--ease),
-    opacity var(--motion-fast) var(--ease),
+    grid-template-rows var(--motion-base) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out),
     visibility 0s;
 }
 .sf-chat-session-group-content[data-collapsed] {
@@ -25,12 +26,13 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    grid-template-rows var(--motion-base) var(--ease),
-    opacity var(--motion-fast) var(--ease),
+    grid-template-rows var(--motion-base) var(--ease-out),
+    opacity var(--motion-base) var(--ease-out),
     visibility 0s linear var(--motion-base);
 }
 .sf-chat-session-group-content-inner {
   display: grid;
+  align-content: start;
   min-width: 0;
   min-height: 0;
   gap: 2px;

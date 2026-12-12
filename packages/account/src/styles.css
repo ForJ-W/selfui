@@ -158,7 +158,8 @@
 .ui-account-oauth-confirm .ui-dialog-body {
   padding-block: 0;
 }
-.ui-account > .ui-error {
+.ui-account > .ui-error,
+.ui-account > .ui-collapse-motion > .ui-collapse-motion-inner > .ui-error {
   margin-bottom: 20px;
 }
 .ui-account .ui-button {
@@ -166,7 +167,7 @@
     background-color var(--motion-fast) var(--ease),
     border-color var(--motion-fast) var(--ease),
     color var(--motion-fast) var(--ease),
-    transform 120ms var(--ease);
+    box-shadow var(--motion-fast) var(--ease);
 }
 @media (max-width: 600px) {
   .ui-account-identity {

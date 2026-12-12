@@ -238,4 +238,71 @@ export const coreNavigationDocs: ComponentDoc[] = [
       "prefers-reduced-motion 下关闭过渡。",
     ],
   },
+  {
+    id: "carousel",
+    name: "Carousel",
+    category: "core",
+    kind: "component",
+    summary: "带滑动选中指示器、前后切换与可选自动轮播的多页展示容器。",
+    description:
+      "用于在同一舞台区域内平滑切换多个视图，提供选项卡、前后步进按钮、键盘方向键、交互暂停及按需懒加载保持挂载（keepMounted）能力。",
+    importStatement: 'import { Carousel } from "@selfui/core";',
+    usage: `<Carousel
+  items={[
+    { id: "chat", label: "AI 对话", content: <ChatShowcase /> },
+    { id: "auth", label: "登录认证", content: <AuthShowcase /> },
+    { id: "account", label: "账户中心", content: <AccountShowcase /> },
+  ]}
+  autoPlayMs={4500}
+  keepMounted
+/>`,
+    api: [
+      {
+        name: "items",
+        type: "readonly CarouselItem[]",
+        required: true,
+        description: "每页包含 id、label、content 与可选 disabled。",
+      },
+      {
+        name: "activeId / defaultActiveId / onActiveIdChange",
+        type: "string / string / (id: string) => void",
+        description: "受控或非受控当前页标识。",
+      },
+      {
+        name: "autoPlayMs",
+        type: "number",
+        defaultValue: "0",
+        description: "自动轮播间隔毫秒数；为 0 时关闭自动切换。",
+      },
+      {
+        name: "pauseOnInteraction",
+        type: "boolean",
+        defaultValue: "true",
+        description: "鼠标悬停或焦点位于内部（含嵌套 iframe）时暂停自动轮播。",
+      },
+      {
+        name: "keepMounted",
+        type: "boolean",
+        defaultValue: "false",
+        description: "仅首次访问后保留挂载已浏览页面并设置 inert。",
+      },
+      {
+        name: "showControls / showArrows",
+        type: "boolean / boolean",
+        defaultValue: "true / true",
+        description: "控制顶部切换栏与左右步进按钮的显示。",
+      },
+      {
+        name: "header / footer",
+        type: "ReactNode / ReactNode",
+        description: "可选窗口头部与底部插槽。",
+      },
+    ],
+    notes: [
+      "当前选项卡高亮使用 useSlidingHighlight 平滑滑动定位。",
+      "切换动画仅作用于透明度，不平移文字以避免 DPI 缩放下文字抖动。",
+      "非激活页设置 aria-hidden 与 inert，避免焦点误入隐藏区域。",
+      "系统开启 prefers-reduced-motion 时自动停用轮播计时和过渡。",
+    ],
+  },
 ];

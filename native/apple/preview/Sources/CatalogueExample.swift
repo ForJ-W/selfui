@@ -22,6 +22,7 @@ private struct CatalogueExample: View {
         switch target {
         case .affix: SelfUIAffix { SelfUIBadge("工作区文档") }
         case .autocomplete: SelfUIAutocomplete(label: "团队", options: [.init("design", label: "设计"), .init("build", label: "研发")]) { text = $0.label }
+        case .carousel: SelfUICarousel(items: docs.map { item in .init(item.id, label: item.title) { Text("\(item.title) · 文档就绪") } }, activeID: Binding(get: { selected ?? "notes" }, set: { selected = $0 }))
         case .codeEditor: SelfUICodeEditor(text: $code).frame(height: 160)
         case .collapse: SelfUICollapse(items: docs.map { item in .init(item.id, title: item.title) { Text("文档就绪") } })
         case .colorSwatchGroup: SelfUIColorSwatchGroup(options: [.init("design", label: "设计", color: .blue), .init("build", label: "研发", color: .orange)], selectedValue: $selected)

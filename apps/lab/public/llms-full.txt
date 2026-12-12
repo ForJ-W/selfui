@@ -1,12 +1,12 @@
 # SelfUI — Full Documentation
 
-> Version: `1.1.24` · Index: https://selfui.shenmo.club/llms.txt · Website: https://selfui.shenmo.club/
+> Version: `1.1.25` · Index: https://selfui.shenmo.club/llms.txt · Website: https://selfui.shenmo.club/
 
 ---
 
 ## SelfUI Getting Started & Package Architecture
 
-> Version: `1.1.24` · Website: https://selfui.shenmo.club/ · Registry: https://for.shenmo.club/api/packages/pub/npm/
+> Version: `1.1.25` · Website: https://selfui.shenmo.club/ · Registry: https://for.shenmo.club/api/packages/pub/npm/
 
 SelfUI is a product-neutral, multi-renderer UI design system. Web uses React DOM (`react` / `react-dom` `^19.0.0`); Windows, macOS, iOS, and Android use their native platform UI toolkits driven by shared contracts in `native/contracts/`.
 
@@ -21,9 +21,9 @@ Configure the scoped public Forgejo npm registry in your consumer `.npmrc` (no d
 Install exact stable versions from the official registry. Local `file:`, `link:`, `workspace:`, Git/URL, archive, vendor, and prerelease dependencies are forbidden in consumer repositories:
 
 ```bash
-npm install --save-exact @selfui/core@1.1.24 @selfui/utils@1.1.24
+npm install --save-exact @selfui/core@1.1.25 @selfui/utils@1.1.25
 # Install additional layers as needed:
-npm install --save-exact @selfui/application@1.1.24 @selfui/auth@1.1.24 @selfui/account@1.1.24
+npm install --save-exact @selfui/application@1.1.25 @selfui/auth@1.1.25 @selfui/account@1.1.25
 ```
 
 ### Importing Components and Styles
@@ -52,11 +52,11 @@ import { AccountSettings } from "@selfui/account";
 
 | Package | Version | Internal Dependencies | Exports | Description |
 | --- | --- | --- | --- | --- |
-| `@selfui/utils` | 1.1.24 | None | `@selfui/utils`, `@selfui/utils/ui-policy` | Framework-neutral formatting and validation utilities for SelfUI packages. |
-| `@selfui/core` | 1.1.24 | None | `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area` | Product-neutral React UI primitives and interaction patterns. |
-| `@selfui/application` | 1.1.24 | `@selfui/core`, `@selfui/utils` | `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css` | Product-neutral application shell and structured dialog patterns. |
-| `@selfui/auth` | 1.1.24 | `@selfui/core` | `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot` | Presentational authentication and OIDC settings components. |
-| `@selfui/account` | 1.1.24 | `@selfui/core` | `@selfui/account`, `@selfui/account/styles.css` | Presentational account management components. |
+| `@selfui/utils` | 1.1.25 | None | `@selfui/utils`, `@selfui/utils/ui-policy` | Framework-neutral formatting and validation utilities for SelfUI packages. |
+| `@selfui/core` | 1.1.25 | None | `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area` | Product-neutral React UI primitives and interaction patterns. |
+| `@selfui/application` | 1.1.25 | `@selfui/core`, `@selfui/utils` | `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css` | Product-neutral application shell and structured dialog patterns. |
+| `@selfui/auth` | 1.1.25 | `@selfui/core` | `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot` | Presentational authentication and OIDC settings components. |
+| `@selfui/account` | 1.1.25 | `@selfui/core` | `@selfui/account`, `@selfui/account/styles.css` | Presentational account management components. |
 
 ### Dependency & Ownership Rules
 
@@ -68,7 +68,7 @@ import { AccountSettings } from "@selfui/account";
 
 ## SelfUI Design Foundations
 
-> Version: `1.1.24` · Web Foundations: https://selfui.shenmo.club/#/public/foundations
+> Version: `1.1.25` · Web Foundations: https://selfui.shenmo.club/#/public/foundations
 
 ### Design Principles
 
@@ -206,7 +206,7 @@ Web 使用 React DOM；Windows 使用 WinUI 3；Android 使用 Compose；Apple �
 
 ### Cross-Platform Token Contract (`native/contracts/tokens.json`)
 
-Contract version: `1.0.0` (source `1.1.24`).
+Contract version: `1.0.0` (source `1.1.25`).
 
 #### `colors`
 
@@ -453,7 +453,7 @@ Related capabilities: `chat-page`, `chat-thread`, `chat-composer`, `chat-activit
 
 ## SelfUI UI Ownership & Consumer Rules
 
-> Version: `1.1.24`
+> Version: `1.1.25`
 
 ### Boundary
 
@@ -555,7 +555,7 @@ authorizes a release or deployment.
 
 ## 基础组件 (`@selfui/core`)
 
-> Package: `@selfui/core@1.1.24` · Capabilities: 73 (70 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
+> Package: `@selfui/core@1.1.25` · Capabilities: 74 (71 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
 
 交互原语、表单、反馈与弹层。
 
@@ -586,6 +586,7 @@ authorizes a release or deployment.
 | Pagination | `pagination` | `component` | 完整分页、范围摘要和每页条数。 | `import { Pagination } from "@selfui/core";` |
 | ErrorNotice | `error-notice` | `component` | 在失败上下文内提供重试和补充操作。 | `import { ErrorNotice } from "@selfui/core";` |
 | NavGroup | `nav-group` | `component` | 整行可点击展开收起的折叠导航分组。 | `import { NavGroup } from "@selfui/core";` |
+| Carousel | `carousel` | `component` | 带滑动选中指示器、前后切换与可选自动轮播的多页展示容器。 | `import { Carousel } from "@selfui/core";` |
 | Dialog | `dialog` | `component` | 带焦点管理、遮罩和回退焦点的通用弹层。 | `import { Dialog, Button } from "@selfui/core";` |
 | ConfirmDialog | `confirm-dialog` | `component` | 用于不可逆操作确认，并保留异步错误。 | `import { ConfirmDialog } from "@selfui/core";` |
 | ActionMenu | `action-menu` | `component` | 把次要操作收纳进可访问的下拉菜单。 | `import { ActionMenu } from "@selfui/core";` |
@@ -1981,6 +1982,53 @@ import { NavGroup } from "@selfui/core";
 - 面板收起时设置 aria-hidden 和 inert，链接不会留在 Tab 顺序里。
 - 高度用 grid-template-rows 从 0fr 过渡到 1fr，不测量 scrollHeight。
 - prefers-reduced-motion 下关闭过渡。
+
+#### Carousel (`carousel`)
+
+ID: `carousel` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/carousel
+
+带滑动选中指示器、前后切换与可选自动轮播的多页展示容器。
+
+用于在同一舞台区域内平滑切换多个视图，提供选项卡、前后步进按钮、键盘方向键、交互暂停及按需懒加载保持挂载（keepMounted）能力。
+
+##### Import
+
+```tsx
+import { Carousel } from "@selfui/core";
+```
+
+##### Usage
+
+```tsx
+<Carousel
+  items={[
+    { id: "chat", label: "AI 对话", content: <ChatShowcase /> },
+    { id: "auth", label: "登录认证", content: <AuthShowcase /> },
+    { id: "account", label: "账户中心", content: <AccountShowcase /> },
+  ]}
+  autoPlayMs={4500}
+  keepMounted
+/>
+```
+
+##### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `items` | `readonly CarouselItem[]` | - | Yes | 每页包含 id、label、content 与可选 disabled。 |
+| `activeId / defaultActiveId / onActiveIdChange` | `string / string / (id: string) => void` | - | No | 受控或非受控当前页标识。 |
+| `autoPlayMs` | `number` | `0` | No | 自动轮播间隔毫秒数；为 0 时关闭自动切换。 |
+| `pauseOnInteraction` | `boolean` | `true` | No | 鼠标悬停或焦点位于内部（含嵌套 iframe）时暂停自动轮播。 |
+| `keepMounted` | `boolean` | `false` | No | 仅首次访问后保留挂载已浏览页面并设置 inert。 |
+| `showControls / showArrows` | `boolean / boolean` | `true / true` | No | 控制顶部切换栏与左右步进按钮的显示。 |
+| `header / footer` | `ReactNode / ReactNode` | - | No | 可选窗口头部与底部插槽。 |
+
+##### Notes
+
+- 当前选项卡高亮使用 useSlidingHighlight 平滑滑动定位。
+- 切换动画仅作用于透明度，不平移文字以避免 DPI 缩放下文字抖动。
+- 非激活页设置 aria-hidden 与 inert，避免焦点误入隐藏区域。
+- 系统开启 prefers-reduced-motion 时自动停用轮播计时和过渡。
 
 #### Dialog (`dialog`)
 
@@ -3915,7 +3963,7 @@ import { Tooltip } from "@selfui/core";
 
 ## 应用基础组件 (`@selfui/application`)
 
-> Package: `@selfui/application@1.1.24` · Capabilities: 16 (16 components, 0 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
+> Package: `@selfui/application@1.1.25` · Capabilities: 16 (16 components, 0 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
 
 可被不同应用组合的布局、结构化弹层与状态边界。
 
@@ -4610,7 +4658,7 @@ import { ResourceWorkspace } from "@selfui/application";
 
 ## 聊天组件 (`@selfui/application`)
 
-> Package: `@selfui/application@1.1.24` · Capabilities: 68 (63 components, 5 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
+> Package: `@selfui/application@1.1.25` · Capabilities: 68 (63 components, 5 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
 
 独立的对话布局、内容、工具过程、批准与输入组件。
 
@@ -7213,7 +7261,7 @@ import { ChatVoiceStartIcon } from "@selfui/application";
 
 ## 认证组件 (`@selfui/auth`)
 
-> Package: `@selfui/auth@1.1.24` · Capabilities: 7 (7 components, 0 hooks/utilities) · Exports: `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot`
+> Package: `@selfui/auth@1.1.25` · Capabilities: 7 (7 components, 0 hooks/utilities) · Exports: `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot`
 
 独立的认证展示与设置表单，不持有认证运行时。
 
@@ -7524,7 +7572,7 @@ import { AuthLoadingScreen } from "@selfui/auth";
 
 ## 账户组件 (`@selfui/account`)
 
-> Package: `@selfui/account@1.1.24` · Capabilities: 4 (3 components, 1 hooks/utilities) · Exports: `@selfui/account`, `@selfui/account/styles.css`
+> Package: `@selfui/account@1.1.25` · Capabilities: 4 (3 components, 1 hooks/utilities) · Exports: `@selfui/account`, `@selfui/account/styles.css`
 
 账户表单与安全弹层。
 
@@ -7740,7 +7788,7 @@ return label ? <span>{label}</span> : null;
 
 ## 通用工具 (`@selfui/utils`)
 
-> Package: `@selfui/utils@1.1.24` · Capabilities: 4 (0 components, 4 hooks/utilities) · Exports: `@selfui/utils`, `@selfui/utils/ui-policy`
+> Package: `@selfui/utils@1.1.25` · Capabilities: 4 (0 components, 4 hooks/utilities) · Exports: `@selfui/utils`, `@selfui/utils/ui-policy`
 
 不依赖 React 的确定性格式化与校验函数。
 
@@ -7900,7 +7948,7 @@ try {
 
 ## SelfUI Application Compositions
 
-> Version: `1.1.24` · Web Applications: https://selfui.shenmo.club/#/application
+> Version: `1.1.25` · Web Applications: https://selfui.shenmo.club/#/application
 
 Application examples demonstrate how host applications compose public SelfUI capabilities while keeping APIs, authentication runtimes, permissions, routing, and persistence in host code.
 
@@ -8080,7 +8128,7 @@ Route: https://selfui.shenmo.club/#/application/account/settings
 
 ## SelfUI Native Platform Renderers
 
-> Version: `1.1.24` · Contracts: `native/contracts/` (catalog `v1.0.0`, tokens `v1.0.0`)
+> Version: `1.1.25` · Contracts: `native/contracts/` (catalog `v1.0.0`, tokens `v1.0.0`)
 
 ### Platform Parity Matrix
 
@@ -8095,7 +8143,7 @@ Route: https://selfui.shenmo.club/#/application/account/settings
 
 | Collection | Count | Public Native APIs |
 | --- | --- | --- |
-| `core` | 70 | `SelfUIActionMenu`, `SelfUIAffix`, `SelfUIAutocomplete`, `SelfUIAvatar`, `SelfUIBadge`, `SelfUIBreadcrumbs`, `SelfUIButton`, `SelfUICapabilityStatusList`, `SelfUICard`, `SelfUICheckbox`, `SelfUICheckboxField`, `SelfUICheckboxGroup`, `SelfUICodeBlock`, `SelfUICodeEditor`, `SelfUICollapse`, `SelfUIColorSwatchGroup`, `SelfUIConfirmDialog`, `SelfUICopyValue`, `SelfUIDataTable`, `SelfUIDateField`, `SelfUIDialog`, `SelfUIDisclosure`, `SelfUIEmptyState`, `SelfUIErrorNotice`, `SelfUIFeedbackProvider`, `SelfUIField`, `SelfUIFileDropzone`, `SelfUIFilePicker`, `SelfUIGradientText`, `SelfUIIcon`, `SelfUIImageViewer`, `SelfUIInfiniteList`, `SelfUIInlineAlert`, `SelfUIInput`, `SelfUIKeyValue`, `SelfUILoadingRows`, `SelfUIMeter`, `SelfUINavGroup`, `SelfUINumberField`, `SelfUIPageHeader`, `SelfUIPageLoading`, `SelfUIPageTransition`, `SelfUIPagination`, `SelfUIPopover`, `SelfUIProgress`, `SelfUIRadioGroup`, `SelfUIResourceList`, `SelfUIResultState`, `SelfUIScrollArea`, `SelfUISearchField`, `SelfUISegmentedControl`, `SelfUISelect`, `SelfUISelectedFiles`, `SelfUISkeleton`, `SelfUISlider`, `SelfUISpinner`, `SelfUIStatistic`, `SelfUISurface`, `SelfUISwitch`, `SelfUITable`, `SelfUITabs`, `SelfUITag`, `SelfUITagInput`, `SelfUITextField`, `SelfUITextarea`, `SelfUIThemeModeButton`, `SelfUITimeline`, `SelfUIToastProvider`, `SelfUIToolbar`, `SelfUITooltip` |
+| `core` | 71 | `SelfUIActionMenu`, `SelfUIAffix`, `SelfUIAutocomplete`, `SelfUIAvatar`, `SelfUIBadge`, `SelfUIBreadcrumbs`, `SelfUIButton`, `SelfUICapabilityStatusList`, `SelfUICard`, `SelfUICarousel`, `SelfUICheckbox`, `SelfUICheckboxField`, `SelfUICheckboxGroup`, `SelfUICodeBlock`, `SelfUICodeEditor`, `SelfUICollapse`, `SelfUIColorSwatchGroup`, `SelfUIConfirmDialog`, `SelfUICopyValue`, `SelfUIDataTable`, `SelfUIDateField`, `SelfUIDialog`, `SelfUIDisclosure`, `SelfUIEmptyState`, `SelfUIErrorNotice`, `SelfUIFeedbackProvider`, `SelfUIField`, `SelfUIFileDropzone`, `SelfUIFilePicker`, `SelfUIGradientText`, `SelfUIIcon`, `SelfUIImageViewer`, `SelfUIInfiniteList`, `SelfUIInlineAlert`, `SelfUIInput`, `SelfUIKeyValue`, `SelfUILoadingRows`, `SelfUIMeter`, `SelfUINavGroup`, `SelfUINumberField`, `SelfUIPageHeader`, `SelfUIPageLoading`, `SelfUIPageTransition`, `SelfUIPagination`, `SelfUIPopover`, `SelfUIProgress`, `SelfUIRadioGroup`, `SelfUIResourceList`, `SelfUIResultState`, `SelfUIScrollArea`, `SelfUISearchField`, `SelfUISegmentedControl`, `SelfUISelect`, `SelfUISelectedFiles`, `SelfUISkeleton`, `SelfUISlider`, `SelfUISpinner`, `SelfUIStatistic`, `SelfUISurface`, `SelfUISwitch`, `SelfUITable`, `SelfUITabs`, `SelfUITag`, `SelfUITagInput`, `SelfUITextField`, `SelfUITextarea`, `SelfUIThemeModeButton`, `SelfUITimeline`, `SelfUIToastProvider`, `SelfUIToolbar`, `SelfUITooltip` |
 | `application` | 16 | `SelfUIAppShell`, `SelfUIAppShellAccountPanel`, `SelfUIDataWorkspace`, `SelfUIErrorBoundary`, `SelfUIFormDialog`, `SelfUIFormGrid`, `SelfUIInlineNote`, `SelfUILoadState`, `SelfUIMetadataSummary`, `SelfUIRecordList`, `SelfUIRecordRow`, `SelfUIResourceBrowserLayout`, `SelfUIResourceIcon`, `SelfUIResourcePreview`, `SelfUIResourceWorkspace`, `SelfUISecretDialog` |
 | `auth` | 7 | `SelfUIAuthDivider`, `SelfUIAuthError`, `SelfUIAuthLayout`, `SelfUIAuthLoadingScreen`, `SelfUIAuthProgress`, `SelfUIAuthenticationSettings`, `SelfUIPasswordInput` |
 | `account` | 3 | `SelfUIAccountOAuthDialog`, `SelfUIAccountPasswordDialog`, `SelfUIAccountSettings` |

@@ -562,6 +562,97 @@ public struct SelfUICodeEditor: View {
     }
 }
 
+/// Native carousel with tab switcher, step controls, and crossfading stage.
+public struct SelfUICarousel: View {
+    public var items: [SelfUICarouselItem]
+    @Binding public var activeID: String
+    public var showArrows: Bool
+
+    @Environment(\.selfUITheme) private var theme
+
+    public init(items: [SelfUICarouselItem], activeID: Binding<String>, showArrows: Bool = true) {
+        self.items = items
+        _activeID = activeID
+        self.showArrows = showArrows
+    }
+
+    private var activeIndex: Int {
+        items.firstIndex(where: { $0.id == activeID }) ?? 0
+    }
+
+    public var body: some View {
+        let current = items.indices.contains(activeIndex) ? items[activeIndex] : items.first
+        VStack(alignment: .leading, spacing: 0) {
+            if !items.isEmpty {
+                HStack(spacing: SelfUITokens.Spacing.xs) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: SelfUITokens.Spacing.xs) {
+                            ForEach(items) { item in
+                                let selected = item.id == current?.id
+                                Button {
+                                    withAnimation(.easeInOut(duration: 0.25)) {
+                                        activeID = item.id
+                                    }
+                                } label: {
+                                    Text(item.label)
+                                        .font(.system(size: SelfUITokens.Typography.small, weight: selected ? .semibold : .regular))
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            selected ? theme.colors.surface : Color.clear,
+                                            in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.small)
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(selected ? theme.colors.ink : theme.colors.muted)
+                                .disabled(item.isDisabled)
+                            }
+                        }
+                    }
+                    if showArrows && items.count > 1 {
+                        Button("上一项") {
+                            step(-1)
+                        }
+                        .labelStyle(.titleOnly)
+                        .buttonStyle(.bordered)
+                        Button("下一项") {
+                            step(1)
+                        }
+                        .labelStyle(.titleOnly)
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .padding(.horizontal, SelfUITokens.Spacing.md)
+                .padding(.vertical, SelfUITokens.Spacing.sm)
+                .background(theme.colors.surfaceSoft)
+                Divider().overlay(theme.colors.line)
+            }
+            if let current {
+                current.content
+                    .id(current.id)
+                    .transition(.opacity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(SelfUITokens.Spacing.lg)
+            }
+        }
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+    }
+
+    private func step(_ delta: Int) {
+        guard items.count > 1 else { return }
+        let nextIndex = (activeIndex + delta + items.count) % items.count
+        guard !items[nextIndex].isDisabled else { return }
+        withAnimation(.easeInOut(duration: 0.25)) {
+            activeID = items[nextIndex].id
+        }
+    }
+}
+
 /// Native expandable content group.
 public struct SelfUICollapse: View {
     public var items: [SelfUICollapseItem]

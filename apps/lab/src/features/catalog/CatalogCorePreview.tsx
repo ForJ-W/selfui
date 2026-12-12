@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CapabilityStatusList,
+  Carousel,
   Checkbox,
   CheckboxField,
   CheckboxGroup,
@@ -130,6 +131,17 @@ export function CatalogCorePreview({ id }: { id: string }) {
             </div>
           </NavGroup>
         </div>
+      );
+    case "carousel":
+      return (
+        <Carousel
+          label="多页卡片展示"
+          items={[
+            { id: "overview", label: "概览", content: <p>统一 Token 与响应式栅格规范。</p> },
+            { id: "native", label: "原生端", content: <p>Windows、Android、Apple 同源导出。</p> },
+            { id: "motion", label: "动效", content: <p>进入与退出保持对称且文字不抖动。</p> },
+          ]}
+        />
       );
     case "field":
       return (

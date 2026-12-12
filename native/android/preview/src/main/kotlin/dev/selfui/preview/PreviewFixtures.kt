@@ -69,6 +69,7 @@ internal enum class PreviewFixture(val id: String) {
     ChatFileList("chat-file-list"),
     Affix("affix"),
     Autocomplete("autocomplete"),
+    Carousel("carousel"),
     CodeEditor("code-editor"),
     Collapse("collapse"),
     ColorSwatchGroup("color-swatch-group"),

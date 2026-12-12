@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { Check, ChevronDown, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import {
@@ -18,6 +19,7 @@ import {
   Input,
   LoadingRows,
   Select,
+  useCollapseMotion,
   useToast,
 } from "@selfui/core";
 import { PasswordInput } from "./auth";
@@ -224,6 +226,29 @@ function validate(
     errors.sessionTimeoutSeconds = "有效期应为 1 小时至 30 天";
   return errors;
 }
+function AuthCollapse({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  const motion = useCollapseMotion(open, open ? children : undefined);
+  if (!motion.mounted) return null;
+  return (
+    <div
+      ref={motion.ref}
+      className="ui-collapse-motion"
+      data-open={motion.open ? "true" : "false"}
+      aria-hidden={motion.open ? undefined : true}
+      inert={motion.open ? undefined : true}
+      onTransitionEnd={motion.onTransitionEnd}
+    >
+      <div className="ui-collapse-motion-inner">{motion.value}</div>
+    </div>
+  );
+}
+
 export function AuthenticationSettings({
   actions,
 }: {
@@ -583,11 +608,11 @@ export function AuthenticationSettings({
               </Select>
             </Field>
           </div>
-          {draft.pkceMethod === "none" && (
+          <AuthCollapse open={draft.pkceMethod === "none"}>
             <p role="status" className="ui-authentication-warning">
               PKCE 已关闭，授权码保护会减弱。身份服务支持时请使用 S256。
             </p>
-          )}
+          </AuthCollapse>
           <div
             className="ui-authentication-advanced"
             data-expanded={advancedExpanded ? "" : undefined}
@@ -652,7 +677,7 @@ export function AuthenticationSettings({
               <span>统一认证启用时，登录与退出同步身份提供方会话。</span>
             </div>
           </div>
-          {saved.hasClientSecret && !draft.enabled && (
+          <AuthCollapse open={saved.hasClientSecret && !draft.enabled}>
             <div className="ui-authentication-switch">
               <Checkbox
                 label="清除已保存的密钥"
@@ -664,7 +689,7 @@ export function AuthenticationSettings({
               />
               <span>清除已保存的密钥</span>
             </div>
-          )}
+          </AuthCollapse>
         </fieldset>
         <div className="ui-authentication-protocol">
           <span>Authorization Code</span>
@@ -672,34 +697,38 @@ export function AuthenticationSettings({
         {draft.redirectUrl && (
           <CopyValue value={draft.redirectUrl} label="复制回调地址" />
         )}
-        {probe && (
-          <div className="ui-authentication-result" role="status">
-            <Check aria-hidden="true" />
-            <div>
-              <strong>发现文档可用</strong>
-              <p>{probe.issuer}</p>
-              <p>
-                头像{probe.avatarSupported ? "可用" : "未提供"} · 单点登录
-                {probe.ssoSupported ? "可用" : "未提供"}
-              </p>
-              <p>{probe.message}</p>
-              {probe.warnings?.map((warning) => (
-                <p key={warning}>{warning}</p>
-              ))}
+        <AuthCollapse open={Boolean(probe)}>
+          {probe ? (
+            <div className="ui-authentication-result" role="status">
+              <Check aria-hidden="true" />
+              <div>
+                <strong>发现文档可用</strong>
+                <p>{probe.issuer}</p>
+                <p>
+                  头像{probe.avatarSupported ? "可用" : "未提供"} · 单点登录
+                  {probe.ssoSupported ? "可用" : "未提供"}
+                </p>
+                <p>{probe.message}</p>
+                {probe.warnings?.map((warning) => (
+                  <p key={warning}>{warning}</p>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        {error && (
-          <p role="alert" className="ui-field-error">
-            {error}
-          </p>
-        )}
-        {dirty && (
+          ) : null}
+        </AuthCollapse>
+        <AuthCollapse open={Boolean(error)}>
+          {error ? (
+            <p role="alert" className="ui-field-error">
+              {error}
+            </p>
+          ) : null}
+        </AuthCollapse>
+        <AuthCollapse open={dirty}>
           <p className="ui-field-hint">
             认证配置变更会使旧 OAuth
             会话和未完成的授权失效；本地密码与集成密钥不受影响。
           </p>
-        )}
+        </AuthCollapse>
         <div className="ui-authentication-actions">
           <Button
             onClick={() =>
@@ -729,11 +758,11 @@ export function AuthenticationSettings({
             保存
           </Button>
         </div>
-        {conflict && (
+        <AuthCollapse open={conflict}>
           <p role="status" className="ui-field-hint">
             当前草稿已保留，请重新加载最新配置后再修改。
           </p>
-        )}
+        </AuthCollapse>
       </form>
       <ConfirmDialog
         open={reloadConfirm}

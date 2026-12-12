@@ -4,6 +4,7 @@ import {
   ActionMenu,
   Badge,
   Button,
+  Carousel,
   ConfirmDialog,
   CopyValue,
   Dialog,
@@ -313,6 +314,49 @@ export function CorePreviewB({
             value="ONE_TIME_TOKEN_DEMO_7J5H3K2M"
           />
         </div>
+      );
+    case "carousel":
+      return (
+        <Carousel
+          label="组件预览轮播"
+          showArrows={previewBoolean(values, "showArrows", true)}
+          keepMounted={previewBoolean(values, "keepMounted", false)}
+          items={[
+            {
+              id: "core",
+              label: "基础组件",
+              content: (
+                <div className="docs-preview-route-card">
+                  <Badge tone="info">@selfui/core</Badge>
+                  <strong>设计系统原语</strong>
+                  <span>统一交互语义、可访问属性与 Web/原生契约。</span>
+                </div>
+              ),
+            },
+            {
+              id: "auth",
+              label: "身份认证",
+              content: (
+                <div className="docs-preview-route-card">
+                  <Badge tone="success">@selfui/auth</Badge>
+                  <strong>OIDC 与登录界面</strong>
+                  <span>展示与配置托管认证流，不内置业务会话状态。</span>
+                </div>
+              ),
+            },
+            {
+              id: "account",
+              label: "账户管理",
+              content: (
+                <div className="docs-preview-route-card">
+                  <Badge tone="warning">@selfui/account</Badge>
+                  <strong>安全与账户设置</strong>
+                  <span>密码更新、OAuth 绑定解绑与安全退出流程。</span>
+                </div>
+              ),
+            },
+          ]}
+        />
       );
     case "toast":
       return (

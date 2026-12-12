@@ -32,7 +32,7 @@ internal sealed partial class PreviewScene
         "chat-composer-run-actions" or "chat-inline-message-edit" or "chat-landing" or "chat-message-actions" or
         "chat-artifact-panel" or "chat-session-navigation" or "chat-history-sidebar" or "chat-activity-view-button" or
         "chat-conversation-sidebar" or "chat-file-list" or
-        "affix" or "autocomplete" or "code-editor" or "collapse" or
+        "affix" or "autocomplete" or "carousel" or "code-editor" or "collapse" or
         "color-swatch-group" or "data-table" or "disclosure" or "feedback-provider" or
         "file-dropzone" or "file-picker" or "gradient-text" or "icon" or
         "image-viewer" or "infinite-list" or "inline-alert" or "number-field" or

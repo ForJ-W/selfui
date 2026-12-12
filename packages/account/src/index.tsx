@@ -9,8 +9,32 @@ import {
   Field,
   Input,
   PageHeader,
+  useCollapseMotion,
   useToast,
 } from "@selfui/core";
+
+function AccountCollapse({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: ReactNode;
+}) {
+  const motion = useCollapseMotion(open, open ? children : undefined);
+  if (!motion.mounted) return null;
+  return (
+    <div
+      ref={motion.ref}
+      className="ui-collapse-motion"
+      data-open={motion.open ? "true" : "false"}
+      aria-hidden={motion.open ? undefined : true}
+      inert={motion.open ? undefined : true}
+      onTransitionEnd={motion.onTransitionEnd}
+    >
+      <div className="ui-collapse-motion-inner">{motion.value}</div>
+    </div>
+  );
+}
 
 export type AccountPasswordInput = { oldPassword: string; newPassword: string };
 export type AccountSettingsProps = {
@@ -102,12 +126,14 @@ export function AccountSettings({
   return (
     <div className="ui-account">
       <PageHeader title="账户" />
-      {profileState === "error" && onRetry && (
-        <ErrorNotice
-          message={profileError || "账户资料读取失败，请重试。"}
-          onRetry={onRetry}
-        />
-      )}
+      <AccountCollapse open={profileState === "error" && Boolean(onRetry)}>
+        {onRetry ? (
+          <ErrorNotice
+            message={profileError || "账户资料读取失败，请重试。"}
+            onRetry={onRetry}
+          />
+        ) : null}
+      </AccountCollapse>
       <section
         className="ui-account-card ui-account-identity"
         aria-label="账户信息"
@@ -205,11 +231,13 @@ export function AccountSettings({
                       </p>
                     ))}
                   {bound && !oauth.enabled && <p>授权登录未启用</p>}
-                  {bindError && (
-                    <p role="alert" className="ui-field-error">
-                      {bindError}
-                    </p>
-                  )}
+                  <AccountCollapse open={Boolean(bindError)}>
+                    {bindError ? (
+                      <p role="alert" className="ui-field-error">
+                        {bindError}
+                      </p>
+                    ) : null}
+                  </AccountCollapse>
                 </div>
                 {bound && oauth.onUnbind && (
                   <div className="ui-account-unbind">
@@ -245,11 +273,13 @@ export function AccountSettings({
         )}
       </section>
       <footer className="ui-account-exit" aria-label="退出操作">
-        {logoutError && (
-          <p role="alert" className="ui-field-error">
-            {logoutError}
-          </p>
-        )}
+        <AccountCollapse open={Boolean(logoutError)}>
+          {logoutError ? (
+            <p role="alert" className="ui-field-error">
+              {logoutError}
+            </p>
+          ) : null}
+        </AccountCollapse>
         <div className="ui-account-exit-actions">
           <Button
             busy={loggingOut || operation === "logout"}
@@ -403,11 +433,13 @@ export function AccountPasswordDialog({
             disabled={busy}
           />
         </Field>
-        {error && (
-          <p role="alert" className="ui-field-error">
-            {error}
-          </p>
-        )}
+        <AccountCollapse open={Boolean(error)}>
+          {error ? (
+            <p role="alert" className="ui-field-error">
+              {error}
+            </p>
+          ) : null}
+        </AccountCollapse>
       </form>
     </Dialog>
   );
@@ -500,11 +532,13 @@ export function AccountOAuthDialog({
             />
           </Field>
         )}
-        {error && (
-          <p role="alert" className="ui-field-error">
-            {error}
-          </p>
-        )}
+        <AccountCollapse open={Boolean(error)}>
+          {error ? (
+            <p role="alert" className="ui-field-error">
+              {error}
+            </p>
+          ) : null}
+        </AccountCollapse>
       </form>
     </Dialog>
   );

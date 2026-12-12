@@ -1,6 +1,6 @@
 # 通用工具 (`@selfui/utils`)
 
-> Package: `@selfui/utils@1.1.24` · Capabilities: 4 (0 components, 4 hooks/utilities) · Exports: `@selfui/utils`, `@selfui/utils/ui-policy`
+> Package: `@selfui/utils@1.1.25` · Capabilities: 4 (0 components, 4 hooks/utilities) · Exports: `@selfui/utils`, `@selfui/utils/ui-policy`
 
 不依赖 React 的确定性格式化与校验函数。
 

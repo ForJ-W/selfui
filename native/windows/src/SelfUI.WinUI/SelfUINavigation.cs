@@ -147,6 +147,52 @@ public sealed class SelfUIConfirmDialog : SelfUIBaseControl
     protected override void Build() => Root.Children.Add(new Border { Height = 0 });
 }
 
+/// <summary>Native WinUI Carousel.</summary>
+public sealed class SelfUICarousel : SelfUIBaseControl
+{
+    public SelfUICarousel() => Refresh();
+    public event EventHandler? ActiveIdChanged;
+    public IList<SelfUICarouselItem> Items { get; } = new List<SelfUICarouselItem>();
+    public string ActiveId { get; set; } = string.Empty;
+    public bool ShowArrows { get; set; } = true;
+    public Func<SelfUICarouselItem, FrameworkElement>? ContentFactory { get; set; }
+
+    protected override void Build()
+    {
+        if (Items.Count == 0) return;
+        var activeIndex = Math.Max(0, Items.ToList().FindIndex(item => item.Id == ActiveId));
+        var current = Items[activeIndex];
+        var container = new StackPanel { Spacing = 0 };
+        var bar = new Grid { Padding = new Thickness(12, 8, 12, 8), Background = Theme.Colors.SurfaceSoftBrush };
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (var item in Items)
+        {
+            var button = new Button { Content = item.Label, IsEnabled = !item.Disabled, MinHeight = 32 };
+            button.Click += (_, _) => { ActiveId = item.Id; ActiveIdChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
+            tabs.Children.Add(button);
+        }
+        bar.Children.Add(tabs);
+        if (ShowArrows && Items.Count > 1)
+        {
+            var arrows = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            var prev = new Button { Content = "‹", MinHeight = 32 };
+            var next = new Button { Content = "›", MinHeight = 32 };
+            prev.Click += (_, _) => { ActiveId = Items[(activeIndex - 1 + Items.Count) % Items.Count].Id; ActiveIdChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
+            next.Click += (_, _) => { ActiveId = Items[(activeIndex + 1) % Items.Count].Id; ActiveIdChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
+            arrows.Children.Add(prev);
+            arrows.Children.Add(next);
+            Grid.SetColumn(arrows, 1);
+            bar.Children.Add(arrows);
+        }
+        container.Children.Add(bar);
+        var stage = new Border { Padding = new Thickness(16), Child = ContentFactory?.Invoke(current) ?? new TextBlock { Text = current.Label } };
+        container.Children.Add(stage);
+        Root.Children.Add(MakePanel(container, Theme.Colors.SurfaceBrush, new Thickness(0), SelfUITokens.RadiusPanel));
+    }
+}
+
 /// <summary>Native WinUI TabView.</summary>
 public sealed class SelfUITabs : SelfUIBaseControl
 {

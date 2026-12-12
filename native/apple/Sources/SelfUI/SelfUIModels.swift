@@ -171,6 +171,24 @@ public struct SelfUITabItem: Identifiable {
     }
 }
 
+public struct SelfUICarouselItem: Identifiable {
+    public let id: String
+    public var label: String
+    public var isDisabled: Bool
+    public var content: AnyView
+    public init<Content: View>(
+        _ id: String,
+        label: String,
+        isDisabled: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.id = id
+        self.label = label
+        self.isDisabled = isDisabled
+        self.content = AnyView(content())
+    }
+}
+
 public struct SelfUICollapseItem: Identifiable {
     public let id: String
     public var title: String

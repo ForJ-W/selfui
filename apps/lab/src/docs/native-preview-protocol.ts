@@ -16,6 +16,7 @@ export const nativePreviewVideo = {
 const nativeFixtures = {
   "component/affix": "affix",
   "component/autocomplete": "autocomplete",
+  "component/carousel": "carousel",
   "component/code-editor": "code-editor",
   "component/collapse": "collapse",
   "component/color-swatch-group": "color-swatch-group",
