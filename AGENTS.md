@@ -46,7 +46,7 @@ npm run release:check
 - npm scope: `@selfui`
 - Forgejo registry: `https://for.shenmo.club/api/packages/pub/npm/`
 - Keep the workspace and every package version in sync.
-- Use SemVer, no `v` prefix, and publish only from a direct `X.Y.Z` version tag on the exact `main` commit. The tag must equal the committed project version. See [BRANCH_TAG_POLICY.md](BRANCH_TAG_POLICY.md); pushing a formal tag runs automated package publication and local Mac static-site deployment inside `.forgejo/workflows/ci.yml`.
+- Use SemVer, no `v` prefix, and publish only from a direct `X.Y.Z` version tag on the exact `main` commit. The tag must equal the committed project version. See [BRANCH_TAG_POLICY.md](BRANCH_TAG_POLICY.md); pushing a formal tag runs automated package publication and local Mac static-site deployment inside `.forgejo/workflows/release.yml`.
 - Web npm publish order remains `utils`, `core`, `application`, `auth`, `account`.
 - Native Maven, Swift Package Registry and NuGet publication is not enabled; it requires separate release approval, platform CI and exact version alignment.
 - Never commit npm tokens or generated credentials.

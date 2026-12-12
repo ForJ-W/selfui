@@ -6,7 +6,7 @@
 
 ## 模块与薄接入点
 
-- 唯一工作流 `.forgejo/workflows/ci.yml` 声明触发、执行器、发布和本机部署；`.onedev-buildspec.yml` 只保留作历史参考。
+- 分支工作流 `.forgejo/workflows/ci.yml` 声明 `main` 构建，发布工作流 `.forgejo/workflows/release.yml` 声明 tag 发布与本机部署；`.onedev-buildspec.yml` 只保留作历史参考。
 - `ci/lib.mjs` 维护版本、路径、摘要、已发布内容及幂等发布的单一校验归属。
 - `ci/artifacts.mjs` 生成包含源提交、精确版本、五个 tarball 和站点逐文件摘要的不可变清单。实际 tarball 内记录 `gitHead`，不是仅给 registry 旁挂来源声明。
 - `ci/publish.mjs` 只消费通过 CI 的产物；`deploy.mjs` 只消费正式发布成功的产物和回执。
@@ -16,7 +16,7 @@
 ## 触发及成功链
 
 1. `main` 更新运行 `ci`（`p60-termux`）：`npm ci` → `npm run audit:dependencies` → `npm run release:check` → 生成并保存 `npm` 产物。仅同提交成功的 `main` push `ci` 可供发布复用。
-2. 仅正式版本标签（无 `v`，无 prerelease）在同一 `.forgejo/workflows/ci.yml` 中触发 `publish`（`p60-termux`）。它只复用 Forgejo 中同提交、成功的 `main` push `ci` 产物，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用）。
+2. 仅正式版本标签（无 `v`，无 prerelease）在 `.forgejo/workflows/release.yml` 中触发 `publish`（`p60-termux`）。它只复用 Forgejo 中同提交、成功的 `main` push `ci` 产物，再次严格校验本次触发标签、包版本及源提交，并通过只读 ls-remote 核对远端正式标签的实际提交（包括 annotated tag 解引用）。
 3. `deploy` 依赖 `publish`，在 `publish` 成功后自动调度到 Mac 本机全局 Runner（`mbp17-c02`，以 `a1` 运行），本机直接恢复本次运行的 `selfui-release` 产物并调用 `deploy/mac-selfui/deploy.py` 完成静态站更新与验收；全程全自动执行，不保留手动 `workflow_dispatch`，也不经其他机器跨机执行。创建/推送正式 tag 本身仍需单独授权。
 4. 不移动或覆盖旧标签，也不重复发布已有但内容不同的 npm 版本。新的正式发布须有新的 SemVer。
 

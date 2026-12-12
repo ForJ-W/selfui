@@ -68,13 +68,13 @@ class ForgejoReleaseTests(unittest.TestCase):
 
     def test_current_release_selects_only_matching_running_tag_push_run(self):
         repo = "ui/selfui"
-        matching = run(repo, 46, run_id=20, workflow_id="ci.yml", prettyref="1.1.19", status="running")
-        other_id = run(repo, 46, run_id=21, workflow_id="ci.yml", prettyref="1.1.19", status="running")
-        wrong_workflow = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running")
-        dispatch = run(repo, 46, run_id=20, workflow_id="ci.yml", prettyref="1.1.19", status="running",
+        matching = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running")
+        other_id = run(repo, 46, run_id=21, workflow_id="release.yml", prettyref="1.1.19", status="running")
+        wrong_workflow = run(repo, 46, run_id=20, workflow_id="ci.yml", prettyref="1.1.19", status="running")
+        dispatch = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running",
                        event="workflow_dispatch")
-        wrong_tag = run(repo, 46, run_id=20, workflow_id="ci.yml", prettyref="1.1.18", status="running")
-        failed = run(repo, 46, run_id=20, workflow_id="ci.yml", prettyref="1.1.19", status="failure")
+        wrong_tag = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.18", status="running")
+        failed = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="failure")
         self.assertEqual(
             choose_run([other_id, matching], repo, "current-release", SHA, "1.1.19", current_run_id=20)["id"],
             20,
@@ -87,7 +87,7 @@ class ForgejoReleaseTests(unittest.TestCase):
 
     def test_current_release_requires_successful_publish_job(self):
         repo = "ui/selfui"
-        current = run(repo, 46, run_id=20, workflow_id="ci.yml", prettyref="1.1.19", status="running")
+        current = run(repo, 46, run_id=20, workflow_id="release.yml", prettyref="1.1.19", status="running")
 
         class FakeApi:
             def __init__(self, publish_status):

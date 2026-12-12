@@ -239,22 +239,26 @@ test("产物校验检查实际字节而不是只相信清单", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
-test("Forgejo uses a single automated ci.yml with local Mac deployment", async () => {
-  assert.equal(existsSync(".forgejo/workflows/release.yml"), false);
-  const workflow = await readFile(".forgejo/workflows/ci.yml", "utf8");
-  assert.doesNotMatch(
-    workflow,
-    /workflow_dispatch|\bprobe:|FORGEJO_ARTIFACT_TOKEN|secrets\.SELFUI_NPM_TOKEN|onedev|dev\.shenmo\.club|branch_artifacts\.py|\bssh\b|\bscp\b|a1@192\.168\.101\.5|SELFUI_DEPLOY_HOST|SELFUI_CONFIRM_PRODUCTION/,
-  );
+test("Forgejo splits branch ci.yml and tag release.yml with local Mac deployment", async () => {
+  assert.equal(existsSync(".forgejo/workflows/release.yml"), true);
+  const ciWorkflow = await readFile(".forgejo/workflows/ci.yml", "utf8");
+  const releaseWorkflow = await readFile(".forgejo/workflows/release.yml", "utf8");
+  const forbidden =
+    /workflow_dispatch|\bprobe:|FORGEJO_ARTIFACT_TOKEN|secrets\.SELFUI_NPM_TOKEN|onedev|dev\.shenmo\.club|branch_artifacts\.py|\bssh\b|\bscp\b|a1@192\.168\.101\.5|SELFUI_DEPLOY_HOST|SELFUI_CONFIRM_PRODUCTION/;
+  assert.doesNotMatch(ciWorkflow, forbidden);
+  assert.doesNotMatch(releaseWorkflow, forbidden);
 
-  const ciIndex = workflow.indexOf("  ci:");
-  const publishIndex = workflow.indexOf("  publish:");
-  const deployIndex = workflow.indexOf("  deploy:");
-  assert(ciIndex > 0 && publishIndex > ciIndex && deployIndex > publishIndex);
+  assert.match(ciWorkflow, /^  ci:/m);
+  assert.doesNotMatch(ciWorkflow, /^  (?:publish|deploy):|\btags:/m);
 
-  const ciJob = workflow.slice(ciIndex, publishIndex);
-  const publishJob = workflow.slice(publishIndex, deployIndex);
-  const deployJob = workflow.slice(deployIndex);
+  const publishIndex = releaseWorkflow.indexOf("  publish:");
+  const deployIndex = releaseWorkflow.indexOf("  deploy:");
+  assert(publishIndex > 0 && deployIndex > publishIndex);
+  assert.doesNotMatch(releaseWorkflow, /^  ci:|\bbranches:/m);
+
+  const ciJob = ciWorkflow;
+  const publishJob = releaseWorkflow.slice(publishIndex, deployIndex);
+  const deployJob = releaseWorkflow.slice(deployIndex);
 
   assert.match(ciJob, /runs-on:\s*p60-termux/);
   assert.match(ciJob, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);

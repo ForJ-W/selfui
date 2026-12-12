@@ -15,6 +15,6 @@
   "historicalTags": "preserve; never recreate aliases",
   "cleanup": "only reviewed merged inactive branches; no history rewrite",
   "publishJobConfigured": true,
-  "releaseVerification": "Single automated .forgejo/workflows/ci.yml: pushing an exact X.Y.Z tag publishes packages on p60-termux and automatically deploys the static site locally on Mac runner mbp17-c02; creating/pushing a release tag remains an authorized operation.",
+  "releaseVerification": "Automated .forgejo/workflows/ci.yml (main CI) and .forgejo/workflows/release.yml (tag release): pushing an exact X.Y.Z tag publishes packages on p60-termux and automatically deploys the static site locally on Mac runner mbp17-c02; creating/pushing a release tag remains an authorized operation.",
   "releaseTagSequence": "none; tag equals the committed X.Y.Z product version"
 }

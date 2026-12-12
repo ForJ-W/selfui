@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - "main"
-    tags:
-      - "*.*.*"
 
 concurrency:
   group: selfui-ci
@@ -41,83 +39,3 @@ jobs:
           name: npm
           path: "artifacts/ci/**"
           if-no-files-found: error
-
-  publish:
-    name: Publish
-    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
-    runs-on: p60-termux
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Restore the exact successful main artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-          . ./ci/runner-env.sh
-          python3 -B ci/forgejo_release.py branch
-
-      - name: Promote and verify all five npm packages
-        shell: bash
-        env:
-          SELFUI_RELEASE_TAG: ${{ github.ref_name }}
-          SELFUI_REF: ${{ github.ref }}
-          SELFUI_COMMIT: ${{ github.sha }}
-          REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
-        run: |
-          set -euo pipefail
-          . ./ci/runner-env.sh
-          node ci/publish.mjs
-
-      - name: Save verified publication and original site artifact
-        uses: actions/upload-artifact@v3
-        with:
-          name: selfui-release
-          path: |
-            artifacts/ci/manifest.json
-            artifacts/ci/site.tar.gz
-            artifacts/ci/packages/**
-            artifacts/ci/source-ci.json
-            artifacts/ci/registry-report.json
-          if-no-files-found: error
-
-  deploy:
-    name: Deploy SelfUI static site
-    needs: [publish]
-    if: ${{ !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.publish.result == 'success' }}
-    runs-on: mbp17-c02
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Restore the verified publication from this tag push
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -B ci/forgejo_release.py current-release
-
-      - name: Deploy locally on Mac and verify live bytes without restarting the container
-        shell: bash
-        env:
-          SELFUI_RELEASE_TAG: ${{ github.ref_name }}
-          SELFUI_REF: ${{ github.ref }}
-          SELFUI_COMMIT: ${{ github.sha }}
-          SELFUI_DEPLOY_ROOT: /Users/a1/home/selfui
-          SELFUI_SITE_URL: https://selfui.shenmo.club
-        run: |
-          set -euo pipefail
-          node ci/deploy.mjs
-
-      - name: Save deployment receipt
-        if: always()
-        uses: actions/upload-artifact@v3
-        with:
-          name: selfui-deployment-${{ github.run_attempt }}
-          path: artifacts/ci/deployment-result.json
-          if-no-files-found: ignore

@@ -71,6 +71,7 @@ class Forgejo:
 def matching_runs(runs, repo, phase, commit, tag, current_run_id=None):
     require(phase in ("branch", "current-release"), "Unknown restoration stage")
     is_release = phase == "current-release"
+    expected_workflow = "release.yml" if is_release else "ci.yml"
     refs = (tag, "refs/tags/" + tag) if is_release else ("main", "refs/heads/main")
     if is_release:
         require(positive(current_run_id), "Missing Forgejo current run ID")
@@ -85,7 +86,7 @@ def matching_runs(runs, repo, phase, commit, tag, current_run_id=None):
             status_ok = run.get("status") == "success"
             id_ok = True
         if (identity.get("id") == project_id and identity.get("full_name") == repo
-                and run.get("commit_sha") == commit and run.get("workflow_id") == "ci.yml"
+                and run.get("commit_sha") == commit and run.get("workflow_id") == expected_workflow
                 and run.get("prettyref") in refs and status_ok and id_ok
                 and run.get("event") == "push" and not run.get("is_ref_deleted")
                 and not run.get("is_fork_pull_request") and positive(run.get("id"))):
@@ -94,8 +95,9 @@ def matching_runs(runs, repo, phase, commit, tag, current_run_id=None):
 
 
 def choose_run(runs, repo, phase, commit, tag, current_run_id=None):
+    expected_workflow = "release.yml" if phase == "current-release" else "ci.yml"
     candidates = matching_runs(runs, repo, phase, commit, tag, current_run_id=current_run_id)
-    require(candidates, "No successful Forgejo ci.yml push for the exact commit and ref")
+    require(candidates, f"No successful Forgejo {expected_workflow} push for the exact commit and ref")
     return max(candidates, key=lambda run: run["id"])
 
 
