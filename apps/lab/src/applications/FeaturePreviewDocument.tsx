@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
-import { EmptyState, ToastProvider } from "@selfui/core";
+import { EmptyState, ScrollArea, ToastProvider } from "@selfui/core";
 import AppLoadingScreen from "../components/AppLoadingScreen";
 import { readPreviewRequest, type FeaturePreview } from "./preview-request";
 import "./feature-preview-document.css";
@@ -37,7 +37,15 @@ export default function FeaturePreviewDocument({
           }
         >
           {Page ? (
-            <Page />
+            <ScrollArea
+              className="lab-preview-scroll"
+              axis="vertical"
+              tabIndex={-1}
+            >
+              <div className="lab-preview-content">
+                <Page />
+              </div>
+            </ScrollArea>
           ) : (
             <Chat initialScenario={request.scenario} embeddedPreview rememberPreview={!new URLSearchParams(search).has("scenario")} />
           )}

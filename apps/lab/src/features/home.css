@@ -591,13 +591,17 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 200ms var(--ease);
+  transform: translateY(6px);
+  transition:
+    opacity 220ms var(--ease),
+    transform 220ms var(--ease-out);
 }
 
 .selfui-home-carousel-frame-slot.is-active {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transform: translateY(0);
   z-index: 1;
 }
 
@@ -843,6 +847,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .selfui-home-carousel-frame-slot {
+    transform: none;
     transition: none;
   }
 }

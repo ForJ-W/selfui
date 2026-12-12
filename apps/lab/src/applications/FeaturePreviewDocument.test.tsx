@@ -16,7 +16,7 @@ it.each([
 ])(
   "renders the real feature composition in the preview document (%s)",
   async (search, heading) => {
-    render(<FeaturePreviewDocument search={search} />);
+    const { container } = render(<FeaturePreviewDocument search={search} />);
     // Wait for the real lazy module, not a cold-import race against findBy's 1s timeout.
     await act(async () => {
       await vi.dynamicImportSettled();
@@ -24,6 +24,14 @@ it.each([
     expect(await screen.findByRole("heading", { name: heading })).toBeVisible();
     expect(screen.queryByRole("navigation", { name: "主要导航" })).toBeNull();
     expect(screen.queryByRole("group", { name: "预览控制" })).toBeNull();
+    const isChat = search.startsWith("?lab-preview=chat");
+    const scrollArea = container.querySelector(".lab-preview-scroll.ui-scroll-area");
+    if (isChat) {
+      expect(scrollArea).toBeNull();
+    } else {
+      expect(scrollArea).not.toBeNull();
+      expect(scrollArea?.querySelector(".ui-scroll-area-viewport")).not.toBeNull();
+    }
   },
 );
 

@@ -62,7 +62,7 @@
   box-shadow:
     0 12px 40px #20252e08,
     0 2px 6px #20252e03;
-  animation: sf-login-enter 240ms var(--ease) both;
+  animation: sf-login-enter var(--motion-base) var(--ease-out) both;
 }
 .sf-login-brand {
   display: flex;
@@ -132,6 +132,7 @@
   display: grid;
   gap: 8px;
   margin-top: 20px;
+  animation: sf-auth-reveal var(--motion-fast) var(--ease-out) both;
 }
 .sf-login-card .sf-auth-error-actions > .ui-button {
   min-height: 48px;
@@ -174,6 +175,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .sf-auth-error-actions {
+    animation: none;
+  }
   .sf-auth-error-actions > .ui-button,
   .sf-auth-error-password > svg {
     transition: none;
@@ -231,6 +235,22 @@
 .sf-password-input > .ui-button svg {
   width: 18px;
   height: 18px;
+  transition:
+    transform var(--motion-fast) var(--ease),
+    opacity var(--motion-fast) var(--ease);
+}
+.sf-password-input > .ui-button:active:not(:disabled) svg {
+  transform: scale(0.88);
+}
+@keyframes sf-auth-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes sf-login-enter {
   from {
@@ -266,6 +286,12 @@
 @media (prefers-reduced-motion: reduce) {
   .sf-login-card {
     animation: none;
+  }
+  .sf-password-input > .ui-button svg {
+    transition: none;
+  }
+  .sf-password-input > .ui-button:active:not(:disabled) svg {
+    transform: none;
   }
 }
 @media (forced-colors: active) {
