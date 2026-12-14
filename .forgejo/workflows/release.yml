@@ -40,22 +40,6 @@ jobs:
           . ./ci/runner-env.sh
           node ci/publish.mjs
 
-      - name: Generate and publish GitHub-style release notes
-        shell: bash
-        env:
-          RN_TOKEN: ${{ github.token }}
-          RN_SERVER_URL: ${{ github.server_url }}
-          RN_REPOSITORY: ${{ github.repository }}
-          RN_TAG: ${{ github.ref_name }}
-          RN_COMMIT: ${{ github.sha }}
-          RN_RECEIPTS: "artifacts/ci/registry-report.json"
-          RN_AI_BASE_URL: ${{ vars.RELEASE_AI_BASE_URL }}
-          RN_AI_MODEL: ${{ vars.RELEASE_AI_MODEL }}
-          RN_AI_API_KEY: ${{ secrets.RELEASE_AI_API_KEY }}
-        run: |
-          set -euo pipefail
-          python3 -B ci/release_notes.py
-
       - name: Save verified publication and original site artifact
         uses: actions/upload-artifact@v3
         with:
