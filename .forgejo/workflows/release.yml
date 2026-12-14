@@ -40,6 +40,15 @@ jobs:
           . ./ci/runner-env.sh
           node ci/publish.mjs
 
+      - name: Generate and publish GitHub-style release notes
+        uses: https://for.shenmo.club/pub/release-notes-action@02080ecf40b082a796c3ff70c312e1fbf3b80699 # v1.0.1
+        with:
+          token: ${{ github.token }}
+          receipts: artifacts/ci/registry-report.json
+          ai-base-url: ${{ vars.RELEASE_AI_BASE_URL }}
+          ai-model: ${{ vars.RELEASE_AI_MODEL }}
+          ai-api-key: ${{ secrets.RELEASE_AI_API_KEY }}
+
       - name: Save verified publication and original site artifact
         uses: actions/upload-artifact@v3
         with:
