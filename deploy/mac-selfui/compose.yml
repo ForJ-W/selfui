@@ -6,7 +6,7 @@ networks:
 
 services:
   selfui:
-    image: ${SELFUI_IMAGE:-nginx:1.31.8}
+    image: ${SELFUI_IMAGE:-nginx:latest}
     container_name: ${SELFUI_CONTAINER_NAME:-selfui}
     restart: unless-stopped
     networks:
@@ -30,7 +30,7 @@ services:
 
   gateway:
     profiles: [native-preview]
-    image: docker.io/library/node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+    image: docker.io/library/node:latest
     # The gateway stays on loopback. Only the selfui Nginx shares that loopback.
     network_mode: service:selfui
     depends_on:

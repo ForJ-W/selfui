@@ -341,8 +341,9 @@ test("Mac 原生预览是可选的回环 sidecar，静态站不启用预览路�
   assert.match(gateway, /^    network_mode: service:selfui$/m);
   assert.match(
     gateway,
-    /image: docker\.io\/library\/node:.+@sha256:[a-f0-9]{64}$/m,
+    /image: docker\.io\/library\/node:latest$/m,
   );
+  assert.doesNotMatch(compose, /@sha256:/);
   assert.match(
     gateway,
     /SELFUI_PREVIEW_PROXY_TOKEN_FILE: \/run\/selfui-preview\/proxy-token/,
