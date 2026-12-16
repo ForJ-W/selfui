@@ -37,19 +37,22 @@ public struct SelfUIActionMenu: View {
                     case .separator: Divider()
                     case .label: Text(item.label).font(.caption).foregroundStyle(.secondary)
                     case .item, .checkbox:
-                        let choose = {
+                        Button(role: item.isDanger ? .destructive : nil) {
                             isOpen.wrappedValue = false
                             if item.kind == .checkbox { item.checkedChanged?(!item.isChecked) }
                             else { item.action?() }
-                        }
-                        Button(role: item.isDanger ? .destructive : nil, action: choose) {
+                        } label: {
                             if item.kind == .checkbox && item.isChecked { Label(item.label, systemImage: "checkmark") }
                             else if let description = item.description { Text("\(item.label) — \(description)") }
                             else { Text(item.label) }
                         }
                         .buttonStyle(.bordered)
                         .disabled(item.isDisabled)
-                        .selfUIPreviewAction("menu:\(label):\(item.id)", enabled: !item.isDisabled, choose)
+                        .selfUIPreviewAction("menu:\(label):\(item.id)", enabled: !item.isDisabled) {
+                            isOpen.wrappedValue = false
+                            if item.kind == .checkbox { item.checkedChanged?(!item.isChecked) }
+                            else { item.action?() }
+                        }
                     }
                 }
             }

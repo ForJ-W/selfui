@@ -357,6 +357,7 @@ test("GitHub Apple 快照工作流与 Forgejo 完全单向隔离，且 CI 通过
   assert.match(ghWorkflow, /apple-snapshots\.tar\.gz/);
 
   const forgejoCi = await readFile(".forgejo/workflows/ci.yml", "utf8");
+  assert.match(forgejoCi, /fetch-depth:\s*2/);
   assert.match(forgejoCi, /secrets\.SELFUI_GITHUB_TOKEN/);
   assert.match(forgejoCi, /secrets\.SELFUI_APPLE_SNAPSHOTS_REPO/);
 

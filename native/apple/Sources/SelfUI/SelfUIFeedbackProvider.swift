@@ -89,8 +89,12 @@ public struct SelfUIFeedbackProvider<Content: View>: View {
         HStack { choice("取消", false, req); choice("确定", true, req) }.disabled(state.busy)
     }
     private func choice(_ title: String, _ accept: Bool, _ req: SelfUIFeedbackState.Request) -> some View {
-        let select = { Task { await state.choose(req.id, accept: accept) }; return () }
-        return Button(title, action: select).buttonStyle(.bordered)
-            .selfUIPreviewAction("feedback:\(req.id):\(accept)", enabled: !state.busy, select)
+        Button(title) {
+            Task { await state.choose(req.id, accept: accept) }
+        }
+        .buttonStyle(.bordered)
+        .selfUIPreviewAction("feedback:\(req.id):\(accept)", enabled: !state.busy) {
+            Task { await state.choose(req.id, accept: accept) }
+        }
     }
 }

@@ -39,7 +39,7 @@ struct SelfUIFormEditor: View {
                     #if os(iOS)
                     .keyboardType(field.kind == .number ? .numbersAndPunctuation : field.kind == .url ? .URL : .default)
                     #endif
-                    .selfUIPreviewEditor("form:\(field.name)", text: enabled ? value : nil, submit: onSubmit)
+                    .selfUIPreviewEditor("form:\(field.name)", text: enabled ? value : nil, submit: onSubmit == nil ? nil : { onSubmit?() })
             }
         }
         .disabled(!enabled)

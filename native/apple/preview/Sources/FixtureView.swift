@@ -490,7 +490,6 @@ struct FixtureView: View {
         }
         .environment(\.selfUITracksPreviewControls, true)
         .environment(\.selfUIPreviewFocusedField, state.activeField)
-        .environment(\.colorScheme, .light)
         .ignoresSafeArea()
     }
 

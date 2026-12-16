@@ -230,15 +230,20 @@ struct SelfUIConfinedSelect: View {
         let selectedLabel = options.first(where: { $0.id == selection })?.label ?? placeholder
         SelfUIConfinedOptions(id: "select:\(label)", title: "\(label)：\(selectedLabel)") { isOpen in
             ForEach(options) { option in
-                let choose = { selection = option.id; isOpen.wrappedValue = false }
-                Button(action: choose) {
+                Button {
+                    selection = option.id
+                    isOpen.wrappedValue = false
+                } label: {
                     if option.id == selection { Label(option.label, systemImage: "checkmark") }
                     else { Text(option.label) }
                 }
                 .buttonStyle(.bordered)
                 .frame(minHeight: SelfUITokens.Size.touchTarget, alignment: .leading)
                 .disabled(option.isDisabled)
-                .selfUIPreviewAction("option:\(label):\(option.id)", enabled: !option.isDisabled, choose)
+                .selfUIPreviewAction("option:\(label):\(option.id)", enabled: !option.isDisabled) {
+                    selection = option.id
+                    isOpen.wrappedValue = false
+                }
             }
         }
     }
@@ -279,13 +284,19 @@ struct SelfUIConfinedDatePicker: View {
                             Color.clear.frame(height: SelfUITokens.Size.touchTarget).accessibilityHidden(true)
                         } else if let day = calendar.date(byAdding: .day, value: cell - offset, to: start) {
                             let selected = calendar.isDate(day, inSameDayAs: value)
-                            let choose = { value = day; shownMonth = nil; open.wrappedValue = false }
-                            SelfUIButton(String(calendar.component(.day, from: day)), variant: selected ? .primary : .ghost,
-                                         action: choose)
+                            SelfUIButton(String(calendar.component(.day, from: day)), variant: selected ? .primary : .ghost) {
+                                value = day
+                                shownMonth = nil
+                                open.wrappedValue = false
+                            }
                                 .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.touchTarget)
                                 .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
                                 .accessibilityAddTraits(selected ? .isSelected : [])
-                                .selfUIPreviewAction("date:day:\(cell)", choose)
+                                .selfUIPreviewAction("date:day:\(cell)") {
+                                    value = day
+                                    shownMonth = nil
+                                    open.wrappedValue = false
+                                }
                         }
                     }
                 }

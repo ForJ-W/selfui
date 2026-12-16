@@ -34,7 +34,7 @@ public struct SelfUIChatRetryButton: View {
             HStack { Image(systemName: "arrow.counterclockwise"); if !iconOnly { Text(label) } }
                 .frame(minWidth: SelfUITokens.Size.touchTarget, minHeight: SelfUITokens.Size.touchTarget)
         }
-        .buttonStyle(.bordered).accessibilityLabel(label).selfUIPreviewAction("retry:\(label)", onRetry)
+        .buttonStyle(.bordered).accessibilityLabel(label).selfUIPreviewAction("retry:\(label)") { onRetry() }
     }
 }
 
@@ -45,7 +45,7 @@ public struct SelfUIChatSidebarToggle: View {
     public var body: some View {
         Button(action: onToggle) { Image(systemName: "sidebar.left").frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget) }
             .buttonStyle(.borderless).accessibilityLabel(isOpen ? "关闭会话导航" : "打开会话导航")
-            .accessibilityValue(isOpen ? "已展开" : "已收起").selfUIPreviewAction("chat:sidebar", onToggle)
+            .accessibilityValue(isOpen ? "已展开" : "已收起").selfUIPreviewAction("chat:sidebar") { onToggle() }
     }
 }
 

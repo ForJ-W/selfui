@@ -75,7 +75,7 @@ On `main` pushes that touch Apple files, `.github/workflows/export-apple-snapsho
 exports `macos` + `ios` snapshots on `macos-15` and publishes `apple-snapshots.tar.gz`
 to the `apple-snapshots` prerelease. Forgejo CI (`ci/run.sh`) runs
 `npm run native:snapshots:pull` to fetch, verify, extract and merge them into
-`apps/lab/public/native-previews` (waiting up to 8 minutes only when `HEAD` changes
+`apps/lab/public/native-previews` (waiting up to 15 minutes only when `HEAD` changes
 Apple-relevant paths, otherwise pulling the latest archive immediately or degrading
 cleanly when secrets are unset).
 

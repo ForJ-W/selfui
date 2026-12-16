@@ -80,7 +80,11 @@ jobs:
             const runtime = (data.runtimes || [])
               .filter((r) => r.isAvailable && String(r.identifier).includes("iOS"))
               .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }))[0];
-            const deviceType = (data.devicetypes || [])
+            const devicePool =
+              runtime && Array.isArray(runtime.supportedDeviceTypes) && runtime.supportedDeviceTypes.length
+                ? runtime.supportedDeviceTypes
+                : (data.devicetypes || []);
+            const deviceType = devicePool
               .filter((d) => String(d.identifier).includes("iPhone"))
               .sort((a, b) => String(b.name).localeCompare(String(a.name), undefined, { numeric: true }))[0];
             if (!runtime || !deviceType) {
@@ -110,7 +114,7 @@ jobs:
             xcrun simctl launch "$UDID" dev.selfui.preview.ios
 
           WAITED=0
-          while [ "$WAITED" -lt 120 ]; do
+          while [ "$WAITED" -lt 360 ]; do
             if [ -f "$OUT_DIR/ios/export-done.txt" ] && [ -f "$OUT_DIR/ios/manifest-fragment.json" ]; then
               break
             fi
@@ -122,7 +126,7 @@ jobs:
           test -f "$OUT_DIR/ios/manifest-fragment.json"
           rm -f "$OUT_DIR/ios/export-done.txt"
 
-          node -e '
+          OUT_DIR="$OUT_DIR" VERSION="$VERSION" node -e '
             const fs = require("node:fs");
             const path = require("node:path");
             const outDir = process.env.OUT_DIR;
@@ -134,7 +138,7 @@ jobs:
               runId: process.env.GITHUB_RUN_ID || "",
             };
             fs.writeFileSync(path.join(outDir, "metadata.json"), JSON.stringify(metadata, null, 2) + "\n");
-          ' OUT_DIR="$OUT_DIR" VERSION="$VERSION"
+          '
 
           tar -C "$OUT_DIR" -czf "${RUNNER_TEMP}/apple-snapshots.tar.gz" macos ios metadata.json
 
