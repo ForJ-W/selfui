@@ -9,8 +9,10 @@ public final class SelfUIFeedbackState: ObservableObject {
         let id = UUID(), title: String, message: String
         let accept: @MainActor () async throws -> Void, cancel: @MainActor () async throws -> Void
     }
-    @Published private(set) var notices: [Notice] = [], requests: [Request] = []
-    @Published private(set) var busy = false, failed = false
+    @Published private(set) var notices: [Notice] = []
+    @Published private(set) var requests: [Request] = []
+    @Published private(set) var busy = false
+    @Published private(set) var failed = false
     public init() {}
     @discardableResult public func message(_ text: String, tone: SelfUITone = .info, durationMs: Int = 3200, closable: Bool = true) -> UUID {
         add(.init(title: nil, text: text, tone: tone, milliseconds: durationMs, closable: closable))

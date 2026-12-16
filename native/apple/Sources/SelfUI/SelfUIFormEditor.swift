@@ -6,7 +6,7 @@ struct SelfUIFormEditor: View {
     @Binding var values: [String: String]
     var error: String? = nil
     var busy = false
-    var onSubmit: (() -> Void)? = nil
+    var onSubmit: (@MainActor () -> Void)? = nil
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
     private var enabled: Bool { !busy && !field.isDisabled }
@@ -39,7 +39,7 @@ struct SelfUIFormEditor: View {
                     #if os(iOS)
                     .keyboardType(field.kind == .number ? .numbersAndPunctuation : field.kind == .url ? .URL : .default)
                     #endif
-                    .selfUIPreviewEditor("form:\(field.name)", text: enabled ? value : nil, submit: onSubmit == nil ? nil : { onSubmit?() })
+                    .selfUIPreviewEditor("form:\(field.name)", text: enabled ? value : nil, submit: onSubmit)
             }
         }
         .disabled(!enabled)

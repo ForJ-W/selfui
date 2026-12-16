@@ -12,10 +12,17 @@ extension FixtureView {
 
 private struct CatalogueExample: View {
     let target: PreviewTarget
-    @State private var text = "", code = "const ready = true;", active = false, selected: String? = "design", number = 40.0
-    @State private var tags = ["文档"], batch = 8, values: [String: String] = [:]
+    @State private var text = ""
+    @State private var code = "const ready = true;"
+    @State private var active = false
+    @State private var selected: String? = "design"
+    @State private var number = 40.0
+    @State private var tags = ["文档"]
+    @State private var batch = 8
+    @State private var values: [String: String] = [:]
     @State private var files = [SelfUISelectedFile(url: URL(fileURLWithPath: "/example/notes.txt"), name: "发布清单.txt", sizeBytes: 128)]
-    @StateObject private var feedback = SelfUIFeedbackState(), toast = SelfUIToastState()
+    @StateObject private var feedback = SelfUIFeedbackState()
+    @StateObject private var toast = SelfUIToastState()
     private let docs: [SelfUIRecord] = [.init(id: "notes", title: "发布清单", meta: "版本 2.4"), .init(id: "guide", title: "组件指南")]
     private let markdown = "## 发布摘要\n\n已完成 **交互验证**。\n\n- [x] 保留草稿\n- [ ] 核对文档\n\n| 平台 | 状态 |\n| --- | --- |\n| 原生 | 可预览 |\n\n```ts\nconst ready = true;\n```"
     var body: some View {
