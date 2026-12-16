@@ -65,7 +65,7 @@ private struct ShowcaseDetailView: View {
                 .background(theme.colors.canvas)
         }
         .background(theme.colors.canvas)
-        .selfUITheme(theme)
+        .environment(\.selfUITheme, theme)
         .preferredColorScheme(darkTheme ? .dark : .light)
     }
 }
@@ -180,7 +180,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.33"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.34"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -230,8 +230,8 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
                 let root = FixtureView(state: state)
                     .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
                     .background(theme.colors.canvas)
-                    .selfUITheme(theme)
-                    .preferredColorScheme(dark ? .dark : .light)
+                    .environment(\.selfUITheme, theme)
+                    .environment(\.colorScheme, dark ? .dark : .light)
                 let host = NSHostingView(rootView: root)
                 host.sizingOptions = []
                 host.frame = PreviewCapture.bounds
@@ -323,7 +323,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.33"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.34"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc
@@ -361,8 +361,8 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
                 let root = FixtureView(state: state)
                     .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
                     .background(theme.colors.canvas)
-                    .selfUITheme(theme)
-                    .preferredColorScheme(dark ? .dark : .light)
+                    .environment(\.selfUITheme, theme)
+                    .environment(\.colorScheme, dark ? .dark : .light)
                 let hosting = UIHostingController(rootView: root)
                 if #available(iOS 16.4, *) { hosting.safeAreaRegions = [] }
                 hosting.overrideUserInterfaceStyle = dark ? .dark : .light
