@@ -1,9 +1,12 @@
 import { expect, it } from "vitest";
 import {
-  nativeFixtureFor,
   isNativePreviewFixture,
-  nativePreviewAcceptsText,
-  parseNativePreviewInput,
+  isSafeDownloadHref,
+  isSafeSnapshotAssetPath,
+  nativeFixtureFor,
+  nativePreviewManifestSchema,
+  parseNativePreviewManifest,
+  resolveNativeSnapshotUrl,
 } from "./native-preview-protocol";
 
 it("maps public and application routes to explicitly registered native scenes", () => {
@@ -30,39 +33,136 @@ it("maps public and application routes to explicitly registered native scenes", 
   expect(isNativePreviewFixture("../button")).toBe(false);
 });
 
-it("forwards text only to fixtures with scoped editors", () => {
-  expect(nativePreviewAcceptsText("chat-inline-message-edit")).toBe(true);
-  expect(nativePreviewAcceptsText("chat-command-activity")).toBe(false);
-  expect(nativePreviewAcceptsText("sandbox-preview")).toBe(false);
-  expect(nativePreviewAcceptsText("code-block")).toBe(false);
+it("accepts only safe relative snapshot asset paths and safe download URLs", () => {
+  expect(isSafeSnapshotAssetPath("windows/button-light.png")).toBe(true);
+  expect(isSafeSnapshotAssetPath("ios/sign-in-dark.webp")).toBe(true);
+  expect(resolveNativeSnapshotUrl("windows/button-light.png")).toBe(
+    "/native-previews/windows/button-light.png",
+  );
+
+  for (const badPath of [
+    "",
+    "/windows/button-light.png",
+    "../secret.png",
+    "windows\\button-light.png",
+    "windows/button-light.svg",
+    "windows/button-light.html",
+    "windows/button\nlight.png",
+  ]) {
+    expect(isSafeSnapshotAssetPath(badPath)).toBe(false);
+  }
+
+  expect(isSafeDownloadHref("/native-downloads/selfui-winui-showcase.zip")).toBe(
+    true,
+  );
+  expect(
+    isSafeDownloadHref("https://for.shenmo.club/ui/selfui/releases/tag/1.1.28"),
+  ).toBe(true);
+
+  for (const badHref of [
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "http://insecure.example.com/app.exe",
+    "/native-downloads/../secret.zip",
+    "//evil.example.com/app.exe",
+  ]) {
+    expect(isSafeDownloadHref(badHref)).toBe(false);
+  }
 });
 
-it("allows only fixture-scoped normalized input and re-encodes messages", () => {
-  expect(
-    parseNativePreviewInput({
-      type: "pointer",
-      phase: "down",
-      x: 0.1,
-      y: 1,
-      extra: "unused",
-    }),
-  ).toEqual({ type: "pointer", phase: "down", x: 0.1, y: 1 });
-  expect(parseNativePreviewInput({ type: "key", key: "Backspace" })).toEqual({
-    type: "key",
-    key: "Backspace",
+it("parses valid snapshot manifests and strips invalid variants or unsafe paths", () => {
+  const parsed = parseNativePreviewManifest({
+    schema: nativePreviewManifestSchema,
+    platforms: {
+      windows: {
+        version: "1.1.28",
+        toolkit: "WinUI 3",
+        capturedAt: "2026-12-16T08:00:00Z",
+        status: "verified",
+        download: {
+          label: "SelfUI WinUI Showcase",
+          format: "WinUI 3 x64",
+          href: "https://for.shenmo.club/ui/selfui/releases",
+          requirements: "Windows 10 1809+ (x64)",
+        },
+        fixtures: {
+          button: [
+            {
+              id: "default",
+              label: "浅色默认",
+              theme: "light",
+              src: "windows/button-light.png",
+              width: 480,
+              height: 280,
+            },
+            {
+              id: "bad-path",
+              label: "越界",
+              theme: "light",
+              src: "../../etc/passwd.png",
+              width: 480,
+              height: 280,
+            },
+          ],
+          "../evil": [
+            {
+              id: "default",
+              label: "非法",
+              theme: "light",
+              src: "windows/evil.png",
+              width: 480,
+              height: 280,
+            },
+          ],
+        },
+      },
+      ios: {
+        version: "1.1.28",
+        toolkit: "SwiftUI",
+        status: "pending-capture",
+        fixtures: {},
+      },
+    },
   });
-  expect(parseNativePreviewInput({ type: "text", text: "演示" })).toEqual({
-    type: "text",
-    text: "演示",
+
+  expect(parsed).toEqual({
+    schema: 1,
+    platforms: {
+      windows: {
+        version: "1.1.28",
+        toolkit: "WinUI 3",
+        capturedAt: "2026-12-16T08:00:00Z",
+        status: "verified",
+        download: {
+          label: "SelfUI WinUI Showcase",
+          format: "WinUI 3 x64",
+          href: "https://for.shenmo.club/ui/selfui/releases",
+          requirements: "Windows 10 1809+ (x64)",
+        },
+        fixtures: {
+          button: [
+            {
+              id: "default",
+              label: "浅色默认",
+              theme: "light",
+              src: "windows/button-light.png",
+              width: 480,
+              height: 280,
+            },
+          ],
+        },
+      },
+      ios: {
+        version: "1.1.28",
+        toolkit: "SwiftUI",
+        capturedAt: undefined,
+        status: "pending-capture",
+        download: undefined,
+        fixtures: {},
+      },
+    },
   });
-  for (const rejected of [
-    { type: "pointer", phase: "down", x: -1, y: 0 },
-    { type: "pointer", phase: "down", x: NaN, y: 0 },
-    { type: "pointer", phase: "click", x: 1, y: 0 },
-    { type: "key", key: "Home" },
-    { type: "text", text: "hello\nworld" },
-    { type: "text", text: "a".repeat(129) },
-    { type: "command", args: ["something"] },
-  ])
-    expect(parseNativePreviewInput(rejected)).toBeUndefined();
+
+  expect(parseNativePreviewManifest({ schema: 99, platforms: {} })).toBeUndefined();
+  expect(parseNativePreviewManifest(null)).toBeUndefined();
 });

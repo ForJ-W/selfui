@@ -117,8 +117,8 @@ function Lab() {
             onPlatformChange={setPreviewPlatform}
             onNavigate={navigate}
           />
-          <PageTransition transitionKey={routeKey} className="lab-main-page">
-            <NativePreviewRuntime platform={previewPlatform}>
+          <NativePreviewRuntime platform={previewPlatform}>
+            <PageTransition transitionKey={routeKey} className="lab-main-page">
               <Suspense fallback={loading}>
                 {route.kind === "doc" ? (
                   <ComponentDocPage
@@ -168,8 +168,8 @@ function Lab() {
                   <DirectoryPage />
                 )}
               </Suspense>
-            </NativePreviewRuntime>
-          </PageTransition>
+            </PageTransition>
+          </NativePreviewRuntime>
         </div>
       </ScrollArea>
     </div>

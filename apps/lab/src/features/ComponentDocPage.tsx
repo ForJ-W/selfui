@@ -20,6 +20,7 @@ import {
   docById,
 } from "../docs";
 import { docHref } from "../navigation";
+import { nativeCodeForDoc } from "../docs/native-code";
 import type { PreviewPlatform } from "../docs/preview-platforms";
 import NativeExamplePreview from "../components/native-preview/NativeExamplePreview";
 import { LivePreview, PreviewControls, usePreviewPlayground } from "./previews";
@@ -94,6 +95,7 @@ export default function ComponentDocPage({
   }
 
   const collection = collectionById(collectionForDoc(doc));
+  const codeSample = nativeCodeForDoc(doc, previewPlatform);
   const relatedDocs = (doc.related ?? []).flatMap((relatedId) => {
     const related = docById.get(relatedId);
     return related ? [related] : [];
@@ -126,7 +128,8 @@ export default function ComponentDocPage({
       <div className="docs-import-bar" aria-label="安装与导入">
         <span className="docs-import-label">导入</span>
         <CopyValue
-          value={doc.importStatement}
+          key={`${doc.id}:${previewPlatform}`}
+          value={codeSample.importStatement}
           label={`复制 ${doc.name} 导入语句`}
         />
       </div>
@@ -174,9 +177,10 @@ export default function ComponentDocPage({
                     代码
                   </span>
                   <div className="docs-code-heading-actions">
-                    <Badge tone="neutral">Web · TSX</Badge>
+                    <Badge tone="neutral">{codeSample.badge}</Badge>
                     <CopyValue
-                      value={doc.usage}
+                      key={`${doc.id}:${previewPlatform}:code`}
+                      value={codeSample.usage}
                       label="复制代码"
                       display="action"
                     />
@@ -184,7 +188,7 @@ export default function ComponentDocPage({
                 </div>
                 <ScrollArea className="docs-code-pre" axis="horizontal">
                   <pre>
-                    <code>{doc.usage}</code>
+                    <code>{codeSample.usage}</code>
                   </pre>
                 </ScrollArea>
               </div>

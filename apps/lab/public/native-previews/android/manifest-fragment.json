@@ -1,0 +1,1625 @@
+{
+  "platform": "android",
+  "version": "1.1.28",
+  "toolkit": "Jetpack Compose",
+  "capturedAt": "2026-12-16T09:06:05Z",
+  "status": "verified",
+  "download": {
+    "label": "SelfUI Android Showcase",
+    "format": "Android APK",
+    "requirements": "Android 10+ (API 29+)",
+    "note": "包含全部 161 个可交互 Jetpack Compose 原生场景与深浅主题切换"
+  },
+  "fixtures": {
+    "button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/button-light.png",
+        "width": 480,
+        "height": 273
+      }
+    ],
+    "sign-in": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/sign-in-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "input": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/input-light.png",
+        "width": 480,
+        "height": 299
+      }
+    ],
+    "switch": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/switch-light.png",
+        "width": 480,
+        "height": 237
+      }
+    ],
+    "checkbox": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/checkbox-light.png",
+        "width": 480,
+        "height": 227
+      }
+    ],
+    "checkbox-field": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/checkbox-field-light.png",
+        "width": 480,
+        "height": 231
+      }
+    ],
+    "badge": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/badge-light.png",
+        "width": 480,
+        "height": 167
+      }
+    ],
+    "tag": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/tag-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "avatar": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/avatar-light.png",
+        "width": 480,
+        "height": 185
+      }
+    ],
+    "empty-state": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/empty-state-light.png",
+        "width": 480,
+        "height": 341
+      }
+    ],
+    "key-value": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/key-value-light.png",
+        "width": 480,
+        "height": 207
+      }
+    ],
+    "statistic": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/statistic-light.png",
+        "width": 480,
+        "height": 209
+      }
+    ],
+    "progress": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/progress-light.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "meter": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/meter-light.png",
+        "width": 480,
+        "height": 233
+      }
+    ],
+    "auth-settings": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/auth-settings-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "account-settings": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/account-settings-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "textarea": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/textarea-light.png",
+        "width": 480,
+        "height": 305
+      }
+    ],
+    "field": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/field-light.png",
+        "width": 480,
+        "height": 307
+      }
+    ],
+    "search-field": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/search-field-light.png",
+        "width": 480,
+        "height": 225
+      }
+    ],
+    "card": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/card-light.png",
+        "width": 480,
+        "height": 317
+      }
+    ],
+    "page-header": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/page-header-light.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "loading-rows": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/loading-rows-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "error-notice": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/error-notice-light.png",
+        "width": 480,
+        "height": 211
+      }
+    ],
+    "timeline": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/timeline-light.png",
+        "width": 480,
+        "height": 306
+      }
+    ],
+    "capability-status-list": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/capability-status-list-light.png",
+        "width": 480,
+        "height": 278
+      }
+    ],
+    "table": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/table-light.png",
+        "width": 480,
+        "height": 243
+      }
+    ],
+    "auth-layout": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/auth-layout-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "auth-divider": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/auth-divider-light.png",
+        "width": 480,
+        "height": 317
+      }
+    ],
+    "password-input": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/password-input-light.png",
+        "width": 480,
+        "height": 297
+      }
+    ],
+    "auth-progress": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/auth-progress-light.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "auth-error": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/auth-error-light.png",
+        "width": 480,
+        "height": 211
+      }
+    ],
+    "load-state": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/load-state-light.png",
+        "width": 480,
+        "height": 286
+      }
+    ],
+    "toolbar": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/toolbar-light.png",
+        "width": 480,
+        "height": 193
+      }
+    ],
+    "checkbox-group": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/checkbox-group-light.png",
+        "width": 480,
+        "height": 357
+      }
+    ],
+    "breadcrumbs": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/breadcrumbs-light.png",
+        "width": 480,
+        "height": 243
+      }
+    ],
+    "pagination": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/pagination-light.png",
+        "width": 480,
+        "height": 220
+      }
+    ],
+    "nav-group": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/nav-group-light.png",
+        "width": 480,
+        "height": 317
+      }
+    ],
+    "segmented-control": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/segmented-control-light.png",
+        "width": 480,
+        "height": 245
+      }
+    ],
+    "tabs": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/tabs-light.png",
+        "width": 480,
+        "height": 215
+      }
+    ],
+    "resource-list": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/resource-list-light.png",
+        "width": 480,
+        "height": 321
+      }
+    ],
+    "page-transition": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/page-transition-light.png",
+        "width": 480,
+        "height": 217
+      }
+    ],
+    "error-boundary": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/error-boundary-light.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "chat-header": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-header-light.png",
+        "width": 480,
+        "height": 193
+      }
+    ],
+    "chat-user-message": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-user-message-light.png",
+        "width": 480,
+        "height": 213
+      }
+    ],
+    "chat-thread": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-thread-light.png",
+        "width": 480,
+        "height": 325
+      }
+    ],
+    "chat-message": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-message-light.png",
+        "width": 480,
+        "height": 253
+      }
+    ],
+    "chat-content": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-content-light.png",
+        "width": 480,
+        "height": 203
+      }
+    ],
+    "chat-response": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-response-light.png",
+        "width": 480,
+        "height": 253
+      }
+    ],
+    "chat-thinking": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-thinking-light.png",
+        "width": 480,
+        "height": 257
+      }
+    ],
+    "chat-plan": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-plan-light.png",
+        "width": 480,
+        "height": 363
+      }
+    ],
+    "chat-activity": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-activity-light.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "chat-command-output": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-command-output-light.png",
+        "width": 480,
+        "height": 325
+      }
+    ],
+    "chat-run-notice": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-run-notice-light.png",
+        "width": 480,
+        "height": 307
+      }
+    ],
+    "chat-voice-waveform": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-voice-waveform-light.png",
+        "width": 480,
+        "height": 269
+      }
+    ],
+    "chat-approval": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-approval-light.png",
+        "width": 480,
+        "height": 281
+      }
+    ],
+    "chat-message-queue": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-message-queue-light.png",
+        "width": 480,
+        "height": 309
+      }
+    ],
+    "chat-composer": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-light.png",
+        "width": 480,
+        "height": 337
+      }
+    ],
+    "select": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/select-light.png",
+        "width": 480,
+        "height": 253
+      }
+    ],
+    "date-field": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/date-field-light.png",
+        "width": 480,
+        "height": 245
+      }
+    ],
+    "dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "confirm-dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/confirm-dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "action-menu": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/action-menu-light.png",
+        "width": 480,
+        "height": 217
+      }
+    ],
+    "scroll-area": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/scroll-area-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "form-dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/form-dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "secret-dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/secret-dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "account-password-dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/account-password-dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "account-oauth-dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/account-oauth-dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "copy-value": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/copy-value-light.png",
+        "width": 480,
+        "height": 250
+      }
+    ],
+    "code-block": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/code-block-light.png",
+        "width": 480,
+        "height": 338
+      }
+    ],
+    "app-shell": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/app-shell-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat-workspace": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-workspace-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat-header-actions": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-header-actions-light.png",
+        "width": 480,
+        "height": 167
+      }
+    ],
+    "chat-reply-actions": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-reply-actions-light.png",
+        "width": 480,
+        "height": 167
+      }
+    ],
+    "chat-command-activity": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-command-activity-light.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "chat-image-activity": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-image-activity-light.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "chat-plan-proposal": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-plan-proposal-light.png",
+        "width": 480,
+        "height": 361
+      }
+    ],
+    "chat-follow-ups": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-follow-ups-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "chat-task-run": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-task-run-light.png",
+        "width": 480,
+        "height": 285
+      }
+    ],
+    "chat-execution-group": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-execution-group-light.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "chat-tool-call": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-tool-call-light.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "chat-exploration": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-exploration-light.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "chat-tool-details": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-tool-details-light.png",
+        "width": 480,
+        "height": 213
+      }
+    ],
+    "chat-file-diff": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-file-diff-light.png",
+        "width": 480,
+        "height": 315
+      }
+    ],
+    "chat-change-summary": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-change-summary-light.png",
+        "width": 480,
+        "height": 319
+      }
+    ],
+    "chat-file-review": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-file-review-light.png",
+        "width": 480,
+        "height": 413
+      }
+    ],
+    "sandbox-preview": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/sandbox-preview-light.png",
+        "width": 480,
+        "height": 372
+      }
+    ],
+    "chat-project-dialog": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-project-dialog-light.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat-composer-select": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-select-light.png",
+        "width": 480,
+        "height": 217
+      }
+    ],
+    "chat-attachments": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-attachments-light.png",
+        "width": 480,
+        "height": 280
+      }
+    ],
+    "chat-attachment-preview": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-attachment-preview-light.png",
+        "width": 480,
+        "height": 189
+      }
+    ],
+    "chat-voice-session": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-voice-session-light.png",
+        "width": 480,
+        "height": 396
+      }
+    ],
+    "chat-voice-button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-voice-button-light.png",
+        "width": 480,
+        "height": 256
+      }
+    ],
+    "chat-voice-controls": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-voice-controls-light.png",
+        "width": 480,
+        "height": 256
+      }
+    ],
+    "chat-composer-dictation-button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-dictation-button-light.png",
+        "width": 480,
+        "height": 256
+      }
+    ],
+    "chat-composer-attachments-menu": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-attachments-menu-light.png",
+        "width": 480,
+        "height": 205
+      }
+    ],
+    "chat-composer-speed-picker": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-speed-picker-light.png",
+        "width": 480,
+        "height": 217
+      }
+    ],
+    "chat-composer-menu": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-menu-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "chat-composer-model-picker": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-model-picker-light.png",
+        "width": 480,
+        "height": 217
+      }
+    ],
+    "chat-composer-run-actions": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-run-actions-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "chat-inline-message-edit": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-inline-message-edit-light.png",
+        "width": 480,
+        "height": 329
+      }
+    ],
+    "chat-landing": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-landing-light.png",
+        "width": 480,
+        "height": 277
+      }
+    ],
+    "chat-message-actions": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-message-actions-light.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "chat-artifact-panel": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-artifact-panel-light.png",
+        "width": 480,
+        "height": 327
+      }
+    ],
+    "chat-session-navigation": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-session-navigation-light.png",
+        "width": 480,
+        "height": 228
+      }
+    ],
+    "chat-history-sidebar": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-history-sidebar-light.png",
+        "width": 480,
+        "height": 324
+      }
+    ],
+    "chat-activity-view-button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-activity-view-button-light.png",
+        "width": 480,
+        "height": 218
+      }
+    ],
+    "chat-conversation-sidebar": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-conversation-sidebar-light.png",
+        "width": 480,
+        "height": 412
+      }
+    ],
+    "chat-file-list": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-file-list-light.png",
+        "width": 480,
+        "height": 212
+      }
+    ],
+    "affix": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/affix-light.png",
+        "width": 480,
+        "height": 161
+      }
+    ],
+    "autocomplete": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/autocomplete-light.png",
+        "width": 480,
+        "height": 201
+      }
+    ],
+    "carousel": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/carousel-light.png",
+        "width": 480,
+        "height": 258
+      }
+    ],
+    "code-editor": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/code-editor-light.png",
+        "width": 480,
+        "height": 238
+      }
+    ],
+    "collapse": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/collapse-light.png",
+        "width": 480,
+        "height": 234
+      }
+    ],
+    "color-swatch-group": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/color-swatch-group-light.png",
+        "width": 480,
+        "height": 201
+      }
+    ],
+    "data-table": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/data-table-light.png",
+        "width": 480,
+        "height": 243
+      }
+    ],
+    "disclosure": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/disclosure-light.png",
+        "width": 480,
+        "height": 165
+      }
+    ],
+    "feedback-provider": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/feedback-provider-light.png",
+        "width": 480,
+        "height": 237
+      }
+    ],
+    "file-dropzone": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/file-dropzone-light.png",
+        "width": 480,
+        "height": 302
+      }
+    ],
+    "file-picker": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/file-picker-light.png",
+        "width": 480,
+        "height": 218
+      }
+    ],
+    "gradient-text": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/gradient-text-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "icon": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/icon-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "image-viewer": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/image-viewer-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "infinite-list": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/infinite-list-light.png",
+        "width": 480,
+        "height": 337
+      }
+    ],
+    "inline-alert": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/inline-alert-light.png",
+        "width": 480,
+        "height": 211
+      }
+    ],
+    "number-field": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/number-field-light.png",
+        "width": 480,
+        "height": 221
+      }
+    ],
+    "page-loading": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/page-loading-light.png",
+        "width": 480,
+        "height": 224
+      }
+    ],
+    "popover": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/popover-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "radio-group": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/radio-group-light.png",
+        "width": 480,
+        "height": 241
+      }
+    ],
+    "result-state": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/result-state-light.png",
+        "width": 480,
+        "height": 279
+      }
+    ],
+    "selected-files": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/selected-files-light.png",
+        "width": 480,
+        "height": 177
+      }
+    ],
+    "skeleton": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/skeleton-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "slider": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/slider-light.png",
+        "width": 480,
+        "height": 211
+      }
+    ],
+    "spinner": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/spinner-light.png",
+        "width": 480,
+        "height": 161
+      }
+    ],
+    "surface": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/surface-light.png",
+        "width": 480,
+        "height": 193
+      }
+    ],
+    "tag-input": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/tag-input-light.png",
+        "width": 480,
+        "height": 273
+      }
+    ],
+    "text-field": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/text-field-light.png",
+        "width": 480,
+        "height": 201
+      }
+    ],
+    "theme-mode-button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/theme-mode-button-light.png",
+        "width": 480,
+        "height": 217
+      }
+    ],
+    "toast-provider": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/toast-provider-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "tooltip": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/tooltip-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "app-shell-account-panel": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/app-shell-account-panel-light.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "data-workspace": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/data-workspace-light.png",
+        "width": 480,
+        "height": 325
+      }
+    ],
+    "form-grid": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/form-grid-light.png",
+        "width": 480,
+        "height": 201
+      }
+    ],
+    "inline-note": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/inline-note-light.png",
+        "width": 480,
+        "height": 185
+      }
+    ],
+    "metadata-summary": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/metadata-summary-light.png",
+        "width": 480,
+        "height": 258
+      }
+    ],
+    "record-list": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/record-list-light.png",
+        "width": 480,
+        "height": 285
+      }
+    ],
+    "record-row": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/record-row-light.png",
+        "width": 480,
+        "height": 209
+      }
+    ],
+    "resource-browser-layout": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/resource-browser-layout-light.png",
+        "width": 480,
+        "height": 285
+      }
+    ],
+    "resource-icon": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/resource-icon-light.png",
+        "width": 480,
+        "height": 165
+      }
+    ],
+    "resource-preview": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/resource-preview-light.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "resource-workspace": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/resource-workspace-light.png",
+        "width": 480,
+        "height": 303
+      }
+    ],
+    "auth-loading-screen": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/auth-loading-screen-light.png",
+        "width": 480,
+        "height": 265
+      }
+    ],
+    "chat-activity-icon": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-activity-icon-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-composer-plan-button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-plan-button-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-composer-references": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-composer-references-light.png",
+        "width": 480,
+        "height": 167
+      }
+    ],
+    "chat-markdown": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-markdown-light.png",
+        "width": 480,
+        "height": 438
+      }
+    ],
+    "chat-page-notice": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-page-notice-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-retry-button": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-retry-button-light.png",
+        "width": 480,
+        "height": 181
+      }
+    ],
+    "chat-sidebar-toggle": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-sidebar-toggle-light.png",
+        "width": 480,
+        "height": 167
+      }
+    ],
+    "chat-turn": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-turn-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-voice-start-icon": [
+      {
+        "id": "default",
+        "label": "浅色默认",
+        "theme": "light",
+        "src": "android\/chat-voice-start-icon-light.png",
+        "width": 480,
+        "height": 160
+      }
+    ]
+  }
+}

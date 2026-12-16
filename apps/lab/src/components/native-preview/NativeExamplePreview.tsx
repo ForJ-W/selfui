@@ -1,6 +1,6 @@
 import { Badge } from "@selfui/core";
 import {
-  nativeFixtureFor,
+  resolveNativeSnapshotUrl,
   type NativePreviewTarget,
 } from "../../docs/native-preview-protocol";
 import {
@@ -8,8 +8,8 @@ import {
   type NativePreviewPlatform,
 } from "../../docs/preview-platforms";
 import NativePreviewUnavailable from "../NativePreviewUnavailable";
-import NativeLivePreview from "./NativeLivePreview";
-import { useNativePreviewAvailability } from "./runtime";
+import NativeSnapshotPreview from "./NativeSnapshotPreview";
+import { useNativeFixturePreview } from "./runtime";
 
 export default function NativeExamplePreview({
   platform,
@@ -20,42 +20,61 @@ export default function NativeExamplePreview({
   target: NativePreviewTarget;
   compact?: boolean;
 }) {
-  const availability = useNativePreviewAvailability(platform, target);
-  const fixture = nativeFixtureFor(target, platform);
-  if (fixture && availability === "checking") {
+  const { status, fixture, variants, platformManifest } =
+    useNativeFixturePreview(platform, target);
+  const { label } = previewPlatforms[platform];
+
+  if (fixture && status === "checking") {
     return compact ? (
       <div className="docs-native-availability">
-        <span>{previewPlatforms[platform].label} 原生预览</span>
-        <Badge tone="neutral">检查中</Badge>
+        <span>{label} 原生快照</span>
+        <Badge tone="neutral">加载中</Badge>
       </div>
     ) : (
       <div className="lab-native-preview-notice">
-        <p role="status">正在检查原生预览…</p>
+        <p role="status">正在加载原生快照…</p>
       </div>
     );
   }
-  if (!fixture || availability !== "available")
+
+  if (!fixture || status !== "ready") {
     return (
       <NativePreviewUnavailable
         platform={platform}
         compact={compact}
         registered={!!fixture}
+        download={platformManifest?.download}
       />
     );
+  }
+
   if (compact) {
+    const thumb =
+      variants.find((variant) => variant.theme === "light") ?? variants[0];
     return (
-      <div className="docs-native-availability">
-        <span>{previewPlatforms[platform].label} 原生预览</span>
-        <Badge tone="success">可在详情交互</Badge>
+      <div
+        className="docs-native-card-preview"
+        aria-label={`${label} 原生实机快照`}
+      >
+        <img
+          className="docs-native-card-thumb"
+          src={resolveNativeSnapshotUrl(thumb.src)}
+          width={thumb.width}
+          height={thumb.height}
+          alt={`${label} ${fixture} 原生实机渲染快照`}
+          loading="lazy"
+        />
       </div>
     );
   }
+
   return (
-    <NativeLivePreview
+    <NativeSnapshotPreview
       key={`${platform}/${target}`}
       platform={platform}
-      target={target}
       fixture={fixture}
+      variants={variants}
+      platformManifest={platformManifest}
     />
   );
 }

@@ -330,35 +330,44 @@ test("依赖安全审计覆盖正式 npm 的完整依赖树并阻断 CI", async 
   assert(!ci.includes("||"));
 });
 
-test("Mac 原生预览是可选的回环 sidecar，静态站不启用预览路由", async () => {
+test("Mac 静态站为纯单容器部署，不启用网关 sidecar 或额外代理路由", async () => {
   const root = "deploy/mac-selfui";
   const compose = await readFile(`${root}/compose.yml`, "utf8");
-  const [site, gateway] = compose.split(/^  gateway:\s*$/m);
-  assert.match(site, /^  selfui:$/m);
-  assert.ok(gateway, "missing opt-in gateway service");
-  assert.doesNotMatch(site, /native-preview/);
-  assert.match(gateway, /^    profiles: \[native-preview\]$/m);
-  assert.match(gateway, /^    network_mode: service:selfui$/m);
-  assert.match(
-    gateway,
-    /image: docker\.io\/library\/node:latest$/m,
-  );
-  assert.doesNotMatch(compose, /@sha256:/);
-  assert.match(
-    gateway,
-    /SELFUI_PREVIEW_PROXY_TOKEN_FILE: \/run\/selfui-preview\/proxy-token/,
-  );
-  assert.doesNotMatch(gateway, /^    (ports|privileged|build):/m);
-  const preview = await readFile(
-    `${root}/native-preview.location.conf.example`,
-    "utf8",
-  );
-  assert.match(preview, /proxy_pass http:\/\/127\.0\.0\.1:5191;/);
-  assert.match(preview, /proxy_buffering off;/);
+  assert.match(compose, /^  selfui:$/m);
+  assert.doesNotMatch(compose, /^  gateway:/m);
+  assert.doesNotMatch(compose, /native-preview/);
+  assert.equal(existsSync(`${root}/native-preview.location.conf.example`), false);
   assert.doesNotMatch(
     await readFile(`${root}/nginx.conf`, "utf8"),
     /native-preview/,
   );
+});
+
+test("GitHub Apple 快照工作流与 Forgejo 完全单向隔离，且 CI 通过密钥只读拉取产物", async () => {
+  const ghWorkflow = await readFile(
+    ".github/workflows/export-apple-snapshots.yml",
+    "utf8",
+  );
+  assert.doesNotMatch(
+    ghWorkflow,
+    /forgejo|shenmo|onedev|SELFUI_JOB_TOKEN|SELFUI_GITHUB_TOKEN|SELFUI_APPLE_SNAPSHOTS_REPO|workflow_dispatch.*https?:/i,
+  );
+  assert.match(ghWorkflow, /runs-on:\s*macos-15/);
+  assert.match(ghWorkflow, /GITHUB_TOKEN/);
+  assert.match(ghWorkflow, /apple-snapshots\.tar\.gz/);
+
+  const forgejoCi = await readFile(".forgejo/workflows/ci.yml", "utf8");
+  assert.match(forgejoCi, /secrets\.SELFUI_GITHUB_TOKEN/);
+  assert.match(forgejoCi, /secrets\.SELFUI_APPLE_SNAPSHOTS_REPO/);
+
+  const runner = await readFile("ci/run.sh", "utf8");
+  const ci = runner.slice(
+    runner.indexOf("    ci)"),
+    runner.indexOf("    publish)"),
+  );
+  const pullIndex = ci.indexOf("npm run native:snapshots:pull");
+  assert(pullIndex > ci.indexOf("npm run audit:dependencies"));
+  assert(pullIndex < ci.indexOf("npm run release:check"));
 });
 
 test("Mac 发布失败/恢复与路径安全回归", () => {

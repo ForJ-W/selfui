@@ -10,6 +10,7 @@ case "${1:-}" in
         esac
         npm ci --cache .npm --prefer-offline
         npm run audit:dependencies
+        npm run native:snapshots:pull
         npm run release:check
         npm run ci:artifacts
         ;;

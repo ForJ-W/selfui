@@ -126,9 +126,16 @@ internal enum class PreviewFixture(val id: String) {
 }
 
 @Composable
-internal fun PreviewContent(fixture: PreviewFixture, modifier: Modifier = Modifier) {
-    MaterialTheme(colorScheme = lightColorScheme()) {
-        Surface(modifier = modifier.fillMaxSize(), color = SelfUITokens.colorCanvas) {
+internal fun PreviewContent(
+    fixture: PreviewFixture,
+    modifier: Modifier = Modifier,
+    darkTheme: Boolean = false,
+) {
+    MaterialTheme(colorScheme = previewColorScheme(darkTheme)) {
+        Surface(
+            modifier = modifier.fillMaxSize(),
+            color = if (darkTheme) PreviewDarkCanvas else SelfUITokens.colorCanvas,
+        ) {
             when (fixture) {
                 PreviewFixture.Button -> ButtonFixture()
                 PreviewFixture.SignIn -> SignInFixture()

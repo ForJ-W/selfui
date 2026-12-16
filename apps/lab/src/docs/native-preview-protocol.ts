@@ -3,15 +3,9 @@ import {
   type NativePreviewPlatform,
 } from "./preview-platforms.ts";
 
-export const nativePreviewVersion = 1;
-export const nativePreviewPath = "/__selfui/native-preview";
-export const nativePreviewVideo = {
-  magic: "SUP1",
-  codec: "vp8",
-  width: 480,
-  height: 848,
-  maxFrameBytes: 2 * 1024 * 1024,
-} as const;
+export const nativePreviewManifestSchema = 1;
+export const nativePreviewManifestPath = "/native-previews/manifest.json";
+export const nativePreviewAssetBase = "/native-previews/";
 
 const nativeFixtures = {
   "component/affix": "affix",
@@ -179,6 +173,7 @@ const nativeFixtures = {
   "component/chat-conversation-sidebar": "chat-conversation-sidebar",
   "component/chat-file-list": "chat-file-list",
 } as const;
+
 export type NativePreviewFixture =
   (typeof nativeFixtures)[keyof typeof nativeFixtures];
 export type NativePreviewTarget =
@@ -188,17 +183,10 @@ export const nativePreviewTargets = Object.keys(
   nativeFixtures,
 ) as readonly (keyof typeof nativeFixtures)[];
 
-// Source coverage is shared. Runtime availability and publication are still
-// evaluated independently for each platform by the gateway.
 export function nativePreviewTargetsFor(
   _platform: NativePreviewPlatform,
 ): readonly NativePreviewTarget[] {
   return nativePreviewTargets;
-}
-
-export interface NativePreviewStatus {
-  version: typeof nativePreviewVersion;
-  platforms: Partial<Record<NativePreviewPlatform, NativePreviewTarget[]>>;
 }
 
 export function isNativePreviewPlatform(
@@ -224,78 +212,196 @@ export function isNativePreviewFixture(
   return Object.values(nativeFixtures).some((id) => id === value);
 }
 
-export function nativePreviewAcceptsText(fixture: NativePreviewFixture) {
+export type NativeSnapshotTheme = "light" | "dark";
+
+export interface NativeSnapshotVariant {
+  id: string;
+  label: string;
+  theme: NativeSnapshotTheme;
+  src: string;
+  width: number;
+  height: number;
+}
+
+export interface NativeShowcaseDownload {
+  label: string;
+  format: string;
+  href?: string;
+  sizeBytes?: number;
+  sha256?: string;
+  requirements: string;
+  note?: string;
+}
+
+export interface NativePlatformManifest {
+  version: string;
+  toolkit: string;
+  capturedAt?: string;
+  status: "verified" | "pending-capture";
+  download?: NativeShowcaseDownload;
+  fixtures: Partial<Record<NativePreviewFixture, NativeSnapshotVariant[]>>;
+}
+
+export interface NativePreviewManifest {
+  schema: typeof nativePreviewManifestSchema;
+  platforms: Partial<Record<NativePreviewPlatform, NativePlatformManifest>>;
+}
+
+const safeAssetPathPattern =
+  /^[a-z0-9][a-z0-9._/-]*\.(?:png|webp|avif|jpg|jpeg)$/;
+const safeSameOriginDownloadPattern =
+  /^\/native-downloads\/[a-z0-9][a-z0-9._/-]*$/;
+
+export function isSafeSnapshotAssetPath(value: unknown): value is string {
   return (
-    fixture === "sign-in" ||
-    fixture === "input" ||
-    fixture === "textarea" ||
-    fixture === "field" ||
-    fixture === "search-field" ||
-    fixture === "password-input" ||
-    fixture === "form-dialog" ||
-    fixture === "secret-dialog" ||
-    fixture === "account-password-dialog" ||
-    fixture === "auth-settings" ||
-    fixture === "account-settings" ||
-    fixture === "chat" ||
-    fixture === "chat-composer" ||
-    fixture === "chat-inline-message-edit"
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 240 &&
+    !value.startsWith("/") &&
+    !value.includes("..") &&
+    !value.includes("\\") &&
+    !/[\x00-\x1f\x7f]/u.test(value) &&
+    safeAssetPathPattern.test(value)
   );
 }
 
-export const previewKeys = [
-  "Backspace",
-  "Enter",
-  "ArrowLeft",
-  "ArrowRight",
-] as const;
-export type PreviewKey = (typeof previewKeys)[number];
-const pointerPhases = ["down", "move", "up", "cancel"] as const;
+export function isSafeDownloadHref(value: unknown): value is string {
+  if (typeof value !== "string" || !value || value.length > 512) return false;
+  if (/[\x00-\x1f\x7f\\]/u.test(value) || value.includes("..")) return false;
+  if (safeSameOriginDownloadPattern.test(value)) return true;
+  if (!URL.canParse(value)) return false;
+  const parsed = new URL(value);
+  return parsed.protocol === "https:" && parsed.origin !== "null";
+}
 
-export type NativePreviewInput =
-  | {
-      type: "pointer";
-      phase: (typeof pointerPhases)[number];
-      x: number;
-      y: number;
-    }
-  | { type: "text"; text: string }
-  | { type: "key"; key: PreviewKey };
+export function resolveNativeSnapshotUrl(src: string): string {
+  return `${nativePreviewAssetBase}${src}`;
+}
 
-/** Rebuild only recognised messages. There is no shell, OS key or URL input. */
-export function parseNativePreviewInput(
-  input: unknown,
-): NativePreviewInput | undefined {
-  if (typeof input !== "object" || input === null) return;
-  const data = input as Record<string, unknown>;
-  if (data.type === "pointer") {
-    const { phase, x, y } = data;
-    const checkedPhase = pointerPhases.find((value) => value === phase);
-    if (
-      checkedPhase &&
-      typeof x === "number" &&
-      typeof y === "number" &&
-      Number.isFinite(x) &&
-      Number.isFinite(y) &&
-      x >= 0 &&
-      x <= 1 &&
-      y >= 0 &&
-      y <= 1
-    ) {
-      return { type: "pointer", phase: checkedPhase, x, y };
-    }
+function parseSnapshotVariant(value: unknown): NativeSnapshotVariant | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return;
+  const record = value as Record<string, unknown>;
+  const { id, label, theme, src, width, height } = record;
+  if (
+    typeof id !== "string" ||
+    !/^[a-z0-9][a-z0-9_-]{0,47}$/.test(id) ||
+    typeof label !== "string" ||
+    !label.trim() ||
+    label.length > 48 ||
+    (theme !== "light" && theme !== "dark") ||
+    !isSafeSnapshotAssetPath(src) ||
+    typeof width !== "number" ||
+    typeof height !== "number" ||
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 64 ||
+    width > 4096 ||
+    height < 64 ||
+    height > 4096
+  ) {
+    return;
   }
-  if (data.type === "key") {
-    const key = previewKeys.find((value) => value === data.key);
-    if (key) return { type: "key", key };
+  return { id, label: label.trim(), theme, src, width, height };
+}
+
+function parseShowcaseDownload(
+  value: unknown,
+): NativeShowcaseDownload | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return;
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.label !== "string" ||
+    !record.label.trim() ||
+    typeof record.format !== "string" ||
+    !record.format.trim() ||
+    typeof record.requirements !== "string" ||
+    !record.requirements.trim()
+  ) {
+    return;
+  }
+  const result: NativeShowcaseDownload = {
+    label: record.label.trim(),
+    format: record.format.trim(),
+    requirements: record.requirements.trim(),
+  };
+  if (record.href !== undefined) {
+    if (!isSafeDownloadHref(record.href)) return;
+    result.href = record.href;
   }
   if (
-    data.type === "text" &&
-    typeof data.text === "string" &&
-    data.text.length > 0 &&
-    data.text.length <= 128 &&
-    !/[\x00-\x1f\x7f-\x9f]/u.test(data.text)
+    typeof record.sizeBytes === "number" &&
+    Number.isInteger(record.sizeBytes) &&
+    record.sizeBytes > 0
   ) {
-    return { type: "text", text: data.text };
+    result.sizeBytes = record.sizeBytes;
   }
+  if (
+    typeof record.sha256 === "string" &&
+    /^[a-f0-9]{64}$/i.test(record.sha256)
+  ) {
+    result.sha256 = record.sha256.toLowerCase();
+  }
+  if (typeof record.note === "string" && record.note.trim()) {
+    result.note = record.note.trim();
+  }
+  return result;
+}
+
+export function parseNativePreviewManifest(
+  value: unknown,
+): NativePreviewManifest | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return;
+  const root = value as Record<string, unknown>;
+  if (root.schema !== nativePreviewManifestSchema) return;
+  if (
+    !root.platforms ||
+    typeof root.platforms !== "object" ||
+    Array.isArray(root.platforms)
+  ) {
+    return;
+  }
+  const platforms: NativePreviewManifest["platforms"] = {};
+  for (const [platform, rawEntry] of Object.entries(root.platforms)) {
+    if (!isNativePreviewPlatform(platform)) continue;
+    if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry))
+      continue;
+    const entry = rawEntry as Record<string, unknown>;
+    if (
+      typeof entry.version !== "string" ||
+      !entry.version.trim() ||
+      typeof entry.toolkit !== "string" ||
+      !entry.toolkit.trim() ||
+      (entry.status !== "verified" && entry.status !== "pending-capture") ||
+      !entry.fixtures ||
+      typeof entry.fixtures !== "object" ||
+      Array.isArray(entry.fixtures)
+    ) {
+      continue;
+    }
+    const fixtures: NativePlatformManifest["fixtures"] = {};
+    for (const [fixture, rawVariants] of Object.entries(entry.fixtures)) {
+      if (!isNativePreviewFixture(fixture) || !Array.isArray(rawVariants))
+        continue;
+      const variants = rawVariants
+        .map(parseSnapshotVariant)
+        .filter((item): item is NativeSnapshotVariant => Boolean(item));
+      if (variants.length > 0) fixtures[fixture] = variants;
+    }
+    const download =
+      entry.download !== undefined
+        ? parseShowcaseDownload(entry.download)
+        : undefined;
+    platforms[platform] = {
+      version: entry.version.trim(),
+      toolkit: entry.toolkit.trim(),
+      capturedAt:
+        typeof entry.capturedAt === "string" && entry.capturedAt.trim()
+          ? entry.capturedAt.trim()
+          : undefined,
+      status: entry.status,
+      download,
+      fixtures,
+    };
+  }
+  return { schema: nativePreviewManifestSchema, platforms };
 }

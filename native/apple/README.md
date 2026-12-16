@@ -29,108 +29,55 @@ coverage, not compilation. The Swift package tests and both Xcode preview builds
 still need to run on macOS. Do not treat this package as compiled, signed or
 store-ready.
 
-## Staging the live website preview
+## Showcase app and snapshot export
 
-The preview project has separate `SelfUIPreviewMac` and `SelfUIPreviewiOS`
-schemes. Both consume the local Swift package, not the Web bundle. The website
-shows only the live SwiftUI content view, not the host window, simulator chrome,
-or a static screenshot. The captured view and the input bridge share the same
-logical viewport; fitting it to the simulator display doesn't change that space.
-Only the macOS app and the iOS simulator build are eligible for relayed previews.
-Use a dedicated, logged-in macOS GUI account with full Xcode, a matching iOS
-Simulator runtime, Node and FFmpeg with the `libvpx` VP8 encoder.
+The preview Xcode project has `SelfUIPreviewMac` and `SelfUIPreviewiOS` schemes.
+Both consume the local `SelfUI` Swift package directly (no WebView or Web
+bundle) and provide a searchable `NavigationSplitView` Showcase across all 161
+registered SwiftUI scenes with light/dark theme switching.
 
-From the repository root on an authorized development Mac, run the build
-check. It verifies the active Xcode and both SDKs, runs the Swift package
-tests with that toolchain, and builds and checks both Release app bundles. It
-does not install or start either app. Xcode builds and browser acceptance are
-**unverified** on the current Windows host.
+From the repository root on an authorized development Mac with Xcode 16+:
 
 ```bash
 bash ci/check-apple-preview.sh
 base="$PWD/native/apple/.build/website-preview"
-```
 
-The default build gate also exercises the macOS hosted SwiftUI form and composer.
-To run those same XCTest cases on iOS, opt in **only on a development Mac**
-after a dedicated simulator has already been booted. No other simulator is used
-and parallel test clones are disabled:
+# Run the standalone macOS Showcase app:
+open "$base/macos/Build/Products/Release/SelfUIPreviewMac.app"
 
-```bash
-bash ci/check-apple-preview.sh --simulator "${PREVIEW_IOS_UDID:?Set the dedicated simulator UUID}"
-```
+# Export offline Light/Dark macOS snapshots for the static Lab:
+"$base/macos/Build/Products/Release/SelfUIPreviewMac.app/Contents/MacOS/SelfUIPreviewMac" \
+  --export-snapshots apps/lab/public/native-previews/macos
 
-The iOS test runner installs its test bundle. The separate website check below
-still needs both actual app streams; passing package tests does not enable them.
-
-For the live preview, provision and boot a **dedicated** iOS simulator named
-`SelfUI_Preview_<name>` (no personal state), then use its exact UUID:
-
-```bash
-xcrun simctl list devices booted
-# Set PREVIEW_IOS_UDID to the chosen dedicated, booted simulator UUID first.
-xcrun simctl bootstatus "${PREVIEW_IOS_UDID:?Set the dedicated simulator UUID}" -b
+# Export offline Light/Dark iOS snapshots using a dedicated booted Simulator:
 xcrun simctl install "$PREVIEW_IOS_UDID" \
   "$base/ios/Build/Products/Release-iphonesimulator/SelfUIPreviewiOS.app"
-export SELFUI_IOS_PREVIEW_SIMULATORS="$PREVIEW_IOS_UDID"
+SIMCTL_CHILD_SELFUI_EXPORT_SNAPSHOTS_DIR="$PWD/apps/lab/public/native-previews/ios" \
+  xcrun simctl launch "$PREVIEW_IOS_UDID" dev.selfui.preview.ios
+
+npm run native:snapshots:merge
+npm run native:snapshots:check
 ```
 
-There is one macOS slot per gateway and one iOS slot per configured simulator.
-A comma-separated `SELFUI_IOS_PREVIEW_SIMULATORS` supports up to four dedicated
-UUIDs; install the app in each. Leave the platform's environment setting unset
-until that platform is ready to be staged. For a Mac-local smoke test only:
+### Automated GitHub Actions export (one-way Forgejo mirror)
 
-```bash
-export SELFUI_MACOS_PREVIEW_APP="$base/macos/Build/Products/Release/SelfUIPreviewMac.app/Contents/MacOS/SelfUIPreviewMac"
-export SELFUI_PREVIEW_FFMPEG="$(command -v ffmpeg)"
-export SELFUI_PREVIEW_ORIGIN=http://127.0.0.1:5190
-export SELFUI_PREVIEW_GATEWAY_PORT=5191
-export SELFUI_PREVIEW_PROXY_TOKEN="$(openssl rand -hex 32)"
-npm run build
-```
+When the Forgejo runner or deploy Mac runs an older macOS version without Xcode 16+,
+enable automated Apple snapshots with one-way isolation (GitHub has zero Forgejo
+URLs, tokens, or callbacks):
 
-Run `npm run preview:gateway` and `npm run preview:staging` in separate
-processes inheriting those settings. For this isolated run, do not configure
-non-Apple workers or relays. In a third process run:
+1. Create a private GitHub mirror repository for SelfUI (with Actions enabled).
+2. In Forgejo **Settings -> Mirror Settings**, configure a Push Mirror of `main` to that GitHub repository.
+3. In Forgejo **Settings -> Secrets**, add:
+   - `SELFUI_APPLE_SNAPSHOTS_REPO`: `<owner>/<repo>`
+   - `SELFUI_GITHUB_TOKEN`: fine-grained GitHub PAT scoped to that repository with `Contents: Read-only`
 
-```bash
-node --experimental-strip-types apps/lab/preview-service/check-site.ts http://127.0.0.1:5190 --apple
-```
+On `main` pushes that touch Apple files, `.github/workflows/export-apple-snapshots.yml`
+exports `macos` + `ios` snapshots on `macos-15` and publishes `apple-snapshots.tar.gz`
+to the `apple-snapshots` prerelease. Forgejo CI (`ci/run.sh`) runs
+`npm run native:snapshots:pull` to fetch, verify, extract and merge them into
+`apps/lab/public/native-previews` (waiting up to 8 minutes only when `HEAD` changes
+Apple-relevant paths, otherwise pulling the latest archive immediately or degrading
+cleanly when secrets are unset).
 
-`--apple` requires exactly the full macOS and iOS matrices (159 public
-component pages + four applications each) at a loopback HTTP staging origin.
-It opens each route, checks nonblank VP8 content in the region the site shows,
-and clicks the real SwiftUI Button to verify a visible increment and reset on
-both platforms. The check sends ordinary preview events; it doesn't expose
-internal app state or write screenshots. For a mixed-platform staging site use
-`--rendered` and `SELFUI_PREVIEW_ENABLED_TARGETS` instead.
-
-These checks do not verify every control or replace browser acceptance. Still
-required **on both Apple runtimes** before allowing public access:
-
-- Switch the site's platform tab, check the view is inline, and click Button
-  increment and reset. In SignIn, toggle password visibility, try a wrong
-  value, correct it, then return to the signed-out form. Close and reopen the
-  preview to verify instance cleanup.
-- Select: change selection and verify the disabled choice cannot be picked.
-  DateField: open the in-surface SwiftUI calendar, change the month, and
-  verify selecting a day updates the field. ActionMenu: expand, choose a
-  checkbox item and verify the result after the menu closes.
-- FormDialog: submit empty, edit with Chinese input, toggle notification,
-  commit and reopen. SecretDialog: reject the wrong value, accept `demo-secret`,
-  and verify closing/reopening clears it. On Account Settings and the
-  standalone dialogs test password validation (`selfui`, a replacement of eight
-  or more characters), cancellation and local OAuth link/unlink. No real
-  credentials are required and no provider is contacted.
-- Chat: select, confirm and reopen a project; cancel a second selection without
-  changing the committed project. Edit and cancel a Chinese message, exercise
-  voice/attachment samples and switch conversation history. No actual model,
-  shell, device permission or file operations are involved.
-- Also check AppShell navigation, Dialog reopen, ConfirmDialog confirm/cancel,
-  copy without touching the pasteboard, ScrollArea viewport drags and the
-  SandboxPreview counter reset.
-
-The [deployment notes](../../deploy/mac-selfui/README.md#原生预览接入预留)
-explain how a private worker can later be connected to an authorized HTTPS
-test site. A source coverage pass does not activate the Compose profile or
-publish any routes.
+Local Xcode builds, Simulator launches and offline snapshot export remain
+**unverified** on the current Windows host until run on macOS.

@@ -3,7 +3,8 @@ import { Button, CodeBlock, Tabs } from "@selfui/core";
 import ApplicationPreviewViewport from "../components/ApplicationPreviewViewport";
 import NativePreviewUnavailable from "../components/NativePreviewUnavailable";
 import NativeExamplePreview from "../components/native-preview/NativeExamplePreview";
-import { useNativePreviewAvailability } from "../components/native-preview/runtime";
+import { useNativeFixturePreview } from "../components/native-preview/runtime";
+import { nativeCodeForFeature } from "../docs/native-code";
 import { previewPlatforms, type PreviewPlatform } from "../docs/preview-platforms";
 import { previewFrameSrc, type FeaturePreview } from "../applications/preview-request";
 import { ChatPreviewControls } from "../applications/ai-agent/chat/ChatPreviewControls";
@@ -38,7 +39,8 @@ export default function ApplicationFeaturePage({
   const feature = featureById(applicationId, featureId)!;
   const [tab, setTab] = useState("preview");
   const target = `application/${applicationId}/${featureId}` as const;
-  const nativeAvailability = useNativePreviewAvailability(previewPlatform, target);
+  const nativePreview = useNativeFixturePreview(previewPlatform, target);
+  const featureCode = nativeCodeForFeature(feature, previewPlatform);
   return (
     <article
       className="lab-application-feature"
@@ -77,19 +79,23 @@ export default function ApplicationFeaturePage({
         ) : tab === "states" ? (
           <section className="lab-feature-states">
             <h2>状态与交互</h2>
-            {nativeAvailability === "available" ? (
+            {nativePreview.status === "ready" ? (
               <>
                 <p>
-                  在 {previewPlatforms[previewPlatform].label} 原生会话内直接操作这些状态。各端以原生场景实际提供的功能为准。
+                  可在 {previewPlatforms[previewPlatform].label} 原生快照中切换浅色/深色主题与关键状态；完整输入和交互请下载或本地运行对应平台 Showcase 应用。
                 </p>
                 <Button onClick={() => setTab("preview")}>
-                  打开 {previewPlatforms[previewPlatform].label} 原生预览
+                  查看 {previewPlatforms[previewPlatform].label} 原生快照
                 </Button>
               </>
-            ) : nativeAvailability === "checking" ? (
-              <p role="status">正在检查原生预览…</p>
+            ) : nativePreview.status === "checking" ? (
+              <p role="status">正在加载原生快照…</p>
             ) : (
-              <NativePreviewUnavailable platform={previewPlatform} registered />
+              <NativePreviewUnavailable
+                platform={previewPlatform}
+                registered
+                download={nativePreview.platformManifest?.download}
+              />
             )}
           </section>
         ) : null}
@@ -134,10 +140,12 @@ export default function ApplicationFeaturePage({
         )}
         {tab === "code" && (
           <>
-            <p>
-              Web（TSX）示例只展示公共组件的组合关系；请求、权限和持久化必须由宿主明确提供。
-            </p>
-            <CodeBlock language="tsx" code={feature.composition} wrap />
+            <p>{featureCode.note}</p>
+            <CodeBlock
+              language={featureCode.language}
+              code={featureCode.usage}
+              wrap
+            />
           </>
         )}
       </Tabs>

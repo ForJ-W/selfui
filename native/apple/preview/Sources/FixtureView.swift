@@ -61,6 +61,10 @@ enum PreviewTarget: String {
     case chatHistorySidebar = "chat-history-sidebar", chatConversationSidebar = "chat-conversation-sidebar", chatFileList = "chat-file-list"
 }
 
+extension PreviewTarget: CaseIterable, Identifiable {
+    var id: String { rawValue }
+}
+
 struct PreviewInput: Decodable {
     let type: String
     let phase: String?

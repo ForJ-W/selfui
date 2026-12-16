@@ -30,10 +30,17 @@ internal sealed partial class PreviewScene
     internal Border Root { get; }
     private sealed record Hit(Func<FrameworkElement?> Area, Action Invoke, Func<bool> Enabled);
 
-    internal PreviewScene(string fixture)
+    internal PreviewScene(string fixture, bool darkTheme = false)
     {
         this.fixture = fixture;
-        Root = new Border { Width = Width, Height = Height, Background = SelfUITheme.Current.Colors.CanvasBrush };
+        PreviewThemes.Apply(darkTheme);
+        Root = new Border
+        {
+            Width = Width,
+            Height = Height,
+            RequestedTheme = darkTheme ? ElementTheme.Dark : ElementTheme.Light,
+            Background = SelfUITheme.Current.Colors.CanvasBrush,
+        };
         switch (fixture)
         {
             case "button": ButtonFixture(); break;

@@ -1,0 +1,162 @@
+name: Export Apple Snapshots
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "native/apple/**"
+      - "native/contracts/**"
+      - "ci/check-apple-preview.sh"
+      - ".github/workflows/export-apple-snapshots.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: apple-snapshots
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  export-apple-snapshots:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16+
+        run: |
+          set -euo pipefail
+          SELECTED=""
+          for app in $(ls -d /Applications/Xcode*.app 2>/dev/null | sort -Vr); do
+            VER="$("$app/Contents/Developer/usr/bin/xcodebuild" -version 2>/dev/null | awk '/Xcode/{print $2}' | head -n1 || true)"
+            MAJOR="${VER%%.*}"
+            if [ -n "$MAJOR" ] && [ "$MAJOR" -ge 16 ] 2>/dev/null; then
+              SELECTED="$app"
+              break
+            fi
+          done
+          if [ -z "$SELECTED" ]; then
+            echo "No Xcode >= 16 installation found under /Applications" >&2
+            exit 1
+          fi
+          echo "Using $SELECTED"
+          sudo xcode-select -s "$SELECTED/Contents/Developer"
+          xcodebuild -version
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build Apple preview apps
+        run: |
+          set -euo pipefail
+          bash ci/check-apple-preview.sh
+
+      - name: Export macOS and iOS snapshots
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          OUT_DIR="${RUNNER_TEMP}/apple-snapshots"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR/macos" "$OUT_DIR/ios"
+
+          MAC_BIN="native/apple/.build/website-preview/macos/Build/Products/Release/SelfUIPreviewMac.app/Contents/MacOS/SelfUIPreviewMac"
+          IOS_APP="native/apple/.build/website-preview/ios/Build/Products/Release-iphonesimulator/SelfUIPreviewiOS.app"
+
+          echo "Exporting macOS snapshots for version $VERSION..."
+          SELFUI_EXPORT_SNAPSHOTS_VERSION="$VERSION" "$MAC_BIN" \
+            --export-snapshots "$OUT_DIR/macos" \
+            --version "$VERSION"
+          test -f "$OUT_DIR/macos/manifest-fragment.json"
+
+          echo "Selecting available iPhone simulator runtime and device..."
+          SIM_INFO="$(node -e '
+            const { execFileSync } = require("node:child_process");
+            const data = JSON.parse(execFileSync("xcrun", ["simctl", "list", "-j"], { encoding: "utf8" }));
+            const runtime = (data.runtimes || [])
+              .filter((r) => r.isAvailable && String(r.identifier).includes("iOS"))
+              .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }))[0];
+            const deviceType = (data.devicetypes || [])
+              .filter((d) => String(d.identifier).includes("iPhone"))
+              .sort((a, b) => String(b.name).localeCompare(String(a.name), undefined, { numeric: true }))[0];
+            if (!runtime || !deviceType) {
+              console.error("No available iOS simulator runtime or iPhone device type");
+              process.exit(1);
+            }
+            console.log(`${deviceType.identifier}\t${runtime.identifier}`);
+          ')"
+          DEVICE_TYPE="${SIM_INFO%%$'\t'*}"
+          RUNTIME_ID="${SIM_INFO#*$'\t'}"
+
+          UDID="$(xcrun simctl create "SelfUISnapshotSim" "$DEVICE_TYPE" "$RUNTIME_ID")"
+          cleanup_sim() {
+            xcrun simctl terminate "$UDID" dev.selfui.preview.ios >/dev/null 2>&1 || true
+            xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
+            xcrun simctl delete "$UDID" >/dev/null 2>&1 || true
+          }
+          trap cleanup_sim EXIT
+
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$IOS_APP"
+
+          echo "Exporting iOS snapshots via simulator $UDID..."
+          SIMCTL_CHILD_SELFUI_EXPORT_SNAPSHOTS_DIR="$OUT_DIR/ios" \
+          SIMCTL_CHILD_SELFUI_EXPORT_SNAPSHOTS_VERSION="$VERSION" \
+            xcrun simctl launch "$UDID" dev.selfui.preview.ios
+
+          WAITED=0
+          while [ "$WAITED" -lt 120 ]; do
+            if [ -f "$OUT_DIR/ios/export-done.txt" ] && [ -f "$OUT_DIR/ios/manifest-fragment.json" ]; then
+              break
+            fi
+            sleep 2
+            WAITED=$((WAITED + 2))
+          done
+
+          test -f "$OUT_DIR/ios/export-done.txt"
+          test -f "$OUT_DIR/ios/manifest-fragment.json"
+          rm -f "$OUT_DIR/ios/export-done.txt"
+
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const outDir = process.env.OUT_DIR;
+            const metadata = {
+              commit: process.env.GITHUB_SHA,
+              version: process.env.VERSION,
+              generatedAt: new Date().toISOString(),
+              platforms: ["macos", "ios"],
+              runId: process.env.GITHUB_RUN_ID || "",
+            };
+            fs.writeFileSync(path.join(outDir, "metadata.json"), JSON.stringify(metadata, null, 2) + "\n");
+          ' OUT_DIR="$OUT_DIR" VERSION="$VERSION"
+
+          tar -C "$OUT_DIR" -czf "${RUNNER_TEMP}/apple-snapshots.tar.gz" macos ios metadata.json
+
+      - name: Publish prerelease archive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="${RUNNER_TEMP}/apple-snapshots.tar.gz"
+          VERSION="$(node -p "require('./package.json').version")"
+          NOTES="commit=${GITHUB_SHA} version=${VERSION} run=${GITHUB_RUN_ID}"
+          if gh release view apple-snapshots >/dev/null 2>&1; then
+            gh release upload apple-snapshots "$ARCHIVE" --clobber
+            gh release edit apple-snapshots \
+              --target "$GITHUB_SHA" \
+              --title "Apple Snapshots (${VERSION})" \
+              --notes "$NOTES" \
+              --prerelease
+          else
+            gh release create apple-snapshots "$ARCHIVE" \
+              --target "$GITHUB_SHA" \
+              --title "Apple Snapshots (${VERSION})" \
+              --notes "$NOTES" \
+              --prerelease
+          fi

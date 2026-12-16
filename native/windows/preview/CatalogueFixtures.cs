@@ -46,6 +46,47 @@ internal sealed partial class PreviewScene
         "chat-composer-references" or "chat-markdown" or "chat-page-notice" or "chat-retry-button" or
         "chat-sidebar-toggle" or "chat-turn" or "chat-voice-start-icon";
 
+    internal static readonly string[] AllFixtures =
+    [
+        "button", "sign-in", "input", "switch", "checkbox", "checkbox-field",
+        "badge", "tag", "avatar", "empty-state", "key-value", "statistic",
+        "progress", "meter", "auth-settings", "account-settings", "chat",
+        "textarea", "field", "search-field", "card", "page-header", "loading-rows",
+        "error-notice", "timeline", "capability-status-list", "table", "auth-layout",
+        "auth-divider", "password-input", "auth-progress", "auth-error", "load-state", "toolbar",
+        "checkbox-group", "breadcrumbs", "pagination", "nav-group", "segmented-control",
+        "tabs", "resource-list", "page-transition", "error-boundary",
+        "chat-header", "chat-user-message", "chat-thread", "chat-message", "chat-content",
+        "chat-response", "chat-thinking", "chat-plan", "chat-activity", "chat-command-output",
+        "chat-run-notice", "chat-voice-waveform", "chat-approval", "chat-message-queue", "chat-composer",
+        "select", "date-field", "dialog", "confirm-dialog", "action-menu",
+        "scroll-area", "form-dialog", "secret-dialog", "account-password-dialog", "account-oauth-dialog",
+        "copy-value", "code-block", "app-shell",
+        "chat-workspace", "chat-header-actions", "chat-reply-actions", "chat-command-activity",
+        "chat-image-activity", "chat-plan-proposal", "chat-follow-ups", "chat-task-run",
+        "chat-execution-group", "chat-tool-call", "chat-exploration", "chat-tool-details",
+        "chat-file-diff", "chat-change-summary", "chat-file-review", "sandbox-preview",
+        "chat-project-dialog", "chat-composer-select", "chat-attachments", "chat-attachment-preview",
+        "chat-voice-session", "chat-voice-button", "chat-voice-controls", "chat-composer-dictation-button",
+        "chat-composer-attachments-menu", "chat-composer-speed-picker", "chat-composer-menu", "chat-composer-model-picker",
+        "chat-composer-run-actions", "chat-inline-message-edit", "chat-landing", "chat-message-actions",
+        "chat-artifact-panel", "chat-session-navigation", "chat-history-sidebar", "chat-activity-view-button",
+        "chat-conversation-sidebar", "chat-file-list",
+        "affix", "autocomplete", "carousel", "code-editor", "collapse",
+        "color-swatch-group", "data-table", "disclosure", "feedback-provider",
+        "file-dropzone", "file-picker", "gradient-text", "icon",
+        "image-viewer", "infinite-list", "inline-alert", "number-field",
+        "page-loading", "popover", "radio-group", "result-state",
+        "selected-files", "skeleton", "slider", "spinner",
+        "surface", "tag-input", "text-field", "theme-mode-button",
+        "toast-provider", "tooltip", "app-shell-account-panel", "data-workspace",
+        "form-grid", "inline-note", "metadata-summary", "record-list",
+        "record-row", "resource-browser-layout", "resource-icon", "resource-preview",
+        "resource-workspace", "auth-loading-screen", "chat-activity-icon", "chat-composer-plan-button",
+        "chat-composer-references", "chat-markdown", "chat-page-notice", "chat-retry-button",
+        "chat-sidebar-toggle", "chat-turn", "chat-voice-start-icon",
+    ];
+
     private void CatalogueFixture()
     {
         if (fixture == "chat") { ChatFixture(); return; }

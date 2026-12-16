@@ -6,91 +6,124 @@ import {
   type ReactNode,
 } from "react";
 import {
-  nativePreviewTargetsFor,
-  nativePreviewPath,
-  nativePreviewVersion,
-  type NativePreviewStatus,
+  nativeFixtureFor,
+  nativePreviewManifestPath,
+  nativePreviewManifestSchema,
+  parseNativePreviewManifest,
+  type NativePlatformManifest,
+  type NativePreviewFixture,
+  type NativePreviewManifest,
   type NativePreviewTarget,
+  type NativeSnapshotVariant,
 } from "../../docs/native-preview-protocol";
 import type {
   NativePreviewPlatform,
   PreviewPlatform,
 } from "../../docs/preview-platforms";
 
-interface Discovery {
-  platform: NativePreviewPlatform;
-  targets?: ReadonlySet<NativePreviewTarget>;
+interface ManifestState {
+  manifest?: NativePreviewManifest;
 }
-const NativePreviewDiscovery = createContext<Discovery | undefined>(undefined);
+
+const NativePreviewContext = createContext<ManifestState | undefined>(undefined);
+
+const emptyManifest: NativePreviewManifest = {
+  schema: nativePreviewManifestSchema,
+  platforms: {},
+};
 
 export function NativePreviewRuntime({
   platform,
+  manifest: providedManifest,
   children,
 }: {
   platform: PreviewPlatform;
+  manifest?: NativePreviewManifest;
   children: ReactNode;
 }) {
-  const [report, setReport] = useState<Discovery>();
+  const [loaded, setLoaded] = useState<NativePreviewManifest | undefined>(
+    providedManifest,
+  );
+
   useEffect(() => {
-    setReport(undefined);
-    if (platform === "web") return;
+    if (providedManifest) {
+      setLoaded(providedManifest);
+      return;
+    }
+    if (platform === "web" || loaded) return;
+
     const abort = new AbortController();
     const timeout = window.setTimeout(() => {
       abort.abort();
-      setReport({ platform, targets: new Set() });
+      setLoaded(emptyManifest);
     }, 8_000);
+
     void (async () => {
-      let available: NativePreviewTarget[] = [];
+      let resolved: NativePreviewManifest = emptyManifest;
       try {
-        const response = await fetch(`${nativePreviewPath}/status`, {
-          cache: "no-store",
+        const response = await fetch(nativePreviewManifestPath, {
+          cache: "no-cache",
           signal: abort.signal,
         });
-        // The static site's SPA fallback may return a successful HTML document.
         if (
-          !response.ok ||
-          !response.headers.get("content-type")?.startsWith("application/json")
-        )
-          return;
-        const status = (await response.json()) as NativePreviewStatus | null;
-        const targets = status?.platforms?.[platform];
-        if (status?.version === nativePreviewVersion && Array.isArray(targets)) {
-          available = nativePreviewTargetsFor(platform).filter((target) =>
-            targets.includes(target),
-          );
+          response.ok &&
+          response.headers.get("content-type")?.includes("application/json")
+        ) {
+          const parsed = parseNativePreviewManifest(await response.json());
+          if (parsed) resolved = parsed;
         }
       } catch {
-        // A failed discovery keeps native unavailable; never fall back to Web.
+        // Missing or unreadable manifest leaves snapshots unavailable without breaking Web docs.
       } finally {
         window.clearTimeout(timeout);
-        if (!abort.signal.aborted)
-          setReport({ platform, targets: new Set(available) });
+        if (!abort.signal.aborted) setLoaded(resolved);
       }
     })();
+
     return () => {
       window.clearTimeout(timeout);
       abort.abort();
     };
-  }, [platform]);
-  const discovery =
-    platform === "web"
-      ? undefined
-      : report?.platform === platform
-        ? report
-        : { platform };
+  }, [platform, providedManifest, loaded]);
+
+  const state: ManifestState | undefined =
+    platform === "web" ? undefined : { manifest: providedManifest ?? loaded };
+
   return (
-    <NativePreviewDiscovery.Provider value={discovery}>
+    <NativePreviewContext.Provider value={state}>
       {children}
-    </NativePreviewDiscovery.Provider>
+    </NativePreviewContext.Provider>
   );
 }
 
-export function useNativePreviewAvailability(
+export interface NativeFixturePreviewState {
+  status: "checking" | "ready" | "unavailable";
+  fixture?: NativePreviewFixture;
+  variants: readonly NativeSnapshotVariant[];
+  platformManifest?: NativePlatformManifest;
+}
+
+export function useNativeFixturePreview(
   platform: PreviewPlatform,
   target: NativePreviewTarget,
-): "checking" | "available" | "unavailable" {
-  const discovery = useContext(NativePreviewDiscovery);
-  if (!discovery || discovery.platform !== platform) return "unavailable";
-  if (!discovery.targets) return "checking";
-  return discovery.targets.has(target) ? "available" : "unavailable";
+): NativeFixturePreviewState {
+  const context = useContext(NativePreviewContext);
+  if (platform === "web") {
+    return { status: "unavailable", variants: [] };
+  }
+  const fixture = nativeFixtureFor(target, platform);
+  if (!fixture) {
+    return { status: "unavailable", variants: [] };
+  }
+  if (!context || !context.manifest) {
+    return { status: "checking", fixture, variants: [] };
+  }
+  const platformManifest = context.manifest.platforms[platform];
+  const variants = platformManifest?.fixtures[fixture] ?? [];
+  return {
+    status: variants.length > 0 ? "ready" : "unavailable",
+    fixture,
+    variants,
+    platformManifest,
+  };
 }

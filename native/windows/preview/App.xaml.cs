@@ -1,61 +1,61 @@
+using System.Reflection;
 using Microsoft.UI.Xaml;
-using Windows.Graphics;
 
 namespace SelfUI.WinUI.Preview;
 
-/// <summary>A per-session WinUI demo process; no desktop capture or global input.</summary>
+/// <summary>Standalone SelfUI WinUI 3 Showcase browser and offline snapshot exporter.</summary>
 public partial class App : Application
 {
-    private Window? window;
+    private ShowcaseWindow? showcase;
 
     public App() => InitializeComponent();
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        try { Launch(); }
+        _ = RunAsync();
+    }
+
+    private async Task RunAsync()
+    {
+        try
+        {
+            var cli = Environment.GetCommandLineArgs();
+            var exportDir = Option(cli, "--export-snapshots")
+                ?? Environment.GetEnvironmentVariable("SELFUI_EXPORT_SNAPSHOTS_DIR");
+            if (!string.IsNullOrWhiteSpace(exportDir))
+            {
+                var version = Option(cli, "--version")
+                    ?? typeof(SelfUIButton).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
+                    ?? "1.1.29";
+                var fixtures = Option(cli, "--fixtures")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                var themes = Option(cli, "--themes")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                await SnapshotExporter.RunAsync(exportDir, version, fixtures, themes);
+                Exit();
+                return;
+            }
+
+            var initial = Option(cli, "--fixture")
+                ?? Environment.GetEnvironmentVariable("SELFUI_NATIVE_PREVIEW_FIXTURE")
+                ?? "button";
+            showcase = new ShowcaseWindow(initial);
+            showcase.Window.Activate();
+        }
         catch (Exception error)
         {
-            Console.Error.WriteLine($"WinUI preview failed: {error.GetType().Name} ({error.HResult:X8})");
+            Console.Error.WriteLine($"WinUI preview failed: {error.GetType().Name}: {error.Message}");
             Environment.ExitCode = 1;
             Exit();
         }
     }
 
-    private void Launch()
+    private static string? Option(string[] args, string flag)
     {
-        var fixture = Environment.GetEnvironmentVariable("SELFUI_NATIVE_PREVIEW_FIXTURE") ?? "button";
-        if (!PreviewScene.Supports(fixture)) { Exit(); return; }
-        var scene = new PreviewScene(fixture);
-        window = new Window { Title = "SelfUI · WinUI Preview", Content = scene.Root };
-        window.AppWindow.ResizeClient(new SizeInt32(PreviewScene.Width, PreviewScene.Height));
-        var port = Environment.GetEnvironmentVariable("SELFUI_NATIVE_PREVIEW_PORT");
-        if (port is not null)
+        for (var i = 0; i < args.Length; i++)
         {
-            window.AppWindow.IsShownInSwitchers = false;
-            window.AppWindow.Move(new PointInt32(-5000, -5000));
-            scene.Root.Loaded += Connect;
+            if (args[i] == flag && i + 1 < args.Length) return args[i + 1];
+            if (args[i].StartsWith(flag + "=", StringComparison.Ordinal))
+                return args[i][(flag.Length + 1)..];
         }
-        if (port is null) window.Activate();
-        else window.AppWindow.Show(activateWindow: false);
-
-        async void Connect(object sender, RoutedEventArgs args)
-        {
-            scene.Root.Loaded -= Connect;
-            try
-            {
-                var token = Environment.GetEnvironmentVariable("SELFUI_NATIVE_PREVIEW_TOKEN");
-                await PreviewTransport.RunAsync(scene, port!, token);
-            }
-            catch (Exception error) when (error is IOException or OperationCanceledException or System.Net.Sockets.SocketException)
-            {
-                // An ended lease is normal. No input, token or frame is persisted.
-            }
-            catch (Exception error)
-            {
-                Console.Error.WriteLine($"WinUI preview failed: {error.GetType().Name} ({error.HResult:X8})");
-                Environment.ExitCode = 1;
-            }
-            finally { Exit(); }
-        }
+        return null;
     }
 }

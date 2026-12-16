@@ -1,5 +1,174 @@
+import CoreGraphics
 import Foundation
+import ImageIO
+import SelfUI
 import SwiftUI
+import UniformTypeIdentifiers
+
+enum PreviewCapture {
+    static let width = 480
+    static let height = 848
+    static let bounds = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
+}
+
+private func hexColor(_ r: Double, _ g: Double, _ b: Double) -> Color {
+    Color(.sRGB, red: r / 255.0, green: g / 255.0, blue: b / 255.0, opacity: 1.0)
+}
+
+private let previewDarkTheme = SelfUITheme(
+    colors: SelfUIColorTokens(
+        canvas: hexColor(0x11, 0x16, 0x1E),
+        surface: hexColor(0x1B, 0x22, 0x2D),
+        surfaceSoft: hexColor(0x23, 0x2D, 0x3B),
+        ink: hexColor(0xED, 0xF1, 0xF7),
+        muted: hexColor(0xAD, 0xB8, 0xC8),
+        line: hexColor(0x34, 0x41, 0x53),
+        lineStrong: hexColor(0x58, 0x69, 0x7F),
+        accent: hexColor(0xC9, 0xD8, 0xEB),
+        accentHover: hexColor(0xE8, 0xF0, 0xFB),
+        accentSoft: hexColor(0x2A, 0x3A, 0x50),
+        accentInk: hexColor(0xD7, 0xE6, 0xFA),
+        onAccent: hexColor(0x15, 0x21, 0x35),
+        success: hexColor(0x79, 0xD4, 0xAC),
+        successSoft: hexColor(0x18, 0x3D, 0x30),
+        danger: hexColor(0xFF, 0x9D, 0xA8),
+        dangerSoft: hexColor(0x48, 0x26, 0x2D),
+        warning: hexColor(0xEC, 0xC4, 0x7E),
+        warningSoft: hexColor(0x42, 0x35, 0x1F)
+    )
+)
+
+private let fullHeightFixtures: Set<String> = [
+    "sign-in", "auth-settings", "account-settings", "chat",
+    "app-shell", "auth-layout", "chat-workspace",
+    "dialog", "confirm-dialog", "form-dialog", "secret-dialog",
+    "account-password-dialog", "account-oauth-dialog", "chat-project-dialog", "scroll-area",
+]
+
+@MainActor
+private struct ShowcaseDetailView: View {
+    let target: PreviewTarget
+    let darkTheme: Bool
+    @StateObject private var state: PreviewState
+
+    init(target: PreviewTarget, darkTheme: Bool) {
+        self.target = target
+        self.darkTheme = darkTheme
+        _state = StateObject(wrappedValue: PreviewState(target))
+    }
+
+    var body: some View {
+        let theme = darkTheme ? previewDarkTheme : SelfUITheme.standard
+        ScrollView([.vertical, .horizontal]) {
+            FixtureView(state: state)
+                .frame(minWidth: CGFloat(PreviewCapture.width), minHeight: CGFloat(PreviewCapture.height), alignment: .topLeading)
+                .background(theme.colors.canvas)
+        }
+        .background(theme.colors.canvas)
+        .selfUITheme(theme)
+        .preferredColorScheme(darkTheme ? .dark : .light)
+    }
+}
+
+@MainActor
+private struct ShowcaseRootView: View {
+    @State private var selection: PreviewTarget?
+    @State private var query = ""
+    @State private var darkTheme = false
+
+    init(initialTarget: PreviewTarget? = nil) {
+        _selection = State(initialValue: initialTarget ?? .button)
+    }
+
+    private var filtered: [PreviewTarget] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if needle.isEmpty { return PreviewTarget.allCases }
+        return PreviewTarget.allCases.filter { $0.rawValue.localizedCaseInsensitiveContains(needle) }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(filtered, selection: $selection) { item in
+                Text(item.rawValue).tag(item)
+            }
+            .searchable(text: $query, prompt: "搜索组件或场景 (\(PreviewTarget.allCases.count))")
+            .navigationTitle("SelfUI Showcase")
+            .toolbar {
+                ToolbarItem {
+                    Toggle(isOn: $darkTheme) {
+                        Text(darkTheme ? "深色" : "浅色")
+                    }
+                }
+            }
+        } detail: {
+            if let target = selection {
+                ShowcaseDetailView(target: target, darkTheme: darkTheme)
+                    .id("\(target.rawValue):\(darkTheme)")
+                    .navigationTitle(target.rawValue)
+            } else {
+                Text("从左侧选择一个 SelfUI 组件或应用示例")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private func cliOption(_ flag: String, in args: [String] = CommandLine.arguments) -> String? {
+    for index in args.indices {
+        if args[index] == flag, index + 1 < args.count { return args[index + 1] }
+        if args[index].hasPrefix("\(flag)=") {
+            return String(args[index].dropFirst(flag.count + 1))
+        }
+    }
+    return nil
+}
+
+@discardableResult
+private func writePNG(_ image: CGImage, to url: URL) -> Bool {
+    guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+        return false
+    }
+    CGImageDestinationAddImage(destination, image, nil)
+    return CGImageDestinationFinalize(destination)
+}
+
+private func cropVertical(_ image: CGImage, fixture: String) -> CGImage {
+    if fullHeightFixtures.contains(fixture) { return image }
+    let width = image.width
+    let height = image.height
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    guard let context = CGContext(
+        data: &bytes,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+    ) else { return image }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+    let bgB = Int(bytes[0])
+    let bgG = Int(bytes[1])
+    let bgR = Int(bytes[2])
+    var lastRow = 120
+    for y in stride(from: height - 1, through: 0, by: -1) {
+        let rowOffset = y * width * 4
+        var hasInk = false
+        for x in 0..<width {
+            let idx = rowOffset + x * 4
+            if abs(Int(bytes[idx]) - bgB) > 4 ||
+                abs(Int(bytes[idx + 1]) - bgG) > 4 ||
+                abs(Int(bytes[idx + 2]) - bgR) > 4 {
+                hasInk = true
+                break
+            }
+        }
+        if hasInk { lastRow = y; break }
+    }
+    let cropHeight = min(height, max(160, lastRow + 28))
+    return image.cropping(to: CGRect(x: 0, y: 0, width: width, height: cropHeight)) ?? image
+}
 
 #if os(macOS)
 import AppKit
@@ -7,40 +176,106 @@ import AppKit
 @MainActor
 private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
-    private var transport: PreviewTransport?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let bootstrap = PreviewBootstrap() else { NSApplication.shared.terminate(nil); return }
-        let state = PreviewState(bootstrap.target)
-        let host = NSHostingView(rootView: FixtureView(state: state))
-        let rect = PreviewCapture.bounds
-        host.sizingOptions = []
-        host.frame = rect
-        let window = NSWindow(contentRect: rect,
-                              styleMask: bootstrap.port == nil ? [.titled, .closable] : [.borderless],
-                              backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.title = "SelfUI · macOS Preview"
-        window.appearance = NSAppearance(named: .aqua)
+        let env = ProcessInfo.processInfo.environment
+        if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.29"
+            let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
+            Task { @MainActor in
+                await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
+                NSApplication.shared.terminate(nil)
+            }
+            return
+        }
+
+        let initial = (cliOption("--fixture") ?? env["SELFUI_NATIVE_PREVIEW_FIXTURE"]).flatMap(PreviewTarget.init(rawValue:))
+        let host = NSHostingView(rootView: ShowcaseRootView(initialTarget: initial))
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 1020, height: 760),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "SelfUI · macOS Showcase"
         window.contentView = host
+        window.center()
+        window.makeKeyAndOrderFront(nil)
         self.window = window
-        if let port = bootstrap.port, let token = bootstrap.token {
-            window.setFrameOrigin(NSPoint(x: -5000, y: -5000))
-            window.orderBack(nil)
-            let transport = PreviewTransport(port: port, token: token, capture: { [weak host] in
-                guard let host else { return nil }
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    private func exportSnapshots(outputDir: String, version: String, filter: Set<String>?) async {
+        let dirURL = URL(fileURLWithPath: outputDir, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+        let targets = PreviewTarget.allCases.filter { filter == nil || filter!.contains($0.rawValue) }
+        var fragmentFixtures: [String: [[String: Any]]] = [:]
+
+        let window = NSWindow(
+            contentRect: PreviewCapture.bounds,
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.setFrameOrigin(NSPoint(x: -5000, y: -5000))
+        window.orderBack(nil)
+
+        for target in targets {
+            var variants: [[String: Any]] = []
+            for dark in [false, true] {
+                let themeName = dark ? "dark" : "light"
+                let state = PreviewState(target)
+                let theme = dark ? previewDarkTheme : SelfUITheme.standard
+                let root = FixtureView(state: state)
+                    .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
+                    .background(theme.colors.canvas)
+                    .selfUITheme(theme)
+                    .preferredColorScheme(dark ? .dark : .light)
+                let host = NSHostingView(rootView: root)
+                host.sizingOptions = []
+                host.frame = PreviewCapture.bounds
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = host
                 host.layoutSubtreeIfNeeded()
-                guard host.bounds.size == rect.size else { return nil }
-                guard let surface = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
-                host.cacheDisplay(in: host.bounds, to: surface)
-                return surface.cgImage.flatMap(PreviewCapture.bgra)
-            }, receive: state.handle, end: { NSApplication.shared.terminate(nil) })
-            self.transport = transport
-            transport.start()
-        } else {
-            window.center()
-            window.makeKeyAndOrderFront(nil)
-            NSApplication.shared.activate(ignoringOtherApps: true)
+                try? await Task.sleep(for: .milliseconds(60))
+                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                    host.cacheDisplay(in: host.bounds, to: rep)
+                    if let cgImage = rep.cgImage {
+                        let cropped = cropVertical(cgImage, fixture: target.rawValue)
+                        let filename = "\(target.rawValue)-\(themeName).png"
+                        writePNG(cropped, to: dirURL.appendingPathComponent(filename))
+                        variants.append([
+                            "id": dark ? "dark-default" : "default",
+                            "label": dark ? "深色默认" : "浅色默认",
+                            "theme": themeName,
+                            "src": "macos/\(filename)",
+                            "width": cropped.width,
+                            "height": cropped.height,
+                        ])
+                    }
+                }
+            }
+            if !variants.isEmpty { fragmentFixtures[target.rawValue] = variants }
+        }
+        window.close()
+
+        let manifest: [String: Any] = [
+            "platform": "macos",
+            "version": version,
+            "toolkit": "SwiftUI",
+            "capturedAt": ISO8601DateFormatter().string(from: Date()),
+            "status": "verified",
+            "download": [
+                "label": "SelfUI macOS Showcase",
+                "format": "macOS Universal App",
+                "requirements": "macOS 13+",
+                "note": "包含全部 \(PreviewTarget.allCases.count) 个可交互 SwiftUI 原生场景与深浅主题切换",
+            ],
+            "fixtures": fragmentFixtures,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: dirURL.appendingPathComponent("manifest-fragment.json"))
         }
     }
 
@@ -52,9 +287,12 @@ struct PreviewMacApp {
     static func main() {
         let app = NSApplication.shared
         let delegate = PreviewDelegate()
-        if ProcessInfo.processInfo.environment["SELFUI_NATIVE_PREVIEW_PORT"] != nil {
+        let env = ProcessInfo.processInfo.environment
+        if cliOption("--export-snapshots") != nil || env["SELFUI_EXPORT_SNAPSHOTS_DIR"] != nil {
             app.setActivationPolicy(.accessory)
-        } else { app.setActivationPolicy(.regular) }
+        } else {
+            app.setActivationPolicy(.regular)
+        }
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
     }
@@ -64,9 +302,12 @@ import UIKit
 
 @main @MainActor
 final class PreviewApplicationDelegate: UIResponder, UIApplicationDelegate {
-    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
-                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        let scene = UISceneConfiguration(name: "Preview", sessionRole: connectingSceneSession.role)
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let scene = UISceneConfiguration(name: "Showcase", sessionRole: connectingSceneSession.role)
         scene.delegateClass = PreviewSceneDelegate.self
         return scene
     }
@@ -75,74 +316,103 @@ final class PreviewApplicationDelegate: UIResponder, UIApplicationDelegate {
 @MainActor
 final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private var transport: PreviewTransport?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        guard let scene = scene as? UIWindowScene, let bootstrap = PreviewBootstrap() else { return }
-        let state = PreviewState(bootstrap.target)
-        let surface = PreviewViewController(state: state)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = surface
-        window.overrideUserInterfaceStyle = .light
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let env = ProcessInfo.processInfo.environment
+        let window = UIWindow(windowScene: windowScene)
+
+        if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.29"
+            let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
+            let vc = UIViewController()
+            window.rootViewController = vc
+            self.window = window
+            window.makeKeyAndVisible()
+            Task { @MainActor in
+                await exportIOSSnapshots(hostVC: vc, outputDir: exportDir, version: version, filter: filter)
+            }
+            return
+        }
+
+        let initial = (cliOption("--fixture") ?? env["SELFUI_NATIVE_PREVIEW_FIXTURE"]).flatMap(PreviewTarget.init(rawValue:))
+        window.rootViewController = UIHostingController(rootView: ShowcaseRootView(initialTarget: initial))
         self.window = window
         window.makeKeyAndVisible()
-        #if targetEnvironment(simulator)
-        if let port = bootstrap.port, let token = bootstrap.token {
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            format.opaque = true
-            let renderer = UIGraphicsImageRenderer(bounds: PreviewCapture.bounds, format: format)
-            let transport = PreviewTransport(port: port, token: token, capture: { [weak surface] in
-                guard let view = surface?.fixtureView, view.window != nil,
-                      view.bounds == PreviewCapture.bounds else { return nil }
-                view.layoutIfNeeded()
-                var drew = false
+    }
+
+    private func exportIOSSnapshots(hostVC: UIViewController, outputDir: String, version: String, filter: Set<String>?) async {
+        let dirURL = URL(fileURLWithPath: outputDir, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+        let targets = PreviewTarget.allCases.filter { filter == nil || filter!.contains($0.rawValue) }
+        var fragmentFixtures: [String: [[String: Any]]] = [:]
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(bounds: PreviewCapture.bounds, format: format)
+
+        for target in targets {
+            var variants: [[String: Any]] = []
+            for dark in [false, true] {
+                let themeName = dark ? "dark" : "light"
+                let state = PreviewState(target)
+                let theme = dark ? previewDarkTheme : SelfUITheme.standard
+                let root = FixtureView(state: state)
+                    .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
+                    .background(theme.colors.canvas)
+                    .selfUITheme(theme)
+                    .preferredColorScheme(dark ? .dark : .light)
+                let hosting = UIHostingController(rootView: root)
+                if #available(iOS 16.4, *) { hosting.safeAreaRegions = [] }
+                hosting.overrideUserInterfaceStyle = dark ? .dark : .light
+                hosting.view.frame = PreviewCapture.bounds
+                hostVC.addChild(hosting)
+                hostVC.view.addSubview(hosting.view)
+                hosting.didMove(toParent: hostVC)
+                hosting.view.layoutIfNeeded()
+                try? await Task.sleep(for: .milliseconds(60))
                 let image = renderer.image { _ in
-                    drew = view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: false)
+                    hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: true)
                 }
-                return drew ? image.cgImage.flatMap(PreviewCapture.bgra) : nil
-            }, receive: state.handle, end: { [weak window] in window?.isHidden = true })
-            self.transport = transport
-            transport.start()
+                if let cgImage = image.cgImage {
+                    let cropped = cropVertical(cgImage, fixture: target.rawValue)
+                    let filename = "\(target.rawValue)-\(themeName).png"
+                    writePNG(cropped, to: dirURL.appendingPathComponent(filename))
+                    variants.append([
+                        "id": dark ? "dark-default" : "default",
+                        "label": dark ? "深色默认" : "浅色默认",
+                        "theme": themeName,
+                        "src": "ios/\(filename)",
+                        "width": cropped.width,
+                        "height": cropped.height,
+                    ])
+                }
+                hosting.willMove(toParent: nil)
+                hosting.view.removeFromSuperview()
+                hosting.removeFromParent()
+            }
+            if !variants.isEmpty { fragmentFixtures[target.rawValue] = variants }
         }
-        #endif
-    }
 
-    func sceneDidDisconnect(_ scene: UIScene) { transport?.finish() }
-}
-
-@MainActor
-private final class PreviewViewController: UIViewController {
-    private let host: UIHostingController<FixtureView>
-    private let container = UIView(frame: PreviewCapture.bounds)
-    var fixtureView: UIView? { host.viewIfLoaded }
-
-    init(state: PreviewState) {
-        host = UIHostingController(rootView: FixtureView(state: state))
-        super.init(nibName: nil, bundle: nil)
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
-        addChild(host)
-        host.view.frame = PreviewCapture.bounds
-        container.addSubview(host.view)
-        view.addSubview(container)
-        host.didMove(toParent: self)
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        let scale = min(view.bounds.width / PreviewCapture.bounds.width, view.bounds.height / PreviewCapture.bounds.height)
-        guard scale > 0 else { return }
-        // Fit the onscreen simulator view without changing the captured host's
-        // local bounds (the same coordinates SwiftUI uses for input regions).
-        container.transform = CGAffineTransform(scaleX: scale, y: scale)
-        container.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+        let manifest: [String: Any] = [
+            "platform": "ios",
+            "version": version,
+            "toolkit": "SwiftUI",
+            "capturedAt": ISO8601DateFormatter().string(from: Date()),
+            "status": "verified",
+            "download": [
+                "label": "SelfUI iOS Showcase",
+                "format": "Xcode / iOS App",
+                "requirements": "iOS 16+ (Xcode 16+ 本地编译或 TestFlight 分发)",
+                "note": "包含全部 \(PreviewTarget.allCases.count) 个可交互 SwiftUI 原生场景与深浅主题切换",
+            ],
+            "fixtures": fragmentFixtures,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: dirURL.appendingPathComponent("manifest-fragment.json"))
+        }
+        try? Data("done\n".utf8).write(to: dirURL.appendingPathComponent("export-done.txt"))
     }
 }
 #endif

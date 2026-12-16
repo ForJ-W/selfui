@@ -27,6 +27,8 @@ jobs:
         env:
           SELFUI_JOB_TOKEN: "${{ github.token }}"
           SELFUI_CI_PROVIDER: "forgejo"
+          SELFUI_GITHUB_TOKEN: "${{ secrets.SELFUI_GITHUB_TOKEN }}"
+          SELFUI_APPLE_SNAPSHOTS_REPO: "${{ secrets.SELFUI_APPLE_SNAPSHOTS_REPO }}"
         run: |
           set -eu
           . ./ci/runner-env.sh

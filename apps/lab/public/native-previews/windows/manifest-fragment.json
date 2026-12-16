@@ -1,0 +1,2913 @@
+{
+  "platform": "windows",
+  "version": "1.1.28",
+  "toolkit": "WinUI 3",
+  "capturedAt": "2026-12-16T08:49:30Z",
+  "status": "verified",
+  "download": {
+    "label": "SelfUI WinUI Showcase",
+    "format": "WinUI 3 (win-x64)",
+    "requirements": "Windows 10 1809\u002B (x64)",
+    "note": "\u5305\u542B\u5168\u90E8 161 \u4E2A\u53EF\u4EA4\u4E92 WinUI 3 \u539F\u751F\u573A\u666F\u4E0E\u6DF1\u6D45\u4E3B\u9898\u5207\u6362"
+  },
+  "fixtures": {
+    "button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/button-light.png",
+        "width": 480,
+        "height": 259
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/button-dark.png",
+        "width": 480,
+        "height": 259
+      }
+    ],
+    "sign-in": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/sign-in-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/sign-in-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "input": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/input-light.png",
+        "width": 480,
+        "height": 293
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/input-dark.png",
+        "width": 480,
+        "height": 293
+      }
+    ],
+    "switch": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/switch-light.png",
+        "width": 480,
+        "height": 249
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/switch-dark.png",
+        "width": 480,
+        "height": 249
+      }
+    ],
+    "checkbox": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/checkbox-light.png",
+        "width": 480,
+        "height": 225
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/checkbox-dark.png",
+        "width": 480,
+        "height": 225
+      }
+    ],
+    "checkbox-field": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/checkbox-field-light.png",
+        "width": 480,
+        "height": 225
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/checkbox-field-dark.png",
+        "width": 480,
+        "height": 225
+      }
+    ],
+    "badge": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/badge-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/badge-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "tag": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/tag-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/tag-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "avatar": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/avatar-light.png",
+        "width": 480,
+        "height": 183
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/avatar-dark.png",
+        "width": 480,
+        "height": 183
+      }
+    ],
+    "empty-state": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/empty-state-light.png",
+        "width": 480,
+        "height": 297
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/empty-state-dark.png",
+        "width": 480,
+        "height": 297
+      }
+    ],
+    "key-value": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/key-value-light.png",
+        "width": 480,
+        "height": 249
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/key-value-dark.png",
+        "width": 480,
+        "height": 249
+      }
+    ],
+    "statistic": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/statistic-light.png",
+        "width": 480,
+        "height": 208
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/statistic-dark.png",
+        "width": 480,
+        "height": 208
+      }
+    ],
+    "progress": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/progress-light.png",
+        "width": 480,
+        "height": 221
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/progress-dark.png",
+        "width": 480,
+        "height": 221
+      }
+    ],
+    "meter": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/meter-light.png",
+        "width": 480,
+        "height": 223
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/meter-dark.png",
+        "width": 480,
+        "height": 223
+      }
+    ],
+    "auth-settings": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/auth-settings-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/auth-settings-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "account-settings": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/account-settings-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/account-settings-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "textarea": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/textarea-light.png",
+        "width": 480,
+        "height": 305
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/textarea-dark.png",
+        "width": 480,
+        "height": 305
+      }
+    ],
+    "field": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/field-light.png",
+        "width": 480,
+        "height": 269
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/field-dark.png",
+        "width": 480,
+        "height": 269
+      }
+    ],
+    "search-field": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/search-field-light.png",
+        "width": 480,
+        "height": 215
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/search-field-dark.png",
+        "width": 480,
+        "height": 215
+      }
+    ],
+    "card": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/card-light.png",
+        "width": 480,
+        "height": 304
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/card-dark.png",
+        "width": 480,
+        "height": 304
+      }
+    ],
+    "page-header": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/page-header-light.png",
+        "width": 480,
+        "height": 236
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/page-header-dark.png",
+        "width": 480,
+        "height": 236
+      }
+    ],
+    "loading-rows": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/loading-rows-light.png",
+        "width": 480,
+        "height": 175
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/loading-rows-dark.png",
+        "width": 480,
+        "height": 289
+      }
+    ],
+    "error-notice": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/error-notice-light.png",
+        "width": 480,
+        "height": 251
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/error-notice-dark.png",
+        "width": 480,
+        "height": 251
+      }
+    ],
+    "timeline": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/timeline-light.png",
+        "width": 480,
+        "height": 293
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/timeline-dark.png",
+        "width": 480,
+        "height": 293
+      }
+    ],
+    "capability-status-list": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/capability-status-list-light.png",
+        "width": 480,
+        "height": 261
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/capability-status-list-dark.png",
+        "width": 480,
+        "height": 261
+      }
+    ],
+    "table": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/table-light.png",
+        "width": 480,
+        "height": 237
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/table-dark.png",
+        "width": 480,
+        "height": 237
+      }
+    ],
+    "auth-layout": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/auth-layout-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/auth-layout-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "auth-divider": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/auth-divider-light.png",
+        "width": 480,
+        "height": 275
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/auth-divider-dark.png",
+        "width": 480,
+        "height": 275
+      }
+    ],
+    "password-input": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/password-input-light.png",
+        "width": 480,
+        "height": 287
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/password-input-dark.png",
+        "width": 480,
+        "height": 287
+      }
+    ],
+    "auth-progress": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/auth-progress-light.png",
+        "width": 480,
+        "height": 219
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/auth-progress-dark.png",
+        "width": 480,
+        "height": 219
+      }
+    ],
+    "auth-error": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/auth-error-light.png",
+        "width": 480,
+        "height": 251
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/auth-error-dark.png",
+        "width": 480,
+        "height": 251
+      }
+    ],
+    "load-state": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/load-state-light.png",
+        "width": 480,
+        "height": 247
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/load-state-dark.png",
+        "width": 480,
+        "height": 247
+      }
+    ],
+    "toolbar": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/toolbar-light.png",
+        "width": 480,
+        "height": 185
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/toolbar-dark.png",
+        "width": 480,
+        "height": 185
+      }
+    ],
+    "checkbox-group": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/checkbox-group-light.png",
+        "width": 480,
+        "height": 367
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/checkbox-group-dark.png",
+        "width": 480,
+        "height": 367
+      }
+    ],
+    "breadcrumbs": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/breadcrumbs-light.png",
+        "width": 480,
+        "height": 225
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/breadcrumbs-dark.png",
+        "width": 480,
+        "height": 225
+      }
+    ],
+    "pagination": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/pagination-light.png",
+        "width": 480,
+        "height": 207
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/pagination-dark.png",
+        "width": 480,
+        "height": 207
+      }
+    ],
+    "nav-group": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/nav-group-light.png",
+        "width": 480,
+        "height": 290
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/nav-group-dark.png",
+        "width": 480,
+        "height": 290
+      }
+    ],
+    "segmented-control": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/segmented-control-light.png",
+        "width": 480,
+        "height": 233
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/segmented-control-dark.png",
+        "width": 480,
+        "height": 233
+      }
+    ],
+    "tabs": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/tabs-light.png",
+        "width": 480,
+        "height": 209
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/tabs-dark.png",
+        "width": 480,
+        "height": 209
+      }
+    ],
+    "resource-list": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/resource-list-light.png",
+        "width": 480,
+        "height": 297
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/resource-list-dark.png",
+        "width": 480,
+        "height": 297
+      }
+    ],
+    "page-transition": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/page-transition-light.png",
+        "width": 480,
+        "height": 209
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/page-transition-dark.png",
+        "width": 480,
+        "height": 209
+      }
+    ],
+    "error-boundary": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/error-boundary-light.png",
+        "width": 480,
+        "height": 211
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/error-boundary-dark.png",
+        "width": 480,
+        "height": 211
+      }
+    ],
+    "chat-header": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-header-light.png",
+        "width": 480,
+        "height": 257
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-header-dark.png",
+        "width": 480,
+        "height": 257
+      }
+    ],
+    "chat-user-message": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-user-message-light.png",
+        "width": 480,
+        "height": 202
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-user-message-dark.png",
+        "width": 480,
+        "height": 202
+      }
+    ],
+    "chat-thread": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-thread-light.png",
+        "width": 480,
+        "height": 289
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-thread-dark.png",
+        "width": 480,
+        "height": 289
+      }
+    ],
+    "chat-message": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-message-light.png",
+        "width": 480,
+        "height": 238
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-message-dark.png",
+        "width": 480,
+        "height": 238
+      }
+    ],
+    "chat-content": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-content-light.png",
+        "width": 480,
+        "height": 188
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-content-dark.png",
+        "width": 480,
+        "height": 188
+      }
+    ],
+    "chat-response": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-response-light.png",
+        "width": 480,
+        "height": 238
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-response-dark.png",
+        "width": 480,
+        "height": 238
+      }
+    ],
+    "chat-thinking": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-thinking-light.png",
+        "width": 480,
+        "height": 285
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-thinking-dark.png",
+        "width": 480,
+        "height": 285
+      }
+    ],
+    "chat-plan": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-plan-light.png",
+        "width": 480,
+        "height": 330
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-plan-dark.png",
+        "width": 480,
+        "height": 330
+      }
+    ],
+    "chat-activity": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-activity-light.png",
+        "width": 480,
+        "height": 183
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-activity-dark.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "chat-command-output": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-command-output-light.png",
+        "width": 480,
+        "height": 271
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-command-output-dark.png",
+        "width": 480,
+        "height": 271
+      }
+    ],
+    "chat-run-notice": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-run-notice-light.png",
+        "width": 480,
+        "height": 342
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-run-notice-dark.png",
+        "width": 480,
+        "height": 342
+      }
+    ],
+    "chat-voice-waveform": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-voice-waveform-light.png",
+        "width": 480,
+        "height": 269
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-voice-waveform-dark.png",
+        "width": 480,
+        "height": 269
+      }
+    ],
+    "chat-approval": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-approval-light.png",
+        "width": 480,
+        "height": 346
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-approval-dark.png",
+        "width": 480,
+        "height": 346
+      }
+    ],
+    "chat-message-queue": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-message-queue-light.png",
+        "width": 480,
+        "height": 273
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-message-queue-dark.png",
+        "width": 480,
+        "height": 273
+      }
+    ],
+    "chat-composer": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-light.png",
+        "width": 480,
+        "height": 425
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-dark.png",
+        "width": 480,
+        "height": 425
+      }
+    ],
+    "select": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/select-light.png",
+        "width": 480,
+        "height": 251
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/select-dark.png",
+        "width": 480,
+        "height": 251
+      }
+    ],
+    "date-field": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/date-field-light.png",
+        "width": 480,
+        "height": 237
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/date-field-dark.png",
+        "width": 480,
+        "height": 237
+      }
+    ],
+    "dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "confirm-dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/confirm-dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/confirm-dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "action-menu": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/action-menu-light.png",
+        "width": 480,
+        "height": 213
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/action-menu-dark.png",
+        "width": 480,
+        "height": 213
+      }
+    ],
+    "scroll-area": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/scroll-area-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/scroll-area-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "form-dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/form-dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/form-dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "secret-dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/secret-dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/secret-dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "account-password-dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/account-password-dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/account-password-dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "account-oauth-dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/account-oauth-dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/account-oauth-dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "copy-value": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/copy-value-light.png",
+        "width": 480,
+        "height": 215
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/copy-value-dark.png",
+        "width": 480,
+        "height": 215
+      }
+    ],
+    "code-block": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/code-block-light.png",
+        "width": 480,
+        "height": 277
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/code-block-dark.png",
+        "width": 480,
+        "height": 277
+      }
+    ],
+    "app-shell": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/app-shell-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/app-shell-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat-workspace": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-workspace-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-workspace-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat-header-actions": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-header-actions-light.png",
+        "width": 480,
+        "height": 171
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-header-actions-dark.png",
+        "width": 480,
+        "height": 171
+      }
+    ],
+    "chat-reply-actions": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-reply-actions-light.png",
+        "width": 480,
+        "height": 171
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-reply-actions-dark.png",
+        "width": 480,
+        "height": 171
+      }
+    ],
+    "chat-command-activity": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-command-activity-light.png",
+        "width": 480,
+        "height": 183
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-command-activity-dark.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "chat-image-activity": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-image-activity-light.png",
+        "width": 480,
+        "height": 455
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-image-activity-dark.png",
+        "width": 480,
+        "height": 453
+      }
+    ],
+    "chat-plan-proposal": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-plan-proposal-light.png",
+        "width": 480,
+        "height": 394
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-plan-proposal-dark.png",
+        "width": 480,
+        "height": 394
+      }
+    ],
+    "chat-follow-ups": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-follow-ups-light.png",
+        "width": 480,
+        "height": 171
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-follow-ups-dark.png",
+        "width": 480,
+        "height": 171
+      }
+    ],
+    "chat-task-run": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-task-run-light.png",
+        "width": 480,
+        "height": 267
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-task-run-dark.png",
+        "width": 480,
+        "height": 269
+      }
+    ],
+    "chat-execution-group": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-execution-group-light.png",
+        "width": 480,
+        "height": 241
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-execution-group-dark.png",
+        "width": 480,
+        "height": 245
+      }
+    ],
+    "chat-tool-call": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-tool-call-light.png",
+        "width": 480,
+        "height": 183
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-tool-call-dark.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "chat-exploration": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-exploration-light.png",
+        "width": 480,
+        "height": 183
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-exploration-dark.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "chat-tool-details": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-tool-details-light.png",
+        "width": 480,
+        "height": 323
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-tool-details-dark.png",
+        "width": 480,
+        "height": 323
+      }
+    ],
+    "chat-file-diff": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-file-diff-light.png",
+        "width": 480,
+        "height": 346
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-file-diff-dark.png",
+        "width": 480,
+        "height": 356
+      }
+    ],
+    "chat-change-summary": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-change-summary-light.png",
+        "width": 480,
+        "height": 330
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-change-summary-dark.png",
+        "width": 480,
+        "height": 330
+      }
+    ],
+    "chat-file-review": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-file-review-light.png",
+        "width": 480,
+        "height": 707
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-file-review-dark.png",
+        "width": 480,
+        "height": 707
+      }
+    ],
+    "sandbox-preview": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/sandbox-preview-light.png",
+        "width": 480,
+        "height": 340
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/sandbox-preview-dark.png",
+        "width": 480,
+        "height": 340
+      }
+    ],
+    "chat-project-dialog": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-project-dialog-light.png",
+        "width": 480,
+        "height": 848
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-project-dialog-dark.png",
+        "width": 480,
+        "height": 848
+      }
+    ],
+    "chat-composer-select": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-select-light.png",
+        "width": 480,
+        "height": 229
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-select-dark.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "chat-attachments": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-attachments-light.png",
+        "width": 480,
+        "height": 295
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-attachments-dark.png",
+        "width": 480,
+        "height": 295
+      }
+    ],
+    "chat-attachment-preview": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-attachment-preview-light.png",
+        "width": 480,
+        "height": 549
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-attachment-preview-dark.png",
+        "width": 480,
+        "height": 549
+      }
+    ],
+    "chat-voice-session": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-voice-session-light.png",
+        "width": 480,
+        "height": 493
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-voice-session-dark.png",
+        "width": 480,
+        "height": 493
+      }
+    ],
+    "chat-voice-button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-voice-button-light.png",
+        "width": 480,
+        "height": 249
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-voice-button-dark.png",
+        "width": 480,
+        "height": 249
+      }
+    ],
+    "chat-voice-controls": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-voice-controls-light.png",
+        "width": 480,
+        "height": 400
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-voice-controls-dark.png",
+        "width": 480,
+        "height": 400
+      }
+    ],
+    "chat-composer-dictation-button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-dictation-button-light.png",
+        "width": 480,
+        "height": 241
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-dictation-button-dark.png",
+        "width": 480,
+        "height": 241
+      }
+    ],
+    "chat-composer-attachments-menu": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-attachments-menu-light.png",
+        "width": 480,
+        "height": 171
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-attachments-menu-dark.png",
+        "width": 480,
+        "height": 171
+      }
+    ],
+    "chat-composer-speed-picker": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-speed-picker-light.png",
+        "width": 480,
+        "height": 205
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-speed-picker-dark.png",
+        "width": 480,
+        "height": 205
+      }
+    ],
+    "chat-composer-menu": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-menu-light.png",
+        "width": 480,
+        "height": 171
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-menu-dark.png",
+        "width": 480,
+        "height": 171
+      }
+    ],
+    "chat-composer-model-picker": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-model-picker-light.png",
+        "width": 480,
+        "height": 205
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-model-picker-dark.png",
+        "width": 480,
+        "height": 205
+      }
+    ],
+    "chat-composer-run-actions": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-run-actions-light.png",
+        "width": 480,
+        "height": 171
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-run-actions-dark.png",
+        "width": 480,
+        "height": 171
+      }
+    ],
+    "chat-inline-message-edit": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-inline-message-edit-light.png",
+        "width": 480,
+        "height": 339
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-inline-message-edit-dark.png",
+        "width": 480,
+        "height": 339
+      }
+    ],
+    "chat-landing": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-landing-light.png",
+        "width": 480,
+        "height": 240
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-landing-dark.png",
+        "width": 480,
+        "height": 240
+      }
+    ],
+    "chat-message-actions": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-message-actions-light.png",
+        "width": 480,
+        "height": 272
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-message-actions-dark.png",
+        "width": 480,
+        "height": 272
+      }
+    ],
+    "chat-artifact-panel": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-artifact-panel-light.png",
+        "width": 480,
+        "height": 290
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-artifact-panel-dark.png",
+        "width": 480,
+        "height": 290
+      }
+    ],
+    "chat-session-navigation": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-session-navigation-light.png",
+        "width": 480,
+        "height": 229
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-session-navigation-dark.png",
+        "width": 480,
+        "height": 229
+      }
+    ],
+    "chat-history-sidebar": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-history-sidebar-light.png",
+        "width": 480,
+        "height": 301
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-history-sidebar-dark.png",
+        "width": 480,
+        "height": 301
+      }
+    ],
+    "chat-activity-view-button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-activity-view-button-light.png",
+        "width": 480,
+        "height": 205
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-activity-view-button-dark.png",
+        "width": 480,
+        "height": 205
+      }
+    ],
+    "chat-conversation-sidebar": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-conversation-sidebar-light.png",
+        "width": 480,
+        "height": 319
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-conversation-sidebar-dark.png",
+        "width": 480,
+        "height": 319
+      }
+    ],
+    "chat-file-list": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-file-list-light.png",
+        "width": 480,
+        "height": 211
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-file-list-dark.png",
+        "width": 480,
+        "height": 211
+      }
+    ],
+    "affix": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/affix-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/affix-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "autocomplete": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/autocomplete-light.png",
+        "width": 480,
+        "height": 203
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/autocomplete-dark.png",
+        "width": 480,
+        "height": 203
+      }
+    ],
+    "carousel": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/carousel-light.png",
+        "width": 480,
+        "height": 239
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/carousel-dark.png",
+        "width": 480,
+        "height": 239
+      }
+    ],
+    "code-editor": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/code-editor-light.png",
+        "width": 480,
+        "height": 395
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/code-editor-dark.png",
+        "width": 480,
+        "height": 395
+      }
+    ],
+    "collapse": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/collapse-light.png",
+        "width": 480,
+        "height": 239
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/collapse-dark.png",
+        "width": 480,
+        "height": 238
+      }
+    ],
+    "color-swatch-group": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/color-swatch-group-light.png",
+        "width": 480,
+        "height": 203
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/color-swatch-group-dark.png",
+        "width": 480,
+        "height": 203
+      }
+    ],
+    "data-table": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/data-table-light.png",
+        "width": 480,
+        "height": 237
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/data-table-dark.png",
+        "width": 480,
+        "height": 237
+      }
+    ],
+    "disclosure": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/disclosure-light.png",
+        "width": 480,
+        "height": 183
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/disclosure-dark.png",
+        "width": 480,
+        "height": 182
+      }
+    ],
+    "feedback-provider": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/feedback-provider-light.png",
+        "width": 480,
+        "height": 223
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/feedback-provider-dark.png",
+        "width": 480,
+        "height": 223
+      }
+    ],
+    "file-dropzone": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/file-dropzone-light.png",
+        "width": 480,
+        "height": 267
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/file-dropzone-dark.png",
+        "width": 480,
+        "height": 267
+      }
+    ],
+    "file-picker": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/file-picker-light.png",
+        "width": 480,
+        "height": 213
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/file-picker-dark.png",
+        "width": 480,
+        "height": 213
+      }
+    ],
+    "gradient-text": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/gradient-text-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/gradient-text-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "icon": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/icon-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/icon-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "image-viewer": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/image-viewer-light.png",
+        "width": 480,
+        "height": 175
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/image-viewer-dark.png",
+        "width": 480,
+        "height": 175
+      }
+    ],
+    "infinite-list": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/infinite-list-light.png",
+        "width": 480,
+        "height": 175
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/infinite-list-dark.png",
+        "width": 480,
+        "height": 175
+      }
+    ],
+    "inline-alert": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/inline-alert-light.png",
+        "width": 480,
+        "height": 197
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/inline-alert-dark.png",
+        "width": 480,
+        "height": 197
+      }
+    ],
+    "number-field": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/number-field-light.png",
+        "width": 480,
+        "height": 191
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/number-field-dark.png",
+        "width": 480,
+        "height": 191
+      }
+    ],
+    "page-loading": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/page-loading-light.png",
+        "width": 480,
+        "height": 193
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/page-loading-dark.png",
+        "width": 480,
+        "height": 193
+      }
+    ],
+    "popover": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/popover-light.png",
+        "width": 480,
+        "height": 179
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/popover-dark.png",
+        "width": 480,
+        "height": 179
+      }
+    ],
+    "radio-group": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/radio-group-light.png",
+        "width": 480,
+        "height": 239
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/radio-group-dark.png",
+        "width": 480,
+        "height": 239
+      }
+    ],
+    "result-state": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/result-state-light.png",
+        "width": 480,
+        "height": 246
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/result-state-dark.png",
+        "width": 480,
+        "height": 246
+      }
+    ],
+    "selected-files": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/selected-files-light.png",
+        "width": 480,
+        "height": 175
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/selected-files-dark.png",
+        "width": 480,
+        "height": 175
+      }
+    ],
+    "skeleton": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/skeleton-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/skeleton-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "slider": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/slider-light.png",
+        "width": 480,
+        "height": 186
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/slider-dark.png",
+        "width": 480,
+        "height": 186
+      }
+    ],
+    "spinner": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/spinner-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/spinner-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "surface": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/surface-light.png",
+        "width": 480,
+        "height": 191
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/surface-dark.png",
+        "width": 480,
+        "height": 191
+      }
+    ],
+    "tag-input": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/tag-input-light.png",
+        "width": 480,
+        "height": 253
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/tag-input-dark.png",
+        "width": 480,
+        "height": 253
+      }
+    ],
+    "text-field": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/text-field-light.png",
+        "width": 480,
+        "height": 215
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/text-field-dark.png",
+        "width": 480,
+        "height": 215
+      }
+    ],
+    "theme-mode-button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/theme-mode-button-light.png",
+        "width": 480,
+        "height": 213
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/theme-mode-button-dark.png",
+        "width": 480,
+        "height": 213
+      }
+    ],
+    "toast-provider": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/toast-provider-light.png",
+        "width": 480,
+        "height": 275
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/toast-provider-dark.png",
+        "width": 480,
+        "height": 275
+      }
+    ],
+    "tooltip": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/tooltip-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/tooltip-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "app-shell-account-panel": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/app-shell-account-panel-light.png",
+        "width": 480,
+        "height": 168
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/app-shell-account-panel-dark.png",
+        "width": 480,
+        "height": 168
+      }
+    ],
+    "data-workspace": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/data-workspace-light.png",
+        "width": 480,
+        "height": 323
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/data-workspace-dark.png",
+        "width": 480,
+        "height": 323
+      }
+    ],
+    "form-grid": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/form-grid-light.png",
+        "width": 480,
+        "height": 259
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/form-grid-dark.png",
+        "width": 480,
+        "height": 259
+      }
+    ],
+    "inline-note": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/inline-note-light.png",
+        "width": 480,
+        "height": 177
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/inline-note-dark.png",
+        "width": 480,
+        "height": 177
+      }
+    ],
+    "metadata-summary": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/metadata-summary-light.png",
+        "width": 480,
+        "height": 283
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/metadata-summary-dark.png",
+        "width": 480,
+        "height": 283
+      }
+    ],
+    "record-list": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/record-list-light.png",
+        "width": 480,
+        "height": 285
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/record-list-dark.png",
+        "width": 480,
+        "height": 285
+      }
+    ],
+    "record-row": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/record-row-light.png",
+        "width": 480,
+        "height": 206
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/record-row-dark.png",
+        "width": 480,
+        "height": 206
+      }
+    ],
+    "resource-browser-layout": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/resource-browser-layout-light.png",
+        "width": 480,
+        "height": 285
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/resource-browser-layout-dark.png",
+        "width": 480,
+        "height": 285
+      }
+    ],
+    "resource-icon": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/resource-icon-light.png",
+        "width": 480,
+        "height": 163
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/resource-icon-dark.png",
+        "width": 480,
+        "height": 163
+      }
+    ],
+    "resource-preview": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/resource-preview-light.png",
+        "width": 480,
+        "height": 222
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/resource-preview-dark.png",
+        "width": 480,
+        "height": 222
+      }
+    ],
+    "resource-workspace": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/resource-workspace-light.png",
+        "width": 480,
+        "height": 501
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/resource-workspace-dark.png",
+        "width": 480,
+        "height": 501
+      }
+    ],
+    "auth-loading-screen": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/auth-loading-screen-light.png",
+        "width": 480,
+        "height": 193
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/auth-loading-screen-dark.png",
+        "width": 480,
+        "height": 193
+      }
+    ],
+    "chat-activity-icon": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-activity-icon-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-activity-icon-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-composer-plan-button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-plan-button-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-plan-button-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-composer-references": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-composer-references-light.png",
+        "width": 480,
+        "height": 179
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-composer-references-dark.png",
+        "width": 480,
+        "height": 179
+      }
+    ],
+    "chat-markdown": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-markdown-light.png",
+        "width": 480,
+        "height": 384
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-markdown-dark.png",
+        "width": 480,
+        "height": 384
+      }
+    ],
+    "chat-page-notice": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-page-notice-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-page-notice-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-retry-button": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-retry-button-light.png",
+        "width": 480,
+        "height": 179
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-retry-button-dark.png",
+        "width": 480,
+        "height": 179
+      }
+    ],
+    "chat-sidebar-toggle": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-sidebar-toggle-light.png",
+        "width": 480,
+        "height": 179
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-sidebar-toggle-dark.png",
+        "width": 480,
+        "height": 179
+      }
+    ],
+    "chat-turn": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-turn-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-turn-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ],
+    "chat-voice-start-icon": [
+      {
+        "id": "default",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
+        "theme": "light",
+        "src": "windows/chat-voice-start-icon-light.png",
+        "width": 480,
+        "height": 160
+      },
+      {
+        "id": "dark-default",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
+        "theme": "dark",
+        "src": "windows/chat-voice-start-icon-dark.png",
+        "width": 480,
+        "height": 160
+      }
+    ]
+  }
+}

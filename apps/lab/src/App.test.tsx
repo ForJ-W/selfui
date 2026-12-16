@@ -1253,6 +1253,70 @@ it("offers the same reference tree in the mobile directory and closes it after f
 });
 
 it("keeps one keyboard-operable platform switch across the catalogue, docs and applications", async () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    new Response(
+      JSON.stringify({
+        schema: 1,
+        platforms: {
+          windows: {
+            version: "1.1.28",
+            toolkit: "WinUI 3",
+            status: "verified",
+            download: {
+              label: "SelfUI WinUI Showcase",
+              format: "WinUI 3 x64",
+              href: "https://for.shenmo.club/ui/selfui/releases",
+              requirements: "Windows 10 1809+ (x64)",
+            },
+            fixtures: {
+              button: [
+                {
+                  id: "default",
+                  label: "浅色默认",
+                  theme: "light",
+                  src: "windows/button-light.png",
+                  width: 480,
+                  height: 280,
+                },
+                {
+                  id: "dark-default",
+                  label: "深色默认",
+                  theme: "dark",
+                  src: "windows/button-dark.png",
+                  width: 480,
+                  height: 280,
+                },
+              ],
+            },
+          },
+          android: {
+            version: "1.1.28",
+            toolkit: "Jetpack Compose",
+            status: "verified",
+            fixtures: {
+              chat: [
+                {
+                  id: "default",
+                  label: "浅色默认",
+                  theme: "light",
+                  src: "android/chat-light.png",
+                  width: 480,
+                  height: 848,
+                },
+              ],
+            },
+          },
+          ios: {
+            version: "1.1.28",
+            toolkit: "SwiftUI",
+            status: "pending-capture",
+            fixtures: {},
+          },
+        },
+      }),
+      { headers: { "content-type": "application/json" } },
+    ),
+  );
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/public");
   const { container } = render(<App />);
@@ -1271,20 +1335,28 @@ it("keeps one keyboard-operable platform switch across the catalogue, docs and a
   expect(windows).toHaveAttribute("aria-pressed", "true");
 
   const card = screen.getByRole("article", { name: "Button" });
-  const availability = within(card).getByRole("group", { name: "Button 原生预览状态" });
-  expect(availability).toHaveTextContent("Windows 原生预览");
-  await waitFor(() => expect(availability).toHaveTextContent("暂不可用"));
+  const cardPreview = within(card).getByRole("group", { name: "Button 原生预览状态" });
+  expect(
+    await within(cardPreview).findByRole("img", { name: /Windows button 原生实机渲染快照/ }),
+  ).toHaveAttribute("src", "/native-previews/windows/button-light.png");
   expect(container.querySelector("[data-doc-preview]")).toBeNull();
+
   await user.click(within(card).getByRole("link", { name: "详情" }));
   await screen.findByRole("heading", { level: 1, name: "Button" }, lazyRouteWait);
   expect(screen.getByRole("group", { name: "预览平台" })).toBe(platforms);
   expect(windows).toHaveAttribute("aria-pressed", "true");
-  expect(await screen.findByRole("heading", { name: "Windows 原生预览暂不可用" })).toBeVisible();
+  expect(
+    await screen.findByRole("img", { name: /Windows button 原生实机渲染预览（浅色/ }),
+  ).toHaveAttribute("src", "/native-previews/windows/button-light.png");
+  await user.click(screen.getByRole("button", { name: "深色" }));
+  expect(
+    screen.getByRole("img", { name: /Windows button 原生实机渲染预览（深色/ }),
+  ).toHaveAttribute("src", "/native-previews/windows/button-dark.png");
+  expect(screen.getByRole("link", { name: /下载 SelfUI WinUI Showcase/ })).toBeVisible();
   expect(screen.queryByRole("region", { name: "动态属性" })).not.toBeInTheDocument();
-  expect(container.querySelector(".docs-example-section :is(img, video, iframe)")).toBeNull();
 
   await user.click(screen.getByRole("tab", { name: "代码" }));
-  expect(screen.getByText("Web · TSX")).toBeVisible();
+  expect(screen.getByText("WinUI 3 · C#")).toBeVisible();
   expect(screen.getByRole("group", { name: "预览平台" })).toBe(platforms);
   await user.click(screen.getByRole("tab", { name: "预览" }));
   await user.click(web);
@@ -1299,18 +1371,36 @@ it("keeps one keyboard-operable platform switch across the catalogue, docs and a
   expect(within(platforms).getByRole("button", { name: "Android", pressed: true })).toBeInTheDocument();
   const previewTab = screen.getByRole("tab", { name: "完整预览", selected: true });
   const panel = screen.getByRole("tabpanel", { name: "完整预览" });
-  expect(await within(panel).findByRole("heading", { name: "Android 原生预览暂不可用" })).toBeVisible();
+  expect(
+    await within(panel).findByRole("img", { name: /Android chat 原生实机渲染预览/ }),
+  ).toHaveAttribute("src", "/native-previews/android/chat-light.png");
   expect(screen.getByText(/切换演示项目、发送测试消息、批准或拒绝/)).toBeVisible();
-  expect(within(panel).getByText(/当前站点没有可用的会话或尚未开放此入口/)).toBeVisible();
   expect(container.querySelector("iframe")).toBeNull();
   expect(screen.queryByRole("group", { name: "预览控制" })).not.toBeInTheDocument();
 
   await user.click(web);
   expect(screen.getByRole("tab", { name: "完整预览", selected: true })).toBe(previewTab);
   expect(within(panel).getByTitle("应用预览：AI-Agent / Chat")).toBeVisible();
+  fetchSpy.mockRestore();
 });
 
 it("unmounts the Web application preview and its state controls on a native platform", async () => {
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    new Response(
+      JSON.stringify({
+        schema: 1,
+        platforms: {
+          ios: {
+            version: "1.1.28",
+            toolkit: "SwiftUI",
+            status: "pending-capture",
+            fixtures: {},
+          },
+        },
+      }),
+      { headers: { "content-type": "application/json" } },
+    ),
+  );
   const user = userEvent.setup();
   window.history.replaceState(null, "", "#/application/ai-agent/chat");
   const { container } = render(<App />);
@@ -1322,16 +1412,21 @@ it("unmounts the Web application preview and its state controls on a native plat
   const platforms = screen.getByRole("group", { name: "预览平台" });
   await user.click(within(platforms).getByRole("button", { name: "iOS" }));
   expect(screen.getByRole("tab", { name: "状态与交互", selected: true })).toBeInTheDocument();
-  expect(await screen.findByRole("heading", { name: "iOS 原生预览暂不可用" })).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "iOS 原生快照待生成" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "等待批准" })).not.toBeInTheDocument();
   expect(container.querySelector("iframe")).toBeNull();
 
+  await user.click(screen.getByRole("tab", { name: "组合代码" }));
+  expect(screen.getByText(/SwiftUI 原生组合示例/)).toBeVisible();
+
   await user.click(within(platforms).getByRole("button", { name: "Web" }));
+  await user.click(screen.getByRole("tab", { name: "状态与交互" }));
   expect(screen.getByRole("button", { name: "等待批准" })).toBeVisible();
   await user.click(screen.getByRole("tab", { name: "完整预览" }));
   const restored = screen.getByTitle(title);
   expect(restored).not.toBe(frame);
   expect(restored.closest("[data-feature-preview]")).not.toHaveAttribute("hidden");
+  fetchSpy.mockRestore();
 });
 
 it("renders the single-screen homepage and streamlined capability docs", async () => {

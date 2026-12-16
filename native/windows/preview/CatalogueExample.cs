@@ -51,10 +51,20 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(Button("查看封面", async () => await image.ShowAsync())); break;
             case "infinite-list":
                 var total = 8;
+                var loadingMore = false;
                 void More() {
+                    loadingMore = false;
                     var list = new SelfUIInfiniteList { MaxHeight = 280 };
                     for (int i = 0; i < total; ++i) list.Items.Add($"记录 {i+1}");
-                    list.LoadMoreRequested += (_, _) => { if (total < 60) { total += 4; More(); } }; box.Child = list;
+                    list.LoadMoreRequested += (_, _) => {
+                        if (loadingMore || total >= 60) return;
+                        loadingMore = true;
+                        box.DispatcherQueue?.TryEnqueue(() => {
+                            if (total < 60) { total += 4; More(); }
+                            else loadingMore = false;
+                        });
+                    };
+                    box.Child = list;
                 }
                 More(); panel.Children.Add(Button("加载更多", () => { if (total < 60) { total += 4; More(); } })); break;
             case "inline-alert": box.Child = new SelfUIInlineAlert { Title = "待核对", Message = "发布前请检查清单。", Tone = SelfUITone.Warning }; break;

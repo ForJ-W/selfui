@@ -1,6 +1,6 @@
 # SelfUI Native Platform Renderers
 
-> Version: `1.1.28` · Contracts: `native/contracts/` (catalog `v1.0.0`, tokens `v1.0.0`)
+> Version: `1.1.29` · Contracts: `native/contracts/` (catalog `v1.0.0`, tokens `v1.0.0`)
 
 ## Platform Parity Matrix
 
@@ -177,78 +177,54 @@ are still required; no signing, distribution or deployment is implied.
 ## Website previews
 
 The upper-right platform choice is shared by the catalogue, component pages
-and application examples. Web runs in the browser. A native example starts only
-if the same-origin gateway advertises its exact platform and target. The site
-shows **暂不可用** when a registered fixture cannot start and **未接入** when no
-fixture is registered. The browser marks a session live only after decoding a
-frame. There is no WebView, browser mock, recording or screenshot fallback.
+and application examples. Web runs interactively in the visitor's browser.
+Native tabs (`Windows`, `Android`, `macOS`, `iOS`) run entirely inside the
+single static `selfui` Nginx container with zero external preview workers,
+sidecar gateways, tunnels or remote frame streaming:
 
-| Website tab | Native preview runtime | Registered public pages / application entries | Runtime acceptance |
+- **Offline real-device snapshots**: `apps/lab/public/native-previews/manifest.json`
+  and per-platform PNG assets captured from the real WinUI 3, Jetpack Compose
+  and SwiftUI preview hosts (covering light and dark themes).
+- **Platform native code**: component and application code tabs switch to
+  corresponding C# (`WinUI 3`), Kotlin (`Jetpack Compose`) or Swift (`SwiftUI`)
+  snippets using canonical `SelfUI<Capability>` symbols.
+- **Standalone Showcase apps**: visitors who want full live native input and
+  gesture interaction run or download the standalone platform Showcase app
+  directly on their own device.
+- **Pending vs. unregistered**: pages with registered native scenes whose
+  platform snapshot has not yet been exported show **原生快照待生成**;
+  Web-only hooks/utilities show **未接入**.
+
+| Website tab | Preview presentation | Registered public pages / application entries | Snapshot & Showcase status |
 | --- | --- | --- | --- |
-| Web | React DOM in the visitor's browser | 159 / 4 | Existing interactive previews |
-| Windows | Per-lease WinUI 3 process on a dedicated Windows GUI session | 159 / 4 | All 163 local routes decoded nonblank frames; selected app interactions tested; no production validation |
-| Android | Compose in a per-lease app-private display inside a dedicated AVD | 159 / 4 | All 163 local routes decoded nonblank frames; selected app interactions tested; no production validation |
-| macOS | SwiftUI in an AppKit host on a dedicated Mac GUI session | 159 / 4 (source) | Xcode build, capture and browser interaction **unverified** |
-| iOS | SwiftUI in a UIKit host on a dedicated iOS Simulator | 159 / 4 (source) | Xcode build, installation, capture and browser interaction **unverified** |
+| Web | React DOM in the visitor's browser | 159 / 4 | Interactive Web previews |
+| Windows | Real WinUI 3 offline snapshots + C# code + WinUI Showcase | 159 / 4 | Exported locally via `--export-snapshots` |
+| Android | Real Compose offline snapshots + Kotlin code + Android Showcase APK | 159 / 4 | Exported from API 31 device via `SnapshotExporter` (161 PNGs) |
+| macOS | SwiftUI offline snapshots + Swift code + macOS Showcase App | 159 / 4 (source) | Exported via blind GitHub Actions (`macos-15`, `apple-snapshots` prerelease) or local Xcode 16+; pulled by `npm run native:snapshots:pull` |
+| iOS | SwiftUI offline snapshots + Swift code + iOS Showcase App | 159 / 4 (source) | Exported via blind GitHub Actions (`macos-15` ephemeral Simulator) or local Xcode 16+; pulled by `npm run native:snapshots:pull` |
 
-The public website should proxy only `/__selfui/native-preview/` on its own
-origin. A gateway matches a platform and example to an allowlisted worker. It
-can operate a runtime on the same host or connect to an operator-managed
-private relay backed by a different OS host. Visitors never connect to a
-workstation, an emulator port, or a private relay directly.
+Use the platform guides to run the standalone Showcase app or regenerate
+offline snapshots for the static site:
+[Android](https://for.shenmo.club/ui/selfui/src/branch/main/native/android/README.md#showcase-app-and-snapshot-export),
+[Windows](https://for.shenmo.club/ui/selfui/src/branch/main/native/windows/README.md#showcase-app-and-snapshot-export),
+[macOS/iOS](https://for.shenmo.club/ui/selfui/src/branch/main/native/apple/README.md#showcase-app-and-snapshot-export).
+The [deployment guide](https://for.shenmo.club/ui/selfui/src/branch/main/deploy/mac-selfui/README.md#多端原生预览) explains
+the single-container static Nginx deployment. After exporting any platform's
+`manifest-fragment.json`, run `npm run native:snapshots:merge` and validate
+all referenced assets with `npm run native:snapshots:check`.
 
-Only the fixture's live pixels and bounded demo input cross the service. Android
-encodes VP8 in the preview APK; Windows and Apple hosts provide BGRA frames via
-an authenticated, per-lease loopback socket, which the worker encodes with
-FFmpeg/libvpx. The browser sends normalized pointer input and supported text or
-keys for that fixture, not OS-global commands. The app scenarios use fixed demo
-data: no authentication backend, account mutation, model calls, command
-execution, filesystem access from demo controls, or microphone/camera requests.
-Preview copy actions report the result in the session without writing to the
-system clipboard. The video does not forward the native accessibility tree. The proxy proof and each lease's bearer token are distinct. Disconnect,
-an unclaimed stream, or a five-minute limit releases a lease; the worker closes
-the fixture, and Android also clears the dedicated preview APK state.
+For automated one-way Apple snapshot builds without upgrading the Forgejo
+deploy host, mirror `main` from Forgejo Push Mirror to a private GitHub
+repository (`export-apple-snapshots.yml` runs on `macos-15` using `GITHUB_TOKEN`
+alone, with zero Forgejo URLs or tokens) and configure Forgejo repository
+secrets `SELFUI_APPLE_SNAPSHOTS_REPO` (`owner/repo`) and `SELFUI_GITHUB_TOKEN`
+(read-only `Contents` PAT) so CI pulls `apple-snapshots.tar.gz` before
+packing the static site.
 
-The Lab displays native output directly in the example area, without a second
-window frame or toolbar. A short, top-aligned fixture can opt into omitting its
-repeated heading and unused space from the browser's presentation; input still
-maps to the full native viewport. Dialogs, scrollable examples and full
-applications keep their complete captures. When changing a compact fixture,
-verify that its controls and all states fit the declared crop on each renderer.
-
-Use the platform guides to build and configure dedicated workers:
-[Android](https://for.shenmo.club/ui/selfui/src/branch/main/native/android/README.md#staging-the-live-website-preview),
-[Windows](https://for.shenmo.club/ui/selfui/src/branch/main/native/windows/README.md#staging-the-live-website-preview),
-[macOS/iOS](https://for.shenmo.club/ui/selfui/src/branch/main/native/apple/README.md#staging-the-live-website-preview).
-The [ingress and private relays guide](https://for.shenmo.club/ui/selfui/src/branch/main/deploy/mac-selfui/README.md#原生预览接入预留)
-covers routing, credentials, acceptance and rollback. Local staging serves the
-production Lab build without Vite. It does not establish public HTTPS or
-cross-host acceptance, and the regular static website deployment does not
-install any preview workers. On HTTPS, explicitly configure the same release
-matrix (`SELFUI_PREVIEW_ENABLED_TARGETS`) on the aggregator and each worker
-(scope the worker to its served platforms). The whitelist is empty by default.
-`apps/lab/src/docs/native-preview-coverage.test.ts` requires every public and
-application page in all four launcher allowlists. Set
-`SELFUI_NATIVE_PREVIEW_COVERAGE=report` (or `require-all`) to print the source
-matrix. `apps/lab/preview-service/check-site.ts` checks the actual served matrix.
-`--stream` checks advancing VP8 frames; `--rendered` additionally decodes a
-bounded number of keyframes with `SELFUI_PREVIEW_FFMPEG` (or `ffmpeg` on `PATH`)
-and rejects blank captures. Neither check verifies that the right controls were
-rendered, that they respond to browser input, or that accessibility works.
-
-Popup acceptance requires opening the control, interacting inside the overlay,
-and verifying its effect after dismissal (including cancellation where relevant).
-The Windows host composites the fixture's own XAML popup layers and routes input
-only to the matching in-process controls. The Android host renders dialogs in a
-native Compose subwindow of the app-private `Presentation`; regular Android
-applications still use standard dialogs. SwiftUI renders its preview dialogs
-and expanded menu choices inside the captured view; callbacks and field
-bindings belong to those native controls. Covered background controls do not
-receive clicks. Normal applications retain system sheets, alerts and menus.
-That Apple path still needs Xcode and macOS/iOS Simulator validation. No host
-captures or controls the whole desktop/display. The scroll-area example wires
-drags to the list itself; the SwiftUI version changes the scroll position of a
-native `ScrollView` by row ID.
+`apps/lab/src/docs/native-preview-coverage.test.ts` requires every public
+component and application page to be registered across all four native
+Showcase targets. Set `SELFUI_NATIVE_PREVIEW_COVERAGE=report` (or
+`require-all`) to print the source matrix.
 
 ## Build and test
 

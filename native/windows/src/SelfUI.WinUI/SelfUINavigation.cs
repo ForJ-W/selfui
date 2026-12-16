@@ -313,9 +313,15 @@ public sealed class SelfUICollapse : SelfUIBaseControl
     public FrameworkElement? Panel { get; set; }
     protected override void Build()
     {
-        foreach (var item in Items)
+        for (var index = 0; index < Items.Count; index++)
         {
-            Root.Children.Add(new Expander { Header = item.Meta is null ? item.Title : $"{item.Title}  {item.Meta}", Content = Panel ?? new Grid(), IsEnabled = !item.Disabled, HorizontalAlignment = HorizontalAlignment.Stretch });
+            var item = Items[index];
+            FrameworkElement content = index == 0
+                ? (Panel ?? new Grid())
+                : (Panel is TextBlock tb
+                    ? new TextBlock { Text = tb.Text, TextWrapping = tb.TextWrapping, Foreground = tb.Foreground, FontSize = tb.FontSize }
+                    : new Grid());
+            Root.Children.Add(new Expander { Header = item.Meta is null ? item.Title : $"{item.Title}  {item.Meta}", Content = content, IsEnabled = !item.Disabled, HorizontalAlignment = HorizontalAlignment.Stretch });
         }
     }
 }

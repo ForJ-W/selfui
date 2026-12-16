@@ -133,7 +133,7 @@ internal fun CoreFixture(fixture: PreviewFixture) {
             PreviewFixture.FormDialog, PreviewFixture.SecretDialog, PreviewFixture.AccountPasswordDialog,
             PreviewFixture.AccountOAuthDialog -> ApplicationDialogFixture(fixture)
             PreviewFixture.SandboxPreview -> ChatActivityFixture(fixture)
-            PreviewFixture.Affix, PreviewFixture.Autocomplete, PreviewFixture.CodeEditor, PreviewFixture.Collapse,
+            PreviewFixture.Affix, PreviewFixture.Autocomplete, PreviewFixture.Carousel, PreviewFixture.CodeEditor, PreviewFixture.Collapse,
             PreviewFixture.ColorSwatchGroup, PreviewFixture.DataTable, PreviewFixture.Disclosure, PreviewFixture.FeedbackProvider,
             PreviewFixture.FileDropzone, PreviewFixture.FilePicker, PreviewFixture.GradientText, PreviewFixture.Icon,
             PreviewFixture.ImageViewer, PreviewFixture.InfiniteList, PreviewFixture.InlineAlert, PreviewFixture.NumberField,

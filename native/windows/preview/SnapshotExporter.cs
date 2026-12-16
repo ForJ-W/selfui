@@ -1,0 +1,198 @@
+using System.Text.Json;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
+
+namespace SelfUI.WinUI.Preview;
+
+internal static class SnapshotExporter
+{
+    private static readonly HashSet<string> FullHeightFixtures =
+    [
+        "sign-in",
+        "auth-settings",
+        "account-settings",
+        "chat",
+        "app-shell",
+        "auth-layout",
+        "chat-workspace",
+        "dialog",
+        "confirm-dialog",
+        "form-dialog",
+        "secret-dialog",
+        "account-password-dialog",
+        "account-oauth-dialog",
+        "chat-project-dialog",
+        "scroll-area",
+    ];
+
+    internal static async Task RunAsync(
+        string outputDir,
+        string version,
+        string[]? fixtureFilter = null,
+        string[]? themes = null)
+    {
+        Directory.CreateDirectory(outputDir);
+        var host = new Border { Width = PreviewScene.Width, Height = PreviewScene.Height };
+        var window = new Window { Title = "SelfUI Snapshot Exporter", Content = host };
+        window.AppWindow.ResizeClient(new SizeInt32(PreviewScene.Width, PreviewScene.Height));
+        window.AppWindow.IsShownInSwitchers = false;
+        window.AppWindow.Move(new PointInt32(-5000, -5000));
+
+        var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        host.Loaded += (_, _) => loaded.TrySetResult();
+        window.AppWindow.Show(activateWindow: false);
+        await loaded.Task;
+
+        var selectedFixtures = fixtureFilter is { Length: > 0 }
+            ? PreviewScene.AllFixtures.Where(f => fixtureFilter.Contains(f, StringComparer.Ordinal)).ToArray()
+            : PreviewScene.AllFixtures;
+        var selectedThemes = themes is { Length: > 0 }
+            ? themes
+            : ["light", "dark"];
+
+        var frame = new RenderTargetBitmap();
+        var overlay = new RenderTargetBitmap();
+        var fragments = new Dictionary<string, List<object>>(StringComparer.Ordinal);
+        var totalPngs = 0;
+
+        foreach (var fixture in selectedFixtures)
+        {
+            var variants = new List<object>();
+            foreach (var theme in selectedThemes)
+            {
+                var dark = theme == "dark";
+                var scene = new PreviewScene(fixture, dark);
+                host.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+                host.Child = scene.Root;
+                host.UpdateLayout();
+                await Task.Delay(50);
+
+                var pixels = await scene.CaptureAsync(frame, overlay);
+                if (IsUniformFrame(pixels))
+                {
+                    await Task.Delay(120);
+                    host.UpdateLayout();
+                    pixels = await scene.CaptureAsync(frame, overlay);
+                }
+
+                var cropHeight = FullHeightFixtures.Contains(fixture)
+                    ? PreviewScene.Height
+                    : MeasureContentHeight(pixels);
+                var cropped = cropHeight == PreviewScene.Height
+                    ? pixels
+                    : pixels.AsSpan(0, PreviewScene.Width * cropHeight * 4).ToArray();
+
+                var filename = $"{fixture}-{theme}.png";
+                var destination = Path.Combine(outputDir, filename);
+                await SavePngAsync(destination, cropped, PreviewScene.Width, cropHeight);
+                totalPngs++;
+
+                variants.Add(new
+                {
+                    id = theme == "dark" ? "dark-default" : "default",
+                    label = theme == "dark" ? "深色默认" : "浅色默认",
+                    theme,
+                    src = $"windows/{filename}",
+                    width = PreviewScene.Width,
+                    height = cropHeight,
+                });
+            }
+            fragments[fixture] = variants;
+        }
+
+        var manifest = new
+        {
+            platform = "windows",
+            version,
+            toolkit = "WinUI 3",
+            capturedAt = DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            status = "verified",
+            download = new
+            {
+                label = "SelfUI WinUI Showcase",
+                format = "WinUI 3 (win-x64)",
+                requirements = "Windows 10 1809+ (x64)",
+                note = $"包含全部 {PreviewScene.AllFixtures.Length} 个可交互 WinUI 3 原生场景与深浅主题切换",
+            },
+            fixtures = fragments,
+        };
+        var jsonPath = Path.Combine(outputDir, "manifest-fragment.json");
+        await File.WriteAllTextAsync(
+            jsonPath,
+            JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }) + "\n");
+
+        Console.WriteLine($"Exported {totalPngs} WinUI 3 snapshots across {fragments.Count} fixtures to {outputDir}");
+        window.Close();
+    }
+
+    private static bool IsUniformFrame(byte[] pixels)
+    {
+        if (pixels.Length < 4) return true;
+        var b0 = pixels[0];
+        var g0 = pixels[1];
+        var r0 = pixels[2];
+        for (var i = 4; i < pixels.Length; i += 16)
+        {
+            if (Math.Abs(pixels[i] - b0) > 2 ||
+                Math.Abs(pixels[i + 1] - g0) > 2 ||
+                Math.Abs(pixels[i + 2] - r0) > 2)
+                return false;
+        }
+        return true;
+    }
+
+    private static int MeasureContentHeight(byte[] pixels)
+    {
+        var bgB = pixels[0];
+        var bgG = pixels[1];
+        var bgR = pixels[2];
+        var stride = PreviewScene.Width * 4;
+        var lastContentRow = 120;
+        for (var y = PreviewScene.Height - 1; y >= 0; y--)
+        {
+            var rowOffset = y * stride;
+            var hasInk = false;
+            for (var x = 0; x < PreviewScene.Width; x++)
+            {
+                var idx = rowOffset + x * 4;
+                if (Math.Abs(pixels[idx] - bgB) > 4 ||
+                    Math.Abs(pixels[idx + 1] - bgG) > 4 ||
+                    Math.Abs(pixels[idx + 2] - bgR) > 4)
+                {
+                    hasInk = true;
+                    break;
+                }
+            }
+            if (hasInk)
+            {
+                lastContentRow = y;
+                break;
+            }
+        }
+        return Math.Clamp(lastContentRow + 28, 160, PreviewScene.Height);
+    }
+
+    private static async Task SavePngAsync(string path, byte[] bgraPixels, int width, int height)
+    {
+        using var stream = new InMemoryRandomAccessStream();
+        var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+        encoder.SetPixelData(
+            BitmapPixelFormat.Bgra8,
+            BitmapAlphaMode.Premultiplied,
+            (uint)width,
+            (uint)height,
+            96,
+            96,
+            bgraPixels);
+        await encoder.FlushAsync();
+
+        using var file = File.Create(path);
+        stream.Seek(0);
+        using var input = stream.AsStreamForRead();
+        await input.CopyToAsync(file);
+    }
+}
