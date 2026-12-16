@@ -3,11 +3,19 @@ import SwiftUI
 @MainActor
 public final class SelfUIFeedbackState: ObservableObject {
     struct Notice: Identifiable {
-        let id = UUID(), title: String?, text: String, tone: SelfUITone, milliseconds: Int, closable: Bool
+        let id = UUID()
+        let title: String?
+        let text: String
+        let tone: SelfUITone
+        let milliseconds: Int
+        let closable: Bool
     }
     struct Request: Identifiable {
-        let id = UUID(), title: String, message: String
-        let accept: @MainActor () async throws -> Void, cancel: @MainActor () async throws -> Void
+        let id = UUID()
+        let title: String
+        let message: String
+        let accept: @MainActor () async throws -> Void
+        let cancel: @MainActor () async throws -> Void
     }
     @Published private(set) var notices: [Notice] = []
     @Published private(set) var requests: [Request] = []

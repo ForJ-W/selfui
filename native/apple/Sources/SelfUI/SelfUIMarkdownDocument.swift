@@ -9,7 +9,9 @@ struct SelfUIMarkdownRun: Equatable {
         static let strong = Style(rawValue: 1), emphasis = Style(rawValue: 2)
         static let strike = Style(rawValue: 4), code = Style(rawValue: 8)
     }
-    var text: String, style: Style = [], link: URL? = nil
+    var text: String
+    var style: Style = []
+    var link: URL? = nil
 }
 
 enum SelfUIMarkdownBlock: Equatable {

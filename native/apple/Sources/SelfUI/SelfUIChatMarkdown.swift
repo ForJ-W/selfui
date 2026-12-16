@@ -15,7 +15,9 @@ public struct SelfUIChatMarkdown: View {
 }
 
 private struct MarkdownStack: View {
-    let blocks: [SelfUIMarkdownBlock], links: Bool, copy: ((String) -> Void)?
+    let blocks: [SelfUIMarkdownBlock]
+    let links: Bool
+    let copy: ((String) -> Void)?
     @Environment(\.selfUITheme) private var theme
     var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
