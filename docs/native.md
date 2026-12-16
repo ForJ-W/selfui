@@ -168,8 +168,8 @@ sidecar gateways, tunnels or remote frame streaming:
 | Web | React DOM in the visitor's browser | 159 / 4 | Interactive Web previews |
 | Windows | Real WinUI 3 offline snapshots + C# code + WinUI Showcase | 159 / 4 | Exported locally via `--export-snapshots` |
 | Android | Real Compose offline snapshots + Kotlin code + Android Showcase APK | 159 / 4 | Exported from API 31 device via `SnapshotExporter` (161 PNGs) |
-| macOS | SwiftUI offline snapshots + Swift code + macOS Showcase App | 159 / 4 (source) | Exported via blind GitHub Actions (`macos-15`, `apple-snapshots` prerelease) or local Xcode 16+; pulled by `npm run native:snapshots:pull` |
-| iOS | SwiftUI offline snapshots + Swift code + iOS Showcase App | 159 / 4 (source) | Exported via blind GitHub Actions (`macos-15` ephemeral Simulator) or local Xcode 16+; pulled by `npm run native:snapshots:pull` |
+| macOS | SwiftUI offline snapshots + Swift code + macOS Showcase App | 159 / 4 (source) | Exported via blind GitHub Actions (`macos-15-intel`, `apple-snapshots` prerelease) or local Xcode 16+; pulled by `npm run native:snapshots:pull` |
+| iOS | SwiftUI offline snapshots + Swift code + iOS Showcase App | 159 / 4 (source) | Exported via blind GitHub Actions (`macos-15-intel` ephemeral Simulator) or local Xcode 16+; pulled by `npm run native:snapshots:pull` |
 
 Use the platform guides to run the standalone Showcase app or regenerate
 offline snapshots for the static site:
@@ -183,7 +183,7 @@ all referenced assets with `npm run native:snapshots:check`.
 
 For automated one-way Apple snapshot builds without upgrading the Forgejo
 deploy host, mirror `main` from Forgejo Push Mirror to a private GitHub
-repository (`export-apple-snapshots.yml` runs on `macos-15` using `GITHUB_TOKEN`
+repository (`export-apple-snapshots.yml` runs on `macos-15-intel` using `GITHUB_TOKEN`
 alone, with zero Forgejo URLs or tokens) and configure Forgejo repository
 secrets `SELFUI_APPLE_SNAPSHOTS_REPO` (`owner/repo`) and `SELFUI_GITHUB_TOKEN`
 (read-only `Contents` PAT) so CI pulls `apple-snapshots.tar.gz` before

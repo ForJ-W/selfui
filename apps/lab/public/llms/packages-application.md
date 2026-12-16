@@ -1,6 +1,6 @@
 # 应用基础组件 (`@selfui/application`)
 
-> Package: `@selfui/application@1.1.30` · Capabilities: 16 (16 components, 0 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
+> Package: `@selfui/application@1.1.31` · Capabilities: 16 (16 components, 0 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
 
 可被不同应用组合的布局、结构化弹层与状态边界。
 

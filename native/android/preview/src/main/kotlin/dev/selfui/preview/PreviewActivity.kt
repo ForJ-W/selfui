@@ -15,7 +15,7 @@ class PreviewActivity : ComponentActivity() {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val version = intent.getStringExtra("snapshotVersion") ?: "1.1.30"
+            val version = intent.getStringExtra("snapshotVersion") ?: "1.1.31"
             val filter = intent.getStringExtra("snapshotFixtures")
                 ?.split(",")
                 ?.map { it.trim() }

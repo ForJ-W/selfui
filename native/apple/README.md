@@ -72,7 +72,7 @@ URLs, tokens, or callbacks):
    - `SELFUI_GITHUB_TOKEN`: fine-grained GitHub PAT scoped to that repository with `Contents: Read-only`
 
 On `main` pushes that touch Apple files, `.github/workflows/export-apple-snapshots.yml`
-exports `macos` + `ios` snapshots on `macos-15` and publishes `apple-snapshots.tar.gz`
+exports `macos` + `ios` snapshots on `macos-15-intel` and publishes `apple-snapshots.tar.gz`
 to the `apple-snapshots` prerelease. Forgejo CI (`ci/run.sh`) runs
 `npm run native:snapshots:pull` to fetch, verify, extract and merge them into
 `apps/lab/public/native-previews` (waiting up to 15 minutes only when `HEAD` changes

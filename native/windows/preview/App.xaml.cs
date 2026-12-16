@@ -26,7 +26,7 @@ public partial class App : Application
             {
                 var version = Option(cli, "--version")
                     ?? typeof(SelfUIButton).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
-                    ?? "1.1.30";
+                    ?? "1.1.31";
                 var fixtures = Option(cli, "--fixtures")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 var themes = Option(cli, "--themes")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 await SnapshotExporter.RunAsync(exportDir, version, fixtures, themes);

@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "dev.selfui"
-version = "1.1.30"
+version = "1.1.31"
 
 android {
     namespace = "dev.selfui.android"
