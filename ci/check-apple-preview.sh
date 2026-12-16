@@ -48,13 +48,17 @@ if not ok: sys.exit("Expected an already booted, dedicated SelfUI iOS simulator"
 ' "$simulator"
 fi
 printf '%s\n' "$version"
+extra_xcode_flags=()
+if [[ "${SELFUI_APPLE_ACTIVE_ARCH_ONLY:-0}" == 1 ]]; then
+  extra_xcode_flags+=(ONLY_ACTIVE_ARCH=YES)
+fi
 xcrun swift test --package-path native/apple
 xcodebuild -project "$project" -scheme SelfUIPreviewMac -configuration Release \
   -destination 'platform=macOS' -derivedDataPath "$base/macos" \
-  CODE_SIGN_IDENTITY=- build
+  CODE_SIGN_IDENTITY=- ${extra_xcode_flags[@]+"${extra_xcode_flags[@]}"} build
 xcodebuild -project "$project" -scheme SelfUIPreviewiOS -configuration Release \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$base/ios" \
-  CODE_SIGNING_ALLOWED=NO build
+  CODE_SIGNING_ALLOWED=NO ${extra_xcode_flags[@]+"${extra_xcode_flags[@]}"} build
 
 if [[ -n "$simulator" ]]; then
   (cd native/apple && xcodebuild -scheme SelfUI -destination "platform=iOS Simulator,id=$simulator" \

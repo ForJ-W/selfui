@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.sp
 /** Canonical SelfUI values generated for every native renderer. */
 public object SelfUITokens {
     public const val contractVersion: String = "1.0.0"
-    public const val sourceVersion: String = "1.1.34"
+    public const val sourceVersion: String = "1.1.35"
 
     public val colorCanvas: Color = Color(0xFFF7F9FB)
     public val colorSurface: Color = Color(0xFFFFFFFF)

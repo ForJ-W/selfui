@@ -21,7 +21,7 @@ permissions:
 jobs:
   export-apple-snapshots:
     runs-on: macos-15-intel
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -52,6 +52,8 @@ jobs:
           node-version: "22"
 
       - name: Build Apple preview apps
+        env:
+          SELFUI_APPLE_ACTIVE_ARCH_ONLY: "1"
         run: |
           set -euo pipefail
           bash ci/check-apple-preview.sh
@@ -77,9 +79,19 @@ jobs:
           SIM_INFO="$(node -e '
             const { execFileSync } = require("node:child_process");
             const data = JSON.parse(execFileSync("xcrun", ["simctl", "list", "-j"], { encoding: "utf8" }));
-            const runtime = (data.runtimes || [])
+            const runtimes = (data.runtimes || [])
               .filter((r) => r.isAvailable && String(r.identifier).includes("iOS"))
-              .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }))[0];
+              .sort((a, b) => String(b.version).localeCompare(String(a.version), undefined, { numeric: true }));
+            for (const runtime of runtimes) {
+              const existing = ((data.devices || {})[runtime.identifier] || [])
+                .filter((d) => d.isAvailable && String(d.name).includes("iPhone"))
+                .sort((a, b) => String(b.name).localeCompare(String(a.name), undefined, { numeric: true }))[0];
+              if (existing) {
+                console.log(`REUSE\t${existing.udid}\t${existing.name} (${runtime.version})`);
+                process.exit(0);
+              }
+            }
+            const runtime = runtimes[0];
             const devicePool =
               runtime && Array.isArray(runtime.supportedDeviceTypes) && runtime.supportedDeviceTypes.length
                 ? runtime.supportedDeviceTypes
@@ -91,20 +103,33 @@ jobs:
               console.error("No available iOS simulator runtime or iPhone device type");
               process.exit(1);
             }
-            console.log(`${deviceType.identifier}\t${runtime.identifier}`);
+            console.log(`CREATE\t${deviceType.identifier}\t${runtime.identifier}`);
           ')"
-          DEVICE_TYPE="${SIM_INFO%%$'\t'*}"
-          RUNTIME_ID="${SIM_INFO#*$'\t'}"
+          MODE="${SIM_INFO%%$'\t'*}"
+          REST="${SIM_INFO#*$'\t'}"
+          if [ "$MODE" = "REUSE" ]; then
+            UDID="${REST%%$'\t'*}"
+            SIM_LABEL="${REST#*$'\t'}"
+            CREATED_SIM=0
+            echo "Reusing pre-existing simulator $UDID ($SIM_LABEL)"
+          else
+            DEVICE_TYPE="${REST%%$'\t'*}"
+            RUNTIME_ID="${REST#*$'\t'}"
+            UDID="$(xcrun simctl create "SelfUISnapshotSim" "$DEVICE_TYPE" "$RUNTIME_ID")"
+            CREATED_SIM=1
+            echo "Created ephemeral simulator $UDID ($DEVICE_TYPE / $RUNTIME_ID)"
+          fi
 
-          UDID="$(xcrun simctl create "SelfUISnapshotSim" "$DEVICE_TYPE" "$RUNTIME_ID")"
           cleanup_sim() {
             xcrun simctl terminate "$UDID" dev.selfui.preview.ios >/dev/null 2>&1 || true
             xcrun simctl shutdown "$UDID" >/dev/null 2>&1 || true
-            xcrun simctl delete "$UDID" >/dev/null 2>&1 || true
+            if [ "${CREATED_SIM:-0}" -eq 1 ]; then
+              xcrun simctl delete "$UDID" >/dev/null 2>&1 || true
+            fi
           }
           trap cleanup_sim EXIT
 
-          xcrun simctl boot "$UDID"
+          xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$IOS_APP"
 
@@ -114,7 +139,19 @@ jobs:
             xcrun simctl launch "$UDID" dev.selfui.preview.ios
 
           WAITED=0
+          LAST_PROGRESS=""
           while [ "$WAITED" -lt 360 ]; do
+            if [ -f "$OUT_DIR/ios/progress.txt" ]; then
+              CUR_PROGRESS="$(cat "$OUT_DIR/ios/progress.txt" 2>/dev/null || true)"
+              if [ -n "$CUR_PROGRESS" ] && [ "$CUR_PROGRESS" != "$LAST_PROGRESS" ]; then
+                echo "Progress (${WAITED}s): $CUR_PROGRESS"
+                LAST_PROGRESS="$CUR_PROGRESS"
+              elif [ $((WAITED % 10)) -eq 0 ] && [ "$WAITED" -gt 0 ]; then
+                echo "Still exporting iOS snapshots (${WAITED}s): $CUR_PROGRESS"
+              fi
+            elif [ $((WAITED % 10)) -eq 0 ] && [ "$WAITED" -gt 0 ]; then
+              echo "Waiting for iOS exporter to start (${WAITED}s)..."
+            fi
             if [ -f "$OUT_DIR/ios/export-done.txt" ] && [ -f "$OUT_DIR/ios/manifest-fragment.json" ]; then
               break
             fi
@@ -124,7 +161,11 @@ jobs:
 
           test -f "$OUT_DIR/ios/export-done.txt"
           test -f "$OUT_DIR/ios/manifest-fragment.json"
-          rm -f "$OUT_DIR/ios/export-done.txt"
+          rm -f "$OUT_DIR/ios/export-done.txt" "$OUT_DIR/ios/progress.txt"
+
+          MAC_PNG_COUNT="$(find "$OUT_DIR/macos" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"
+          IOS_PNG_COUNT="$(find "$OUT_DIR/ios" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"
+          echo "Exported macOS PNGs: $MAC_PNG_COUNT; iOS PNGs: $IOS_PNG_COUNT"
 
           OUT_DIR="$OUT_DIR" VERSION="$VERSION" node -e '
             const fs = require("node:fs");

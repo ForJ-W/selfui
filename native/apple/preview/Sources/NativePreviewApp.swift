@@ -180,7 +180,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.34"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.35"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -323,7 +323,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.34"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.35"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc
@@ -352,7 +352,11 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         format.opaque = true
         let renderer = UIGraphicsImageRenderer(bounds: PreviewCapture.bounds, format: format)
 
-        for target in targets {
+        for (index, target) in targets.enumerated() {
+            if index == 0 || index % 20 == 0 || index == targets.count - 1 {
+                try? Data("ios \(index + 1)/\(targets.count) \(target.rawValue)\n".utf8)
+                    .write(to: dirURL.appendingPathComponent("progress.txt"))
+            }
             var variants: [[String: Any]] = []
             for dark in [false, true] {
                 let themeName = dark ? "dark" : "light"
@@ -365,15 +369,19 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
                     .environment(\.colorScheme, dark ? .dark : .light)
                 let hosting = UIHostingController(rootView: root)
                 if #available(iOS 16.4, *) { hosting.safeAreaRegions = [] }
+                hostVC.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
                 hosting.overrideUserInterfaceStyle = dark ? .dark : .light
                 hosting.view.frame = PreviewCapture.bounds
                 hostVC.addChild(hosting)
                 hostVC.view.addSubview(hosting.view)
                 hosting.didMove(toParent: hostVC)
+                hosting.view.setNeedsLayout()
                 hosting.view.layoutIfNeeded()
-                try? await Task.sleep(for: .milliseconds(60))
-                let image = renderer.image { _ in
-                    hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: true)
+                try? await Task.sleep(for: .milliseconds(30))
+                let image = renderer.image { ctx in
+                    if !hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: false) {
+                        hosting.view.layer.render(in: ctx.cgContext)
+                    }
                 }
                 if let cgImage = image.cgImage {
                     let cropped = cropVertical(cgImage, fixture: target.rawValue)
