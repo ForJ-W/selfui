@@ -45,7 +45,16 @@ describe("interactive catalog examples", () => {
       componentDocs.map((doc) => doc.id),
     );
     for (const card of cards) {
+      const heading = card.querySelector(".docs-index-card-heading")!;
+      const summary = heading.querySelector(".docs-index-card-summary")!;
       const output = card.querySelector(".docs-index-card-preview")!;
+      expect(summary).toBeInTheDocument();
+      expect(
+        Boolean(
+          summary.compareDocumentPosition(output) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(true);
       expect(output).not.toHaveAttribute("aria-hidden");
       expect(output).toHaveAttribute("role", "group");
       expect(
@@ -58,6 +67,7 @@ describe("interactive catalog examples", () => {
         }),
       ).toBeInTheDocument();
     }
+    expect(container.querySelector(".docs-index-card-meta")).toBeNull();
     expect(container.querySelector(".docs-playground")).toBeNull();
     expect(screen.queryByText("查看文档")).toBeNull();
     const ids = [...container.querySelectorAll("[id]")].map(

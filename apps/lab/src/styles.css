@@ -989,8 +989,9 @@ html body[data-scroll-locked] {
 .docs-index-card {
   display: flex;
   flex-direction: column;
+  gap: 12px;
   min-width: 0;
-  padding: 16px;
+  padding: 16px 16px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
@@ -1062,44 +1063,27 @@ html body[data-scroll-locked] {
 .docs-index-card-heading {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 12px;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  margin-bottom: 12px;
 }
 .docs-index-card-heading h2 {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 18px;
-  line-height: 1.4;
+  font-size: 17px;
+  line-height: 1.35;
   letter-spacing: -0.025em;
 }
 .docs-index-card-heading h2 a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.docs-index-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  margin-left: auto;
-}
-.docs-index-card-meta > span {
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--surface-soft);
+.docs-index-card-summary {
+  margin: 0;
   color: var(--muted);
-  font-size: 12px;
-}
-.docs-index-card-meta > code {
-  color: var(--muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .docs-index-card-preview {
   display: flex;
@@ -1107,8 +1091,8 @@ html body[data-scroll-locked] {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 56px;
-  padding: 10px;
+  min-height: 64px;
+  padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--canvas);
@@ -1131,36 +1115,51 @@ html body[data-scroll-locked] {
   width: auto;
   max-width: 100%;
 }
-.docs-index-card > p {
-  margin: 12px 0 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.6;
-}
 .docs-index-card-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 12px;
+  min-width: 0;
 }
 .docs-index-card-footer > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
 }
 .docs-index-card-open {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
+  min-height: 28px;
   padding: 2px 0 2px 8px;
   color: var(--accent-ink);
   font-size: 13px;
   font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+.docs-index-card-open:hover {
+  color: var(--ink);
 }
 .docs-index-card-open svg {
   width: 14px;
   height: 14px;
+  transition: transform var(--motion-fast) var(--ease);
+}
+.docs-index-card-open:hover svg {
+  transform: translateX(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-index-card-open svg {
+    transition: none;
+  }
+  .docs-index-card-open:hover svg {
+    transform: none;
+  }
 }
 .catalog-stack {
   display: grid;
@@ -1378,7 +1377,8 @@ html body[data-scroll-locked] {
 @media (max-width: 560px) {
   .docs-index-card {
     min-width: 0;
-    padding: 14px;
+    gap: 10px;
+    padding: 14px 14px 10px;
   }
   .docs-index-card-preview {
     padding: 8px;

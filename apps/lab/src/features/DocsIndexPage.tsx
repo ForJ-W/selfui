@@ -439,19 +439,7 @@ export default function DocsIndexPage({
                     size="small"
                   />
                 </div>
-                <span className="docs-index-card-meta">
-                  <span>
-                    {doc.kind === "component"
-                      ? "组件"
-                      : doc.kind === "hook"
-                        ? "Hook"
-                        : "工具"}
-                  </span>
-                  <code>{docCategory.packageName}</code>
-                  {doc.nativeParity ? (
-                    <span className="docs-index-card-signal">多端</span>
-                  ) : null}
-                </span>
+                <p className="docs-index-card-summary">{doc.summary}</p>
               </div>
 
               <div
@@ -467,7 +455,6 @@ export default function DocsIndexPage({
                 )}
               </div>
 
-              <p>{doc.summary}</p>
               <footer className="docs-index-card-footer">
                 <span>{docCategory.label}</span>
                 <a
