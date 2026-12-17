@@ -1567,7 +1567,7 @@ html body[data-scroll-locked] {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 16px;
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-soft);
@@ -1581,8 +1581,9 @@ html body[data-scroll-locked] {
   max-height: 680px;
   width: auto;
   height: auto;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
   transition: opacity 120ms ease;
 }
 .lab-native-snapshot-image[data-loaded="false"] {

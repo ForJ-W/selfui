@@ -634,7 +634,7 @@ public struct SelfUIChatComposerSelect: View {
 
     public var body: some View {
         if confinesPreview {
-            SelfUIConfinedSelect(label: label ?? "选项", options: options.map { .init($0.id, label: $0.label) }, selection: $selection)
+            SelfUIConfinedSelect(label: label ?? "选项", options: options.map { .init($0.id, label: $0.label) }, selection: $selection, compact: true)
         } else {
             Picker(label ?? "选项", selection: $selection) {
                 ForEach(options) { option in

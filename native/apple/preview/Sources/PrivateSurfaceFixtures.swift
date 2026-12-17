@@ -7,12 +7,9 @@ let previewCodeValue = "const release = {\n  version: \"2.4\", ready: true\n};"
 extension FixtureView {
     var clipboardFixture: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("SELFUI / \(platform.uppercased())").font(.caption).foregroundStyle(theme.colors.muted)
             if state.target == .copyValue {
-                Text("CopyValue").font(.system(size: 28, weight: .semibold))
                 SelfUICopyValue(label: "发布编号", value: previewCopyValue, onCopy: { _ in state.activate(.copyPreview) })
             } else {
-                Text("CodeBlock").font(.system(size: 28, weight: .semibold))
                 SelfUICodeBlock(previewCodeValue, language: "JavaScript", onCopy: { _ in state.activate(.copyPreview) })
             }
             Text(state.report.isEmpty ? "尚未复制。内容只会复制到当前演示，不会写入系统剪贴板。" : state.report)
@@ -53,8 +50,6 @@ extension FixtureView {
         })
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("SELFUI / \(platform.uppercased())").font(.caption).foregroundStyle(theme.colors.muted)
-                Text(confirming ? "ConfirmDialog" : "Dialog").font(.system(size: 28, weight: .semibold))
                 button(confirming ? "移除示例" : "打开详情", .openPreviewOverlay, variant: confirming ? .danger : .secondary)
                 if !state.report.isEmpty { Text(state.report) }
             }
@@ -86,8 +81,6 @@ private let previewFileChanges = [
 extension FixtureView {
     var scrollAreaFixture: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("SELFUI / \(platform.uppercased())").font(.caption).foregroundStyle(theme.colors.muted)
-            Text("ScrollArea").font(.system(size: 28, weight: .semibold))
             Text("拖动列表可查看后面的项目。")
             ScrollViewReader { proxy in
                 SelfUIScrollArea {
@@ -116,17 +109,7 @@ extension FixtureView {
 
     @ViewBuilder
     var localChatWidgetFixture: some View {
-        let title: String = switch state.target {
-        case .sandboxPreview: "SandboxPreview"
-        case .chatFollowUps: "ChatFollowUps"
-        case .chatFileDiff: "ChatFileDiff"
-        case .chatChangeSummary: "ChatChangeSummary"
-        case .chatFileReview: "ChatFileReview"
-        default: "ChatActivityViewButton"
-        }
         VStack(alignment: .leading, spacing: 14) {
-            Text("SELFUI / \(platform.uppercased())").font(.caption).foregroundStyle(theme.colors.muted)
-            Text(title).font(.system(size: 28, weight: .semibold))
             switch state.target {
             case .sandboxPreview:
                 SelfUISandboxPreview(status: state.sandboxReloads == 0 ? "已就绪" : "已重载 \(state.sandboxReloads) 次",

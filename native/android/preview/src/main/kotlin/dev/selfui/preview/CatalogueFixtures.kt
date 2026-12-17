@@ -58,16 +58,14 @@ internal fun PreviewSection(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("SELFUI / ANDROID", color = SelfUITokens.colorMuted, fontSize = 13.sp)
-        Text(title, color = SelfUITokens.colorInk, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
         content()
     }
 }
 
 @Composable
 internal fun CoreFixture(fixture: PreviewFixture) {
-    var input by remember { mutableStateOf("demo@example.test") }
-    var checked by remember { mutableStateOf(false) }
+    var input by remember { mutableStateOf("name@example.com") }
+    var checked by remember { mutableStateOf(true) }
     var progress by remember { mutableIntStateOf(40) }
     val title = when (fixture) {
         PreviewFixture.CheckboxField -> "CheckboxField"
@@ -78,33 +76,48 @@ internal fun CoreFixture(fixture: PreviewFixture) {
     PreviewSection(title) {
         when (fixture) {
             PreviewFixture.Input -> {
-                SelfUITextField(input, { input = it.take(128) }, label = "邮箱", description = "演示输入，不会发送邮件。", keyboardOptions = editorOptions)
-                SelfUITextField("随演示生成", {}, label = "只读字段", readOnly = true)
+                SelfUITextField(input, { input = it.take(128) }, label = "邮箱", description = "不会向外部服务发送数据", keyboardOptions = editorOptions)
+                SelfUITextField("只读示例", {}, label = "禁用状态", enabled = false, readOnly = true)
             }
             PreviewFixture.Switch -> {
-                SelfUISwitch(checked, { checked = it }, label = "启用通知", description = "只影响当前预览会话。")
-                Text(if (checked) "通知已启用" else "通知已关闭")
+                SelfUISwitch(checked, { checked = it }, label = "自动保存")
+                SelfUISwitch(true, {}, label = "发送使用统计")
+                SelfUISwitch(false, {}, label = "保持登录", enabled = false)
+                Text(if (checked) "状态：已开启" else "状态：已关闭")
             }
             PreviewFixture.Checkbox -> {
-                SelfUICheckbox(checked, { checked = it }, label = "选中项目")
-                SelfUICheckbox(true, {}, label = "不可修改", enabled = false)
+                SelfUICheckbox(checked, { checked = it }, label = "启用通知")
+                SelfUICheckbox(true, {}, label = "全选部分项目", enabled = false)
+                Text("checked：$checked")
             }
             PreviewFixture.CheckboxField -> {
-                SelfUICheckboxField(checked, { checked = it }, label = "接受演示条款", description = "此选择仅保留在当前会话。")
-                SelfUICheckboxField(false, {}, label = "部分选中", indeterminate = true, enabled = false)
+                SelfUICheckboxField(checked, { checked = it }, label = "启用发布前检查", description = "在生成正式产物前自动执行版本与依赖校验。")
             }
             PreviewFixture.Badge -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelfUIBadge("就绪", tone = SelfUITone.SUCCESS)
-                SelfUIBadge("待确认", tone = SelfUITone.WARNING)
+                SelfUIBadge("默认", tone = SelfUITone.NEUTRAL)
+                SelfUIBadge("信息", tone = SelfUITone.INFO)
+                SelfUIBadge("成功", tone = SelfUITone.SUCCESS)
+                SelfUIBadge("警告", tone = SelfUITone.WARNING)
                 SelfUIBadge("失败", tone = SelfUITone.DANGER)
             }
-            PreviewFixture.Tag -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelfUITag("设计系统")
-                SelfUITag("原生", tone = SelfUITone.INFO)
+            PreviewFixture.Tag -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SelfUITag("设计系统", tone = SelfUITone.INFO)
+                    SelfUITag("前端", tone = SelfUITone.NEUTRAL)
+                    SelfUITag("可用", tone = SelfUITone.SUCCESS)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SelfUITag("默认", tone = SelfUITone.NEUTRAL)
+                    SelfUITag("信息", tone = SelfUITone.INFO)
+                    SelfUITag("成功", tone = SelfUITone.SUCCESS)
+                    SelfUITag("警告", tone = SelfUITone.WARNING)
+                    SelfUITag("危险", tone = SelfUITone.DANGER)
+                }
             }
             PreviewFixture.Avatar -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelfUIAvatar("Ada Chen")
-                SelfUIAvatar("Lin Zhou", size = SelfUIControlSize.LARGE)
+                SelfUIAvatar("Ada Chen", size = SelfUIControlSize.SMALL)
+                SelfUIAvatar("Lin Zhou")
+                SelfUIAvatar("Example User", size = SelfUIControlSize.LARGE)
             }
             PreviewFixture.EmptyState -> if (checked) {
                 SelfUIEmptyState("已载入示例", description = "这是当前会话的示例项目。", action = { SelfUIButton("清空", { checked = false }) })

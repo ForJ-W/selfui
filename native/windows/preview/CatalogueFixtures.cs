@@ -94,18 +94,7 @@ internal sealed partial class PreviewScene
         if (fixture == "app-shell") { AppShellFixture(); return; }
         if (fixture == "auth-settings") { AuthSettingsFixture(); return; }
         if (fixture == "account-settings") { AccountSettingsFixture(); return; }
-        var title = fixture switch
-        {
-            "auth-settings" => "Authentication / Settings",
-            "account-settings" => "Account / Settings",
-            "key-value" => "KeyValue",
-            "empty-state" => "EmptyState",
-            "checkbox-field" => "CheckboxField",
-            _ => string.Concat(fixture.Split('-').Select(part => char.ToUpperInvariant(part[0]) + part[1..])),
-        };
         var panel = new StackPanel { Spacing = 14, Padding = new Thickness(24) };
-        panel.Children.Add(Text("SELFUI / WINDOWS", 13));
-        panel.Children.Add(Text(title, 28));
         Root.Child = panel;
         if (AdditionalCatalogueExample(panel)) return;
         switch (fixture)
@@ -119,36 +108,65 @@ internal sealed partial class PreviewScene
                 ApplicationDialogFixture(panel);
                 break;
             case "input":
-                panel.Children.Add(EditField("邮箱", "demo@example.test", "演示输入，不会发送邮件。"));
-                panel.Children.Add(new SelfUITextField { Text = "随演示生成", Label = "只读字段", IsReadOnly = true });
+                panel.Children.Add(EditField("邮箱", "name@example.com", "不会向外部服务发送数据"));
+                panel.Children.Add(new SelfUITextField { Text = "只读示例", Label = "禁用状态", IsEnabled = false, IsReadOnly = true });
                 break;
             case "switch":
-                var caption = Text("通知已关闭");
-                var toggle = Toggle("启用通知", false, "只影响当前预览会话。");
-                toggle.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => caption.Text = toggle.IsOn ? "通知已启用" : "通知已关闭");
+                var caption = Text("状态：已开启");
+                var toggle = Toggle("自动保存", true);
+                toggle.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => caption.Text = toggle.IsOn ? "状态：已开启" : "状态：已关闭");
                 panel.Children.Add(toggle);
+                panel.Children.Add(new SelfUISwitch { IsOn = true, Label = "发送使用统计" });
+                panel.Children.Add(new SelfUISwitch { IsOn = false, Label = "保持登录", IsEnabled = false });
                 panel.Children.Add(caption);
                 break;
             case "checkbox":
-                var checkbox = new SelfUICheckbox { Label = "选中项目" };
-                HitArea(() => checkbox, () => checkbox.Checked = !checkbox.Checked);
+                var checkbox = new SelfUICheckbox { Checked = true, Label = "启用通知" };
+                var checkedCaption = Text("checked：true");
+                HitArea(() => checkbox, () =>
+                {
+                    checkbox.Checked = !checkbox.Checked;
+                    checkedCaption.Text = $"checked：{(checkbox.Checked ? "true" : "false")}";
+                });
                 panel.Children.Add(checkbox);
-                panel.Children.Add(new SelfUICheckbox { Checked = true, Label = "不可修改", IsEnabledValue = false });
+                panel.Children.Add(new SelfUICheckbox { Checked = true, Label = "全选部分项目", IsEnabledValue = false });
+                panel.Children.Add(checkedCaption);
                 break;
             case "checkbox-field":
-                var field = new SelfUICheckboxField { Label = "接受演示条款", Description = "此选择仅保留在当前会话。" };
+                var field = new SelfUICheckboxField
+                {
+                    IsChecked = true,
+                    Label = "启用发布前检查",
+                    Description = "在生成正式产物前自动执行版本与依赖校验。",
+                };
                 HitArea(() => field, () => field.IsChecked = !field.IsChecked);
                 panel.Children.Add(field);
-                panel.Children.Add(new SelfUICheckboxField { Label = "部分选中", IsIndeterminate = true, IsEnabled = false });
                 break;
             case "badge":
-                panel.Children.Add(RowOf(new SelfUIBadge { Text = "就绪", Tone = SelfUITone.Success }, new SelfUIBadge { Text = "待确认", Tone = SelfUITone.Warning }, new SelfUIBadge { Text = "失败", Tone = SelfUITone.Danger }));
+                panel.Children.Add(RowOf(
+                    new SelfUIBadge { Text = "默认", Tone = SelfUITone.Neutral },
+                    new SelfUIBadge { Text = "信息", Tone = SelfUITone.Info },
+                    new SelfUIBadge { Text = "成功", Tone = SelfUITone.Success },
+                    new SelfUIBadge { Text = "警告", Tone = SelfUITone.Warning },
+                    new SelfUIBadge { Text = "失败", Tone = SelfUITone.Danger }));
                 break;
             case "tag":
-                panel.Children.Add(RowOf(new SelfUITag { Text = "设计系统" }, new SelfUITag { Text = "原生", Tone = SelfUITone.Info }));
+                panel.Children.Add(RowOf(
+                    new SelfUITag { Text = "设计系统", Tone = SelfUITone.Info },
+                    new SelfUITag { Text = "前端", Tone = SelfUITone.Neutral },
+                    new SelfUITag { Text = "可用", Tone = SelfUITone.Success }));
+                panel.Children.Add(RowOf(
+                    new SelfUITag { Text = "默认", Tone = SelfUITone.Neutral },
+                    new SelfUITag { Text = "信息", Tone = SelfUITone.Info },
+                    new SelfUITag { Text = "成功", Tone = SelfUITone.Success },
+                    new SelfUITag { Text = "警告", Tone = SelfUITone.Warning },
+                    new SelfUITag { Text = "危险", Tone = SelfUITone.Danger }));
                 break;
             case "avatar":
-                panel.Children.Add(RowOf(new SelfUIAvatar { PersonName = "Ada Chen" }, new SelfUIAvatar { PersonName = "Lin Zhou", Size = SelfUIControlSize.Large }));
+                panel.Children.Add(RowOf(
+                    new SelfUIAvatar { PersonName = "Ada Chen", Size = SelfUIControlSize.Small },
+                    new SelfUIAvatar { PersonName = "Lin Zhou" },
+                    new SelfUIAvatar { PersonName = "Example User", Size = SelfUIControlSize.Large }));
                 break;
             case "empty-state":
                 var container = new Border();

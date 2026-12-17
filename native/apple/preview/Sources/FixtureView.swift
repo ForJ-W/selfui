@@ -107,7 +107,7 @@ final class PreviewState: ObservableObject {
     @Published fileprivate var signedIn = false
     @Published fileprivate var failure = false
     @Published var selected: Action?
-    @Published var input = "demo@example.test"
+    @Published var input = "name@example.com"
     @Published var checked = false
     @Published var demoText = ""
     @Published var demoActive = false
@@ -186,7 +186,9 @@ final class PreviewState: ObservableObject {
 
     init(_ target: PreviewTarget) {
         self.target = target
-        if target == .textarea { demoText = "这是可以编辑的演示笔记。" }
+        if target == .textarea { demoText = "本次更新优化了表单尺寸与深浅色主题对比度。" }
+        if target == .field { demoText = "workspace" }
+        if target == .toggle || target == .checkbox || target == .checkboxField { checked = true }
         if target == .chatMessageQueue {
             queued = [.init(id: "first", role: .user, content: "对比两个演示项目。"), .init(id: "second", role: .user, content: "列出工作区说明。")]
         }
@@ -499,22 +501,21 @@ struct FixtureView: View {
     }
 
     private var buttons: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PreviewFixtureHeading(platform: platform, title: "Button")
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    button("点击试试", .count, variant: .primary).frame(width: 96)
-                    button("重置", .reset).frame(width: 96)
-                }
-                .frame(height: 44)
-                Text("已点击 \(state.count) 次").font(.system(size: 18))
-                    .frame(height: 28, alignment: .leading)
-                HStack(spacing: 12) {
-                    button("Ghost", .ghost, variant: .ghost)
-                    button("Danger", .danger, variant: .danger)
-                    SelfUIButton("Disabled", isEnabled: false) {}
-                }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                button("主操作", .count, variant: .primary)
+                button("次操作", .reset)
+                button("幽灵按钮", .ghost, variant: .ghost)
+                button("危险操作", .danger, variant: .danger)
             }
+            HStack(spacing: 10) {
+                button("小尺寸", .count, size: .small)
+                button("大尺寸", .count, size: .large)
+                SelfUIButton("已禁用", isEnabled: false) {}
+            }
+            Text("当前：\(state.selected == .danger ? "danger" : state.selected == .ghost ? "ghost" : "primary")")
+                .font(.caption)
+                .foregroundStyle(theme.colors.muted)
         }
         .foregroundStyle(theme.colors.ink)
         .padding(24)
@@ -558,8 +559,8 @@ struct FixtureView: View {
         )
     }
 
-    func button(_ title: String, _ action: Action, variant: SelfUIButtonVariant = .secondary, enabled: Bool = true) -> some View {
-        SelfUIButton(title, variant: variant, isEnabled: enabled) { state.activate(action) }
+    func button(_ title: String, _ action: Action, variant: SelfUIButtonVariant = .secondary, size: SelfUIControlSize = .standard, enabled: Bool = true) -> some View {
+        SelfUIButton(title, variant: variant, size: size, isEnabled: enabled) { state.activate(action) }
             .background {
                 if enabled { Color.clear.modifier(TargetRegion(action: action)) }
             }
@@ -583,16 +584,11 @@ struct FixtureView: View {
 // Leave the first 96 points for the heading. The website crops that strip
 // on compact fixtures; the controls start at y=104 on both Apple renderers.
 struct PreviewFixtureHeading: View {
-    @Environment(\.selfUITheme) private var theme
     let platform: String
     let title: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("SELFUI / \(platform.uppercased())").font(.caption).foregroundStyle(theme.colors.muted)
-            Text(title).font(.system(size: 28, weight: .semibold)).lineLimit(1).accessibilityAddTraits(.isHeader)
-        }
-        .frame(height: 80, alignment: .topLeading)
+        EmptyView()
     }
 }
 

@@ -55,7 +55,15 @@ internal fun AuthLayoutFixture() {
 
 @Composable
 internal fun ExtendedCoreFixture(fixture: PreviewFixture) {
-    var text by remember { mutableStateOf(if (fixture == PreviewFixture.Textarea) "这是可以编辑的演示笔记。" else "") }
+    var text by remember {
+        mutableStateOf(
+            when (fixture) {
+                PreviewFixture.Textarea -> "本次更新优化了表单尺寸与深浅色主题对比度。"
+                PreviewFixture.Field -> "workspace"
+                else -> ""
+            },
+        )
+    }
     var active by remember { mutableStateOf(false) }
     var step by remember { mutableIntStateOf(1) }
     var loading by remember { mutableStateOf(SelfUILoadingState.LOADING) }
@@ -66,15 +74,16 @@ internal fun ExtendedCoreFixture(fixture: PreviewFixture) {
             Text("${text.length}/128")
         }
         PreviewFixture.Field -> {
-            SelfUIField(label = "项目代号", hint = "输入一个项目代号。", error = if (active && text.isBlank()) "项目代号不能为空。" else null, required = true) {
+            SelfUIField(label = "工作区名称", hint = "支持英文和中文", required = true) {
                 OutlinedTextField(text, update, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = editorOptions)
             }
-            SelfUIButton("本地校验", { active = true })
-            if (active && text.isNotBlank()) SelfUIBadge("校验通过", tone = SelfUITone.SUCCESS)
+            SelfUIField(label = "回调地址", error = "请输入独立的 HTTPS 回调路径") {
+                OutlinedTextField("not-a-url", {}, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = editorOptions)
+            }
         }
         PreviewFixture.SearchField -> {
             val names = listOf("Alpha", "Beta", "Gamma")
-            SelfUISearchField(text, update, placeholder = "搜索示例项目")
+            SelfUISearchField(text, update, placeholder = "搜索组件或工具")
             val matches = names.filter { it.contains(text, ignoreCase = true) }
             Text(if (matches.isEmpty()) "没有匹配结果" else matches.joinToString(" · "))
         }

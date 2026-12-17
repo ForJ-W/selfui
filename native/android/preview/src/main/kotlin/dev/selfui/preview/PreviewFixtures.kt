@@ -31,6 +31,7 @@ import dev.selfui.core.SelfUIAuthLayout
 import dev.selfui.core.SelfUIButton
 import dev.selfui.core.SelfUITextField
 import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUITokens
 
 internal enum class PreviewFixture(val id: String) {
@@ -152,23 +153,23 @@ internal fun PreviewContent(
 
 @Composable
 private fun ButtonFixture() {
-    var count by remember { mutableIntStateOf(0) }
+    var active by remember { mutableStateOf("primary / default") }
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("SELFUI / ANDROID", color = SelfUITokens.colorMuted, fontSize = 13.sp)
-        Text("Button", color = SelfUITokens.colorInk, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SelfUIButton(text = "点击试试", variant = SelfUIButtonVariant.PRIMARY, onClick = { count++ })
-            SelfUIButton(text = "重置", variant = SelfUIButtonVariant.SECONDARY, onClick = { count = 0 })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelfUIButton(text = "主操作", variant = SelfUIButtonVariant.PRIMARY, onClick = { active = "primary / default" })
+            SelfUIButton(text = "次操作", variant = SelfUIButtonVariant.SECONDARY, onClick = { active = "secondary / default" })
+            SelfUIButton(text = "幽灵按钮", variant = SelfUIButtonVariant.GHOST, onClick = { active = "ghost / default" })
+            SelfUIButton(text = "危险操作", variant = SelfUIButtonVariant.DANGER, onClick = { active = "danger / default" })
         }
-        Text("已点击 $count 次", color = SelfUITokens.colorInk, fontSize = 18.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SelfUIButton(text = "Ghost", variant = SelfUIButtonVariant.GHOST, onClick = { count++ })
-            SelfUIButton(text = "Danger", variant = SelfUIButtonVariant.DANGER, onClick = { count++ })
-            SelfUIButton(text = "Disabled", enabled = false, onClick = {})
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelfUIButton(text = "小尺寸", size = SelfUIControlSize.SMALL, onClick = { active = "secondary / small" })
+            SelfUIButton(text = "大尺寸", size = SelfUIControlSize.LARGE, onClick = { active = "secondary / large" })
+            SelfUIButton(text = "已禁用", enabled = false, onClick = {})
         }
+        Text("当前：$active", color = SelfUITokens.colorMuted, fontSize = 13.sp)
     }
 }
 

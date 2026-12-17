@@ -177,7 +177,7 @@ internal object SnapshotExporter {
         val bgG = (bg shr 8) and 0xFF
         val bgB = bg and 0xFF
         val rowPixels = IntArray(SnapshotWidth)
-        var lastRow = 180
+        var lastRow = 120
         for (y in SnapshotHeight - 1 downTo 0) {
             bitmap.getPixels(rowPixels, 0, SnapshotWidth, 0, y, SnapshotWidth, 1)
             var hasInk = false
@@ -195,7 +195,7 @@ internal object SnapshotExporter {
                 break
             }
         }
-        return (lastRow + 42).coerceIn(240, SnapshotHeight)
+        return (lastRow + 42).coerceIn(160, SnapshotHeight)
     }
 
     private fun isoNow(): String {

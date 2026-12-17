@@ -26,25 +26,50 @@ extension FixtureView {
         section(coreTitle) {
             switch state.target {
             case .input:
-                field(.input, text: $state.input, label: "邮箱", description: "演示输入，不会发送邮件。")
-                SelfUITextField(text: .constant("随演示生成"), label: "只读字段", isReadOnly: true)
+                field(.input, text: $state.input, label: "邮箱", description: "不会向外部服务发送数据")
+                SelfUITextField(text: .constant("只读示例"), label: "禁用状态", isEnabled: false, isReadOnly: true)
             case .toggle:
-                SelfUISwitch(isOn: $state.checked, label: "启用通知", description: "只影响当前预览会话。")
+                SelfUISwitch(isOn: $state.checked, label: "自动保存")
                     .modifier(TargetRegion(action: .switchValue))
-                Text(state.checked ? "通知已启用" : "通知已关闭")
+                SelfUISwitch(isOn: .constant(true), label: "发送使用统计")
+                SelfUISwitch(isOn: .constant(false), label: "保持登录", isEnabled: false)
+                Text("状态：\(state.checked ? "已开启" : "已关闭")").font(.caption).foregroundStyle(theme.colors.muted)
             case .checkbox:
-                SelfUICheckbox(isOn: $state.checked, label: "选中项目").modifier(TargetRegion(action: .switchValue))
-                SelfUICheckbox(isOn: .constant(true), label: "不可修改", isEnabled: false)
+                SelfUICheckbox(isOn: $state.checked, label: "启用通知").modifier(TargetRegion(action: .switchValue))
+                SelfUICheckbox(isOn: .constant(true), label: "全选部分项目", isEnabled: false)
+                Text("checked：\(state.checked ? "true" : "false")").font(.caption).foregroundStyle(theme.colors.muted)
             case .checkboxField:
-                SelfUICheckboxField(isOn: $state.checked, label: "接受演示条款", description: "此选择仅保留在当前会话。")
+                SelfUICheckboxField(isOn: $state.checked, label: "启用发布前检查", description: "在生成正式产物前自动执行版本与依赖校验。")
                     .modifier(TargetRegion(action: .switchValue))
-                SelfUICheckboxField(isOn: .constant(true), label: "不可修改", isEnabled: false)
             case .badge:
-                HStack(spacing: 8) { SelfUIBadge("就绪", tone: .success); SelfUIBadge("待确认", tone: .warning); SelfUIBadge("失败", tone: .danger) }
+                HStack(spacing: 8) {
+                    SelfUIBadge("默认", tone: .neutral)
+                    SelfUIBadge("信息", tone: .info)
+                    SelfUIBadge("成功", tone: .success)
+                    SelfUIBadge("警告", tone: .warning)
+                    SelfUIBadge("失败", tone: .danger)
+                }
             case .tag:
-                HStack(spacing: 8) { SelfUITag("设计系统"); SelfUITag("原生", tone: .info) }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        SelfUITag("设计系统", tone: .info)
+                        SelfUITag("前端", tone: .neutral)
+                        SelfUITag("可用", tone: .success)
+                    }
+                    HStack(spacing: 8) {
+                        SelfUITag("默认", tone: .neutral)
+                        SelfUITag("信息", tone: .info)
+                        SelfUITag("成功", tone: .success)
+                        SelfUITag("警告", tone: .warning)
+                        SelfUITag("危险", tone: .danger)
+                    }
+                }
             case .avatar:
-                HStack(spacing: 12) { SelfUIAvatar(name: "Ada Chen"); SelfUIAvatar(name: "Lin Zhou", size: .large) }
+                HStack(spacing: 12) {
+                    SelfUIAvatar(name: "Ada Chen", size: .small)
+                    SelfUIAvatar(name: "Lin Zhou")
+                    SelfUIAvatar(name: "Example User", size: .large)
+                }
             case .emptyState:
                 SelfUIEmptyState(title: state.checked ? "已载入示例" : "暂无项目",
                     message: state.checked ? "这是当前会话的示例项目。" : "可以载入一条本地演示数据。")
@@ -170,15 +195,15 @@ extension FixtureView {
                 .modifier(TargetRegion(action: .demoEdit))
             Text("\(state.demoText.utf16.count)/128")
         case .field:
-            let empty = state.demoText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            SelfUIField(label: "项目代号", hint: "输入一个项目代号。", error: state.demoActive && empty ? "项目代号不能为空。" : nil, isRequired: true) {
-                TextField("项目代号", text: $state.demoText).textFieldStyle(.roundedBorder)
+            SelfUIField(label: "工作区名称", hint: "支持英文和中文", isRequired: true) {
+                TextField("工作区名称", text: $state.demoText).textFieldStyle(.roundedBorder)
                     .modifier(TargetRegion(action: .demoEdit))
             }
-            button("本地校验", .toggleDemo)
-            if state.demoActive && !empty { SelfUIBadge("校验通过", tone: .success) }
+            SelfUIField(label: "回调地址", error: "请输入独立的 HTTPS 回调路径") {
+                TextField("回调地址", text: .constant("not-a-url")).textFieldStyle(.roundedBorder)
+            }
         case .searchField:
-            SelfUISearchField(text: $state.demoText, placeholder: "搜索示例项目")
+            SelfUISearchField(text: $state.demoText, placeholder: "搜索组件或工具")
             let names = ["Alpha", "Beta", "Gamma"].filter { state.demoText.isEmpty || $0.localizedCaseInsensitiveContains(state.demoText) }
             Text(names.isEmpty ? "没有匹配结果" : names.joined(separator: " · "))
         case .card:
@@ -251,6 +276,8 @@ extension FixtureView {
     @ViewBuilder
     var navigationDemo: some View {
         let title = state.demoChoice == "alpha" ? "概览" : "详情"
+        let segmentedTitle = state.demoChoice == "beta" ? "代码" : state.demoChoice == "gamma" ? "属性" : "概览"
+        let segmentedItems: [SelfUITabItem] = [.init("alpha", label: "概览"), .init("beta", label: "代码"), .init("gamma", label: "属性")]
         let tabs: [SelfUITabItem] = [.init("alpha", label: "概览"), .init("beta", label: "详情")]
         switch state.target {
         case .checkboxGroup:
@@ -259,8 +286,9 @@ extension FixtureView {
             ], selectedValues: $state.demoChecks)
             Text("已选择 \(state.demoChecks.count) 项")
         case .breadcrumbs:
-            SelfUIBreadcrumbs(items: [.init("工作区", action: { state.activate(.firstChoice) }), .init(state.demoChoice == "alpha" ? "项目列表" : "项目详情")])
-            button("打开演示项目", .secondChoice)
+            SelfUIBreadcrumbs(items: state.demoActive
+                ? [.init("工作区")]
+                : [.init("工作区", action: { state.activate(.toggleDemo) }), .init("设计系统", action: { state.activate(.toggleDemo) }), .init("基础组件")])
         case .pagination:
             SelfUIPagination(page: state.demoPage, pageCount: 3, onPrevious: { state.activate(.previousPage) }, onNext: { state.activate(.nextPage) })
             Text("第 \(state.demoPage) 页：演示项目 \(["Alpha", "Beta", "Gamma"][state.demoPage - 1])")
@@ -271,9 +299,8 @@ extension FixtureView {
             ], expansion: $state.demoNavExpanded, onSelect: { state.demoChoice = $0.id })
             Text("当前：\(title)")
         case .segmentedControl:
-            Text("显示模式")
-            SelfUISegmentedControl(items: tabs, selection: $state.demoChoice)
-            Text("当前：\(title)")
+            SelfUISegmentedControl(items: segmentedItems, selection: $state.demoChoice)
+            Text("当前：\(segmentedTitle)").font(.caption).foregroundStyle(theme.colors.muted)
         case .tabs:
             SelfUITabs(items: tabs + [.init("locked", label: "不可选", isDisabled: true)], selection: $state.demoChoice) { id in
                 AnyView(Text("\(id == "alpha" ? "概览" : "详情") · 演示数据"))

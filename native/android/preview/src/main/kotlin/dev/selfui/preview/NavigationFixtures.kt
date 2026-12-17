@@ -44,8 +44,16 @@ internal fun NavigationFixture(fixture: PreviewFixture) {
             Text("已选择 ${checked.size} 项")
         }
         PreviewFixture.Breadcrumbs -> {
-            SelfUIBreadcrumbs(listOf(SelfUIBreadcrumbItem("工作区") { value = "alpha" }, SelfUIBreadcrumbItem(if (value == "alpha") "项目列表" else "项目详情")))
-            SelfUIButton("打开演示项目", { value = "beta" })
+            val crumbItems = if (active) {
+                listOf(SelfUIBreadcrumbItem("工作区"))
+            } else {
+                listOf(
+                    SelfUIBreadcrumbItem("工作区") { active = true },
+                    SelfUIBreadcrumbItem("设计系统") { active = true },
+                    SelfUIBreadcrumbItem("基础组件"),
+                )
+            }
+            SelfUIBreadcrumbs(crumbItems)
         }
         PreviewFixture.Pagination -> {
             SelfUIPagination(page, 3, { page = it })
@@ -61,8 +69,18 @@ internal fun NavigationFixture(fixture: PreviewFixture) {
             Text("当前：$section")
         }
         PreviewFixture.SegmentedControl -> {
-            SelfUISegmentedControl(value, { value = it }, options, label = "显示模式")
-            Text("当前：$section")
+            val segmentedOptions = listOf(
+                SelfUITabItem("alpha", "概览"),
+                SelfUITabItem("beta", "代码"),
+                SelfUITabItem("gamma", "属性"),
+            )
+            val segmentedLabel = when (value) {
+                "beta" -> "代码"
+                "gamma" -> "属性"
+                else -> "概览"
+            }
+            SelfUISegmentedControl(value, { value = it }, segmentedOptions, label = "显示模式")
+            Text("当前：$segmentedLabel")
         }
         PreviewFixture.Tabs -> SelfUITabs(value, { value = it }, options + SelfUITabItem("locked", "不可选", disabled = true)) {
             Text("$section · 演示数据")

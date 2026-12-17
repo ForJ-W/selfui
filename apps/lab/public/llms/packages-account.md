@@ -1,6 +1,6 @@
 # 账户组件 (`@selfui/account`)
 
-> Package: `@selfui/account@1.1.40` · Capabilities: 4 (3 components, 1 hooks/utilities) · Exports: `@selfui/account`, `@selfui/account/styles.css`
+> Package: `@selfui/account@1.1.41` · Capabilities: 4 (3 components, 1 hooks/utilities) · Exports: `@selfui/account`, `@selfui/account/styles.css`
 
 账户表单与安全弹层。
 

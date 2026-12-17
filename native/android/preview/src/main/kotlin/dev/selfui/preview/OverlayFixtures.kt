@@ -25,15 +25,19 @@ internal fun OverlayFixture(fixture: PreviewFixture) {
     var status by remember { mutableStateOf("") }
     when (fixture) {
         PreviewFixture.Select -> {
-            val options = listOf(SelfUISelectOption("design", "设计"), SelfUISelectOption("build", "研发"), SelfUISelectOption("release", "发布"))
-            var selected by remember { mutableStateOf<String?>(null) }
-            SelfUISelect(selected, options, { selected = it }, label = "团队", description = "选择只保存在当前预览。")
-            Text("当前团队：${options.firstOrNull { it.value == selected }?.label ?: "尚未选择"}")
+            val options = listOf(SelfUISelectOption("fast", "优先速度"), SelfUISelectOption("balanced", "均衡"), SelfUISelectOption("safe", "优先安全"))
+            var selected by remember { mutableStateOf<String?>("balanced") }
+            SelfUISelect(selected, options, { selected = it }, label = "运行策略")
+            Text("当前值：${selected ?: "balanced"}")
         }
         PreviewFixture.DateField -> {
-            var date by remember { mutableStateOf<Long?>(Instant.parse("2026-12-03T00:00:00Z").toEpochMilli()) }
-            SelfUIDateField(date, { date = it }, label = "发布日")
-            Text("已选日期：${date?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate() } ?: "无"}")
+            var date by remember { mutableStateOf<Long?>(Instant.parse("2026-10-15T00:00:00Z").toEpochMilli()) }
+            SelfUIDateField(date, { date = it }, label = "开始日期")
+            val formatted = date?.let {
+                val local = Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()
+                "已选择 ${local.year} 年 ${local.monthValue} 月 ${local.dayOfMonth} 日"
+            } ?: "尚未选择日期"
+            Text(formatted)
         }
         PreviewFixture.Dialog -> {
             fun dismiss() { open = false; status = "已关闭详情" }

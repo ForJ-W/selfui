@@ -38,7 +38,6 @@ internal sealed partial class PreviewScene
     private Hit? pressed;
     private FrameworkElement? editor;
     private Action? enterAction;
-    private int counter;
     private SelfUITextField? username;
     private SelfUIPasswordInput? password;
     private SelfUITextField? visiblePassword;
@@ -79,9 +78,9 @@ internal sealed partial class PreviewScene
     private void HitArea(Func<FrameworkElement?> target, Action action, Func<bool>? allowed = null) =>
         targets.Add(new Hit(target, action, allowed ?? (() => true)));
 
-    private SelfUIButton Button(string caption, Action action, SelfUIButtonVariant variant = SelfUIButtonVariant.Secondary, bool enabled = true)
+    private SelfUIButton Button(string caption, Action action, SelfUIButtonVariant variant = SelfUIButtonVariant.Secondary, bool enabled = true, SelfUIControlSize size = SelfUIControlSize.Default)
     {
-        var button = new SelfUIButton { Text = caption, Variant = variant, IsEnabled = enabled, HorizontalAlignment = HorizontalAlignment.Left };
+        var button = new SelfUIButton { Text = caption, Variant = variant, Size = size, IsEnabled = enabled, HorizontalAlignment = HorizontalAlignment.Left };
         button.Clicked += (_, _) => action();
         HitArea(() => button, action, () => button.IsEnabled);
         return button;
@@ -90,24 +89,21 @@ internal sealed partial class PreviewScene
     private void ButtonFixture()
     {
         var panel = new StackPanel { Spacing = 12, Padding = new Thickness(24) };
-        var kicker = Text("SELFUI / WINDOWS", 13);
-        kicker.Foreground = SelfUITheme.Current.Colors.MutedBrush;
-        panel.Children.Add(kicker);
-        var heading = Text("Button", 28);
-        heading.FontWeight = FontWeights.SemiBold;
-        panel.Children.Add(heading);
-        var count = Text("已点击 0 次", 18);
-        void Update(int value) { counter = value; count.Text = $"已点击 {counter} 次"; }
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        row.Children.Add(Button("点击试试", () => Update(counter + 1), SelfUIButtonVariant.Primary));
-        row.Children.Add(Button("重置", () => Update(0)));
+        var active = Text("当前：primary / default", 13);
+        active.Foreground = SelfUITheme.Current.Colors.MutedBrush;
+        void Select(string variant, string size = "default") => active.Text = $"当前：{variant} / {size}";
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        row.Children.Add(Button("主操作", () => Select("primary"), SelfUIButtonVariant.Primary));
+        row.Children.Add(Button("次操作", () => Select("secondary")));
+        row.Children.Add(Button("幽灵按钮", () => Select("ghost"), SelfUIButtonVariant.Ghost));
+        row.Children.Add(Button("危险操作", () => Select("danger"), SelfUIButtonVariant.Danger));
         panel.Children.Add(row);
-        panel.Children.Add(count);
-        var variants = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        variants.Children.Add(Button("Ghost", () => Update(counter + 1), SelfUIButtonVariant.Ghost));
-        variants.Children.Add(Button("Danger", () => Update(counter + 1), SelfUIButtonVariant.Danger));
-        variants.Children.Add(Button("Disabled", () => { }, enabled: false));
-        panel.Children.Add(variants);
+        var sizes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        sizes.Children.Add(Button("小尺寸", () => Select("secondary", "small"), size: SelfUIControlSize.Small));
+        sizes.Children.Add(Button("大尺寸", () => Select("secondary", "large"), size: SelfUIControlSize.Large));
+        sizes.Children.Add(Button("已禁用", () => { }, enabled: false));
+        panel.Children.Add(sizes);
+        panel.Children.Add(active);
         Root.Child = panel;
     }
 

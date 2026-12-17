@@ -221,29 +221,80 @@ struct SelfUIConfinedOptions<Options: View>: View {
 }
 
 struct SelfUIConfinedSelect: View {
+    @Environment(\.selfUITheme) private var theme
+    @State private var isOpen = false
     let label: String
     let options: [SelfUISelectOption]
     @Binding var selection: String?
-    var placeholder = "请选择"
+    let placeholder: String
+    let compact: Bool
+
+    init(
+        label: String,
+        options: [SelfUISelectOption],
+        selection: Binding<String?>,
+        placeholder: String = "请选择",
+        compact: Bool = false
+    ) {
+        self.label = label
+        self.options = options
+        _selection = selection
+        self.placeholder = placeholder
+        self.compact = compact
+    }
 
     var body: some View {
         let selectedLabel = options.first(where: { $0.id == selection })?.label ?? placeholder
-        SelfUIConfinedOptions(id: "select:\(label)", title: "\(label)：\(selectedLabel)") { isOpen in
-            ForEach(options) { option in
-                Button {
-                    selection = option.id
-                    isOpen.wrappedValue = false
-                } label: {
-                    if option.id == selection { Label(option.label, systemImage: "checkmark") }
-                    else { Text(option.label) }
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if !compact && !label.isEmpty {
+                Text(label)
+                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                    .foregroundStyle(theme.colors.ink)
+            }
+            Button(action: { isOpen.toggle() }) {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    Text(selectedLabel)
+                        .font(.system(size: SelfUITokens.Typography.ui))
+                        .foregroundStyle(selection == nil ? theme.colors.muted : theme.colors.ink)
+                        .lineLimit(1)
+                    if !compact { Spacer(minLength: SelfUITokens.Spacing.sm) }
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(theme.colors.muted)
                 }
-                .buttonStyle(.bordered)
-                .frame(minHeight: SelfUITokens.Size.touchTarget, alignment: .leading)
-                .disabled(option.isDisabled)
-                .selfUIPreviewAction("option:\(label):\(option.id)", enabled: !option.isDisabled) {
-                    selection = option.id
-                    isOpen.wrappedValue = false
+                .padding(.horizontal, 12)
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 36 : SelfUITokens.Size.controlDefault, alignment: .leading)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
                 }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label.isEmpty ? selectedLabel : label)
+            .accessibilityValue(isOpen ? "已展开" : "已收起")
+            .selfUIPreviewAction("options:select:\(label)") { isOpen.toggle() }
+            if isOpen {
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                    ForEach(options) { option in
+                        Button {
+                            selection = option.id
+                            isOpen = false
+                        } label: {
+                            if option.id == selection { Label(option.label, systemImage: "checkmark") }
+                            else { Text(option.label) }
+                        }
+                        .buttonStyle(.bordered)
+                        .frame(minHeight: SelfUITokens.Size.touchTarget, alignment: .leading)
+                        .disabled(option.isDisabled)
+                        .selfUIPreviewAction("option:\(label):\(option.id)", enabled: !option.isDisabled) {
+                            selection = option.id
+                            isOpen = false
+                        }
+                    }
+                }
+                .padding(SelfUITokens.Spacing.sm)
+                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
             }
         }
     }
@@ -255,52 +306,88 @@ struct SelfUIConfinedDatePicker: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.selfUITheme) private var theme
     @State private var shownMonth: Date?
+    @State private var isOpen = false
     let label: String
     @Binding var value: Date
 
     private var start: Date { calendar.dateInterval(of: .month, for: shownMonth ?? value)?.start ?? value }
     private var offset: Int { (calendar.component(.weekday, from: start) - calendar.firstWeekday + 7) % 7 }
     private var dayCount: Int { calendar.range(of: .day, in: .month, for: start)?.count ?? 1 }
+    private var formattedDate: String {
+        let components = calendar.dateComponents([.year, .month, .day], from: value)
+        return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
+    }
 
     var body: some View {
-        SelfUIConfinedOptions(id: "date:\(label)", title: "\(label)：\(value.formatted(date: .abbreviated, time: .omitted))",
-            systemImage: "calendar") { open in
-                HStack {
-                    Button("上个月") { shift(by: -1) }.buttonStyle(.bordered)
-                        .selfUIPreviewAction("date:previous-month") { shift(by: -1) }
-                    Spacer(minLength: 0)
-                    Text(start.formatted(.dateTime.year().month(.wide))).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    Button("下个月") { shift(by: 1) }.buttonStyle(.bordered)
-                        .selfUIPreviewAction("date:next-month") { shift(by: 1) }
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if !label.isEmpty {
+                Text(label)
+                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                    .foregroundStyle(theme.colors.ink)
+            }
+            Button(action: { isOpen.toggle() }) {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    Text(formattedDate)
+                        .font(.system(size: SelfUITokens.Typography.ui))
+                        .foregroundStyle(theme.colors.ink)
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    Image(systemName: "calendar")
+                        .font(.system(size: 13))
+                        .foregroundStyle(theme.colors.muted)
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
-                    ForEach(0..<7) { index in
-                        Text(calendar.veryShortStandaloneWeekdaySymbols[(calendar.firstWeekday - 1 + index) % 7])
-                            .font(.caption).foregroundStyle(theme.colors.muted)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.controlDefault, alignment: .leading)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? "已展开" : "已收起")
+            .selfUIPreviewAction("options:date:\(label)") { isOpen.toggle() }
+            if isOpen {
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                    HStack {
+                        Button("上个月") { shift(by: -1) }.buttonStyle(.bordered)
+                            .selfUIPreviewAction("date:previous-month") { shift(by: -1) }
+                        Spacer(minLength: 0)
+                        Text(start.formatted(.dateTime.year().month(.wide))).accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 0)
+                        Button("下个月") { shift(by: 1) }.buttonStyle(.bordered)
+                            .selfUIPreviewAction("date:next-month") { shift(by: 1) }
                     }
-                    ForEach(0..<(offset + dayCount)) { cell in
-                        if cell < offset {
-                            Color.clear.frame(height: SelfUITokens.Size.touchTarget).accessibilityHidden(true)
-                        } else if let day = calendar.date(byAdding: .day, value: cell - offset, to: start) {
-                            let selected = calendar.isDate(day, inSameDayAs: value)
-                            SelfUIButton(String(calendar.component(.day, from: day)), variant: selected ? .primary : .ghost) {
-                                value = day
-                                shownMonth = nil
-                                open.wrappedValue = false
-                            }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {
+                        ForEach(0..<7) { index in
+                            Text(calendar.veryShortStandaloneWeekdaySymbols[(calendar.firstWeekday - 1 + index) % 7])
+                                .font(.caption).foregroundStyle(theme.colors.muted)
+                        }
+                        ForEach(0..<(offset + dayCount)) { cell in
+                            if cell < offset {
+                                Color.clear.frame(height: SelfUITokens.Size.touchTarget).accessibilityHidden(true)
+                            } else if let day = calendar.date(byAdding: .day, value: cell - offset, to: start) {
+                                let selected = calendar.isDate(day, inSameDayAs: value)
+                                SelfUIButton(String(calendar.component(.day, from: day)), variant: selected ? .primary : .ghost) {
+                                    value = day
+                                    shownMonth = nil
+                                    isOpen = false
+                                }
                                 .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.touchTarget)
                                 .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
                                 .accessibilityAddTraits(selected ? .isSelected : [])
                                 .selfUIPreviewAction("date:day:\(cell)") {
                                     value = day
                                     shownMonth = nil
-                                    open.wrappedValue = false
+                                    isOpen = false
                                 }
+                            }
                         }
                     }
                 }
+                .padding(SelfUITokens.Spacing.sm)
+                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
             }
+        }
     }
 
     private func shift(by months: Int) {

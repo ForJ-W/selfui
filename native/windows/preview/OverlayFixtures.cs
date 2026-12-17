@@ -11,16 +11,20 @@ internal sealed partial class PreviewScene
         switch (fixture)
         {
             case "select":
-                var options = new List<SelfUISelectOption> { new("design", "设计"), new("build", "研发"), new("release", "发布") };
-                var select = new SelfUISelect { Label = "团队", Description = "选择只保存在当前预览。", Options = options };
-                status.Text = "当前团队：尚未选择";
-                select.ValueChanged += (_, _) => status.Text = $"当前团队：{options.Find(option => option.Value == select.SelectedValue)?.Label ?? "尚未选择"}";
+                var options = new List<SelfUISelectOption> { new("fast", "优先速度"), new("balanced", "均衡"), new("safe", "优先安全") };
+                var select = new SelfUISelect { Label = "运行策略", SelectedValue = "balanced", Options = options };
+                status.Text = "当前值：balanced";
+                select.ValueChanged += (_, _) => status.Text = $"当前值：{select.SelectedValue ?? "balanced"}";
                 HitArea(() => Descendant<ComboBox>(select), () => { if (Descendant<ComboBox>(select) is { } control) OpenAnchored(control, () => control.IsDropDownOpen = true); });
                 panel.Children.Add(select);
                 break;
             case "date-field":
-                var date = new SelfUIDateField { Label = "发布日", Value = new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero) };
-                void UpdateDate() => status.Text = $"已选日期：{date.Value:yyyy-MM-dd}";
+                var date = new SelfUIDateField { Label = "开始日期", Value = new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero) };
+                void UpdateDate()
+                {
+                    var picked = date.Value;
+                    status.Text = picked is null ? "尚未选择日期" : $"已选择 {picked.Value:yyyy} 年 {picked.Value.Month} 月 {picked.Value.Day} 日";
+                }
                 date.ValueChanged += (_, _) => UpdateDate();
                 UpdateDate();
                 HitArea(() => Descendant<CalendarDatePicker>(date), () => { if (Descendant<CalendarDatePicker>(date) is { } control) OpenAnchored(control, () => control.IsCalendarOpen = true); });

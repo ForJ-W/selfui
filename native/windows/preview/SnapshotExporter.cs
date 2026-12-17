@@ -183,7 +183,7 @@ internal static class SnapshotExporter
                 break;
             }
         }
-        return Math.Clamp(lastContentRow + 28, 160, sceneHeight);
+        return Math.Clamp(lastContentRow + 28, 88, sceneHeight);
     }
 
     private static async Task SavePngAsync(string path, byte[] bgraPixels, int width, int height)

@@ -35,7 +35,7 @@ internal sealed partial class PreviewScene
         switch (fixture)
         {
             case "textarea":
-                var notes = new SelfUITextarea { Label = "发布说明", Value = "这是可以编辑的演示笔记。", PlaceholderText = "输入说明" };
+                var notes = new SelfUITextarea { Label = "发布说明", Value = "本次更新优化了表单尺寸与深浅色主题对比度。", PlaceholderText = "输入说明" };
                 var length = Text($"{notes.Value.Length}/128");
                 notes.ValueChanged += (_, _) => length.Text = $"{notes.Value.Length}/128";
                 HitArea(() => Descendant<TextBox>(notes), () => Focus(Descendant<TextBox>(notes)));
@@ -45,26 +45,31 @@ internal sealed partial class PreviewScene
                 break;
             case "field":
                 var validated = false;
-                var value = "";
+                var value = "workspace";
                 SelfUIField? labelled = null;
+                var errorField = new SelfUIField
+                {
+                    Label = "回调地址",
+                    Error = "请输入独立的 HTTPS 回调路径",
+                    Child = new TextBox { Text = "not-a-url" },
+                };
                 void Field()
                 {
                     var input = new TextBox { Text = value, MaxLength = 128 };
                     input.TextChanged += (_, _) => value = input.Text;
                     labelled = new SelfUIField
                     {
-                        Label = "项目代号", Hint = validated && value.Length > 0 ? "校验通过" : "输入一个项目代号。",
-                        Error = validated && string.IsNullOrWhiteSpace(value) ? "项目代号不能为空。" : null, Required = true, Child = input,
+                        Label = "工作区名称", Hint = validated && value.Length > 0 ? "校验通过" : "支持英文和中文",
+                        Error = validated && string.IsNullOrWhiteSpace(value) ? "工作区名称不能为空。" : null, Required = true, Child = input,
                     };
                     editor = null;
-                    local.Child = labelled;
+                    local.Child = new StackPanel { Spacing = 12, Children = { labelled, errorField } };
                 }
                 Field();
                 HitArea(() => Descendant<TextBox>(labelled), () => Focus(Descendant<TextBox>(labelled)));
-                panel.Children.Add(Button("本地校验", () => { validated = true; Field(); }));
                 break;
             case "search-field":
-                var search = new SelfUISearchField { PlaceholderText = "搜索示例项目" };
+                var search = new SelfUISearchField { PlaceholderText = "搜索组件或工具" };
                 var results = Text("Alpha · Beta · Gamma");
                 search.ValueChanged += (_, _) =>
                 {

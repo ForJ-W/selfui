@@ -170,7 +170,7 @@ private func cropVertical(_ image: CGImage, fixture: String) -> CGImage {
     let bgB = Int(bytes[0])
     let bgG = Int(bytes[1])
     let bgR = Int(bytes[2])
-    var lastRow = 120
+    var lastRow = 48
     for y in stride(from: height - 1, through: 0, by: -1) {
         let rowOffset = y * width * 4
         var hasInk = false
@@ -185,7 +185,7 @@ private func cropVertical(_ image: CGImage, fixture: String) -> CGImage {
         }
         if hasInk { lastRow = y; break }
     }
-    let cropHeight = min(height, max(160, lastRow + 28))
+    let cropHeight = min(height, max(88, lastRow + 28))
     return image.cropping(to: CGRect(x: 0, y: 0, width: width, height: cropHeight)) ?? image
 }
 
@@ -246,7 +246,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.40"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.41"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -393,7 +393,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.40"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.41"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc

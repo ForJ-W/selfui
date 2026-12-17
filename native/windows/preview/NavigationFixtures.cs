@@ -39,13 +39,23 @@ internal sealed partial class PreviewScene
                 break;
             case "breadcrumbs":
                 SelfUIBreadcrumbs? breadcrumbs = null;
-                void Crumb(bool details) => local.Child = breadcrumbs = new SelfUIBreadcrumbs
+                void Crumb(bool root)
                 {
-                    Items = { new("工作区", () => Crumb(false)), new(details ? "项目详情" : "项目列表") },
-                };
+                    var next = new SelfUIBreadcrumbs();
+                    if (root)
+                    {
+                        next.Items.Add(new("工作区"));
+                    }
+                    else
+                    {
+                        next.Items.Add(new("工作区", () => Crumb(true)));
+                        next.Items.Add(new("设计系统", () => Crumb(true)));
+                        next.Items.Add(new("基础组件"));
+                    }
+                    local.Child = breadcrumbs = next;
+                }
                 Crumb(false);
-                HitArea(() => Descendant<HyperlinkButton>(breadcrumbs), () => Crumb(false));
-                panel.Children.Add(Button("打开演示项目", () => Crumb(true)));
+                HitArea(() => Descendant<HyperlinkButton>(breadcrumbs), () => Crumb(true));
                 return;
             case "pagination":
                 SelfUIPagination? paginator = null;
@@ -71,9 +81,9 @@ internal sealed partial class PreviewScene
                 local.Child = nav;
                 break;
             case "segmented-control":
-                var segmented = new SelfUISegmentedControl { SelectedValue = "alpha", Label = "显示模式", Options = { new("alpha", "概览"), new("beta", "详情") } };
+                var segmented = new SelfUISegmentedControl { SelectedValue = "alpha", Label = "显示模式", Options = { new("alpha", "概览"), new("beta", "代码"), new("gamma", "属性") } };
                 status.Text = "当前：概览";
-                segmented.ValueChanged += (_, _) => { if (segmented.SelectedValue is "alpha" or "beta") status.Text = $"当前：{(segmented.SelectedValue == "alpha" ? "概览" : "详情")}"; };
+                segmented.ValueChanged += (_, _) => status.Text = $"当前：{(segmented.SelectedValue switch { "beta" => "代码", "gamma" => "属性", _ => "概览" })}";
                 for (var i = 0; i < segmented.Options.Count; i++)
                 {
                     var index = i;

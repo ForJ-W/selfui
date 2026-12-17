@@ -16,8 +16,6 @@ struct NativeFixturePage<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("SELFUI / \(platform.uppercased())").font(.caption).foregroundStyle(theme.colors.muted)
-            Text(title).font(.system(size: 28, weight: .semibold)).accessibilityAddTraits(.isHeader)
             content
         }
         .foregroundStyle(theme.colors.ink)
@@ -47,8 +45,8 @@ struct InteractiveControlFixture: View {
     let target: PreviewTarget
     let platform: String
 
-    @State private var selected: String? = "alpha"
-    @State private var date = Date(timeIntervalSince1970: 1_772_496_000)
+    @State private var selected: String? = "balanced"
+    @State private var date = ISO8601DateFormatter().date(from: "2026-10-15T12:00:00Z") ?? Date()
     @State private var isPinned = false
     @State private var isOpen = false
     @State private var values: [String: String] = [:]
@@ -56,8 +54,9 @@ struct InteractiveControlFixture: View {
     @State private var error: String?
 
     private let options: [SelfUISelectOption] = [
-        .init("alpha", label: "项目 Alpha"), .init("beta", label: "项目 Beta"),
-        .init("archived", label: "已归档项目", isDisabled: true),
+        .init("fast", label: "优先速度"),
+        .init("balanced", label: "均衡"),
+        .init("safe", label: "优先安全"),
     ]
     private let fields: [SelfUIFormField] = [
         .init(name: "name", label: "项目名称", isRequired: true, placeholder: "例如：演示项目"),
@@ -84,11 +83,12 @@ struct InteractiveControlFixture: View {
             NativeFixturePage(platform, title) {
                 switch target {
                 case .select:
-                    SelfUISelect(label: "项目", options: options, selection: $selected)
-                    Text("当前选择：\(options.first(where: { $0.id == selected })?.label ?? "无")")
+                    SelfUISelect(label: "运行策略", options: options, selection: $selected)
+                    Text("当前值：\(selected ?? "balanced")")
                 case .dateField:
-                    SelfUIDateField(label: "发布日", value: $date)
-                    Text("当前日期：\(date.formatted(date: .long, time: .omitted))")
+                    SelfUIDateField(label: "开始日期", value: $date)
+                    let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+                    Text("已选择 \(c.year ?? 2026) 年 \(c.month ?? 10) 月 \(c.day ?? 15) 日")
                 case .actionMenu:
                     SelfUIActionMenu(label: "项目操作", items: [
                         .init(label: "常用操作", kind: .label),
