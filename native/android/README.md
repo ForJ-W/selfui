@@ -45,7 +45,7 @@ To export offline Light/Dark PNG snapshots and `manifest-fragment.json` from an
 attached device or emulator and merge them into the static Lab:
 
 ```powershell
-adb shell am start -n dev.selfui.preview.live/dev.selfui.preview.PreviewActivity --ez exportSnapshots true --es snapshotVersion 1.1.35
+adb shell am start -n dev.selfui.preview.live/dev.selfui.preview.PreviewActivity --ez exportSnapshots true --es snapshotVersion 1.1.36
 adb pull /sdcard/Android/data/dev.selfui.preview.live/files/selfui-snapshots apps/lab/public/native-previews/android
 npm run native:snapshots:merge
 npm run native:snapshots:check

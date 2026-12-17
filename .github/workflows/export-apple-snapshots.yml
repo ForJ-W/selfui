@@ -21,7 +21,7 @@ permissions:
 jobs:
   export-apple-snapshots:
     runs-on: macos-15-intel
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -140,7 +140,7 @@ jobs:
 
           WAITED=0
           LAST_PROGRESS=""
-          while [ "$WAITED" -lt 360 ]; do
+          while [ "$WAITED" -lt 600 ]; do
             if [ -f "$OUT_DIR/ios/progress.txt" ]; then
               CUR_PROGRESS="$(cat "$OUT_DIR/ios/progress.txt" 2>/dev/null || true)"
               if [ -n "$CUR_PROGRESS" ] && [ "$CUR_PROGRESS" != "$LAST_PROGRESS" ]; then
@@ -161,7 +161,18 @@ jobs:
 
           test -f "$OUT_DIR/ios/export-done.txt"
           test -f "$OUT_DIR/ios/manifest-fragment.json"
-          rm -f "$OUT_DIR/ios/export-done.txt" "$OUT_DIR/ios/progress.txt"
+          test -f "$OUT_DIR/ios/export-report.json"
+          OUT_DIR="$OUT_DIR" node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const report = JSON.parse(fs.readFileSync(path.join(process.env.OUT_DIR, "ios", "export-report.json"), "utf8"));
+            console.log(`iOS export readiness: totalVariants=${report.totalVariants}, unready=${JSON.stringify(report.unready)}`);
+            if (!Array.isArray(report.unready) || report.unready.length > 0) {
+              console.error(`Unready iOS snapshot frames detected: ${report.unready.join(", ")}`);
+              process.exit(1);
+            }
+          '
+          rm -f "$OUT_DIR/ios/export-done.txt" "$OUT_DIR/ios/progress.txt" "$OUT_DIR/ios/export-report.json"
 
           MAC_PNG_COUNT="$(find "$OUT_DIR/macos" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"
           IOS_PNG_COUNT="$(find "$OUT_DIR/ios" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')"

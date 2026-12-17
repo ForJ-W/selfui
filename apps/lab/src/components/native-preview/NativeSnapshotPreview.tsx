@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge, SegmentedControl } from "@selfui/core";
-import { Download, MonitorSmartphone } from "lucide-react";
 import {
   resolveNativeSnapshotUrl,
   type NativePlatformManifest,
@@ -53,9 +52,20 @@ export default function NativeSnapshotPreview({
     themeVariants.find((variant) => variant.id === selectedId) ??
     themeVariants[0];
 
+  const activeUrl = active ? resolveNativeSnapshotUrl(active.src) : "";
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const isLoaded = loadedUrl === activeUrl;
+
+  useEffect(() => {
+    if (typeof Image !== "function") return;
+    for (const variant of variants) {
+      const preloader = new Image();
+      preloader.src = resolveNativeSnapshotUrl(variant.src);
+    }
+  }, [variants]);
+
   if (!active) return null;
 
-  const download = platformManifest?.download;
   const themeLabel = active.theme === "dark" ? "深色" : "浅色";
 
   return (
@@ -111,43 +121,22 @@ export default function NativeSnapshotPreview({
         data-snapshot-theme={active.theme}
       >
         <img
+          key={activeUrl}
+          ref={(node) => {
+            if (node && node.complete && node.naturalWidth > 0 && loadedUrl !== activeUrl) {
+              setLoadedUrl(activeUrl);
+            }
+          }}
           className="lab-native-snapshot-image"
-          src={resolveNativeSnapshotUrl(active.src)}
+          src={activeUrl}
           width={active.width}
           height={active.height}
+          style={{ aspectRatio: `${active.width} / ${active.height}` }}
+          data-loaded={isLoaded ? "true" : "false"}
+          onLoad={() => setLoadedUrl(activeUrl)}
+          onError={() => setLoadedUrl(activeUrl)}
           alt={`${label} ${fixture} 原生实机渲染预览（${themeLabel} · ${active.label}）`}
-          loading="lazy"
         />
-      </div>
-
-      <div className="lab-native-showcase-bar">
-        <div className="lab-native-showcase-copy">
-          <MonitorSmartphone aria-hidden="true" />
-          <div>
-            <strong>
-              离线实机渲染快照，无远端设备依赖
-            </strong>
-            <span>
-              {download
-                ? `${download.requirements}${download.note ? ` · ${download.note}` : ""}`
-                : "如需体验真实输入与完整原生交互，请在本机运行或下载对应平台的 Showcase 应用。"}
-            </span>
-          </div>
-        </div>
-        {download?.href ? (
-          <a
-            className="ui-button ui-button-secondary ui-button-small lab-native-showcase-download"
-            href={download.href}
-            download
-          >
-            <Download aria-hidden="true" />
-            下载 {download.label}
-          </a>
-        ) : (
-          <Badge tone="neutral">
-            {download ? `${download.format} · 本地可构建` : "支持本地构建 Showcase"}
-          </Badge>
-        )}
       </div>
     </section>
   );

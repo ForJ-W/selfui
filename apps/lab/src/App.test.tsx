@@ -1352,7 +1352,9 @@ it("keeps one keyboard-operable platform switch across the catalogue, docs and a
   expect(
     screen.getByRole("img", { name: /Windows button 原生实机渲染预览（深色/ }),
   ).toHaveAttribute("src", "/native-previews/windows/button-dark.png");
-  expect(screen.getByRole("link", { name: /下载 SelfUI WinUI Showcase/ })).toBeVisible();
+  expect(
+    screen.queryByText("离线实机渲染快照，无远端设备依赖"),
+  ).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "动态属性" })).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("tab", { name: "代码" }));

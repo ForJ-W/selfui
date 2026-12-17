@@ -23,7 +23,7 @@ const sampleVariants: NativeSnapshotVariant[] = [
   },
 ];
 
-it("switches between light and dark real-device snapshots and renders showcase metadata", async () => {
+it("switches between light and dark real-device snapshots without redundant footer copy", async () => {
   const user = userEvent.setup();
   render(
     <NativeSnapshotPreview
@@ -49,13 +49,17 @@ it("switches between light and dark real-device snapshots and renders showcase m
     name: /Windows button 原生实机渲染预览（浅色/,
   });
   expect(image).toHaveAttribute("src", "/native-previews/windows/button-light.png");
+  expect(image).toHaveStyle({ aspectRatio: "480 / 280" });
 
   await user.click(screen.getByRole("button", { name: "深色" }));
-  expect(
-    screen.getByRole("img", { name: /Windows button 原生实机渲染预览（深色/ }),
-  ).toHaveAttribute("src", "/native-previews/windows/button-dark.png");
+  const darkImage = screen.getByRole("img", {
+    name: /Windows button 原生实机渲染预览（深色/,
+  });
+  expect(darkImage).not.toBe(image);
+  expect(darkImage).toHaveAttribute("src", "/native-previews/windows/button-dark.png");
+  expect(darkImage).toHaveStyle({ aspectRatio: "480 / 280" });
 
   expect(
-    screen.getByRole("link", { name: /下载 SelfUI WinUI Showcase/ }),
-  ).toHaveAttribute("href", "https://for.shenmo.club/ui/selfui/releases");
+    screen.queryByText("离线实机渲染快照，无远端设备依赖"),
+  ).not.toBeInTheDocument();
 });

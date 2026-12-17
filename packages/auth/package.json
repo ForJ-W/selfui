@@ -1,6 +1,6 @@
 {
   "name": "@selfui/auth",
-  "version": "1.1.35",
+  "version": "1.1.36",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -12,7 +12,7 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@selfui/core": "1.1.35",
+    "@selfui/core": "1.1.36",
     "lucide-react": "1.48.0"
   },
   "files": [

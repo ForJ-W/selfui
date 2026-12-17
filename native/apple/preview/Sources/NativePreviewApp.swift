@@ -170,6 +170,53 @@ private func cropVertical(_ image: CGImage, fixture: String) -> CGImage {
     return image.cropping(to: CGRect(x: 0, y: 0, width: width, height: cropHeight)) ?? image
 }
 
+private func isCapturedFrameReady(_ image: CGImage, dark: Bool) -> Bool {
+    let width = image.width
+    let height = image.height
+    guard width > 4, height > 4 else { return false }
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    guard let context = CGContext(
+        data: &bytes,
+        width: width,
+        height: height,
+        bitsPerComponent: 8,
+        bytesPerRow: width * 4,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+    ) else { return false }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+    let cornerIdx = (2 * width + 2) * 4
+    let cornerB = Int(bytes[cornerIdx])
+    let cornerG = Int(bytes[cornerIdx + 1])
+    let cornerR = Int(bytes[cornerIdx + 2])
+    let expectedR = dark ? 0x11 : 0xF7
+    let expectedG = dark ? 0x16 : 0xF9
+    let expectedB = dark ? 0x1E : 0xFB
+    guard abs(cornerR - expectedR) <= 16,
+          abs(cornerG - expectedG) <= 16,
+          abs(cornerB - expectedB) <= 16 else {
+        return false
+    }
+
+    var inkPixels = 0
+    for y in stride(from: 0, to: height, by: 2) {
+        let rowOffset = y * width * 4
+        for x in stride(from: 0, to: width, by: 2) {
+            let idx = rowOffset + x * 4
+            if abs(Int(bytes[idx]) - cornerB) > 10 ||
+                abs(Int(bytes[idx + 1]) - cornerG) > 10 ||
+                abs(Int(bytes[idx + 2]) - cornerR) > 10 {
+                inkPixels += 1
+                if inkPixels >= 40 {
+                    return true
+                }
+            }
+        }
+    }
+    return false
+}
+
 #if os(macOS)
 import AppKit
 
@@ -180,7 +227,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.35"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.36"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -298,6 +345,7 @@ struct PreviewMacApp {
     }
 }
 #elseif os(iOS)
+import QuartzCore
 import UIKit
 
 @main @MainActor
@@ -323,7 +371,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.35"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.36"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc
@@ -346,6 +394,11 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
         let targets = PreviewTarget.allCases.filter { filter == nil || filter!.contains($0.rawValue) }
         var fragmentFixtures: [String: [[String: Any]]] = [:]
+        var unready: [String] = []
+        var totalVariants = 0
+
+        hostVC.view.clipsToBounds = false
+        hostVC.view.window?.clipsToBounds = false
 
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -359,9 +412,13 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
             }
             var variants: [[String: Any]] = []
             for dark in [false, true] {
+                totalVariants += 1
                 let themeName = dark ? "dark" : "light"
                 let state = PreviewState(target)
                 let theme = dark ? previewDarkTheme : SelfUITheme.standard
+                let canvasUI = dark
+                    ? UIColor(red: 0x11 / 255.0, green: 0x16 / 255.0, blue: 0x1E / 255.0, alpha: 1.0)
+                    : UIColor(red: 0xF7 / 255.0, green: 0xF9 / 255.0, blue: 0xFB / 255.0, alpha: 1.0)
                 let root = FixtureView(state: state)
                     .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
                     .background(theme.colors.canvas)
@@ -369,21 +426,45 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
                     .environment(\.colorScheme, dark ? .dark : .light)
                 let hosting = UIHostingController(rootView: root)
                 if #available(iOS 16.4, *) { hosting.safeAreaRegions = [] }
+                hostVC.view.backgroundColor = canvasUI
+                hosting.view.backgroundColor = canvasUI
+                hosting.view.clipsToBounds = false
                 hostVC.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
                 hosting.overrideUserInterfaceStyle = dark ? .dark : .light
                 hosting.view.frame = PreviewCapture.bounds
                 hostVC.addChild(hosting)
                 hostVC.view.addSubview(hosting.view)
                 hosting.didMove(toParent: hostVC)
-                hosting.view.setNeedsLayout()
-                hosting.view.layoutIfNeeded()
-                try? await Task.sleep(for: .milliseconds(30))
-                let image = renderer.image { ctx in
-                    if !hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: false) {
-                        hosting.view.layer.render(in: ctx.cgContext)
+
+                var capturedCG: CGImage?
+                var ready = false
+                for attempt in 0..<24 {
+                    hosting.view.setNeedsLayout()
+                    hosting.view.layoutIfNeeded()
+                    CATransaction.flush()
+                    try? await Task.sleep(for: .milliseconds(50))
+                    let image = renderer.image { ctx in
+                        if attempt < 18 {
+                            if !hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: false) {
+                                hosting.view.layer.render(in: ctx.cgContext)
+                            }
+                        } else {
+                            hosting.view.layer.render(in: ctx.cgContext)
+                        }
+                    }
+                    if let cg = image.cgImage {
+                        capturedCG = cg
+                        if isCapturedFrameReady(cg, dark: dark) {
+                            ready = true
+                            break
+                        }
                     }
                 }
-                if let cgImage = image.cgImage {
+                if !ready {
+                    unready.append("\(target.rawValue)-\(themeName)")
+                }
+
+                if let cgImage = capturedCG {
                     let cropped = cropVertical(cgImage, fixture: target.rawValue)
                     let filename = "\(target.rawValue)-\(themeName).png"
                     writePNG(cropped, to: dirURL.appendingPathComponent(filename))
@@ -419,6 +500,13 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         ]
         if let data = try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys]) {
             try? data.write(to: dirURL.appendingPathComponent("manifest-fragment.json"))
+        }
+        let report: [String: Any] = [
+            "unready": unready,
+            "totalVariants": totalVariants,
+        ]
+        if let reportData = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? reportData.write(to: dirURL.appendingPathComponent("export-report.json"))
         }
         try? Data("done\n".utf8).write(to: dirURL.appendingPathComponent("export-done.txt"))
     }
