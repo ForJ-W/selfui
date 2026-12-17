@@ -89,9 +89,9 @@ public fun SelfUISelect(
                             if (error != null) liveRegion = LiveRegionMode.Polite
                         },
                         color = if (error != null) {
-                            SelfUITokens.colorDanger
+                            SelfUIThemeColors.colorDanger
                         } else {
-                            SelfUITokens.colorMuted
+                            SelfUIThemeColors.colorMuted
                         },
                         fontSize = SelfUITokens.fontSmall,
                     )
@@ -100,17 +100,25 @@ public fun SelfUISelect(
             isError = error != null,
             textStyle = TextStyle(fontSize = size.selectFontSize()),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = SelfUITokens.colorAccent,
-                unfocusedBorderColor = SelfUITokens.colorLineStrong,
-                disabledBorderColor = SelfUITokens.colorLine,
-                errorBorderColor = SelfUITokens.colorDanger,
-                focusedContainerColor = SelfUITokens.colorSurface,
-                unfocusedContainerColor = SelfUITokens.colorSurface,
-                disabledContainerColor = SelfUITokens.colorSurfaceSoft,
-                cursorColor = SelfUITokens.colorAccent,
-                focusedLabelColor = SelfUITokens.colorAccent,
-                unfocusedLabelColor = SelfUITokens.colorMuted,
-                errorLabelColor = SelfUITokens.colorDanger,
+                focusedTextColor = SelfUIThemeColors.colorInk,
+                unfocusedTextColor = SelfUIThemeColors.colorInk,
+                disabledTextColor = SelfUIThemeColors.colorMuted,
+                errorTextColor = SelfUIThemeColors.colorInk,
+                focusedPlaceholderColor = SelfUIThemeColors.colorMuted,
+                unfocusedPlaceholderColor = SelfUIThemeColors.colorMuted,
+                focusedTrailingIconColor = SelfUIThemeColors.colorMuted,
+                unfocusedTrailingIconColor = SelfUIThemeColors.colorMuted,
+                focusedBorderColor = SelfUIThemeColors.colorAccent,
+                unfocusedBorderColor = SelfUIThemeColors.colorLineStrong,
+                disabledBorderColor = SelfUIThemeColors.colorLine,
+                errorBorderColor = SelfUIThemeColors.colorDanger,
+                focusedContainerColor = SelfUIThemeColors.colorSurface,
+                unfocusedContainerColor = SelfUIThemeColors.colorSurface,
+                disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
+                cursorColor = SelfUIThemeColors.colorAccent,
+                focusedLabelColor = SelfUIThemeColors.colorAccent,
+                unfocusedLabelColor = SelfUIThemeColors.colorMuted,
+                errorLabelColor = SelfUIThemeColors.colorDanger,
             ),
         )
         ExposedDropdownMenu(
@@ -132,7 +140,7 @@ public fun SelfUISelect(
                             if (selected?.value == option.value) {
                                 Text(
                                     text = "已选择",
-                                    color = SelfUITokens.colorMuted,
+                                    color = SelfUIThemeColors.colorMuted,
                                     fontSize = SelfUITokens.fontSmall,
                                 )
                             }

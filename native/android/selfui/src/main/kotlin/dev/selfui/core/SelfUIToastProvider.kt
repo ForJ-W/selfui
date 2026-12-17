@@ -46,9 +46,9 @@ public fun SelfUIToastHost(
             text = message,
             modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(SelfUITokens.colorAccent)
+                .background(SelfUIThemeColors.colorAccent)
                 .padding(horizontal = SelfUITokens.spaceLg, vertical = SelfUITokens.spaceSm),
-            color = SelfUITokens.colorOnAccent,
+            color = SelfUIThemeColors.colorOnAccent,
             fontSize = SelfUITokens.fontUi,
         )
     }

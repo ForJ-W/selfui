@@ -126,7 +126,7 @@ public fun SelfUITabs(
 ): Unit {
     val selected = tabs.indexOfFirst { it.value == value }.coerceAtLeast(0)
     Column(modifier = modifier.fillMaxWidth()) {
-        PrimaryTabRow(selectedTabIndex = selected, containerColor = Color.Transparent, contentColor = SelfUITokens.colorAccentInk) {
+        PrimaryTabRow(selectedTabIndex = selected, containerColor = Color.Transparent, contentColor = SelfUIThemeColors.colorAccentInk) {
             tabs.forEach { tab ->
                 Tab(
                     selected = tab.value == value,
@@ -151,7 +151,7 @@ public fun SelfUISegmentedControl(
     enabled: Boolean = true,
 ): Unit {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        if (label != null) Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        if (label != null) Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
             options.forEach { option ->
                 FilterChip(
@@ -173,11 +173,11 @@ public fun SelfUIBreadcrumbs(
 ): Unit {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEachIndexed { index, item ->
-            if (index > 0) Text("›", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+            if (index > 0) Text("›", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
             if (item.onSelect != null && index < items.lastIndex) {
                 TextButton(onClick = item.onSelect) { Text(item.label, fontSize = SelfUITokens.fontSmall) }
             } else {
-                Text(item.label, color = if (index == items.lastIndex) SelfUITokens.colorInk else SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                Text(item.label, color = if (index == items.lastIndex) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
             }
         }
     }
@@ -193,7 +193,7 @@ public fun SelfUIPagination(
 ): Unit {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         OutlinedButton(onClick = { onPageChange((page - 1).coerceAtLeast(1)) }, enabled = page > 1) { Text("上一页") }
-        Text("$page / ${pageCount.coerceAtLeast(1)}", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+        Text("$page / ${pageCount.coerceAtLeast(1)}", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
         OutlinedButton(onClick = { onPageChange((page + 1).coerceAtMost(pageCount.coerceAtLeast(1))) }, enabled = page < pageCount) { Text("下一页") }
     }
 }
@@ -217,8 +217,8 @@ public fun SelfUIDisclosure(
                 .padding(vertical = SelfUITokens.spaceSm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${if (expanded) "▾" else "▸"} $summary", modifier = Modifier.weight(1f), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
-            if (meta != null) Text(meta, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text("${if (expanded) "▾" else "▸"} $summary", modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+            if (meta != null) Text(meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
         if (expanded) Box(Modifier.padding(start = SelfUITokens.spaceLg, bottom = SelfUITokens.spaceSm)) { content() }
     }
@@ -239,15 +239,15 @@ public fun SelfUICarousel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusPanel))
+            .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusPanel))
             .clip(RoundedCornerShape(SelfUITokens.radiusPanel))
-            .background(SelfUITokens.colorSurface),
+            .background(SelfUIThemeColors.colorSurface),
     ) {
         if (items.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SelfUITokens.colorSurfaceSoft)
+                    .background(SelfUIThemeColors.colorSurfaceSoft)
                     .padding(horizontal = SelfUITokens.spaceMd, vertical = SelfUITokens.spaceSm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -282,7 +282,7 @@ public fun SelfUICarousel(
                     }
                 }
             }
-            HorizontalDivider(color = SelfUITokens.colorLine)
+            HorizontalDivider(color = SelfUIThemeColors.colorLine)
         }
         if (current != null) {
             Box(modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceLg)) {
@@ -303,9 +303,9 @@ public fun SelfUICollapse(
     content: @Composable (SelfUICollapseItem) -> Unit,
 ): Unit {
     var selected by remember(items) { mutableStateOf(setOf<String>()) }
-    Column(modifier = modifier.fillMaxWidth().border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))) {
+    Column(modifier = modifier.fillMaxWidth().border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))) {
         items.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider(color = SelfUITokens.colorLine)
+            if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
             val open = item.value in selected
             Column {
                 Row(
@@ -318,8 +318,8 @@ public fun SelfUICollapse(
                         .padding(SelfUITokens.spaceMd),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(item.title, modifier = Modifier.weight(1f), color = if (item.disabled) SelfUITokens.colorMuted else SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
-                    if (item.meta != null) Text(item.meta, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    Text(item.title, modifier = Modifier.weight(1f), color = if (item.disabled) SelfUIThemeColors.colorMuted else SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                    if (item.meta != null) Text(item.meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 }
                 if (open) Box(Modifier.padding(horizontal = SelfUITokens.spaceMd, vertical = SelfUITokens.spaceSm)) { content(item) }
             }
@@ -353,23 +353,23 @@ public fun SelfUITable(
     caption: String? = null,
 ): Unit {
     Column(modifier = modifier.fillMaxWidth()) {
-        caption?.let { Text(it, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall) }
+        caption?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
         // Scroll the grid as a unit: headers and body must stay in the same column.
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row(
-                modifier = Modifier.fillMaxWidth().background(SelfUITokens.colorSurfaceSoft).padding(SelfUITokens.spaceSm),
+                modifier = Modifier.fillMaxWidth().background(SelfUIThemeColors.colorSurfaceSoft).padding(SelfUITokens.spaceSm),
             ) {
                 columns.forEach { column ->
-                    Text(column.label, modifier = Modifier.width(column.width ?: 112.dp), color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    Text(column.label, modifier = Modifier.width(column.width ?: 112.dp), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 }
             }
             rows.forEach { row ->
                 Row(modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceSm)) {
                     columns.forEach { column ->
-                        Text(row.values[column.key].orEmpty(), modifier = Modifier.width(column.width ?: 112.dp), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+                        Text(row.values[column.key].orEmpty(), modifier = Modifier.width(column.width ?: 112.dp), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
                     }
                 }
-                HorizontalDivider(color = SelfUITokens.colorLine)
+                HorizontalDivider(color = SelfUIThemeColors.colorLine)
             }
         }
     }
@@ -420,8 +420,8 @@ public fun SelfUIDialog(
     SelfUIOverlayWindow(onDismiss) {
         SelfUISurface(modifier = modifier.widthIn(min = 280.dp, max = 560.dp), tone = dev.selfui.core.generated.SelfUISurfaceTone.RAISED) {
             Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-                Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightHeading))
-                if (description != null) Text(description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+                Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightHeading))
+                if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
                 content()
                 if (footer != null) Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { footer() }
             }
@@ -448,7 +448,7 @@ public fun SelfUIConfirmDialog(
     val dismiss = { if (!busy) onOpenChange(false) }
     val confirm: @Composable () -> Unit = {
         TextButton(onClick = { onConfirm(); onOpenChange(false) }, enabled = !busy) {
-            Text(if (busy) "处理中…" else confirmLabel, color = if (danger) SelfUITokens.colorDanger else SelfUITokens.colorAccentInk)
+            Text(if (busy) "处理中…" else confirmLabel, color = if (danger) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorAccentInk)
         }
     }
     val cancel: @Composable () -> Unit = { TextButton(onClick = dismiss, enabled = !busy) { Text(cancelLabel) } }
@@ -483,15 +483,15 @@ public fun SelfUIActionMenu(
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             items.forEach { item ->
                 when (item.kind) {
-                    SelfUIActionKind.SEPARATOR -> HorizontalDivider(color = SelfUITokens.colorLine)
-                    SelfUIActionKind.LABEL -> DropdownMenuItem(text = { Text(item.label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall) }, onClick = {}, enabled = false)
+                    SelfUIActionKind.SEPARATOR -> HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                    SelfUIActionKind.LABEL -> DropdownMenuItem(text = { Text(item.label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }, onClick = {}, enabled = false)
                     SelfUIActionKind.CHECKBOX -> DropdownMenuItem(
                         text = { Text("${if (item.checked) "✓" else "　"} ${item.label}${item.description?.let { " — $it" } ?: ""}") },
                         onClick = { item.onCheckedChange?.invoke(!item.checked) },
                         enabled = !item.disabled,
                     )
                     SelfUIActionKind.ITEM -> DropdownMenuItem(
-                        text = { Text(item.label, color = if (item.danger) SelfUITokens.colorDanger else SelfUITokens.colorInk) },
+                        text = { Text(item.label, color = if (item.danger) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorInk) },
                         onClick = { item.onSelect?.invoke(); open = false },
                         enabled = !item.disabled,
                         trailingIcon = item.trailing?.let { { Text(it) } },

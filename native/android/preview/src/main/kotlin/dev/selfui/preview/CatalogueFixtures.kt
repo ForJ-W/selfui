@@ -44,6 +44,7 @@ import dev.selfui.core.SelfUIStatistic
 import dev.selfui.core.SelfUISwitch
 import dev.selfui.core.SelfUITag
 import dev.selfui.core.SelfUITextField
+import dev.selfui.core.SelfUIThemeColors
 import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUITokens
@@ -193,7 +194,7 @@ internal fun AuthSettingsFixture() {
                 SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "Well-Known 发现地址", enabled = enabled, keyboardOptions = editorOptions)
                 SelfUITextField(client, { client = it.take(128); feedback = "" }, label = "客户端 ID", enabled = enabled, keyboardOptions = editorOptions)
                 SelfUITextField(scopes, { scopes = it.take(128) }, label = "Scopes", enabled = enabled, keyboardOptions = editorOptions)
-                Text("回调地址 (Redirect URI)", color = SelfUITokens.colorMuted, fontSize = 13.sp)
+                Text("回调地址 (Redirect URI)", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
                 SelfUICopyValue("https://app.example.test/auth/callback", label = "复制")
                 SelfUIKeyValue(
                     listOf(

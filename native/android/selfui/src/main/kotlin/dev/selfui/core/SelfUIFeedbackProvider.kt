@@ -80,7 +80,7 @@ public fun SelfUIFeedbackProvider(modifier: Modifier = Modifier, state: SelfUIFe
                     SelfUIButton("取消", { choose(false) }, enabled = !state.busy)
                     SelfUIButton("确定", { choose(true) }, enabled = !state.busy)
                 }
-            }) { if (state.failed) Text("操作未完成，请重试。", color = SelfUITokens.colorDanger) }
+            }) { if (state.failed) Text("操作未完成，请重试。", color = SelfUIThemeColors.colorDanger) }
         } }
     }
 }

@@ -1,5 +1,6 @@
 package dev.selfui.core
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -81,9 +82,9 @@ public fun SelfUIButton(
                 CircularProgressIndicator(
                     modifier = Modifier.size(SelfUITokens.sizeIcon),
                     color = if (variant == SelfUIButtonVariant.PRIMARY) {
-                        SelfUITokens.colorOnAccent
+                        SelfUIThemeColors.colorOnAccent
                     } else {
-                        SelfUITokens.colorAccentInk
+                        SelfUIThemeColors.colorAccentInk
                     },
                     strokeWidth = 2.dp,
                 )
@@ -105,10 +106,10 @@ public fun SelfUIButton(
             modifier = modifier.then(contentModifier),
             enabled = active,
             colors = ButtonDefaults.buttonColors(
-                containerColor = SelfUITokens.colorAccent,
-                contentColor = SelfUITokens.colorOnAccent,
-                disabledContainerColor = SelfUITokens.colorAccent.copy(alpha = 0.5f),
-                disabledContentColor = SelfUITokens.colorOnAccent.copy(alpha = 0.7f),
+                containerColor = SelfUIThemeColors.colorAccent,
+                contentColor = SelfUIThemeColors.colorOnAccent,
+                disabledContainerColor = SelfUIThemeColors.colorAccent.copy(alpha = 0.5f),
+                disabledContentColor = SelfUIThemeColors.colorOnAccent.copy(alpha = 0.7f),
             ),
             contentPadding = contentPadding,
             content = content,
@@ -117,9 +118,10 @@ public fun SelfUIButton(
             onClick = onClick,
             modifier = modifier.then(contentModifier),
             enabled = active,
+            border = BorderStroke(1.dp, SelfUIThemeColors.colorLineStrong),
             colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = SelfUITokens.colorSurface,
-                contentColor = SelfUITokens.colorInk,
+                containerColor = SelfUIThemeColors.colorSurface,
+                contentColor = SelfUIThemeColors.colorInk,
             ),
             contentPadding = contentPadding,
             content = content,
@@ -129,8 +131,8 @@ public fun SelfUIButton(
             modifier = modifier.then(contentModifier),
             enabled = active,
             colors = ButtonDefaults.textButtonColors(
-                contentColor = SelfUITokens.colorMuted,
-                disabledContentColor = SelfUITokens.colorMuted.copy(alpha = 0.55f),
+                contentColor = SelfUIThemeColors.colorMuted,
+                disabledContentColor = SelfUIThemeColors.colorMuted.copy(alpha = 0.55f),
             ),
             contentPadding = contentPadding,
             content = content,
@@ -140,10 +142,10 @@ public fun SelfUIButton(
             modifier = modifier.then(contentModifier),
             enabled = active,
             colors = ButtonDefaults.buttonColors(
-                containerColor = SelfUITokens.colorDangerSoft,
-                contentColor = SelfUITokens.colorDanger,
-                disabledContainerColor = SelfUITokens.colorDangerSoft.copy(alpha = 0.55f),
-                disabledContentColor = SelfUITokens.colorDanger.copy(alpha = 0.55f),
+                containerColor = SelfUIThemeColors.colorDangerSoft,
+                contentColor = SelfUIThemeColors.colorDanger,
+                disabledContainerColor = SelfUIThemeColors.colorDangerSoft.copy(alpha = 0.55f),
+                disabledContentColor = SelfUIThemeColors.colorDanger.copy(alpha = 0.55f),
             ),
             contentPadding = contentPadding,
             content = content,

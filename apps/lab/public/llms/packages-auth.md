@@ -1,6 +1,6 @@
 # 认证组件 (`@selfui/auth`)
 
-> Package: `@selfui/auth@1.1.41` · Capabilities: 7 (7 components, 0 hooks/utilities) · Exports: `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot`
+> Package: `@selfui/auth@1.1.42` · Capabilities: 7 (7 components, 0 hooks/utilities) · Exports: `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot`
 
 独立的认证展示与设置表单，不持有认证运行时。
 

@@ -96,7 +96,7 @@ public fun SelfUIAppShell(
         if (navigationOpen && !drawerState.isOpen) drawerState.open()
         if (!navigationOpen && drawerState.isOpen) drawerState.close()
     }
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(SelfUITokens.colorCanvas)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas)) {
         val wide = maxWidth >= 840.dp
         if (wide) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -132,30 +132,30 @@ private fun SelfUINavigationPanel(
     modifier: Modifier = Modifier,
 ): Unit {
     Column(
-        modifier = modifier.background(SelfUITokens.colorSurface).border(1.dp, SelfUITokens.colorLine).padding(SelfUITokens.spaceMd),
+        modifier = modifier.background(SelfUIThemeColors.colorSurface).border(1.dp, SelfUIThemeColors.colorLine).padding(SelfUITokens.spaceMd),
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
     ) {
-        Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
-        if (subtitle != null) Text(subtitle, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         Spacer(Modifier.height(SelfUITokens.spaceSm))
         navigation.forEach { item ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-                    .background(if (item.selected) SelfUITokens.colorAccentSoft else SelfUITokens.colorSurface)
+                    .background(if (item.selected) SelfUIThemeColors.colorAccentSoft else SelfUIThemeColors.colorSurface)
                     .clickable(enabled = !item.disabled, onClick = item.onSelect)
                     .heightIn(min = SelfUITokens.sizeTouchTarget)
                     .padding(horizontal = SelfUITokens.spaceSm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
             ) {
-                Text(item.label, modifier = Modifier.weight(1f), color = if (item.disabled) SelfUITokens.colorMuted else SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+                Text(item.label, modifier = Modifier.weight(1f), color = if (item.disabled) SelfUIThemeColors.colorMuted else SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
                 if (item.badge != null) SelfUIBadge(item.badge)
             }
         }
         Spacer(Modifier.weight(1f))
-        HorizontalDivider(color = SelfUITokens.colorLine)
+        HorizontalDivider(color = SelfUIThemeColors.colorLine)
         SelfUIAppShellAccountPanel(account, Modifier.fillMaxWidth())
     }
 }
@@ -168,14 +168,14 @@ private fun SelfUIAppShellTopBar(
     actions: (@Composable () -> Unit)?,
 ): Unit {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).background(SelfUITokens.colorSurface).border(0.5.dp, SelfUITokens.colorLine).padding(horizontal = SelfUITokens.spaceMd),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).background(SelfUIThemeColors.colorSurface).border(0.5.dp, SelfUIThemeColors.colorLine).padding(horizontal = SelfUITokens.spaceMd),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
         if (onMenu != null) TextButton(onClick = onMenu) { Text("☰") }
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-            if (subtitle != null) Text(subtitle, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+            if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
         if (actions != null) actions()
     }
@@ -194,8 +194,8 @@ public fun SelfUIAppShellAccountPanel(
     ) {
         SelfUIAvatar(account.name, size = dev.selfui.core.generated.SelfUIControlSize.SMALL)
         Column(modifier = Modifier.weight(1f)) {
-            Text(account.name, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
-            Text(listOfNotNull(account.description, account.role, account.authMethod).joinToString(" · "), color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text(account.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            Text(listOfNotNull(account.description, account.role, account.authMethod).joinToString(" · "), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
     }
 }
@@ -386,7 +386,7 @@ public fun SelfUIResourcePreview(
     content: @Composable () -> Unit,
 ): Unit = SelfUISurface(modifier = modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-        Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
         content()
     }
 }
@@ -409,16 +409,16 @@ public fun SelfUIRecordRow(
     onSelect: (() -> Unit)? = null,
 ): Unit {
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).background(if (selected) SelfUITokens.colorAccentSoft else SelfUITokens.colorSurface).clickable(enabled = onSelect != null) { onSelect?.invoke() }.heightIn(min = SelfUITokens.sizeTouchTarget).padding(SelfUITokens.spaceMd),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).background(if (selected) SelfUIThemeColors.colorAccentSoft else SelfUIThemeColors.colorSurface).clickable(enabled = onSelect != null) { onSelect?.invoke() }.heightIn(min = SelfUITokens.sizeTouchTarget).padding(SelfUITokens.spaceMd),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(record.title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
-            if (record.description != null) Text(record.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text(record.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            if (record.description != null) Text(record.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
         record.badge?.let { SelfUIBadge(it) }
-        record.meta?.let { Text(it, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall) }
+        record.meta?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
     }
 }
 
@@ -478,11 +478,11 @@ public fun SelfUIAuthLayout(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ): Unit {
-    Box(modifier = modifier.fillMaxSize().background(SelfUITokens.colorCanvas).padding(SelfUITokens.spaceXl), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas).padding(SelfUITokens.spaceXl), contentAlignment = Alignment.Center) {
         SelfUISurface(modifier = Modifier.widthIn(min = 280.dp, max = 420.dp), tone = dev.selfui.core.generated.SelfUISurfaceTone.RAISED) {
             Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
-                if (subtitle != null) Text(subtitle, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+                Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+                if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
                 Box(modifier = Modifier.fillMaxWidth()) { content() }
                 footer?.invoke()
             }
@@ -493,9 +493,9 @@ public fun SelfUIAuthLayout(
 /** Native authentication divider. */
 @Composable
 public fun SelfUIAuthDivider(modifier: Modifier = Modifier, label: String = "或"): Unit = Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-    HorizontalDivider(modifier = Modifier.weight(1f), color = SelfUITokens.colorLine)
-    Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
-    HorizontalDivider(modifier = Modifier.weight(1f), color = SelfUITokens.colorLine)
+    HorizontalDivider(modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorLine)
+    Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+    HorizontalDivider(modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorLine)
 }
 
 /** Native password input. */
@@ -512,7 +512,7 @@ public fun SelfUIPasswordInput(
 /** Native authentication progress. */
 @Composable
 public fun SelfUIAuthProgress(step: Int, total: Int, modifier: Modifier = Modifier, label: String? = null): Unit = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    Text(label ?: "步骤 $step / $total", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+    Text(label ?: "步骤 $step / $total", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
     SelfUIProgress(value = (step.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f))
 }
 
@@ -522,7 +522,7 @@ public fun SelfUIAuthError(modifier: Modifier = Modifier, title: String = "无�
 
 /** Native full-screen authentication loading state. */
 @Composable
-public fun SelfUIAuthLoadingScreen(modifier: Modifier = Modifier, label: String = "正在加载…"): Unit = Box(modifier = modifier.fillMaxSize().background(SelfUITokens.colorCanvas), contentAlignment = Alignment.Center) { SelfUIPageLoading(label = label) }
+public fun SelfUIAuthLoadingScreen(modifier: Modifier = Modifier, label: String = "正在加载…"): Unit = Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas), contentAlignment = Alignment.Center) { SelfUIPageLoading(label = label) }
 
 /** Native authentication settings surface. */
 @Composable
@@ -557,8 +557,8 @@ public fun SelfUIAccountSettings(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
                 SelfUIAvatar(identity.name, size = dev.selfui.core.generated.SelfUIControlSize.LARGE)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(identity.name, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-                    Text(listOfNotNull(identity.username, identity.email).joinToString(" · "), color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+                    Text(identity.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                    Text(listOfNotNull(identity.username, identity.email).joinToString(" · "), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
                 }
             }
         }

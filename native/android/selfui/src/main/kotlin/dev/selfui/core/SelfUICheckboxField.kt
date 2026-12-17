@@ -69,19 +69,19 @@ public fun SelfUICheckboxField(
             enabled = enabled,
             modifier = Modifier.clearAndSetSemantics {},
             colors = CheckboxDefaults.colors(
-                checkedColor = SelfUITokens.colorAccent,
-                uncheckedColor = SelfUITokens.colorLineStrong,
-                checkmarkColor = SelfUITokens.colorOnAccent,
-                disabledCheckedColor = SelfUITokens.colorAccent.copy(alpha = 0.5f),
-                disabledUncheckedColor = SelfUITokens.colorLine,
-                disabledIndeterminateColor = SelfUITokens.colorAccent.copy(alpha = 0.5f),
+                checkedColor = SelfUIThemeColors.colorAccent,
+                uncheckedColor = SelfUIThemeColors.colorLineStrong,
+                checkmarkColor = SelfUIThemeColors.colorOnAccent,
+                disabledCheckedColor = SelfUIThemeColors.colorAccent.copy(alpha = 0.5f),
+                disabledUncheckedColor = SelfUIThemeColors.colorLine,
+                disabledIndeterminateColor = SelfUIThemeColors.colorAccent.copy(alpha = 0.5f),
             ),
         )
         Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                color = if (enabled) SelfUITokens.colorInk else SelfUITokens.colorMuted,
+                color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
                 fontSize = fontSize,
             )
             if (helper != null) {
@@ -90,7 +90,7 @@ public fun SelfUICheckboxField(
                     modifier = Modifier.semantics {
                         if (error != null) liveRegion = LiveRegionMode.Polite
                     },
-                    color = if (error != null) SelfUITokens.colorDanger else SelfUITokens.colorMuted,
+                    color = if (error != null) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted,
                     fontSize = SelfUITokens.fontSmall,
                 )
             }

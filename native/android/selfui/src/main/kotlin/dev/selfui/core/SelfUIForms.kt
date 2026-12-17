@@ -125,7 +125,7 @@ public fun SelfUIField(
             Text(
                 text = helper,
                 modifier = Modifier.semantics { if (error != null) liveRegion = LiveRegionMode.Polite },
-                color = if (error != null) SelfUITokens.colorDanger else SelfUITokens.colorMuted,
+                color = if (error != null) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted,
                 fontSize = SelfUITokens.fontSmall,
             )
         }
@@ -186,13 +186,13 @@ public fun SelfUICheckbox(
             onCheckedChange = null,
             enabled = enabled,
             colors = androidx.compose.material3.CheckboxDefaults.colors(
-                checkedColor = SelfUITokens.colorAccent,
-                uncheckedColor = SelfUITokens.colorLineStrong,
-                checkmarkColor = SelfUITokens.colorOnAccent,
+                checkedColor = SelfUIThemeColors.colorAccent,
+                uncheckedColor = SelfUIThemeColors.colorLineStrong,
+                checkmarkColor = SelfUIThemeColors.colorOnAccent,
             ),
         )
         if (label != null) {
-            Text(label, color = if (enabled) SelfUITokens.colorInk else SelfUITokens.colorMuted, fontSize = when (size) {
+            Text(label, color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted, fontSize = when (size) {
                 SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
                 SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
                 SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
@@ -215,8 +215,8 @@ public fun SelfUICheckboxGroup(
     enabled: Boolean = true,
 ): Unit {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        Text(label, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
-        if (description != null) Text(description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
+        if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         val content: @Composable () -> Unit = {
             options.forEach { option ->
                 Row(
@@ -232,8 +232,8 @@ public fun SelfUICheckboxGroup(
                         enabled = enabled && !option.disabled,
                     )
                     Column {
-                        Text(option.label, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
-                        if (option.description != null) Text(option.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        Text(option.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                        if (option.description != null) Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                     }
                 }
             }
@@ -244,7 +244,7 @@ public fun SelfUICheckboxGroup(
             Column { content() }
         }
         if (error != null) {
-            Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = SelfUITokens.colorDanger, fontSize = SelfUITokens.fontSmall)
+            Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall)
         }
     }
 }
@@ -263,8 +263,8 @@ public fun SelfUIRadioGroup(
     enabled: Boolean = true,
 ): Unit {
     Column(modifier = modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        Text(label, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
-        if (description != null) Text(description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
+        if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         val content: @Composable () -> Unit = {
             options.forEach { option ->
                 Row(
@@ -279,14 +279,14 @@ public fun SelfUIRadioGroup(
                 ) {
                     RadioButton(selected = option.value == value, onClick = null, enabled = enabled && !option.disabled)
                     Column {
-                        Text(option.label, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
-                        if (option.description != null) Text(option.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        Text(option.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                        if (option.description != null) Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                     }
                 }
             }
         }
         if (orientation == SelfUIOrientation.HORIZONTAL) Column { content() } else Column { content() }
-        if (error != null) Text(error, color = SelfUITokens.colorDanger, fontSize = SelfUITokens.fontSmall)
+        if (error != null) Text(error, color = SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall)
     }
 }
 
@@ -304,8 +304,8 @@ public fun SelfUISlider(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         if (label != null) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
-                Text(value.toString(), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontSmall)
+                Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                Text(value.toString(), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
             }
         }
         Slider(value = value, onValueChange = onValueChange, enabled = enabled, valueRange = valueRange, steps = steps)
@@ -553,7 +553,7 @@ public fun SelfUIAutocomplete(
                         text = {
                             Column {
                                 Text(option.label)
-                                if (option.description != null) Text(option.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                                if (option.description != null) Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                             }
                         },
                         onClick = {
@@ -586,8 +586,8 @@ public fun SelfUISelectedFiles(
                 horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(file.name, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
-                    Text("${(file.sizeBytes / 1024L).coerceAtLeast(1L)} KB", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    Text(file.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                    Text("${(file.sizeBytes / 1024L).coerceAtLeast(1L)} KB", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 }
                 if (onRemove != null) TextButton(onClick = { onRemove(index) }) { Text("移除") }
             }
@@ -631,16 +631,16 @@ public fun SelfUIFileDropzone(
             .fillMaxWidth()
             .heightIn(min = 132.dp)
             .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-            .border(1.dp, SelfUITokens.colorLineStrong, RoundedCornerShape(SelfUITokens.radiusControl))
-            .background(SelfUITokens.colorSurfaceSoft)
+            .border(1.dp, SelfUIThemeColors.colorLineStrong, RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(SelfUIThemeColors.colorSurfaceSoft)
             .clickable(enabled = enabled) { launcher.launch(mimeTypes) }
             .padding(SelfUITokens.spaceXl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("＋", color = SelfUITokens.colorAccentInk, fontSize = SelfUITokens.fontHeading)
-        Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
-        Text(description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text("＋", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontHeading)
+        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
+        Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
     }
 }
 
@@ -655,7 +655,7 @@ public fun SelfUIColorSwatchGroup(
     enabled: Boolean = true,
 ): Unit {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
             options.forEach { option ->
                 Box(
@@ -671,7 +671,7 @@ public fun SelfUIColorSwatchGroup(
                             .size(28.dp)
                             .clip(CircleShape)
                             .background(option.color)
-                            .border(if (option.value == value) 3.dp else 1.dp, if (option.value == value) SelfUITokens.colorInk else SelfUITokens.colorLine, CircleShape),
+                            .border(if (option.value == value) 3.dp else 1.dp, if (option.value == value) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorLine, CircleShape),
                     )
                 }
             }

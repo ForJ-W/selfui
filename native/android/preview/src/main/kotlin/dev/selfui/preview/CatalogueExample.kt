@@ -28,7 +28,7 @@ internal fun CatalogueExample(fixture: PreviewFixture) {
         PreviewFixture.Carousel -> SelfUICarousel(documents.map { SelfUICarouselItem(it.id, it.title) }, choice, { choice = it }) { Text("${it.label} · 文档就绪") }
         PreviewFixture.CodeEditor -> { var source by remember { mutableStateOf("const ready = true;") }; SelfUICodeEditor(source, { source = it }, label = "演示代码", minLines = 4) }
         PreviewFixture.Collapse -> SelfUICollapse(documents.map { SelfUICollapseItem(it.id, it.title) }) { Text("发布说明 · ${it.title}") }
-        PreviewFixture.ColorSwatchGroup -> SelfUIColorSwatchGroup(choice, listOf(SelfUIColorOption("design", "设计", SelfUITokens.colorAccent), SelfUIColorOption("build", "研发", SelfUITokens.colorWarning)), { choice = it })
+        PreviewFixture.ColorSwatchGroup -> SelfUIColorSwatchGroup(choice, listOf(SelfUIColorOption("design", "设计", SelfUIThemeColors.colorAccent), SelfUIColorOption("build", "研发", SelfUIThemeColors.colorWarning)), { choice = it })
         PreviewFixture.DataTable -> SelfUIDataTable(listOf(SelfUITableColumn("name", "文档")), documents.map { SelfUITableRow(mapOf("name" to it.title)) })
         PreviewFixture.Disclosure -> SelfUIDisclosure("发布说明") { Text("这次更新保留了草稿。") }
         // A relayed click must never open another application's windows or read any host documents.
@@ -36,7 +36,7 @@ internal fun CatalogueExample(fixture: PreviewFixture) {
         PreviewFixture.FilePicker -> { SelfUIFilePicker({}, label = "选择文档", enabled = false); Text("系统选择器仅在宿主应用内启用。") }
         PreviewFixture.GradientText -> SelfUIGradientText("工作区指南")
         PreviewFixture.Icon -> SelfUIIcon(contentDescription = "收藏") { Text("★") }
-        PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "示例封面", images = listOf(ColorPainter(SelfUITokens.colorAccent))) }
+        PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "示例封面", images = listOf(ColorPainter(SelfUIThemeColors.colorAccent))) }
         PreviewFixture.InfiniteList -> SelfUIInfiniteList((1..size).toList(), modifier = Modifier.height(200.dp), onLoadMore = if (size < 60) ({ size += 4 }) else null) { Text("记录 $it") }
         PreviewFixture.InlineAlert -> SelfUIInlineAlert(title = "待核对", message = "发布前请检查清单。", tone = SelfUITone.WARNING)
         PreviewFixture.NumberField -> SelfUINumberField(value, { value = it }, label = "条数", min = 0.0, max = 100.0)
@@ -45,7 +45,7 @@ internal fun CatalogueExample(fixture: PreviewFixture) {
         PreviewFixture.RadioGroup -> SelfUIRadioGroup("团队", listOf(SelfUIRadioOption("design", "设计"), SelfUIRadioOption("build", "研发")), choice, { choice = it })
         PreviewFixture.ResultState -> SelfUIResultState("核对完成", description = "所有示例记录已就绪。", tone = SelfUITone.SUCCESS)
         PreviewFixture.SelectedFiles -> { SelfUISelectedFiles(files, onRemove = { i -> files = files.filterIndexed { j, _ -> j != i } }); if (files.isEmpty()) Text("尚未选择文件") }
-        PreviewFixture.Skeleton -> SelfUISkeleton(width = 180.dp, height = 18.dp)
+        PreviewFixture.Skeleton -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { SelfUISkeleton(width = 180.dp, height = 16.dp); SelfUISkeleton(width = 120.dp, height = 12.dp) }
         PreviewFixture.Slider -> SelfUISlider(value?.toFloat() ?: 0f, { value = it.toDouble() }, label = "不透明度")
         PreviewFixture.Spinner -> SelfUISpinner(label = "正在同步")
         PreviewFixture.Surface -> SelfUISurface { Text("预览区 · 工作区指南") }
@@ -74,7 +74,7 @@ internal fun CatalogueExample(fixture: PreviewFixture) {
         PreviewFixture.ResourceWorkspace -> SelfUIResourceWorkspace(preview = { Text(text.ifEmpty { "组件指南" }) }) { SelfUIRecordList(documents, onSelect = { text = it.title }) }
         PreviewFixture.AuthLoadingScreen -> SelfUIAuthLoadingScreen(Modifier.height(200.dp), "正在验证演示账户…")
         PreviewFixture.ChatActivityIcon -> SelfUIChatActivityIcon(active = true)
-        PreviewFixture.ChatComposerPlanButton -> SelfUIChatComposerPlanButton(active, { active = it })
+        PreviewFixture.ChatComposerPlanButton -> SelfUIChatComposerPlanButton(!active, { active = !it })
         PreviewFixture.ChatComposerReferences -> SelfUIChatComposerReferences(tags.map { SelfUIChatComposerReference(it, it) }, onRemove = { id -> tags = tags - id })
         PreviewFixture.ChatMarkdown -> { SelfUIChatMarkdown(summary, onCopy = { text = "已复制到本次预览" }); if (text.isNotEmpty()) Text(text) }
         PreviewFixture.ChatPageNotice -> SelfUIChatPageNotice("只使用本地示例。")

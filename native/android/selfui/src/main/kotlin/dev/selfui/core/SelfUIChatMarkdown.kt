@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.*
@@ -44,8 +45,8 @@ internal fun markdownLink(raw: String): String? {
 }
 
 private fun Node.children() = generateSequence(firstChild) { it.next }.toList()
-private fun AnnotatedString.Builder.inline(node: Node, link: ((String) -> Unit)?) {
-    fun children() { node.children().forEach { inline(it, link) } }
+private fun AnnotatedString.Builder.inline(node: Node, link: ((String) -> Unit)?, linkColor: Color) {
+    fun children() { node.children().forEach { inline(it, link, linkColor) } }
     when (node) {
         is Literal -> append(node.literal)
         is SoftLineBreak -> append(" ")
@@ -54,11 +55,11 @@ private fun AnnotatedString.Builder.inline(node: Node, link: ((String) -> Unit)?
         is StrongEmphasis -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { children() }
         is Emphasis -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { children() }
         is Strikethrough -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { children() }
-        is Image -> { append("[图片"); if (node.firstChild != null) { append("："); node.children().forEach { inline(it, null) } }; append("]") }
+        is Image -> { append("[图片"); if (node.firstChild != null) { append("："); node.children().forEach { inline(it, null, linkColor) } }; append("]") }
         is Link -> {
             val url = markdownLink(node.destination)
             if (url != null && link != null) withLink(LinkAnnotation.Clickable(url,
-                styles = TextLinkStyles(SpanStyle(color = SelfUITokens.colorAccentInk, textDecoration = TextDecoration.Underline)),
+                styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
                 linkInteractionListener = { link(url) })) { children() } else children()
         }
         is HtmlInline, is HtmlBlock, is TaskListItemMarker -> Unit
@@ -77,28 +78,31 @@ public fun SelfUIChatMarkdown(text: String, modifier: Modifier = Modifier, onLin
 
 @Composable
 private fun MarkdownBlocks(parent: Node, link: ((String) -> Unit)?, copy: ((String) -> Unit)?) {
+    val linkColor = SelfUIThemeColors.colorAccentInk
+    val inkColor = SelfUIThemeColors.colorInk
+    val mutedColor = SelfUIThemeColors.colorMuted
     parent.children().forEachIndexed { index, block ->
         when (block) {
             is org.commonmark.node.Paragraph, is Heading -> {
                 val title = block as? Heading
-                Text(buildAnnotatedString { inline(block, link) }, modifier = if (title == null) Modifier else Modifier.semantics { heading() },
+                Text(buildAnnotatedString { inline(block, link, linkColor) }, modifier = if (title == null) Modifier else Modifier.semantics { heading() },
                     fontSize = title?.let { (26 - it.level * 2).sp } ?: SelfUITokens.fontBody,
-                    fontWeight = if (title != null) FontWeight.Bold else FontWeight.Normal, color = SelfUITokens.colorInk)
+                    fontWeight = if (title != null) FontWeight.Bold else FontWeight.Normal, color = inkColor)
             }
             is FencedCodeBlock -> SelfUICodeBlock(block.literal.removeSuffix("\n"), language = block.info?.substringBefore(' ')?.take(30), onCopy = copy)
             is IndentedCodeBlock -> SelfUICodeBlock(block.literal.removeSuffix("\n"), onCopy = copy)
-            is ThematicBreak -> HorizontalDivider()
-            is BlockQuote -> Row { Text("│ ", color = SelfUITokens.colorMuted); Column { MarkdownBlocks(block, link, copy) } }
+            is ThematicBreak -> HorizontalDivider(color = SelfUIThemeColors.colorLine)
+            is BlockQuote -> Row { Text("│ ", color = mutedColor); Column { MarkdownBlocks(block, link, copy) } }
             is ListItem -> Row {
                 val task = block.firstChild as? TaskListItemMarker
-                Text(when { task != null -> if (task.isChecked) "☑  " else "☐  "; parent is OrderedList -> "${(parent.markerStartNumber ?: 1) + index}.  "; else -> "•  " })
+                Text(when { task != null -> if (task.isChecked) "☑  " else "☐  "; parent is OrderedList -> "${(parent.markerStartNumber ?: 1) + index}.  "; else -> "•  " }, color = inkColor)
                 Column { MarkdownBlocks(block, link, copy) }
             }
             is TableBlock -> Column(Modifier.horizontalScroll(rememberScrollState())) {
                 block.children().forEach { section -> section.children().forEach { row ->
-                    Row { row.children().forEach { cell -> Text(buildAnnotatedString { inline(cell, link) }, Modifier.width(144.dp).padding(4.dp),
-                        fontWeight = if (section is TableHead) FontWeight.Bold else FontWeight.Normal) } }
-                    HorizontalDivider()
+                    Row { row.children().forEach { cell -> Text(buildAnnotatedString { inline(cell, link, linkColor) }, Modifier.width(144.dp).padding(4.dp),
+                        color = inkColor, fontWeight = if (section is TableHead) FontWeight.Bold else FontWeight.Normal) } }
+                    HorizontalDivider(color = SelfUIThemeColors.colorLine)
                 } }
             }
             is ListBlock -> MarkdownBlocks(block, link, copy)

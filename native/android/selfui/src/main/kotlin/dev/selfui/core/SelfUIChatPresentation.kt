@@ -24,7 +24,7 @@ public fun SelfUIChatTurn(label: String, modifier: Modifier = Modifier, content:
 @Composable
 public fun SelfUIChatPageNotice(message: String, modifier: Modifier = Modifier, isError: Boolean = false): Unit =
     Text(message, modifier.semantics { liveRegion = if (isError) LiveRegionMode.Assertive else LiveRegionMode.Polite },
-        color = if (isError) SelfUITokens.colorDanger else SelfUITokens.colorMuted)
+        color = if (isError) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted)
 
 @Composable
 public fun SelfUIChatRetryButton(onRetry: () -> Unit, modifier: Modifier = Modifier, label: String = "重试", iconOnly: Boolean = false): Unit {
@@ -62,7 +62,7 @@ public fun SelfUIChatActivityIcon(modifier: Modifier = Modifier, kind: SelfUICha
         SelfUIChatToolKind.NETWORK -> "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M3 12 H21 M12 3 Q5 12 12 21 Q19 12 12 3"
         SelfUIChatToolKind.APPROVAL -> "M12 2 L20 6 V12 Q20 17 12 22 Q4 17 4 12 V6 Z M8 12 L11 15 L16 9"
     }
-    ChatGlyph(path, modifier, if (active) SelfUITokens.colorAccent else SelfUITokens.colorMuted)
+    ChatGlyph(path, modifier, if (active) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorMuted)
 }
 
 @Composable

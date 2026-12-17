@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.selfui.core.SelfUITheme
+import dev.selfui.core.SelfUIThemeColors
 
 @Composable
 internal fun ShowcaseScreen(initialFixture: PreviewFixture? = null) {
@@ -35,12 +37,12 @@ internal fun ShowcaseScreen(initialFixture: PreviewFixture? = null) {
     var darkTheme by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
 
-    MaterialTheme(colorScheme = previewColorScheme(darkTheme)) {
+    SelfUITheme(darkTheme = darkTheme) {
         Surface(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding(),
-            color = MaterialTheme.colorScheme.background,
+            color = SelfUIThemeColors.colorCanvas,
         ) {
             val active = selected
             if (active != null) {

@@ -26,8 +26,8 @@ public fun SelfUIChatComposerReferences(
         for (item in items) key(item.id) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(item.title, color = SelfUITokens.colorInk)
-                    item.description?.let { Text(it, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall) }
+                    Text(item.title, color = SelfUIThemeColors.colorInk)
+                    item.description?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
                 }
                 if (onRemove != null) TextButton(onClick = { onRemove(item.id) },
                     modifier = Modifier.semantics { contentDescription = "移除引用 " + item.title }) {

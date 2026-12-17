@@ -30,6 +30,8 @@ import dev.selfui.core.SelfUIAuthError
 import dev.selfui.core.SelfUIAuthLayout
 import dev.selfui.core.SelfUIButton
 import dev.selfui.core.SelfUITextField
+import dev.selfui.core.SelfUITheme
+import dev.selfui.core.SelfUIThemeColors
 import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUITokens
@@ -132,10 +134,10 @@ internal fun PreviewContent(
     modifier: Modifier = Modifier,
     darkTheme: Boolean = false,
 ) {
-    MaterialTheme(colorScheme = previewColorScheme(darkTheme)) {
+    SelfUITheme(darkTheme = darkTheme) {
         Surface(
             modifier = modifier.fillMaxSize(),
-            color = if (darkTheme) PreviewDarkCanvas else SelfUITokens.colorCanvas,
+            color = SelfUIThemeColors.colorCanvas,
         ) {
             when (fixture) {
                 PreviewFixture.Button -> ButtonFixture()
@@ -169,7 +171,7 @@ private fun ButtonFixture() {
             SelfUIButton(text = "大尺寸", size = SelfUIControlSize.LARGE, onClick = { active = "secondary / large" })
             SelfUIButton(text = "已禁用", enabled = false, onClick = {})
         }
-        Text("当前：$active", color = SelfUITokens.colorMuted, fontSize = 13.sp)
+        Text("当前：$active", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
     }
 }
 
@@ -184,7 +186,7 @@ private fun SignInFixture() {
         title = if (signedIn) "已登录演示工作区" else "登录 Example",
         subtitle = "SelfUI · Android 原生认证",
         footer = {
-            Text("支持密码登录与统一 OIDC 身份源跳转", color = SelfUITokens.colorMuted, fontSize = 12.sp)
+            Text("支持密码登录与统一 OIDC 身份源跳转", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
         },
     ) {
         Column(
@@ -192,7 +194,7 @@ private fun SignInFixture() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (signedIn) {
-                Text("登录已在本地完成，没有建立真实会话。", color = SelfUITokens.colorInk)
+                Text("登录已在本地完成，没有建立真实会话。", color = SelfUIThemeColors.colorInk)
                 SelfUIButton(text = "返回登录", onClick = {
                     username = ""
                     password = ""
@@ -200,7 +202,7 @@ private fun SignInFixture() {
                     signedIn = false
                 })
             } else {
-                Text("本地演示，不创建真实会话或发起认证请求。", color = SelfUITokens.colorMuted, fontSize = 13.sp)
+                Text("本地演示，不创建真实会话或发起认证请求。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
                 SelfUITextField(
                     value = username, onValueChange = { username = it.take(128) },
                     label = "用户名", required = true,

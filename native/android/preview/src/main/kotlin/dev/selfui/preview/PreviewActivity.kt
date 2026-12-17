@@ -15,7 +15,7 @@ class PreviewActivity : ComponentActivity() {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            val version = intent.getStringExtra("snapshotVersion") ?: "1.1.41"
+            val version = intent.getStringExtra("snapshotVersion") ?: "1.1.42"
             val filter = intent.getStringExtra("snapshotFixtures")
                 ?.split(",")
                 ?.map { it.trim() }
@@ -25,7 +25,7 @@ class PreviewActivity : ComponentActivity() {
                 ?.split(",")
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
-                ?: listOf("light")
+                ?: listOf("light", "dark")
             SnapshotExporter.exportAll(this, version, filter, themes)
             return
         }

@@ -75,9 +75,9 @@ public fun SelfUITextField(
                         if (error != null) liveRegion = LiveRegionMode.Polite
                     },
                     color = if (error != null) {
-                        SelfUITokens.colorDanger
+                        SelfUIThemeColors.colorDanger
                     } else {
-                        SelfUITokens.colorMuted
+                        SelfUIThemeColors.colorMuted
                     },
                     fontSize = SelfUITokens.fontSmall,
                 )
@@ -92,17 +92,23 @@ public fun SelfUITextField(
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = SelfUITokens.colorAccent,
-            unfocusedBorderColor = SelfUITokens.colorLineStrong,
-            disabledBorderColor = SelfUITokens.colorLine,
-            errorBorderColor = SelfUITokens.colorDanger,
-            focusedContainerColor = SelfUITokens.colorSurface,
-            unfocusedContainerColor = SelfUITokens.colorSurface,
-            disabledContainerColor = SelfUITokens.colorSurfaceSoft,
-            cursorColor = SelfUITokens.colorAccent,
-            focusedLabelColor = SelfUITokens.colorAccent,
-            unfocusedLabelColor = SelfUITokens.colorMuted,
-            errorLabelColor = SelfUITokens.colorDanger,
+            focusedTextColor = SelfUIThemeColors.colorInk,
+            unfocusedTextColor = SelfUIThemeColors.colorInk,
+            disabledTextColor = SelfUIThemeColors.colorMuted,
+            errorTextColor = SelfUIThemeColors.colorInk,
+            focusedPlaceholderColor = SelfUIThemeColors.colorMuted,
+            unfocusedPlaceholderColor = SelfUIThemeColors.colorMuted,
+            focusedBorderColor = SelfUIThemeColors.colorAccent,
+            unfocusedBorderColor = SelfUIThemeColors.colorLineStrong,
+            disabledBorderColor = SelfUIThemeColors.colorLine,
+            errorBorderColor = SelfUIThemeColors.colorDanger,
+            focusedContainerColor = SelfUIThemeColors.colorSurface,
+            unfocusedContainerColor = SelfUIThemeColors.colorSurface,
+            disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
+            cursorColor = SelfUIThemeColors.colorAccent,
+            focusedLabelColor = SelfUIThemeColors.colorAccent,
+            unfocusedLabelColor = SelfUIThemeColors.colorMuted,
+            errorLabelColor = SelfUIThemeColors.colorDanger,
         ),
     )
 }

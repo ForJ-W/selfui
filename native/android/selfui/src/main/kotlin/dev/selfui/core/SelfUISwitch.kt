@@ -59,18 +59,18 @@ public fun SelfUISwitch(
                 enabled = enabled,
                 modifier = Modifier.clearAndSetSemantics {},
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = SelfUITokens.colorOnAccent,
-                    checkedTrackColor = SelfUITokens.colorAccent,
-                    checkedBorderColor = SelfUITokens.colorAccent,
-                    uncheckedThumbColor = SelfUITokens.colorSurface,
-                    uncheckedTrackColor = SelfUITokens.colorSurfaceSoft,
-                    uncheckedBorderColor = SelfUITokens.colorLineStrong,
+                    checkedThumbColor = SelfUIThemeColors.colorOnAccent,
+                    checkedTrackColor = SelfUIThemeColors.colorAccent,
+                    checkedBorderColor = SelfUIThemeColors.colorAccent,
+                    uncheckedThumbColor = SelfUIThemeColors.colorSurface,
+                    uncheckedTrackColor = SelfUIThemeColors.colorSurfaceSoft,
+                    uncheckedBorderColor = SelfUIThemeColors.colorLineStrong,
                 ),
             )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = label,
-                color = if (enabled) SelfUITokens.colorInk else SelfUITokens.colorMuted,
+                color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
                 fontSize = when (size) {
                     SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
                     SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
@@ -85,7 +85,7 @@ public fun SelfUISwitch(
                 modifier = Modifier.semantics {
                     if (error != null) liveRegion = LiveRegionMode.Polite
                 },
-                color = if (error != null) SelfUITokens.colorDanger else SelfUITokens.colorMuted,
+                color = if (error != null) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted,
                 fontSize = SelfUITokens.fontSmall,
             )
         }

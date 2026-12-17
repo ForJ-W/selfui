@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -116,6 +117,26 @@ public fun SelfUITone.container(): Color = when (this) {
     SelfUITone.DANGER -> SelfUITokens.colorDangerSoft
 }
 
+@Composable
+@ReadOnlyComposable
+internal fun SelfUITone.themedForeground(): Color = when (this) {
+    SelfUITone.NEUTRAL -> SelfUIThemeColors.colorInk
+    SelfUITone.INFO -> SelfUIThemeColors.colorAccentInk
+    SelfUITone.SUCCESS -> SelfUIThemeColors.colorSuccess
+    SelfUITone.WARNING -> SelfUIThemeColors.colorWarning
+    SelfUITone.DANGER -> SelfUIThemeColors.colorDanger
+}
+
+@Composable
+@ReadOnlyComposable
+internal fun SelfUITone.themedContainer(): Color = when (this) {
+    SelfUITone.NEUTRAL -> SelfUIThemeColors.colorSurfaceSoft
+    SelfUITone.INFO -> SelfUIThemeColors.colorAccentSoft
+    SelfUITone.SUCCESS -> SelfUIThemeColors.colorSuccessSoft
+    SelfUITone.WARNING -> SelfUIThemeColors.colorWarningSoft
+    SelfUITone.DANGER -> SelfUIThemeColors.colorDangerSoft
+}
+
 private fun SelfUIActivityStatus.tone(): SelfUITone = when (this) {
     SelfUIActivityStatus.PENDING -> SelfUITone.NEUTRAL
     SelfUIActivityStatus.RUNNING -> SelfUITone.INFO
@@ -131,10 +152,12 @@ private fun SelfUISurfacePadding.padding(): Dp = when (this) {
     SelfUISurfacePadding.LARGE -> SelfUITokens.spaceXl
 }
 
+@Composable
+@ReadOnlyComposable
 private fun SelfUISurfaceTone.background(): Color = when (this) {
-    SelfUISurfaceTone.NEUTRAL -> SelfUITokens.colorSurface
-    SelfUISurfaceTone.RAISED -> SelfUITokens.colorSurface
-    SelfUISurfaceTone.MUTED -> SelfUITokens.colorSurfaceSoft
+    SelfUISurfaceTone.NEUTRAL -> SelfUIThemeColors.colorSurface
+    SelfUISurfaceTone.RAISED -> SelfUIThemeColors.colorSurface
+    SelfUISurfaceTone.MUTED -> SelfUIThemeColors.colorSurfaceSoft
 }
 
 /** Native circular avatar. Hosts supply an already-decoded native image. */
@@ -159,14 +182,14 @@ public fun SelfUIAvatar(
         modifier = modifier
             .size(dimension)
             .clip(CircleShape)
-            .background(SelfUITokens.colorAccentSoft)
-            .border(1.dp, SelfUITokens.colorLine, CircleShape),
+            .background(SelfUIThemeColors.colorAccentSoft)
+            .border(1.dp, SelfUIThemeColors.colorLine, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (image == null) {
             Text(
                 text = name.trim().take(1).uppercase(),
-                color = SelfUITokens.colorAccentInk,
+                color = SelfUIThemeColors.colorAccentInk,
                 fontSize = fontSize,
                 fontWeight = FontWeight(SelfUITokens.weightStrong),
             )
@@ -197,9 +220,9 @@ public fun SelfUIBadge(
         text = text,
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(tone.container())
+            .background(tone.themedContainer())
             .padding(horizontal = 8.dp, vertical = 3.dp),
-        color = tone.foreground(),
+        color = tone.themedForeground(),
         fontSize = fontSize,
         fontWeight = FontWeight(SelfUITokens.weightLabel),
     )
@@ -217,8 +240,8 @@ public fun SelfUITag(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-            .border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
-            .background(SelfUITokens.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(SelfUIThemeColors.colorSurface)
             .heightIn(min = SelfUITokens.sizeTouchTarget)
             .padding(start = 10.dp, end = if (onRemove == null) 10.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -226,12 +249,12 @@ public fun SelfUITag(
     ) {
         Text(
             text = text,
-            color = tone.foreground(),
+            color = tone.themedForeground(),
             fontSize = if (size == SelfUIControlSize.SMALL) SelfUITokens.fontSmall else SelfUITokens.fontUi,
         )
         if (onRemove != null) {
             TextButton(onClick = onRemove) {
-                Text("×", fontSize = SelfUITokens.fontLarge, color = SelfUITokens.colorMuted)
+                Text("×", fontSize = SelfUITokens.fontLarge, color = SelfUIThemeColors.colorMuted)
             }
         }
     }
@@ -250,7 +273,7 @@ public fun SelfUISurface(
         modifier = modifier
             .clip(shape)
             .background(tone.background())
-            .border(1.dp, SelfUITokens.colorLine, shape)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape)
             .padding(padding.padding()),
     ) {
         content()
@@ -273,7 +296,7 @@ public fun SelfUICard(
                     if (title != null) {
                         Text(
                             text = title,
-                            color = SelfUITokens.colorInk,
+                            color = SelfUIThemeColors.colorInk,
                             fontSize = SelfUITokens.fontLarge,
                             fontWeight = FontWeight(SelfUITokens.weightStrong),
                         )
@@ -281,7 +304,7 @@ public fun SelfUICard(
                     if (description != null) {
                         Text(
                             text = description,
-                            color = SelfUITokens.colorMuted,
+                            color = SelfUIThemeColors.colorMuted,
                             fontSize = SelfUITokens.fontUi,
                         )
                     }
@@ -321,12 +344,12 @@ public fun SelfUIPageHeader(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                color = SelfUITokens.colorInk,
+                color = SelfUIThemeColors.colorInk,
                 fontSize = SelfUITokens.fontHeading,
                 fontWeight = FontWeight(SelfUITokens.weightHeading),
             )
             if (subtitle != null) {
-                Text(text = subtitle, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+                Text(text = subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
             }
         }
         if (actions != null) actions()
@@ -344,8 +367,8 @@ public fun SelfUIToolbar(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-            .background(SelfUITokens.colorSurface)
-            .border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
             .padding(horizontal = SelfUITokens.spaceSm, vertical = SelfUITokens.spaceXs),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
@@ -382,7 +405,7 @@ public fun SelfUIAffix(
 ): Unit {
     Box(
         modifier = modifier
-            .background(SelfUITokens.colorCanvas.copy(alpha = 0.96f))
+            .background(SelfUIThemeColors.colorCanvas.copy(alpha = 0.96f))
             .padding(vertical = SelfUITokens.spaceXs),
     ) { content() }
 }
@@ -402,9 +425,9 @@ public fun SelfUISpinner(
         modifier = modifier
             .size(dimension)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        color = SelfUITokens.colorAccent,
+        color = SelfUIThemeColors.colorAccent,
         strokeWidth = 2.dp,
-        trackColor = SelfUITokens.colorLine,
+        trackColor = SelfUIThemeColors.colorLine,
     )
 }
 
@@ -426,7 +449,7 @@ public fun SelfUISkeleton(
             .then(if (width == null) Modifier.fillMaxWidth() else Modifier.width(width))
             .height(height)
             .clip(RoundedCornerShape(SelfUITokens.radiusSmall))
-            .background(SelfUITokens.colorSurfaceSoft)
+            .background(SelfUIThemeColors.colorLine.copy(alpha = 0.72f))
             .alpha(opacity),
     )
 }
@@ -440,15 +463,15 @@ public fun SelfUIProgress(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         if (label != null) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
-                Text("${(value.coerceIn(0f, 1f) * 100).toInt()}%", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                Text(label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                Text("${(value.coerceIn(0f, 1f) * 100).toInt()}%", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
             }
         }
         LinearProgressIndicator(
             progress = { value.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
-            color = SelfUITokens.colorAccent,
-            trackColor = SelfUITokens.colorLine,
+            color = SelfUIThemeColors.colorAccent,
+            trackColor = SelfUIThemeColors.colorLine,
         )
     }
 }
@@ -462,13 +485,13 @@ public fun SelfUIMeter(
 ): Unit {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         if (label != null) {
-            Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
         LinearProgressIndicator(
             progress = { value.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(999.dp)),
-            color = tone.foreground(),
-            trackColor = SelfUITokens.colorLine,
+            color = tone.themedForeground(),
+            trackColor = SelfUIThemeColors.colorLine,
         )
     }
 }
@@ -484,7 +507,7 @@ public fun SelfUIPageLoading(
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
     ) {
         SelfUISpinner(size = SelfUIControlSize.LARGE, label = label)
-        Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
+        Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
     }
 }
 
@@ -518,20 +541,20 @@ public fun SelfUIInlineAlert(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-            .background(tone.container())
-            .border(1.dp, tone.foreground().copy(alpha = 0.2f), RoundedCornerShape(SelfUITokens.radiusControl))
+            .background(tone.themedContainer())
+            .border(1.dp, tone.themedForeground().copy(alpha = 0.2f), RoundedCornerShape(SelfUITokens.radiusControl))
             .padding(SelfUITokens.spaceMd)
             .semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(tone.foreground()))
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(tone.themedForeground()))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (title != null) {
-                Text(title, color = tone.foreground(), fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                Text(title, color = tone.themedForeground(), fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
             }
             if (message != null) {
-                Text(message, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontSmall)
+                Text(message, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
             }
         }
         if (action != null) action()
@@ -552,14 +575,14 @@ public fun SelfUIResultState(
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
     ) {
         Box(
-            modifier = Modifier.size(52.dp).clip(CircleShape).background(tone.container()),
+            modifier = Modifier.size(52.dp).clip(CircleShape).background(tone.themedContainer()),
             contentAlignment = Alignment.Center,
         ) {
-            Text("●", color = tone.foreground(), fontSize = SelfUITokens.fontHeading)
+            Text("●", color = tone.themedForeground(), fontSize = SelfUITokens.fontHeading)
         }
-        Text(title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
         if (description != null) {
-            Text(description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontBody)
+            Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontBody)
         }
         if (action != null) action()
     }
@@ -598,13 +621,13 @@ public fun SelfUIKeyValue(
 ): Unit {
     Column(modifier = modifier.fillMaxWidth()) {
         items.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider(color = SelfUITokens.colorLine)
+            if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = SelfUITokens.sizeTouchTarget).padding(vertical = SelfUITokens.spaceSm),
                 horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
             ) {
-                Text(item.label, modifier = Modifier.weight(0.4f), color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontUi)
-                Text(item.value, modifier = Modifier.weight(0.6f), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+                Text(item.label, modifier = Modifier.weight(0.4f), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
+                Text(item.value, modifier = Modifier.weight(0.6f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
             }
         }
     }
@@ -618,9 +641,9 @@ public fun SelfUIStatistic(
     detail: String? = null,
 ): Unit {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
-        Text(value, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
-        if (detail != null) Text(detail, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+        Text(value, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        if (detail != null) Text(detail, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
     }
 }
 
@@ -645,16 +668,16 @@ public fun SelfUITimeline(
         items.forEachIndexed { index, item ->
             Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(item.tone.foreground()))
-                    if (index < items.lastIndex) Box(Modifier.width(1.dp).height(48.dp).background(SelfUITokens.colorLine))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(item.tone.themedForeground()))
+                    if (index < items.lastIndex) Box(Modifier.width(1.dp).height(48.dp).background(SelfUIThemeColors.colorLine))
                 }
                 Column(modifier = Modifier.weight(1f).padding(bottom = SelfUITokens.spaceLg)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(item.title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
-                        if (item.meta != null) Text(item.meta, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        Text(item.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                        if (item.meta != null) Text(item.meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                     }
                     if (item.description != null) {
-                        Text(item.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        Text(item.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                     }
                 }
             }
@@ -686,8 +709,8 @@ public fun SelfUIResourceList(
             ) {
                 SelfUIAvatar(name = item.title, image = item.icon, size = SelfUIControlSize.SMALL)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(item.title, color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
-                    if (item.description != null) Text(item.description, color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    Text(item.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    if (item.description != null) Text(item.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 }
                 if (item.meta != null) SelfUIBadge(item.meta, tone = SelfUITone.NEUTRAL)
             }
@@ -707,8 +730,8 @@ public fun SelfUICapabilityStatusList(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
             ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(item.tone.foreground()))
-                Text(item.label, modifier = Modifier.weight(1f), color = SelfUITokens.colorInk, fontSize = SelfUITokens.fontUi)
+                Box(Modifier.size(8.dp).clip(CircleShape).background(item.tone.themedForeground()))
+                Text(item.label, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
                 SelfUIBadge(item.status, tone = item.tone)
             }
         }
@@ -733,7 +756,7 @@ public fun SelfUIGradientText(
         text = text,
         modifier = modifier,
         style = TextStyle(
-            brush = Brush.linearGradient(listOf(SelfUITokens.colorAccent, SelfUITokens.colorAccentInk)),
+            brush = Brush.linearGradient(listOf(SelfUIThemeColors.colorAccent, SelfUIThemeColors.colorAccentInk)),
             fontSize = SelfUITokens.fontHeading,
             fontWeight = FontWeight(SelfUITokens.weightHeading),
         ),
@@ -751,12 +774,12 @@ public fun SelfUICodeBlock(
     SelfUISurface(modifier = modifier, tone = SelfUISurfaceTone.MUTED, padding = SelfUISurfacePadding.SMALL) {
         Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(language ?: "代码", color = SelfUITokens.colorMuted, fontSize = SelfUITokens.fontSmall)
+                Text(language ?: "代码", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 TextButton(onClick = copy) { Text("复制") }
             }
             Text(
                 text = code,
-                color = SelfUITokens.colorInk,
+                color = SelfUIThemeColors.colorInk,
                 fontFamily = FontFamily.Monospace,
                 fontSize = SelfUITokens.fontUi,
             )
@@ -773,12 +796,12 @@ public fun SelfUICopyValue(
 ): Unit {
     val copy = rememberCopyAction(value, onCopy)
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl)).padding(4.dp),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl)).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
     ) {
-        Text(value, modifier = Modifier.weight(1f).padding(horizontal = SelfUITokens.spaceSm), color = SelfUITokens.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontUi)
-        Button(onClick = copy, colors = ButtonDefaults.buttonColors(containerColor = SelfUITokens.colorAccentSoft, contentColor = SelfUITokens.colorAccentInk)) {
+        Text(value, modifier = Modifier.weight(1f).padding(horizontal = SelfUITokens.spaceSm), color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontUi)
+        Button(onClick = copy, colors = ButtonDefaults.buttonColors(containerColor = SelfUIThemeColors.colorAccentSoft, contentColor = SelfUIThemeColors.colorAccentInk)) {
             Text(label, fontSize = SelfUITokens.fontSmall)
         }
     }

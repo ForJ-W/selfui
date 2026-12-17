@@ -30,6 +30,7 @@ import dev.selfui.core.SelfUIChatRetryButton
 import dev.selfui.core.SelfUIChatTaskRun
 import dev.selfui.core.SelfUIChatToolCall
 import dev.selfui.core.SelfUIChatTurn
+import dev.selfui.core.SelfUIThemeColors
 import dev.selfui.core.generated.SelfUIChatToolKind
 import dev.selfui.core.generated.SelfUITokens
 import dev.selfui.core.SelfUIChatApproval
@@ -226,7 +227,7 @@ internal fun ChatFixture() {
                 ) {
                     Text(
                         "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。",
-                        color = SelfUITokens.colorInk,
+                        color = SelfUIThemeColors.colorInk,
                     )
                     SelfUIChatImageActivity(
                         "已查看 1 张图像",
