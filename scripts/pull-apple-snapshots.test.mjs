@@ -325,6 +325,185 @@ test("pullAppleSnapshots skips 404 retry when waitForMatch is false (--no-wait)"
   assert.equal(requests, 1);
 });
 
+test("pullAppleSnapshots resumes truncated CDN download via Range without leaking Authorization", async () => {
+  const archive = makeSampleArchiveBuffer({ commit: "4444444rangeok" });
+  const splitAt = Math.floor(archive.length / 2);
+  const firstHalf = archive.subarray(0, splitAt);
+  const secondHalf = archive.subarray(splitAt);
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), "selfui-pull-range-"));
+  const cdnRequests = [];
+
+  const cdnServer = http.createServer((req, res) => {
+    cdnRequests.push({
+      auth: req.headers.authorization,
+      range: req.headers.range ?? null,
+    });
+    if (!req.headers.range) {
+      res.writeHead(200, {
+        "Content-Type": "application/gzip",
+        "Content-Length": String(archive.length),
+      });
+      res.write(firstHalf, () => {
+        // Drop connection early after flushing firstHalf before sending full Content-Length.
+        res.destroy();
+      });
+      return;
+    }
+    assert.equal(req.headers.range, `bytes=${splitAt}-`);
+    res.writeHead(206, {
+      "Content-Type": "application/gzip",
+      "Content-Length": String(secondHalf.length),
+      "Content-Range": `bytes ${splitAt}-${archive.length - 1}/${archive.length}`,
+    });
+    res.end(secondHalf);
+  });
+
+  await new Promise((resolve) => cdnServer.listen(0, "127.0.0.1", resolve));
+  const cdnPort = cdnServer.address().port;
+
+  let apiPort = 0;
+  const apiServer = http.createServer((req, res) => {
+    if (req.url === "/repos/acme/selfui-apple/releases/tags/apple-snapshots") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          body: "commit=4444444rangeok version=1.1.38 run=200",
+          assets: [
+            {
+              name: "apple-snapshots.tar.gz",
+              url: `http://127.0.0.1:${apiPort}/assets/range`,
+            },
+          ],
+        }),
+      );
+      return;
+    }
+    if (req.url === "/assets/range") {
+      res.writeHead(302, { Location: `http://127.0.0.1:${cdnPort}/blob.tar.gz` });
+      res.end();
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => apiServer.listen(0, "127.0.0.1", resolve));
+  apiPort = apiServer.address().port;
+
+  try {
+    const result = await pullAppleSnapshots({
+      repoRoot: tempRoot,
+      previewsDir: path.join(tempRoot, "previews"),
+      apiBaseUrl: `http://127.0.0.1:${apiPort}`,
+      repoSlug: "acme/selfui-apple",
+      token: "ghp_range_secret_token",
+      headSha: "4444444rangeok",
+      changedFiles: ["packages/core/src/button.tsx"],
+      maxDownloadAttempts: 2,
+      sleep: async () => {},
+      mergeFn: () => {},
+      logger: { log() {}, warn() {} },
+    });
+
+    assert.equal(result.status, "updated");
+    assert.equal(cdnRequests.length, 2);
+    assert.equal(cdnRequests[0].range, null);
+    assert.equal(cdnRequests[1].range, `bytes=${splitAt}-`);
+    assert.equal(cdnRequests[0].auth, undefined);
+    assert.equal(cdnRequests[1].auth, undefined);
+  } finally {
+    apiServer.close();
+    cdnServer.close();
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("pullAppleSnapshots aborts stalled CDN stream on chunk timeout and retries", async () => {
+  const archive = makeSampleArchiveBuffer({ commit: "5555555stallok" });
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), "selfui-pull-stall-"));
+  let cdnCalls = 0;
+  let danglingRes = null;
+
+  const cdnServer = http.createServer((_req, res) => {
+    cdnCalls += 1;
+    if (cdnCalls === 1) {
+      danglingRes = res;
+      res.writeHead(200, {
+        "Content-Type": "application/gzip",
+        "Content-Length": String(archive.length),
+      });
+      res.write(archive.subarray(0, 16));
+      // Deliberately leave response open with no more data to trigger chunkTimeoutMs.
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": "application/gzip",
+      "Content-Length": String(archive.length),
+    });
+    res.end(archive);
+  });
+
+  await new Promise((resolve) => cdnServer.listen(0, "127.0.0.1", resolve));
+  const cdnPort = cdnServer.address().port;
+
+  let apiPort = 0;
+  const apiServer = http.createServer((req, res) => {
+    if (req.url === "/repos/acme/selfui-apple/releases/tags/apple-snapshots") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          body: "commit=5555555stallok version=1.1.38 run=201",
+          assets: [
+            {
+              name: "apple-snapshots.tar.gz",
+              url: `http://127.0.0.1:${apiPort}/assets/stall`,
+            },
+          ],
+        }),
+      );
+      return;
+    }
+    if (req.url === "/assets/stall") {
+      res.writeHead(302, { Location: `http://127.0.0.1:${cdnPort}/blob.tar.gz` });
+      res.end();
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => apiServer.listen(0, "127.0.0.1", resolve));
+  apiPort = apiServer.address().port;
+
+  try {
+    const result = await pullAppleSnapshots({
+      repoRoot: tempRoot,
+      previewsDir: path.join(tempRoot, "previews"),
+      apiBaseUrl: `http://127.0.0.1:${apiPort}`,
+      repoSlug: "acme/selfui-apple",
+      token: "ghp_stall_secret_token",
+      headSha: "5555555stallok",
+      changedFiles: ["packages/core/src/button.tsx"],
+      chunkTimeoutMs: 120,
+      downloadTimeoutMs: 5000,
+      maxDownloadAttempts: 2,
+      sleep: async () => {},
+      mergeFn: () => {},
+      logger: { log() {}, warn() {} },
+    });
+
+    assert.equal(result.status, "updated");
+    assert.equal(cdnCalls, 2);
+  } finally {
+    danglingRes?.destroy();
+    apiServer.closeAllConnections?.();
+    cdnServer.closeAllConnections?.();
+    apiServer.close();
+    cdnServer.close();
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test("pullAppleSnapshots degrades gracefully and redacts token on HTTP errors", async () => {
   const token = "ghp_SensitiveErrorLeakTest";
   const warnings = [];

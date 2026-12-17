@@ -1,6 +1,6 @@
 # 聊天组件 (`@selfui/application`)
 
-> Package: `@selfui/application@1.1.37` · Capabilities: 68 (63 components, 5 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
+> Package: `@selfui/application@1.1.38` · Capabilities: 68 (63 components, 5 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
 
 独立的对话布局、内容、工具过程、批准与输入组件。
 

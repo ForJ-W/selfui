@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
+import dns from "node:dns";
 import {
   cpSync,
   existsSync,
@@ -16,6 +17,8 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+dns.setDefaultResultOrder?.("ipv4first");
+
 export const APPLE_RELEVANT_PATHS = [
   "native/apple/",
   "native/contracts/",
@@ -26,9 +29,14 @@ export const APPLE_RELEVANT_PATHS = [
 const DEFAULT_API_BASE_URL = "https://api.github.com";
 const DEFAULT_RELEASE_TAG = "apple-snapshots";
 const DEFAULT_ASSET_NAME = "apple-snapshots.tar.gz";
-const DEFAULT_TIMEOUT_MS = 900_000;
+const DEFAULT_TIMEOUT_MS = 1_260_000;
 const DEFAULT_NOT_FOUND_TIMEOUT_MS = 60_000;
 const DEFAULT_POLL_INTERVAL_MS = 15_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_CHUNK_TIMEOUT_MS = 25_000;
+const DEFAULT_DOWNLOAD_TIMEOUT_MS = 180_000;
+const DEFAULT_MAX_DOWNLOAD_ATTEMPTS = 6;
+const PROGRESS_LOG_INTERVAL_BYTES = 2 * 1024 * 1024;
 const ALLOWED_ARCHIVE_ROOTS = new Set(["macos", "ios", "metadata.json"]);
 const REPO_SLUG_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 
@@ -141,7 +149,34 @@ function defaultSleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchReleaseJson({ apiBaseUrl, repoSlug, tag, token, fetchImpl }) {
+function parseContentRangeTotal(value) {
+  const match = String(value ?? "").match(/\/\s*(\d+)$/);
+  return match ? Number(match[1]) : null;
+}
+
+function safeHostLabel(rawUrl) {
+  try {
+    return new URL(rawUrl).host;
+  } catch {
+    return "cdn";
+  }
+}
+
+function createRequestSignal(timeoutMs) {
+  if (typeof AbortSignal?.timeout === "function" && Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    return AbortSignal.timeout(timeoutMs);
+  }
+  return undefined;
+}
+
+async function fetchReleaseJson({
+  apiBaseUrl,
+  repoSlug,
+  tag,
+  token,
+  fetchImpl,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+}) {
   const url = `${apiBaseUrl.replace(/\/+$/, "")}/repos/${repoSlug}/releases/tags/${encodeURIComponent(tag)}`;
   const headers = {
     Accept: "application/vnd.github+json",
@@ -151,7 +186,10 @@ async function fetchReleaseJson({ apiBaseUrl, repoSlug, tag, token, fetchImpl })
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const response = await fetchImpl(url, { headers });
+  const response = await fetchImpl(url, {
+    headers,
+    signal: createRequestSignal(requestTimeoutMs),
+  });
   if (response.status === 404) {
     return { status: 404, release: null };
   }
@@ -165,7 +203,125 @@ async function fetchReleaseJson({ apiBaseUrl, repoSlug, tag, token, fetchImpl })
   return { status: response.status, release };
 }
 
-async function downloadAssetBuffer({ assetUrl, token, fetchImpl }) {
+function downloadWithCurl({ redirectedUrl, existingChunks, downloadTimeoutMs }) {
+  const tempDir = mkdtempSync(path.join(os.tmpdir(), "selfui-curl-"));
+  const partPath = path.join(tempDir, DEFAULT_ASSET_NAME);
+  try {
+    if (existingChunks.length > 0) {
+      writeFileSync(partPath, Buffer.concat(existingChunks));
+    }
+    execFileSync(
+      "curl",
+      [
+        "-fSL",
+        "--connect-timeout",
+        "20",
+        "--speed-time",
+        "25",
+        "--speed-limit",
+        "1024",
+        "-C",
+        "-",
+        "-o",
+        partPath,
+        redirectedUrl,
+      ],
+      {
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: downloadTimeoutMs,
+      },
+    );
+    const buffer = readFileSync(partPath);
+    if (!buffer.length) {
+      throw new Error("curl downloaded an empty archive.");
+    }
+    return buffer;
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+async function readResponseWithStallTimeout({
+  response,
+  controller,
+  chunkTimeoutMs,
+  onChunk,
+  getReceivedBytes,
+  totalBytes,
+  logger,
+}) {
+  if (!response.body || typeof response.body.getReader !== "function") {
+    const buf = Buffer.from(await response.arrayBuffer());
+    onChunk(buf);
+    return;
+  }
+
+  const reader = response.body.getReader();
+  let nextProgressLog =
+    (Math.floor(getReceivedBytes() / PROGRESS_LOG_INTERVAL_BYTES) + 1) *
+    PROGRESS_LOG_INTERVAL_BYTES;
+  let idleTimer = null;
+
+  const armIdleTimer = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      controller.abort(
+        new Error(`Download stalled for ${chunkTimeoutMs}ms with no data received`),
+      );
+    }, chunkTimeoutMs);
+  };
+
+  try {
+    armIdleTimer();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      armIdleTimer();
+      if (value && value.byteLength > 0) {
+        onChunk(value);
+        const receivedBytes = getReceivedBytes();
+        if (receivedBytes >= nextProgressLog) {
+          const gotMb = (receivedBytes / (1024 * 1024)).toFixed(1);
+          const totalMb =
+            totalBytes !== null ? (totalBytes / (1024 * 1024)).toFixed(1) : "?";
+          logger.log(
+            `[native:snapshots:pull] Downloaded ${gotMb} MB / ${totalMb} MB...`,
+          );
+          while (nextProgressLog <= receivedBytes) {
+            nextProgressLog += PROGRESS_LOG_INTERVAL_BYTES;
+          }
+        }
+      }
+    }
+  } finally {
+    clearTimeout(idleTimer);
+    try {
+      await reader.cancel();
+    } catch {
+      // Ignore stream cancellation cleanup errors.
+    }
+  }
+
+  const receivedBytes = getReceivedBytes();
+  if (totalBytes !== null && receivedBytes < totalBytes) {
+    throw new Error(`Incomplete download (${receivedBytes}/${totalBytes} bytes)`);
+  }
+}
+
+async function downloadAssetBuffer({
+  assetUrl,
+  token,
+  fetchImpl,
+  useCustomFetch = false,
+  logger = console,
+  sleep = defaultSleep,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  chunkTimeoutMs = DEFAULT_CHUNK_TIMEOUT_MS,
+  downloadTimeoutMs = DEFAULT_DOWNLOAD_TIMEOUT_MS,
+  maxDownloadAttempts = DEFAULT_MAX_DOWNLOAD_ATTEMPTS,
+}) {
   const headers = {
     Accept: "application/octet-stream",
     "X-GitHub-Api-Version": "2022-11-28",
@@ -175,37 +331,157 @@ async function downloadAssetBuffer({ assetUrl, token, fetchImpl }) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  // Never forward Authorization across 301/302/303/307/308 redirects to object storage.
-  const firstResponse = await fetchImpl(assetUrl, {
-    headers,
-    redirect: "manual",
-  });
-
-  if (
-    firstResponse.status >= 300 &&
-    firstResponse.status < 400 &&
-    firstResponse.headers?.get("location")
-  ) {
-    const location = firstResponse.headers.get("location");
-    const redirectedUrl = new URL(location, assetUrl).toString();
-    const cdnResponse = await fetchImpl(redirectedUrl, {
-      redirect: "follow",
-      headers: {
-        "User-Agent": "selfui-apple-snapshots-pull",
-      },
-    });
-    if (!cdnResponse.ok) {
-      throw new Error(
-        `GitHub asset redirect download failed (${cdnResponse.status})`,
-      );
+  let chunks = [];
+  let receivedBytes = 0;
+  let totalBytes = null;
+  const appendChunk = (chunk) => {
+    const buf = Buffer.from(chunk);
+    if (buf.length > 0) {
+      chunks.push(buf);
+      receivedBytes += buf.length;
     }
-    return Buffer.from(await cdnResponse.arrayBuffer());
-  }
+  };
+  const startedAt = Date.now();
 
-  if (!firstResponse.ok) {
-    throw new Error(`GitHub asset download failed (${firstResponse.status})`);
+  for (let attempt = 1; attempt <= maxDownloadAttempts; attempt += 1) {
+    logger.log(
+      `[native:snapshots:pull] Downloading ${DEFAULT_ASSET_NAME} (attempt ${attempt}/${maxDownloadAttempts}, offset=${receivedBytes})...`,
+    );
+
+    const controller = new AbortController();
+    const overallTimer = setTimeout(() => {
+      controller.abort(
+        new Error(`Download attempt timed out after ${downloadTimeoutMs}ms`),
+      );
+    }, downloadTimeoutMs);
+
+    try {
+      // Never forward Authorization across 301/302/303/307/308 redirects to object storage.
+      const firstResponse = await fetchImpl(assetUrl, {
+        headers,
+        redirect: "manual",
+        signal: createRequestSignal(requestTimeoutMs),
+      });
+
+      if (
+        firstResponse.status >= 300 &&
+        firstResponse.status < 400 &&
+        firstResponse.headers?.get("location")
+      ) {
+        const location = firstResponse.headers.get("location");
+        const redirectedUrl = new URL(location, assetUrl).toString();
+        logger.log(
+          `[native:snapshots:pull] Fetching asset payload from ${safeHostLabel(redirectedUrl)}...`,
+        );
+
+        if (!useCustomFetch && attempt >= 3) {
+          clearTimeout(overallTimer);
+          const curlBuffer = downloadWithCurl({
+            redirectedUrl,
+            existingChunks: chunks,
+            downloadTimeoutMs,
+          });
+          if (totalBytes !== null && curlBuffer.length < totalBytes) {
+            chunks = [curlBuffer];
+            receivedBytes = curlBuffer.length;
+            throw new Error(
+              `Incomplete curl download (${curlBuffer.length}/${totalBytes} bytes)`,
+            );
+          }
+          const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+          logger.log(
+            `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} via curl (${curlBuffer.length} bytes in ${elapsed}s).`,
+          );
+          return curlBuffer;
+        }
+
+        const cdnHeaders = {
+          "User-Agent": "selfui-apple-snapshots-pull",
+        };
+        if (receivedBytes > 0) {
+          cdnHeaders.Range = `bytes=${receivedBytes}-`;
+        }
+
+        const cdnResponse = await fetchImpl(redirectedUrl, {
+          redirect: "follow",
+          headers: cdnHeaders,
+          signal: controller.signal,
+        });
+
+        if (receivedBytes > 0 && cdnResponse.status === 200) {
+          chunks = [];
+          receivedBytes = 0;
+        } else if (receivedBytes > 0 && cdnResponse.status === 416) {
+          const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+          logger.log(
+            `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} (${receivedBytes} bytes in ${elapsed}s).`,
+          );
+          return Buffer.concat(chunks);
+        } else if (!cdnResponse.ok) {
+          throw new Error(
+            `GitHub asset redirect download failed (${cdnResponse.status})`,
+          );
+        }
+
+        if (totalBytes === null) {
+          const rangeTotal = parseContentRangeTotal(
+            cdnResponse.headers?.get("content-range"),
+          );
+          if (rangeTotal !== null) {
+            totalBytes = rangeTotal;
+          } else if (cdnResponse.status === 200) {
+            const len = Number.parseInt(
+              cdnResponse.headers?.get("content-length") ?? "",
+              10,
+            );
+            if (Number.isFinite(len) && len > 0) {
+              totalBytes = len;
+            }
+          }
+        }
+
+        await readResponseWithStallTimeout({
+          response: cdnResponse,
+          controller,
+          chunkTimeoutMs,
+          onChunk: appendChunk,
+          getReceivedBytes: () => receivedBytes,
+          totalBytes,
+          logger,
+        });
+
+        const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+        logger.log(
+          `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} (${receivedBytes} bytes in ${elapsed}s).`,
+        );
+        return Buffer.concat(chunks);
+      }
+
+      if (!firstResponse.ok) {
+        throw new Error(`GitHub asset download failed (${firstResponse.status})`);
+      }
+      const directBuffer = Buffer.from(await firstResponse.arrayBuffer());
+      const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+      logger.log(
+        `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} (${directBuffer.length} bytes in ${elapsed}s).`,
+      );
+      return directBuffer;
+    } catch (error) {
+      const safeError = sanitizeToken(
+        error instanceof Error ? error.message : String(error),
+        token,
+      );
+      logger.warn(
+        `[native:snapshots:pull] Download attempt ${attempt}/${maxDownloadAttempts} failed at offset=${receivedBytes}: ${safeError}`,
+      );
+      if (attempt >= maxDownloadAttempts) {
+        throw error;
+      }
+      await sleep(Math.min(2000 * attempt, 5000));
+    } finally {
+      clearTimeout(overallTimer);
+    }
   }
-  return Buffer.from(await firstResponse.arrayBuffer());
 }
 
 function assertExtractedTreeSafe(rootDir) {
@@ -335,6 +611,30 @@ export async function pullAppleSnapshots(options = {}) {
       DEFAULT_POLL_INTERVAL_MS,
     10,
   );
+  const requestTimeoutMs = Number.parseInt(
+    options.requestTimeoutMs ??
+      env.SELFUI_APPLE_SNAPSHOTS_REQUEST_TIMEOUT_MS ??
+      DEFAULT_REQUEST_TIMEOUT_MS,
+    10,
+  );
+  const chunkTimeoutMs = Number.parseInt(
+    options.chunkTimeoutMs ??
+      env.SELFUI_APPLE_SNAPSHOTS_CHUNK_TIMEOUT_MS ??
+      DEFAULT_CHUNK_TIMEOUT_MS,
+    10,
+  );
+  const downloadTimeoutMs = Number.parseInt(
+    options.downloadTimeoutMs ??
+      env.SELFUI_APPLE_SNAPSHOTS_DOWNLOAD_TIMEOUT_MS ??
+      DEFAULT_DOWNLOAD_TIMEOUT_MS,
+    10,
+  );
+  const maxDownloadAttempts = Number.parseInt(
+    options.maxDownloadAttempts ??
+      env.SELFUI_APPLE_SNAPSHOTS_DOWNLOAD_ATTEMPTS ??
+      DEFAULT_MAX_DOWNLOAD_ATTEMPTS,
+    10,
+  );
 
   if (!rawSlug.trim()) {
     const message =
@@ -389,6 +689,7 @@ export async function pullAppleSnapshots(options = {}) {
         tag,
         token,
         fetchImpl,
+        requestTimeoutMs,
       });
 
       if (release) {
@@ -452,6 +753,13 @@ export async function pullAppleSnapshots(options = {}) {
       assetUrl: latestAsset.url || latestAsset.browser_download_url,
       token,
       fetchImpl,
+      useCustomFetch: Boolean(options.fetchImpl),
+      logger,
+      sleep,
+      requestTimeoutMs,
+      chunkTimeoutMs,
+      downloadTimeoutMs,
+      maxDownloadAttempts,
     });
     const { metadata } = verifyAndExtractArchive(buffer, previewsDir);
     await mergeFn();
