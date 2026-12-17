@@ -180,15 +180,18 @@ private fun SignInFixture() {
     var failed by remember { mutableStateOf(false) }
     var signedIn by remember { mutableStateOf(false) }
     SelfUIAuthLayout(
-        title = if (signedIn) "已登录演示工作区" else "登录",
-        subtitle = "SelfUI · Android 原生认证示例",
+        title = if (signedIn) "已登录演示工作区" else "登录 Example",
+        subtitle = "SelfUI · Android 原生认证",
+        footer = {
+            Text("支持密码登录与统一 OIDC 身份源跳转", color = SelfUITokens.colorMuted, fontSize = 12.sp)
+        },
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (signedIn) {
-                Text("登录已在本地完成，没有建立真实会话。")
+                Text("登录已在本地完成，没有建立真实会话。", color = SelfUITokens.colorInk)
                 SelfUIButton(text = "返回登录", onClick = {
                     username = ""
                     password = ""
@@ -196,7 +199,7 @@ private fun SignInFixture() {
                     signedIn = false
                 })
             } else {
-                Text("演示账号 demo / selfui，请勿输入真实凭据。")
+                Text("本地演示，不创建真实会话或发起认证请求。", color = SelfUITokens.colorMuted, fontSize = 13.sp)
                 SelfUITextField(
                     value = username, onValueChange = { username = it.take(128) },
                     label = "用户名", required = true,
@@ -209,14 +212,27 @@ private fun SignInFixture() {
                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 )
                 SelfUIButton(
-                    text = if (showPassword) "隐藏密码" else "显示密码",
-                    variant = SelfUIButtonVariant.GHOST,
-                    onClick = { showPassword = !showPassword },
+                    text = "登录",
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = SelfUIButtonVariant.PRIMARY,
+                    onClick = {
+                        signedIn = username == "demo" && password == "selfui"
+                        failed = !signedIn
+                    },
                 )
-                SelfUIButton(text = "登录", onClick = {
-                    signedIn = username == "demo" && password == "selfui"
-                    failed = !signedIn
-                })
+                SelfUIAuthDivider(label = "或")
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SelfUIButton(
+                        text = "使用 OIDC 单点登录",
+                        variant = SelfUIButtonVariant.SECONDARY,
+                        onClick = { showPassword = !showPassword },
+                    )
+                    SelfUIButton(
+                        text = if (showPassword) "隐藏密码" else "显示密码",
+                        variant = SelfUIButtonVariant.GHOST,
+                        onClick = { showPassword = !showPassword },
+                    )
+                }
                 if (failed) {
                     SelfUIAuthDivider(label = "本地反馈")
                     SelfUIAuthError(message = "请检查演示用户名和密码。", onRetry = { failed = false })

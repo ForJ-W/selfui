@@ -466,9 +466,10 @@ public fun SelfUIChatActivity(
     modifier: Modifier = Modifier,
     status: SelfUIActivityStatus = SelfUIActivityStatus.PENDING,
     description: String? = null,
+    initiallyExpanded: Boolean = status == SelfUIActivityStatus.RUNNING,
     content: @Composable () -> Unit,
 ): Unit {
-    var open by remember { mutableStateOf(status == SelfUIActivityStatus.RUNNING) }
+    var open by remember { mutableStateOf(initiallyExpanded) }
     Column(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).border(1.dp, SelfUITokens.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))) {
         Row(modifier = Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = SelfUITokens.sizeTouchTarget).padding(SelfUITokens.spaceSm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
             Text(if (open) "▾" else "▸", color = SelfUITokens.colorMuted)
@@ -488,8 +489,9 @@ public fun SelfUIChatTaskRun(
     modifier: Modifier = Modifier,
     title: String = "任务执行",
     status: SelfUIActivityStatus = SelfUIActivityStatus.RUNNING,
+    initiallyExpanded: Boolean = status == SelfUIActivityStatus.RUNNING,
     content: @Composable () -> Unit,
-): Unit = SelfUIChatActivity(title, modifier, status, content = content)
+): Unit = SelfUIChatActivity(title, modifier, status, initiallyExpanded = initiallyExpanded, content = content)
 
 /** Native grouped execution rows. */
 @Composable
@@ -497,8 +499,9 @@ public fun SelfUIChatExecutionGroup(
     title: String,
     modifier: Modifier = Modifier,
     status: SelfUIActivityStatus = SelfUIActivityStatus.COMPLETE,
+    initiallyExpanded: Boolean = status == SelfUIActivityStatus.RUNNING,
     content: @Composable () -> Unit,
-): Unit = SelfUIChatActivity(title, modifier, status, content = content)
+): Unit = SelfUIChatActivity(title, modifier, status, initiallyExpanded = initiallyExpanded, content = content)
 
 /** Native plan block. */
 @Composable

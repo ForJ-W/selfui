@@ -152,11 +152,27 @@ struct AccountControlFixture: View {
         ZStack {
             Group {
                 if target == .accountSettings {
-                    SelfUIAccountSettings(identity: .init(name: "Ada Chen", role: "维护者", username: "ada-demo",
-                        email: "ada@example.test", authMethod: "演示账户"),
-                        onPassword: { open(.password) }, onOAuth: { open(.oauth) }) {
-                            status
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            SelfUIAccountSettings(
+                                identity: .init(
+                                    name: "Example User",
+                                    role: "成员",
+                                    username: "example",
+                                    email: "user@example.test",
+                                    authMethod: "本地密码登录"
+                                ),
+                                onPassword: { open(.password) },
+                                onOAuth: { open(.oauth) }
+                            ) {
+                                accountCards
+                                if !report.isEmpty { SelfUIBadge(report, tone: .success) }
+                            }
                         }
+                        .frame(maxWidth: 900, alignment: .leading)
+                        .padding(28)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                    }
                 } else {
                     NativeFixturePage(platform, target == .accountPasswordDialog ? "AccountPasswordDialog" : "AccountOAuthDialog") {
                         status
@@ -184,6 +200,33 @@ struct AccountControlFixture: View {
                     report = linked ? "已在本地关联。" : "已解除本地关联。"
                     modal = nil
                 }
+        }
+    }
+
+    @ViewBuilder
+    private var accountCards: some View {
+        #if os(macOS)
+        HStack(alignment: .top, spacing: 16) {
+            passwordSecurityCard.frame(maxWidth: .infinity, alignment: .leading)
+            oauthSecurityCard.frame(maxWidth: .infinity, alignment: .leading)
+        }
+        #else
+        VStack(alignment: .leading, spacing: 12) {
+            passwordSecurityCard
+            oauthSecurityCard
+        }
+        #endif
+    }
+
+    private var passwordSecurityCard: some View {
+        SelfUICard(title: "密码安全", description: "建议定期更换登录密码，新密码至少需要 8 位字符。") {
+            SelfUIBadge("已设置密码", tone: .success)
+        }
+    }
+
+    private var oauthSecurityCard: some View {
+        SelfUICard(title: "第三方身份关联", description: "绑定外部 OIDC 身份源后，可快捷完成单点登录。") {
+            SelfUIBadge(linked ? "已关联示例身份源" : "未关联", tone: linked ? .success : .neutral)
         }
     }
 

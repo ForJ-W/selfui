@@ -38,13 +38,48 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
         var badge = new SelfUIBadge { Text = Status.ToContractValue(), Tone = Status.ToTone() };
         Grid.SetColumn(badge, 2);
         header.Children.Add(badge);
-        Root.Children.Add(new Expander
+        var isOpen = IsExpanded;
+        var chevron = MakeText(Body is null ? "" : (isOpen ? "⌄" : "›"), SelfUITokens.FontUi, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush);
+        chevron.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(chevron, 3);
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (Body is not null) header.Children.Add(chevron);
+
+        var bodyHost = new Border
         {
-            Header = header,
-            Content = Body ?? new Border { Height = 0 },
-            IsExpanded = IsExpanded,
+            Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceXs, SelfUITokens.SpaceMd, SelfUITokens.SpaceMd),
+            Visibility = isOpen && Body is not null ? Visibility.Visible : Visibility.Collapsed,
+            Child = Body,
+        };
+        var trigger = new Button
+        {
+            Content = header,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceXs, SelfUITokens.SpaceMd, SelfUITokens.SpaceXs),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            BorderThickness = new Thickness(0),
+        };
+        if (Body is not null)
+        {
+            trigger.Click += (_, _) =>
+            {
+                isOpen = !isOpen;
+                IsExpanded = isOpen;
+                bodyHost.Visibility = isOpen ? Visibility.Visible : Visibility.Collapsed;
+                chevron.Text = isOpen ? "⌄" : "›";
+            };
+        }
+        var container = new StackPanel { Spacing = 0, Children = { trigger } };
+        if (Body is not null) container.Children.Add(bodyHost);
+        Root.Children.Add(new Border
+        {
+            Background = Theme.Colors.SurfaceBrush,
+            BorderBrush = Theme.Colors.LineBrush,
+            BorderThickness = new Thickness(SelfUITokens.BorderWidth),
+            CornerRadius = new CornerRadius(SelfUITokens.RadiusPanel),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Child = container,
         });
     }
 }
@@ -122,7 +157,19 @@ public sealed class SelfUIChatImageActivity : SelfUIBaseControl
     protected override void Build()
     {
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
-        if (Source is not null) panel.Children.Add(new Image { Source = Source, MaxHeight = 420, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left });
+        if (Source is not null)
+        {
+            panel.Children.Add(new Border
+            {
+                Background = Theme.Colors.SurfaceSoftBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(6),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Child = new Image { Source = Source, Width = 128, Height = 88, Stretch = Stretch.Uniform },
+            });
+        }
         if (!string.IsNullOrWhiteSpace(Caption)) panel.Children.Add(MakeText(Caption, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         Root.Children.Add(new SelfUIChatActivity { Title = Caption ?? "图像", Status = Status, Body = panel });
     }
@@ -210,12 +257,13 @@ public sealed class SelfUIChatExecutionGroup : SelfUIBaseControl
     public SelfUIChatExecutionGroup() => Refresh();
     public string Title { get; set; } = "执行过程";
     public string? Meta { get; set; }
+    public SelfUIActivityStatus Status { get; set; } = SelfUIActivityStatus.Complete;
     public IList<FrameworkElement> ChildrenControls { get; } = new List<FrameworkElement>();
     protected override void Build()
     {
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
         foreach (var child in ChildrenControls) panel.Children.Add(child);
-        Root.Children.Add(new SelfUIChatActivity { Title = Title, Description = Meta, Status = SelfUIActivityStatus.Running, Body = panel });
+        Root.Children.Add(new SelfUIChatActivity { Title = Title, Description = Meta, Status = Status, Body = panel });
     }
 }
 

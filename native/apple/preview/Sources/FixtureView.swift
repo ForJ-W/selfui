@@ -138,6 +138,11 @@ final class PreviewState: ObservableObject {
     @Published var sentText = ""
     @Published var composerPlan = true
     @Published var composerReference = true
+    @Published var chatModel = "selfui-high"
+    @Published var activeChatSession = "narrow-drawer"
+    @Published var ssoEnabled = true
+    @Published var authScopes = "openid profile email"
+    @Published var pkceMethod: String? = "s256"
     private var messageSequence = 0
     fileprivate var regions: [Action: CGRect] = [:]
     fileprivate var tracked: [String: CGRect] = [:]
@@ -473,7 +478,7 @@ struct FixtureView: View {
                 coreComponent
             }
         }
-        .frame(width: CGFloat(PreviewCapture.width), height: CGFloat(PreviewCapture.height), alignment: .topLeading)
+        .frame(width: PreviewCapture.size(for: state.target).width, height: PreviewCapture.size(for: state.target).height, alignment: .topLeading)
         .background(theme.colors.canvas)
         .coordinateSpace(name: previewSpace)
         .onPreferenceChange(Regions.self) { regions in
@@ -516,25 +521,41 @@ struct FixtureView: View {
     }
 
     private var signIn: some View {
-        SelfUIAuthLayout(title: state.signedIn ? "已登录演示工作区" : "登录", subtitle: "SelfUI · \(platform) 原生认证示例") {
-            VStack(alignment: .leading, spacing: 12) {
-                if state.signedIn {
-                    Text("登录已在本地完成，没有建立真实会话。")
-                    button("返回登录", .back)
-                } else {
-                    Text("演示账号 demo / selfui，请勿输入真实凭据。")
-                    field(.username, text: $state.username, label: "用户名")
-                    field(.password, text: $state.password, label: "密码", secure: !state.visible)
-                    button(state.visible ? "隐藏密码" : "显示密码", .visibility, variant: .ghost)
-                    button("登录", .submit, variant: .primary)
-                    if state.failure {
-                        SelfUIAuthDivider(label: "本地反馈")
-                        SelfUIAuthError(message: "请检查演示用户名和密码。")
-                        button("重试", .retry)
+        SelfUIAuthLayout(
+            title: state.signedIn ? "已登录演示工作区" : "登录 Example",
+            subtitle: "SelfUI · \(platform) 原生认证",
+            content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    if state.signedIn {
+                        SelfUIBadge("登录已在本地完成，没有建立真实会话。", tone: .success)
+                        button("返回登录", .back)
+                    } else {
+                        Text("本地演示，不创建真实会话或发起认证请求。")
+                            .font(.caption)
+                            .foregroundStyle(theme.colors.muted)
+                        field(.username, text: $state.username, label: "用户名")
+                        field(.password, text: $state.password, label: "密码", secure: !state.visible)
+                        button("登录", .submit, variant: .primary)
+                            .frame(maxWidth: .infinity)
+                        SelfUIAuthDivider(label: "或")
+                        HStack(spacing: 10) {
+                            button("使用 OIDC 单点登录", .visibility)
+                            button(state.visible ? "隐藏密码" : "显示密码", .visibility, variant: .ghost)
+                        }
+                        if state.failure {
+                            SelfUIAuthDivider(label: "本地反馈")
+                            SelfUIAuthError(message: "请检查演示用户名和密码。")
+                            button("重试", .retry)
+                        }
                     }
                 }
+            },
+            footer: {
+                Text("支持密码登录与统一 OIDC 身份源跳转")
+                    .font(.caption)
+                    .foregroundStyle(theme.colors.muted)
             }
-        }
+        )
     }
 
     func button(_ title: String, _ action: Action, variant: SelfUIButtonVariant = .secondary, enabled: Bool = true) -> some View {

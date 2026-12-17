@@ -206,8 +206,11 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
             PlaceholderText = Placeholder,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            MinHeight = 72,
-            MaxHeight = 220,
+            MinHeight = 52,
+            MaxHeight = 180,
+            BorderThickness = new Thickness(0),
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            Padding = new Thickness(4, 4, 4, 4),
             IsEnabled = IsEnabledValue && !IsBusy,
         };
         input.TextChanged += (_, _) => { Value = input.Text; ValueChanged?.Invoke(this, EventArgs.Empty); };
@@ -218,12 +221,26 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         if (Leading is not null) footer.Children.Add(Leading);
         if (Actions is not null) { Grid.SetColumn(Actions, 1); footer.Children.Add(Actions); }
-        var send = new Button { Content = IsBusy ? "停止" : "发送", MinHeight = 40, MinWidth = 72 };
-        send.Click += (_, _) => { if (IsBusy) StopRequested?.Invoke(this, EventArgs.Empty); else SendRequested?.Invoke(this, EventArgs.Empty); };
+        var send = new SelfUIButton
+        {
+            Text = IsBusy ? "停止" : "发送",
+            Variant = SelfUIButtonVariant.Primary,
+            Size = SelfUIControlSize.Small,
+            MinWidth = 72,
+        };
+        send.Clicked += (_, _) => { if (IsBusy) StopRequested?.Invoke(this, EventArgs.Empty); else SendRequested?.Invoke(this, EventArgs.Empty); };
         Grid.SetColumn(send, 2);
         footer.Children.Add(send);
         entity.Children.Add(footer);
-        Root.Children.Add(MakePanel(entity, Theme.Colors.SurfaceBrush, new Thickness(SelfUITokens.SpaceMd), SelfUITokens.RadiusPanel));
+        Root.Children.Add(new Border
+        {
+            Background = Theme.Colors.SurfaceBrush,
+            BorderBrush = Theme.Colors.LineStrongBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(14, 12, 14, 10),
+            Child = entity,
+        });
     }
 }
 

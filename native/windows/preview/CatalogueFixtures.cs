@@ -92,6 +92,8 @@ internal sealed partial class PreviewScene
         if (fixture == "chat") { ChatFixture(); return; }
         if (fixture == "auth-layout") { AuthLayoutFixture(); return; }
         if (fixture == "app-shell") { AppShellFixture(); return; }
+        if (fixture == "auth-settings") { AuthSettingsFixture(); return; }
+        if (fixture == "account-settings") { AccountSettingsFixture(); return; }
         var title = fixture switch
         {
             "auth-settings" => "Authentication / Settings",
@@ -183,8 +185,8 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(progress);
                 panel.Children.Add(RowOf(Button("增加", () => Update(Math.Min(100, amount + 20))), Button("重置", () => Update(40))));
                 break;
-            case "auth-settings": AuthSettingsFixture(panel); break;
-            case "account-settings": AccountSettingsFixture(panel); break;
+            case "auth-settings": AuthSettingsFixture(); break;
+            case "account-settings": AccountSettingsFixture(); break;
             default:
                 if (TryChatActivityFixture(panel) || TryChatInteractionFixture(panel)) break;
                 if (fixture.StartsWith("chat-", StringComparison.Ordinal)) ChatComponentFixture(panel);
@@ -214,27 +216,94 @@ internal sealed partial class PreviewScene
         return toggle;
     }
 
-    private void AuthSettingsFixture(StackPanel panel)
+    private void AuthSettingsFixture()
     {
-        var body = new StackPanel { Spacing = 12 };
-        var enable = Toggle("启用 OIDC", true);
-        var issuer = EditField("签发者 URL", "https://identity.example.test");
-        var client = EditField("客户端 ID", "selfui-preview");
+        var page = new StackPanel { Spacing = 18, MaxWidth = 940, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var header = new SelfUIPageHeader
+        {
+            Title = "统一认证配置",
+            Subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
+            Actions = new SelfUIBadge { Text = "OIDC 已启用", Tone = SelfUITone.Success },
+        };
+        page.Children.Add(header);
+
+        var body = new StackPanel { Spacing = 16 };
+        var enable = Toggle("启用 OIDC", true, "允许成员通过统一身份提供商完成认证。");
+        var sso = Toggle("启用单点登录 (SSO)", true, "在登录页展示外部身份源入口。");
+        var issuer = EditField("Well-Known 发现地址", "https://identity.example.test/.well-known/openid-configuration");
+        var client = EditField("客户端 ID", "selfui-lab");
+        var scopes = EditField("Scopes", "openid profile email");
+        var callbackField = new StackPanel
+        {
+            Spacing = 6,
+            Children =
+            {
+                Text("回调地址 (Redirect URI)", 13),
+                new SelfUICopyValue { Value = "https://app.example.test/auth/callback", Label = "复制" },
+            },
+        };
+        var pkce = new SelfUIChatComposerSelect { Label = "PKCE 方法", SelectedValue = "s256" };
+        pkce.Options.Add(new("s256", "S256（推荐）"));
+        pkce.Options.Add(new("plain", "Plain"));
+        var summary = new SelfUIKeyValue
+        {
+            Items =
+            {
+                new("会话超时", "7 天（604800 秒）"),
+                new("字段映射", "sub · preferred_username · email"),
+            },
+        };
+
+        var grid = new Grid { ColumnSpacing = 20, RowSpacing = 14 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        void Place(FrameworkElement element, int row, int col)
+        {
+            Grid.SetRow(element, row);
+            Grid.SetColumn(element, col);
+            grid.Children.Add(element);
+        }
+        Place(enable, 0, 0);
+        Place(sso, 0, 1);
+        Place(issuer, 1, 0);
+        Place(client, 1, 1);
+        Place(callbackField, 2, 0);
+        Place(scopes, 2, 1);
+        Place(pkce, 3, 0);
+        Place(summary, 3, 1);
+
         var result = new Border();
         bool Valid() => Uri.TryCreate(issuer.Text, UriKind.Absolute, out var uri) && uri.Scheme == "https" && uri.Host.Length > 0 && !string.IsNullOrWhiteSpace(client.Text);
         void Report(bool success, string message) => result.Child = success
             ? new SelfUIBadge { Text = message, Tone = SelfUITone.Success }
             : new SelfUIInlineAlert { Title = "设置未通过验证", Message = message, Tone = SelfUITone.Danger };
-        var verify = Button("模拟验证", () => { var valid = Valid(); Report(valid, valid ? "本地格式验证通过。" : "请填写 HTTPS 签发者地址和客户端 ID。"); });
-        var save = Button("保存设置", () => { var valid = !enable.IsOn || Valid(); Report(valid, valid ? "已保存演示设置。" : "演示设置未保存，请检查字段。"); }, SelfUIButtonVariant.Primary);
+        var verify = Button("模拟验证", () => { var valid = Valid(); Report(valid, valid ? "连接验证成功（合成结果）" : "请填写 HTTPS 发现地址和客户端 ID。"); });
+        var save = Button("保存设置", () => { var valid = !enable.IsOn || Valid(); Report(valid, valid ? "示例认证设置已保存。" : "演示设置未保存，请检查字段。"); }, SelfUIButtonVariant.Primary);
         enable.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => { issuer.IsEnabled = client.IsEnabled = verify.IsEnabled = enable.IsOn; result.Child = null; editor = null; });
-        body.Children.Add(Text("仅演示 OIDC 设置，不请求真实身份服务。"));
-        body.Children.Add(enable);
-        body.Children.Add(issuer);
-        body.Children.Add(client);
+
+        body.Children.Add(grid);
         body.Children.Add(RowOf(verify, save));
         body.Children.Add(result);
-        panel.Children.Add(new SelfUIAuthenticationSettings { Body = body });
+        page.Children.Add(new SelfUIAuthenticationSettings { Body = body });
+
+        Root.Child = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new Grid
+            {
+                Padding = new Thickness(28),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Children = { page },
+            },
+        };
     }
 
     private static Button? CaptionButton(DependencyObject root, string caption)
@@ -245,13 +314,37 @@ internal sealed partial class PreviewScene
         return null;
     }
 
-    private void AccountSettingsFixture(StackPanel panel)
+    private void AccountSettingsFixture()
     {
         var linked = false;
-        var status = Text("演示身份源：未关联");
+        var oauthStatus = new SelfUIBadge { Text = "未关联", Tone = SelfUITone.Neutral };
         var feedback = Text("");
-        var body = new StackPanel { Spacing = 8, Children = { Text("仅演示，不会修改账户；请勿输入真实密码。"), status } };
-        var account = new SelfUIAccountSettings { Identity = new("Ada Chen", "维护者", "ada-demo", "ada@example.test", "演示账户"), Body = body };
+
+        var cards = new Grid { ColumnSpacing = 16 };
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var passwordCard = new SelfUICard
+        {
+            Title = "密码安全",
+            Description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
+            Body = new SelfUIBadge { Text = "已设置密码", Tone = SelfUITone.Success },
+        };
+        var oauthCard = new SelfUICard
+        {
+            Title = "第三方身份关联",
+            Description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
+            Body = oauthStatus,
+        };
+        Grid.SetColumn(oauthCard, 1);
+        cards.Children.Add(passwordCard);
+        cards.Children.Add(oauthCard);
+
+        var body = new StackPanel { Spacing = 12, Children = { cards, feedback } };
+        var account = new SelfUIAccountSettings
+        {
+            Identity = new("Example User", "成员", "example", "user@example.test", "本地密码登录"),
+            Body = body,
+        };
         var password = new SelfUIAccountPasswordDialog();
         var oauth = new SelfUIAccountOAuthDialog { Provider = "示例身份源" };
         password.Submitted += (_, values) => feedback.Text = values.NewPassword.Length >= 8
@@ -268,7 +361,8 @@ internal sealed partial class PreviewScene
             if (await oauth.ShowAsync())
             {
                 linked = !linked;
-                status.Text = linked ? "演示身份源：已关联" : "演示身份源：未关联";
+                oauthStatus.SetText(linked ? "已关联示例身份源" : "未关联");
+                oauthStatus.SetTone(linked ? SelfUITone.Success : SelfUITone.Neutral);
                 feedback.Text = linked ? "本地关联完成，未打开浏览器。" : "本地关联已解除。";
             }
             EndDialogInput();
@@ -277,9 +371,26 @@ internal sealed partial class PreviewScene
         account.OAuthRequested += (_, _) => OpenProvider();
         HitArea(() => CaptionButton(account, "更改密码"), OpenPassword);
         HitArea(() => CaptionButton(account, "关联账户"), OpenProvider);
-        panel.Children.Add(account);
-        panel.Children.Add(password);
-        panel.Children.Add(oauth);
-        panel.Children.Add(feedback);
+
+        var page = new StackPanel
+        {
+            Spacing = 16,
+            MaxWidth = 900,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Children = { account, password, oauth },
+        };
+        Root.Child = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Content = new Grid
+            {
+                Padding = new Thickness(28),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Children = { page },
+            },
+        };
     }
 }

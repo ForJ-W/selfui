@@ -2,9 +2,9 @@
   "schema": 1,
   "platforms": {
     "windows": {
-      "version": "1.1.28",
+      "version": "1.1.40",
       "toolkit": "WinUI 3",
-      "capturedAt": "2026-12-16T08:49:30Z",
+      "capturedAt": "2026-12-17T11:22:00Z",
       "status": "verified",
       "download": {
         "label": "SelfUI WinUI Showcase",
@@ -37,16 +37,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/sign-in-light.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/sign-in-dark.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           }
         ],
         "input": [
@@ -271,16 +271,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/auth-settings-light.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/auth-settings-dark.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           }
         ],
         "account-settings": [
@@ -289,16 +289,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/account-settings-light.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/account-settings-dark.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           }
         ],
         "chat": [
@@ -307,16 +307,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/chat-light.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/chat-dark.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           }
         ],
         "textarea": [
@@ -794,7 +794,7 @@
             "theme": "light",
             "src": "windows/chat-header-light.png",
             "width": 480,
-            "height": 257
+            "height": 258
           },
           {
             "id": "dark-default",
@@ -802,7 +802,7 @@
             "theme": "dark",
             "src": "windows/chat-header-dark.png",
             "width": 480,
-            "height": 257
+            "height": 258
           }
         ],
         "chat-user-message": [
@@ -902,7 +902,7 @@
             "theme": "light",
             "src": "windows/chat-thinking-light.png",
             "width": 480,
-            "height": 285
+            "height": 243
           },
           {
             "id": "dark-default",
@@ -910,7 +910,7 @@
             "theme": "dark",
             "src": "windows/chat-thinking-dark.png",
             "width": 480,
-            "height": 285
+            "height": 243
           }
         ],
         "chat-plan": [
@@ -938,7 +938,7 @@
             "theme": "light",
             "src": "windows/chat-activity-light.png",
             "width": 480,
-            "height": 183
+            "height": 189
           },
           {
             "id": "dark-default",
@@ -946,7 +946,7 @@
             "theme": "dark",
             "src": "windows/chat-activity-dark.png",
             "width": 480,
-            "height": 182
+            "height": 189
           }
         ],
         "chat-command-output": [
@@ -1046,7 +1046,7 @@
             "theme": "light",
             "src": "windows/chat-composer-light.png",
             "width": 480,
-            "height": 425
+            "height": 403
           },
           {
             "id": "dark-default",
@@ -1054,7 +1054,7 @@
             "theme": "dark",
             "src": "windows/chat-composer-dark.png",
             "width": 480,
-            "height": 425
+            "height": 403
           }
         ],
         "select": [
@@ -1279,16 +1279,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/app-shell-light.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/app-shell-dark.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           }
         ],
         "chat-workspace": [
@@ -1297,16 +1297,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/chat-workspace-light.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/chat-workspace-dark.png",
-            "width": 480,
-            "height": 848
+            "width": 1160,
+            "height": 720
           }
         ],
         "chat-header-actions": [
@@ -1352,7 +1352,7 @@
             "theme": "light",
             "src": "windows/chat-command-activity-light.png",
             "width": 480,
-            "height": 183
+            "height": 189
           },
           {
             "id": "dark-default",
@@ -1360,7 +1360,7 @@
             "theme": "dark",
             "src": "windows/chat-command-activity-dark.png",
             "width": 480,
-            "height": 182
+            "height": 189
           }
         ],
         "chat-image-activity": [
@@ -1370,7 +1370,7 @@
             "theme": "light",
             "src": "windows/chat-image-activity-light.png",
             "width": 480,
-            "height": 455
+            "height": 331
           },
           {
             "id": "dark-default",
@@ -1378,7 +1378,7 @@
             "theme": "dark",
             "src": "windows/chat-image-activity-dark.png",
             "width": 480,
-            "height": 453
+            "height": 331
           }
         ],
         "chat-plan-proposal": [
@@ -1424,7 +1424,7 @@
             "theme": "light",
             "src": "windows/chat-task-run-light.png",
             "width": 480,
-            "height": 267
+            "height": 281
           },
           {
             "id": "dark-default",
@@ -1432,7 +1432,7 @@
             "theme": "dark",
             "src": "windows/chat-task-run-dark.png",
             "width": 480,
-            "height": 269
+            "height": 281
           }
         ],
         "chat-execution-group": [
@@ -1442,7 +1442,7 @@
             "theme": "light",
             "src": "windows/chat-execution-group-light.png",
             "width": 480,
-            "height": 241
+            "height": 321
           },
           {
             "id": "dark-default",
@@ -1450,7 +1450,7 @@
             "theme": "dark",
             "src": "windows/chat-execution-group-dark.png",
             "width": 480,
-            "height": 245
+            "height": 321
           }
         ],
         "chat-tool-call": [
@@ -1460,7 +1460,7 @@
             "theme": "light",
             "src": "windows/chat-tool-call-light.png",
             "width": 480,
-            "height": 183
+            "height": 189
           },
           {
             "id": "dark-default",
@@ -1468,7 +1468,7 @@
             "theme": "dark",
             "src": "windows/chat-tool-call-dark.png",
             "width": 480,
-            "height": 182
+            "height": 189
           }
         ],
         "chat-exploration": [
@@ -1478,7 +1478,7 @@
             "theme": "light",
             "src": "windows/chat-exploration-light.png",
             "width": 480,
-            "height": 183
+            "height": 189
           },
           {
             "id": "dark-default",
@@ -1486,7 +1486,7 @@
             "theme": "dark",
             "src": "windows/chat-exploration-dark.png",
             "width": 480,
-            "height": 182
+            "height": 189
           }
         ],
         "chat-tool-details": [
@@ -1892,7 +1892,7 @@
             "theme": "light",
             "src": "windows/chat-session-navigation-light.png",
             "width": 480,
-            "height": 229
+            "height": 219
           },
           {
             "id": "dark-default",
@@ -1900,7 +1900,7 @@
             "theme": "dark",
             "src": "windows/chat-session-navigation-dark.png",
             "width": 480,
-            "height": 229
+            "height": 219
           }
         ],
         "chat-history-sidebar": [
@@ -1946,7 +1946,7 @@
             "theme": "light",
             "src": "windows/chat-conversation-sidebar-light.png",
             "width": 480,
-            "height": 319
+            "height": 311
           },
           {
             "id": "dark-default",
@@ -1954,7 +1954,7 @@
             "theme": "dark",
             "src": "windows/chat-conversation-sidebar-dark.png",
             "width": 480,
-            "height": 319
+            "height": 331
           }
         ],
         "chat-file-list": [
@@ -2557,16 +2557,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/data-workspace-light.png",
-            "width": 480,
-            "height": 323
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/data-workspace-dark.png",
-            "width": 480,
-            "height": 323
+            "width": 1160,
+            "height": 720
           }
         ],
         "form-grid": [
@@ -2665,16 +2665,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/resource-browser-layout-light.png",
-            "width": 480,
-            "height": 285
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/resource-browser-layout-dark.png",
-            "width": 480,
-            "height": 285
+            "width": 1160,
+            "height": 720
           }
         ],
         "resource-icon": [
@@ -2719,16 +2719,16 @@
             "label": "浅色默认",
             "theme": "light",
             "src": "windows/resource-workspace-light.png",
-            "width": 480,
-            "height": 501
+            "width": 1160,
+            "height": 720
           },
           {
             "id": "dark-default",
             "label": "深色默认",
             "theme": "dark",
             "src": "windows/resource-workspace-dark.png",
-            "width": 480,
-            "height": 501
+            "width": 1160,
+            "height": 720
           }
         ],
         "auth-loading-screen": [
@@ -4538,7 +4538,7 @@
       }
     },
     "macos": {
-      "version": "1.1.28",
+      "version": "1.1.40",
       "toolkit": "SwiftUI",
       "status": "pending-capture",
       "download": {
@@ -4550,7 +4550,7 @@
       "fixtures": {}
     },
     "ios": {
-      "version": "1.1.28",
+      "version": "1.1.40",
       "toolkit": "SwiftUI",
       "status": "pending-capture",
       "download": {

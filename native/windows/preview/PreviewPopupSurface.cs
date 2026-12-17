@@ -45,35 +45,35 @@ internal sealed partial class PreviewScene
         // An offscreen preview HWND can cause WinUI to clamp a flyout to an
         // unrelated monitor edge. Keep that native XAML layer next to its
         // control in our private viewport; route input through the same offset.
-        if (bounds.X < Width && bounds.Y < Height && bounds.Right > 0 && bounds.Bottom > 0) return bounds;
+        if (bounds.X < SceneWidth && bounds.Y < SceneHeight && bounds.Right > 0 && bounds.Bottom > 0) return bounds;
         var anchor = popupAnchor is { IsLoaded: true } element ? BoundsOf(element) : default;
-        var x = Math.Clamp(anchor.Left, 0, Math.Max(0, Width - bounds.Width));
+        var x = Math.Clamp(anchor.Left, 0, Math.Max(0, SceneWidth - bounds.Width));
         var y = anchor.Bottom;
-        if (y + bounds.Height > Height) y = Math.Max(0, anchor.Top - bounds.Height);
+        if (y + bounds.Height > SceneHeight) y = Math.Max(0, anchor.Top - bounds.Height);
         return new Rect(x, y, bounds.Width, bounds.Height);
     }
 
     internal async Task<byte[]> CaptureAsync(RenderTargetBitmap frame, RenderTargetBitmap overlay)
     {
-        await frame.RenderAsync(Root, Width, Height);
+        await frame.RenderAsync(Root, SceneWidth, SceneHeight);
         var pixels = (await frame.GetPixelsAsync()).ToArray();
-        if (pixels.Length != Width * Height * 4)
+        if (pixels.Length != SceneWidth * SceneHeight * 4)
             throw new InvalidOperationException("WinUI returned an invalid fixture surface");
         foreach (var popup in OpenPopups())
         {
             if (popup.Child is not FrameworkElement { IsLoaded: true, ActualWidth: > 0, ActualHeight: > 0 } child) continue;
             var bounds = PopupBounds(child);
-            if (!(bounds.Width > 0 && bounds.Width <= Width * 2 && bounds.Height > 0 && bounds.Height <= Height * 2 &&
-                bounds.X < Width && bounds.Y < Height && bounds.Right > 0 && bounds.Bottom > 0)) continue;
+            if (!(bounds.Width > 0 && bounds.Width <= SceneWidth * 2 && bounds.Height > 0 && bounds.Height <= SceneHeight * 2 &&
+                bounds.X < SceneWidth && bounds.Y < SceneHeight && bounds.Right > 0 && bounds.Bottom > 0)) continue;
             // Some templates include a page-sized light-dismiss visual alongside
             // their actual popup content. If present, render the native layer at
             // the viewport size instead of squashing all of it into the menu rect.
             var actual = BoundsOf(child);
             var backdrop = Descendants<FrameworkElement>(child).FirstOrDefault(element =>
-                element.ActualWidth >= Width - 1 && element.ActualHeight >= Height - 1);
+                element.ActualWidth >= SceneWidth - 1 && element.ActualHeight >= SceneHeight - 1);
             var backdropBounds = backdrop is not null ? BoundsOf(backdrop) : default;
-            var rasterWidth = backdrop is null ? (int)Math.Ceiling(bounds.Width) : Width;
-            var rasterHeight = backdrop is null ? (int)Math.Ceiling(bounds.Height) : Height;
+            var rasterWidth = backdrop is null ? (int)Math.Ceiling(bounds.Width) : SceneWidth;
+            var rasterHeight = backdrop is null ? (int)Math.Ceiling(bounds.Height) : SceneHeight;
             var x = backdrop is null ? bounds.X : backdropBounds.X + bounds.X - actual.X;
             var y = backdrop is null ? bounds.Y : backdropBounds.Y + bounds.Y - actual.Y;
             // Blend only the fixture's native XAML pixels (premultiplied BGRA).
@@ -81,18 +81,18 @@ internal sealed partial class PreviewScene
             if (!popup.IsOpen || !ReferenceEquals(popup.Child, child)) continue;
             var layer = (await overlay.GetPixelsAsync()).ToArray();
             if (overlay.PixelWidth != rasterWidth || overlay.PixelHeight != rasterHeight || layer.Length != rasterWidth * rasterHeight * 4) continue;
-            Composite(pixels, layer, rasterWidth, rasterHeight, (int)Math.Round(x), (int)Math.Round(y));
+            Composite(pixels, layer, rasterWidth, rasterHeight, (int)Math.Round(x), (int)Math.Round(y), SceneWidth, SceneHeight);
         }
         return pixels;
     }
 
-    private static void Composite(byte[] frame, byte[] overlay, int width, int height, int x, int y)
+    private static void Composite(byte[] frame, byte[] overlay, int width, int height, int x, int y, int sceneWidth, int sceneHeight)
     {
-        for (var row = Math.Max(0, -y); row < Math.Min(height, Height - y); row++)
-        for (var col = Math.Max(0, -x); col < Math.Min(width, Width - x); col++)
+        for (var row = Math.Max(0, -y); row < Math.Min(height, sceneHeight - y); row++)
+        for (var col = Math.Max(0, -x); col < Math.Min(width, sceneWidth - x); col++)
         {
             var src = (row * width + col) * 4;
-            var dst = ((row + y) * Width + col + x) * 4;
+            var dst = ((row + y) * sceneWidth + col + x) * 4;
             var alpha = overlay[src + 3];
             if (alpha == 0) continue;
             for (var channel = 0; channel < 3; channel++)

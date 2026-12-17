@@ -8,7 +8,24 @@ import UniformTypeIdentifiers
 enum PreviewCapture {
     static let width = 480
     static let height = 848
+    static let desktopWidth = 1160
+    static let desktopHeight = 720
     static let bounds = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
+
+    private static let desktopWideFixtures: Set<String> = [
+        "chat", "sign-in", "auth-settings", "account-settings",
+        "app-shell", "chat-workspace", "data-workspace",
+        "resource-workspace", "resource-browser-layout",
+    ]
+
+    static func size(for target: PreviewTarget) -> CGSize {
+        #if os(macOS)
+        if desktopWideFixtures.contains(target.rawValue) {
+            return CGSize(width: desktopWidth, height: desktopHeight)
+        }
+        #endif
+        return CGSize(width: width, height: height)
+    }
 }
 
 private func hexColor(_ r: Double, _ g: Double, _ b: Double) -> Color {
@@ -40,7 +57,8 @@ private let previewDarkTheme = SelfUITheme(
 
 private let fullHeightFixtures: Set<String> = [
     "sign-in", "auth-settings", "account-settings", "chat",
-    "app-shell", "auth-layout", "chat-workspace",
+    "app-shell", "auth-layout", "chat-workspace", "data-workspace",
+    "resource-workspace", "resource-browser-layout",
     "dialog", "confirm-dialog", "form-dialog", "secret-dialog",
     "account-password-dialog", "account-oauth-dialog", "chat-project-dialog", "scroll-area",
 ]
@@ -59,9 +77,10 @@ private struct ShowcaseDetailView: View {
 
     var body: some View {
         let theme = darkTheme ? previewDarkTheme : SelfUITheme.standard
+        let captureSize = PreviewCapture.size(for: target)
         ScrollView([.vertical, .horizontal]) {
             FixtureView(state: state)
-                .frame(minWidth: CGFloat(PreviewCapture.width), minHeight: CGFloat(PreviewCapture.height), alignment: .topLeading)
+                .frame(minWidth: captureSize.width, minHeight: captureSize.height, alignment: .topLeading)
                 .background(theme.colors.canvas)
         }
         .background(theme.colors.canvas)
@@ -227,7 +246,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.39"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.40"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -269,19 +288,22 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
         window.orderBack(nil)
 
         for target in targets {
+            let captureSize = PreviewCapture.size(for: target)
+            let captureRect = CGRect(origin: .zero, size: captureSize)
+            window.setFrame(CGRect(origin: NSPoint(x: -5000, y: -5000), size: captureSize), display: false)
             var variants: [[String: Any]] = []
             for dark in [false, true] {
                 let themeName = dark ? "dark" : "light"
                 let state = PreviewState(target)
                 let theme = dark ? previewDarkTheme : SelfUITheme.standard
                 let root = FixtureView(state: state)
-                    .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
+                    .frame(width: captureSize.width, height: captureSize.height, alignment: .topLeading)
                     .background(theme.colors.canvas)
                     .environment(\.selfUITheme, theme)
                     .environment(\.colorScheme, dark ? .dark : .light)
                 let host = NSHostingView(rootView: root)
                 host.sizingOptions = []
-                host.frame = PreviewCapture.bounds
+                host.frame = captureRect
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 window.contentView = host
                 host.layoutSubtreeIfNeeded()
@@ -371,7 +393,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.39"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.40"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc

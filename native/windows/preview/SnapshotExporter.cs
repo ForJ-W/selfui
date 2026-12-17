@@ -19,6 +19,9 @@ internal static class SnapshotExporter
         "app-shell",
         "auth-layout",
         "chat-workspace",
+        "data-workspace",
+        "resource-workspace",
+        "resource-browser-layout",
         "dialog",
         "confirm-dialog",
         "form-dialog",
@@ -61,6 +64,13 @@ internal static class SnapshotExporter
 
         foreach (var fixture in selectedFixtures)
         {
+            var (sceneWidth, sceneHeight) = PreviewScene.SizeFor(fixture);
+            if (host.Width != sceneWidth || host.Height != sceneHeight)
+            {
+                host.Width = sceneWidth;
+                host.Height = sceneHeight;
+                window.AppWindow.ResizeClient(new SizeInt32(sceneWidth, sceneHeight));
+            }
             var variants = new List<object>();
             foreach (var theme in selectedThemes)
             {
@@ -80,15 +90,15 @@ internal static class SnapshotExporter
                 }
 
                 var cropHeight = FullHeightFixtures.Contains(fixture)
-                    ? PreviewScene.Height
-                    : MeasureContentHeight(pixels);
-                var cropped = cropHeight == PreviewScene.Height
+                    ? sceneHeight
+                    : MeasureContentHeight(pixels, sceneWidth, sceneHeight);
+                var cropped = cropHeight == sceneHeight
                     ? pixels
-                    : pixels.AsSpan(0, PreviewScene.Width * cropHeight * 4).ToArray();
+                    : pixels.AsSpan(0, sceneWidth * cropHeight * 4).ToArray();
 
                 var filename = $"{fixture}-{theme}.png";
                 var destination = Path.Combine(outputDir, filename);
-                await SavePngAsync(destination, cropped, PreviewScene.Width, cropHeight);
+                await SavePngAsync(destination, cropped, sceneWidth, cropHeight);
                 totalPngs++;
 
                 variants.Add(new
@@ -97,7 +107,7 @@ internal static class SnapshotExporter
                     label = theme == "dark" ? "深色默认" : "浅色默认",
                     theme,
                     src = $"windows/{filename}",
-                    width = PreviewScene.Width,
+                    width = sceneWidth,
                     height = cropHeight,
                 });
             }
@@ -145,18 +155,18 @@ internal static class SnapshotExporter
         return true;
     }
 
-    private static int MeasureContentHeight(byte[] pixels)
+    private static int MeasureContentHeight(byte[] pixels, int sceneWidth, int sceneHeight)
     {
         var bgB = pixels[0];
         var bgG = pixels[1];
         var bgR = pixels[2];
-        var stride = PreviewScene.Width * 4;
+        var stride = sceneWidth * 4;
         var lastContentRow = 120;
-        for (var y = PreviewScene.Height - 1; y >= 0; y--)
+        for (var y = sceneHeight - 1; y >= 0; y--)
         {
             var rowOffset = y * stride;
             var hasInk = false;
-            for (var x = 0; x < PreviewScene.Width; x++)
+            for (var x = 0; x < sceneWidth; x++)
             {
                 var idx = rowOffset + x * 4;
                 if (Math.Abs(pixels[idx] - bgB) > 4 ||
@@ -173,7 +183,7 @@ internal static class SnapshotExporter
                 break;
             }
         }
-        return Math.Clamp(lastContentRow + 28, 160, PreviewScene.Height);
+        return Math.Clamp(lastContentRow + 28, 160, sceneHeight);
     }
 
     private static async Task SavePngAsync(string path, byte[] bgraPixels, int width, int height)

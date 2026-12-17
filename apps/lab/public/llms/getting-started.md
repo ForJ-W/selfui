@@ -1,6 +1,6 @@
 # SelfUI Getting Started & Package Architecture
 
-> Version: `1.1.39` · Website: https://selfui.shenmo.club/ · Registry: https://for.shenmo.club/api/packages/pub/npm/
+> Version: `1.1.40` · Website: https://selfui.shenmo.club/ · Registry: https://for.shenmo.club/api/packages/pub/npm/
 
 SelfUI is a product-neutral, multi-renderer UI design system. Web uses React DOM (`react` / `react-dom` `^19.0.0`); Windows, macOS, iOS, and Android use their native platform UI toolkits driven by shared contracts in `native/contracts/`.
 
@@ -15,9 +15,9 @@ Configure the scoped public Forgejo npm registry in your consumer `.npmrc` (no d
 Install exact stable versions from the official registry. Local `file:`, `link:`, `workspace:`, Git/URL, archive, vendor, and prerelease dependencies are forbidden in consumer repositories:
 
 ```bash
-npm install --save-exact @selfui/core@1.1.39 @selfui/utils@1.1.39
+npm install --save-exact @selfui/core@1.1.40 @selfui/utils@1.1.40
 # Install additional layers as needed:
-npm install --save-exact @selfui/application@1.1.39 @selfui/auth@1.1.39 @selfui/account@1.1.39
+npm install --save-exact @selfui/application@1.1.40 @selfui/auth@1.1.40 @selfui/account@1.1.40
 ```
 
 ## Importing Components and Styles
@@ -46,11 +46,11 @@ import { AccountSettings } from "@selfui/account";
 
 | Package | Version | Internal Dependencies | Exports | Description |
 | --- | --- | --- | --- | --- |
-| `@selfui/utils` | 1.1.39 | None | `@selfui/utils`, `@selfui/utils/ui-policy` | Framework-neutral formatting and validation utilities for SelfUI packages. |
-| `@selfui/core` | 1.1.39 | None | `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area` | Product-neutral React UI primitives and interaction patterns. |
-| `@selfui/application` | 1.1.39 | `@selfui/core`, `@selfui/utils` | `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css` | Product-neutral application shell and structured dialog patterns. |
-| `@selfui/auth` | 1.1.39 | `@selfui/core` | `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot` | Presentational authentication and OIDC settings components. |
-| `@selfui/account` | 1.1.39 | `@selfui/core` | `@selfui/account`, `@selfui/account/styles.css` | Presentational account management components. |
+| `@selfui/utils` | 1.1.40 | None | `@selfui/utils`, `@selfui/utils/ui-policy` | Framework-neutral formatting and validation utilities for SelfUI packages. |
+| `@selfui/core` | 1.1.40 | None | `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area` | Product-neutral React UI primitives and interaction patterns. |
+| `@selfui/application` | 1.1.40 | `@selfui/core`, `@selfui/utils` | `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css` | Product-neutral application shell and structured dialog patterns. |
+| `@selfui/auth` | 1.1.40 | `@selfui/core` | `@selfui/auth`, `@selfui/auth/styles.css`, `@selfui/auth/boot` | Presentational authentication and OIDC settings components. |
+| `@selfui/account` | 1.1.40 | `@selfui/core` | `@selfui/account`, `@selfui/account/styles.css` | Presentational account management components. |
 
 ## Dependency & Ownership Rules
 

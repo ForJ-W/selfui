@@ -16,15 +16,28 @@ public sealed class SelfUIAuthLayout : SelfUIBaseControl
     public FrameworkElement? Footer { get; set; }
     protected override void Build()
     {
+        VerticalContentAlignment = VerticalAlignment.Stretch;
         var content = new StackPanel { Spacing = SelfUITokens.SpaceLg, HorizontalAlignment = HorizontalAlignment.Stretch };
         content.Children.Add(MakeText(Title, SelfUITokens.FontHeading, SelfUITokens.WeightHeading));
         if (!string.IsNullOrWhiteSpace(Subtitle)) content.Children.Add(MakeText(Subtitle, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         if (Body is not null) content.Children.Add(Body);
         if (Footer is not null) content.Children.Add(Footer);
-        var card = new SelfUISurface { MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Center, Child = content };
-        var page = new Grid { Padding = new Thickness(SelfUITokens.SpaceXl), Background = Theme.Colors.CanvasBrush };
+        var card = new SelfUISurface
+        {
+            Width = 420,
+            MaxWidth = 420,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = content,
+        };
+        var page = new Grid
+        {
+            Padding = new Thickness(SelfUITokens.SpaceXl),
+            Background = Theme.Colors.CanvasBrush,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        };
         page.Children.Add(card);
-        Root.Children.Add(page);
+        Content = page;
     }
 }
 

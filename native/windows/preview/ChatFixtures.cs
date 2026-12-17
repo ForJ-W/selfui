@@ -208,43 +208,227 @@ internal sealed partial class PreviewScene
 
     private void ChatFixture()
     {
-        var body = new StackPanel { Spacing = 10 };
         var initialProject = DemoProjects[0];
         var projectPicker = new SelfUIChatProjectDialog { SelectedValue = initialProject.Value };
         foreach (var project in DemoProjects) projectPicker.Projects.Add(project);
-        var currentProject = Text($"当前项目：{initialProject.Label}", 14);
-        projectPicker.ProjectSelected += (_, value) => currentProject.Text =
-            $"当前项目：{DemoProjects.First(project => project.Value == value).Label}";
-        var projectPickerOpen = false;
-        var headerActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        headerActions.Children.Add(Button("项目", async () =>
+
+        var sessionTitles = new Dictionary<string, (string Title, string Repo)>
         {
-            if (projectPickerOpen) return;
-            projectPickerOpen = true;
-            popupAnchor = null;
-            try { await projectPicker.ShowAsync(); }
-            finally { projectPickerOpen = false; }
-        }));
-        body.Children.Add(currentProject);
+            ["narrow-drawer"] = ("窄屏会话抽屉适配", "web · main"),
+            ["build-pipeline"] = ("构建流水线排查示例", "web · ci"),
+            ["focus-order"] = ("键盘焦点顺序检查", "web · a11y"),
+            ["release-draft"] = ("版本变更说明草稿", "web · release"),
+            ["docs-assets"] = ("文档站资源清单核对", "docs · lab"),
+            ["form-validation"] = ("表单校验状态演示", "docs · forms"),
+            ["thursday-log"] = ("日常会话记录示例", "local · notes"),
+            ["archived-sample"] = ("已归档会话示例", "docs · archive"),
+        };
+        var activeSessionId = "narrow-drawer";
+        var projectPickerOpen = false;
+        var details = false;
+        var findOpen = false;
+        var reviewOpen = false;
+        var extraMessages = new List<SelfUIChatMessageData>();
+        var queued = new List<SelfUIChatMessageData>();
+        var phase = SelfUIActivityStatus.Complete;
+        var sequence = 0;
+        SelfUIChatApproval? approval = null;
+
+        var body = new StackPanel { Spacing = 12 };
         var content = new Border();
         var controls = new Border();
         body.Children.Add(content);
         body.Children.Add(controls);
         body.Children.Add(projectPicker);
-        var queue = new Border();
-        var queued = new List<SelfUIChatMessageData>();
-        var messages = SampleMessages().ToList();
-        var phase = SelfUIActivityStatus.Pending;
-        var sequence = 0;
-        var details = false;
-        SelfUIChatApproval? approval = null;
-        void Render()
+
+        var queueHost = new Border();
+        SelfUIButton runNextButton = null!;
+        runNextButton = Button("运行下一条", () =>
         {
-            content.Child = details ? SamplePlan(phase == SelfUIActivityStatus.Complete) : ThreadFor(messages.TakeLast(2));
+            if (queued.Count == 0 || phase == SelfUIActivityStatus.Blocked) return;
+            var next = queued[0];
+            queued.RemoveAt(0);
+            Submit(next.Content);
+        });
+        runNextButton.Visibility = Visibility.Collapsed;
+
+        FrameworkElement BuildAgentTurn()
+        {
+            var stack = new StackPanel { Spacing = 12 };
+            var taskBody = new StackPanel { Spacing = 10 };
+            taskBody.Children.Add(MakeTextCopy("我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。"));
+            taskBody.Children.Add(new SelfUIChatImageActivity
+            {
+                Caption = "已查看 1 张图像",
+                Source = SampleCover(),
+                Status = SelfUIActivityStatus.Complete,
+            });
+            taskBody.Children.Add(new SelfUIChatExecutionGroup
+            {
+                Title = "已读取文件运行了命令",
+                Meta = "2 项记录",
+                ChildrenControls =
+                {
+                    new SelfUIChatToolCall
+                    {
+                        Title = "已读取 AGENTS.md",
+                        Detail = "已核对组件边界与多端渲染约定",
+                        Status = SelfUIActivityStatus.Complete,
+                    },
+                    new SelfUIChatCommandActivity
+                    {
+                        IsExpanded = true,
+                        Command = new(
+                            "pnpm test -- composer",
+                            "$ pnpm test -- composer\nRUN composer.test.tsx\n✓ single-line layout\n✓ multiline layout",
+                            0,
+                            SelfUIActivityStatus.Complete),
+                    },
+                },
+            });
+            stack.Children.Add(new SelfUIChatTaskRun
+            {
+                Title = "用时 23 分钟 15 秒",
+                Description = "已完成 1 个图像查看与 2 项工具调用",
+                Status = SelfUIActivityStatus.Complete,
+                Body = taskBody,
+            });
+            var changes = new SelfUIChatChangeSummary();
+            foreach (var item in ReviewChanges) changes.Changes.Add(item);
+            stack.Children.Add(changes);
+            return stack;
+        }
+
+        static TextBlock MakeTextCopy(string value) => new()
+        {
+            Text = value,
+            FontSize = 14,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = SelfUITheme.Current.Colors.InkBrush,
+        };
+
+        FrameworkElement BuildSidebar()
+        {
+            var sidebar = new SelfUIChatConversationSidebar();
+            sidebar.Groups.Add(new("已置顶", [
+                new("narrow-drawer", "窄屏会话抽屉适配", Meta: "web", Active: activeSessionId == "narrow-drawer"),
+            ]));
+            sidebar.Groups.Add(new("项目 · web", [
+                new("build-pipeline", "构建流水线排查示例", Meta: "web", Active: activeSessionId == "build-pipeline"),
+                new("focus-order", "键盘焦点顺序检查", Meta: "web", Active: activeSessionId == "focus-order"),
+                new("release-draft", "版本变更说明草稿", Meta: "web", Active: activeSessionId == "release-draft"),
+            ]));
+            sidebar.Groups.Add(new("项目 · docs", [
+                new("docs-assets", "文档站资源清单核对", Meta: "docs", Active: activeSessionId == "docs-assets"),
+                new("form-validation", "表单校验状态演示", Meta: "docs", Active: activeSessionId == "form-validation"),
+            ]));
+            sidebar.Groups.Add(new("星期四", [
+                new("thursday-log", "日常会话记录示例", Active: activeSessionId == "thursday-log"),
+            ]));
+            sidebar.Groups.Add(new("已归档", [
+                new("archived-sample", "已归档会话示例", Meta: "docs", Active: activeSessionId == "archived-sample"),
+            ]));
+            sidebar.SessionInvoked += (_, session) =>
+            {
+                activeSessionId = session.Id;
+                RenderPage();
+            };
+            sidebar.NewChatRequested += (_, _) =>
+            {
+                extraMessages.Clear();
+                details = false;
+                RenderPage();
+            };
+            return sidebar;
+        }
+
+        FrameworkElement BuildComposerAttachments()
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            foreach (var name in new[] { "layout-audit.png", "composer-spec.png" })
+            {
+                var card = new Border
+                {
+                    Background = SelfUITheme.Current.Colors.SurfaceSoftBrush,
+                    BorderBrush = SelfUITheme.Current.Colors.LineBrush,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(6),
+                    Child = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Spacing = 8,
+                        Children =
+                        {
+                            new Image { Source = SampleCover(), Width = 44, Height = 44 },
+                            new StackPanel
+                            {
+                                Spacing = 1,
+                                VerticalAlignment = VerticalAlignment.Center,
+                                Children =
+                                {
+                                    Text(name, 12),
+                                    new TextBlock { Text = "PNG · 样图", FontSize = 11, Foreground = SelfUITheme.Current.Colors.MutedBrush },
+                                },
+                            },
+                        },
+                    },
+                };
+                row.Children.Add(card);
+            }
+            return row;
+        }
+
+        var composerControl = ComposerFor(Submit, () => phase != SelfUIActivityStatus.Blocked || queued.Count < 2);
+        composerControl.Placeholder = "和 SelfUI 一起工作";
+        composerControl.Attachments = BuildComposerAttachments();
+        var planToggle = new SelfUIChatComposerPlanButton { Active = true };
+        planToggle.ActiveChangeRequested += (_, next) => planToggle.Active = next;
+        composerControl.Leading = planToggle;
+        var modelPicker = new SelfUIChatComposerModelPicker { SelectedValue = "selfui-high" };
+        modelPicker.Options.Add(new("selfui-high", "SelfUI High"));
+        modelPicker.Options.Add(new("selfui-std", "SelfUI Standard"));
+        modelPicker.Options.Add(new("assistant", "Assistant"));
+        composerControl.Actions = modelPicker;
+
+        var composerPanel = new StackPanel { Spacing = 6 };
+        composerPanel.Children.Add(queueHost);
+        composerPanel.Children.Add(runNextButton);
+        composerPanel.Children.Add(composerControl);
+
+        void RenderContent()
+        {
+            if (details)
+            {
+                content.Child = SamplePlan(phase == SelfUIActivityStatus.Complete);
+            }
+            else if (extraMessages.Count > 0)
+            {
+                var turnHost = new StackPanel { Spacing = 12 };
+                turnHost.Children.Add(BuildAgentTurn());
+                turnHost.Children.Add(ThreadFor(extraMessages.TakeLast(2)));
+                content.Child = turnHost;
+            }
+            else
+            {
+                content.Child = BuildAgentTurn();
+            }
+
             approval = phase == SelfUIActivityStatus.Blocked ? Approval(Decide) : null;
             controls.Child = approval;
-            RenderQueue(queue, queued);
+            if (queued.Count > 0)
+            {
+                queueHost.Visibility = Visibility.Visible;
+                runNextButton.Visibility = Visibility.Visible;
+                RenderQueue(queueHost, queued);
+            }
+            else
+            {
+                queueHost.Visibility = Visibility.Collapsed;
+                runNextButton.Visibility = Visibility.Collapsed;
+            }
         }
+
         void Submit(string value)
         {
             if (phase == SelfUIActivityStatus.Blocked)
@@ -254,37 +438,50 @@ internal sealed partial class PreviewScene
             }
             else
             {
-                if (messages.Count > 1) messages.RemoveRange(0, messages.Count - 1);
-                messages.Add(new($"prompt-{++sequence}", SelfUIChatRole.User, value));
+                extraMessages.Add(new($"prompt-{++sequence}", SelfUIChatRole.User, value));
                 phase = SelfUIActivityStatus.Blocked;
             }
-            Render();
+            RenderContent();
         }
+
         void Decide(bool approved)
         {
             if (phase != SelfUIActivityStatus.Blocked) return;
             phase = approved ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Failed;
-            messages.Add(new($"answer-{++sequence}", SelfUIChatRole.Assistant, approved ? ChatAnswer : "已取消本地演示任务。", Status: phase));
-            Render();
+            extraMessages.Add(new($"answer-{++sequence}", SelfUIChatRole.Assistant, approved ? ChatAnswer : "已取消本地演示任务。", Status: phase));
+            RenderContent();
         }
-        var composerPanel = new StackPanel { Spacing = 6 };
-        composerPanel.Children.Add(queue);
-        composerPanel.Children.Add(Button("运行下一条", () =>
+
+        void RenderPage()
         {
-            if (queued.Count == 0 || phase == SelfUIActivityStatus.Blocked) return;
-            var next = queued[0];
-            queued.RemoveAt(0);
-            Submit(next.Content);
-        }));
-        composerPanel.Children.Add(ComposerFor(Submit, () => phase != SelfUIActivityStatus.Blocked || queued.Count < 2));
+            var info = sessionTitles.TryGetValue(activeSessionId, out var found) ? found : (Title: "窄屏会话抽屉适配", Repo: "web · main");
+            var headerActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var actionsBar = new SelfUIChatHeaderActions { FindOpen = findOpen, ReviewOpen = reviewOpen };
+            actionsBar.FindRequested += (_, _) => { findOpen = !findOpen; RenderPage(); };
+            actionsBar.ReviewRequested += (_, _) => { reviewOpen = !reviewOpen; details = reviewOpen; RenderPage(); };
+            headerActions.Children.Add(Button("项目", async () =>
+            {
+                if (projectPickerOpen) return;
+                projectPickerOpen = true;
+                popupAnchor = null;
+                try { await projectPicker.ShowAsync(); }
+                finally { projectPickerOpen = false; }
+            }));
+            headerActions.Children.Add(actionsBar);
+            RenderContent();
+            Root.Child = new SelfUIChatPage
+            {
+                Title = info.Title,
+                Subtitle = info.Repo,
+                Sidebar = BuildSidebar(),
+                Body = body,
+                Composer = composerPanel,
+                HeaderActions = headerActions,
+            };
+        }
+
         TrackApproval(() => approval, Decide);
-        TrackQueue(queue, queued, 2);
-        Render();
-        headerActions.Children.Add(Button("会话 / 任务", () => { details = !details; Render(); }));
-        Root.Child = new SelfUIChatPage
-        {
-            Title = "AI-Agent / Chat", Subtitle = "本地演示 · 不请求模型", Body = body, Composer = composerPanel,
-            HeaderActions = headerActions,
-        };
+        TrackQueue(queueHost, queued, 2);
+        RenderPage();
     }
 }

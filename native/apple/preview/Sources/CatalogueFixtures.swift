@@ -64,20 +64,87 @@ extension FixtureView {
     }
 
     var authSettings: some View {
-        section("Authentication / Settings") {
-            SelfUIAuthenticationSettings(isEnabled: $state.policy) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("仅演示 OIDC 设置，不请求真实身份服务。")
-                    field(.issuer, text: $state.issuer, label: "签发者 URL", enabled: state.policy)
-                    field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
-                    HStack(spacing: 8) { button("模拟验证", .verify, enabled: state.policy); button("保存设置", .savePolicy, variant: .primary) }
-                    if !state.report.isEmpty {
-                        if state.invalidReport { SelfUIAuthError(message: state.report) }
-                        else { SelfUIBadge(state.report, tone: .success) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                SelfUIPageHeader(
+                    title: "统一认证配置",
+                    subtitle: "组件只接收加载、保存和连接测试回调，不持有身份服务会话。"
+                ) {
+                    SelfUIBadge("OIDC 已启用", tone: .success)
+                }
+
+                SelfUIAuthenticationSettings(isEnabled: $state.policy) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        #if os(macOS)
+                        HStack(alignment: .top, spacing: 20) {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text("启用单点登录 (SSO)")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.colors.muted)
+                                SelfUISwitch(
+                                    isOn: $state.ssoEnabled,
+                                    label: "在登录页展示外部身份源入口",
+                                    description: "仅演示策略切换，不请求真实身份服务。"
+                                )
+                                field(.issuer, text: $state.issuer, label: "Well-Known 发现地址", enabled: state.policy)
+                                SelfUICopyValue(label: "回调地址 (Redirect URI)", value: "https://app.example.test/auth/callback")
+                                SelfUIChatComposerSelect(
+                                    label: "PKCE 方法",
+                                    options: [
+                                        .init("s256", label: "S256（推荐）"),
+                                        .init("plain", label: "Plain"),
+                                    ],
+                                    selection: $state.pkceMethod
+                                )
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            VStack(alignment: .leading, spacing: 14) {
+                                Text("应用凭据与映射")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.colors.muted)
+                                field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
+                                SelfUITextField(text: $state.authScopes, label: "Scopes", isEnabled: state.policy)
+                                SelfUIKeyValue(items: [
+                                    .init("会话超时", "7 天（604800 秒）"),
+                                    .init("字段映射", "sub · preferred_username · email"),
+                                ])
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        #else
+                        VStack(alignment: .leading, spacing: 12) {
+                            SelfUISwitch(
+                                isOn: $state.ssoEnabled,
+                                label: "启用单点登录 (SSO)",
+                                description: "在登录页展示外部身份源入口。"
+                            )
+                            field(.issuer, text: $state.issuer, label: "Well-Known 发现地址", enabled: state.policy)
+                            field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
+                            SelfUICopyValue(label: "回调地址 (Redirect URI)", value: "https://app.example.test/auth/callback")
+                            SelfUIKeyValue(items: [
+                                .init("PKCE 方法", "S256（推荐）"),
+                                .init("会话超时", "7 天（604800 秒）"),
+                            ])
+                        }
+                        #endif
+
+                        HStack(spacing: 10) {
+                            button("模拟验证", .verify, enabled: state.policy)
+                            button("保存设置", .savePolicy, variant: .primary)
+                        }
+                        if !state.report.isEmpty {
+                            if state.invalidReport { SelfUIAuthError(message: state.report) }
+                            else { SelfUIBadge(state.report, tone: .success) }
+                        }
                     }
                 }
             }
+            .frame(maxWidth: 940, alignment: .leading)
+            .padding(28)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
+        .foregroundStyle(theme.colors.ink)
     }
 
 }

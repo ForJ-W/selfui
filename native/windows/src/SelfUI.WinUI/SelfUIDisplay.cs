@@ -39,9 +39,22 @@ public sealed class SelfUIAvatar : SelfUIBaseControl
         };
         if (Image is null)
         {
+            var trimmed = PersonName?.Trim();
+            string initials;
+            if (string.IsNullOrWhiteSpace(trimmed))
+            {
+                initials = "?";
+            }
+            else
+            {
+                var parts = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                initials = parts.Length >= 2
+                    ? string.Concat(char.ToUpperInvariant(parts[0][0]), char.ToUpperInvariant(parts[^1][0]))
+                    : trimmed[..1].ToUpperInvariant();
+            }
             container.Child = new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(Name) ? "?" : PersonName.Trim()[..1].ToUpperInvariant(),
+                Text = initials,
                 Foreground = Theme.Colors.AccentInkBrush,
                 FontSize = Size == SelfUIControlSize.Small ? SelfUITokens.FontSmall : SelfUITokens.FontUi,
                 FontWeight = FontWeights.SemiBold,

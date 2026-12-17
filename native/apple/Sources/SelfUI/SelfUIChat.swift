@@ -105,16 +105,26 @@ public struct SelfUIChatPage<Content: View>: View {
         HStack(spacing: 0) {
             if let sidebar {
                 sidebar
-                    .frame(minWidth: 240, idealWidth: 280, maxWidth: 340)
-                    .background(theme.colors.surface)
+                    .frame(minWidth: 240, idealWidth: 264, maxWidth: 280)
+                    .background(theme.colors.surfaceSoft)
                 Rectangle().fill(theme.colors.line).frame(width: 1)
             }
             VStack(spacing: 0) {
                 SelfUIChatHeader(title: title, subtitle: subtitle, actions: headerActions)
-                ScrollView { content.padding(SelfUITokens.Spacing.xl) }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ScrollView {
+                    content
+                        .frame(maxWidth: 780, alignment: .leading)
+                        .padding(SelfUITokens.Spacing.xl)
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let composer {
-                    composer.padding(SelfUITokens.Spacing.md)
+                    composer
+                        .frame(maxWidth: 780)
+                        .padding(.horizontal, SelfUITokens.Spacing.lg)
+                        .padding(.top, SelfUITokens.Spacing.xs)
+                        .padding(.bottom, SelfUITokens.Spacing.md)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -586,6 +596,8 @@ public struct SelfUIChatImageActivity: View {
     public var status: SelfUIActivityStatus
     @State private var isExpanded = true
 
+    @Environment(\.selfUITheme) private var theme
+
     public init(image: Image, caption: String? = nil, status: SelfUIActivityStatus = .complete) {
         self.image = image
         self.caption = caption
@@ -598,7 +610,12 @@ public struct SelfUIChatImageActivity: View {
             status: status,
             isExpanded: $isExpanded
         ) {
-            image.resizable().scaledToFit().frame(maxHeight: 420)
+            image
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: 136, maxHeight: 88)
+                .padding(8)
+                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 10))
         }
     }
 }
@@ -716,12 +733,14 @@ public extension SelfUIChatTaskRun where Content == EmptyView {
 public struct SelfUIChatExecutionGroup: View {
     public var title: String
     public var meta: String?
+    public var status: SelfUIActivityStatus
     public var content: [AnyView]
     @State private var isExpanded = true
 
-    public init(title: String = "执行过程", meta: String? = nil, content: [AnyView]) {
+    public init(title: String = "执行过程", meta: String? = nil, status: SelfUIActivityStatus = .complete, content: [AnyView]) {
         self.title = title
         self.meta = meta
+        self.status = status
         self.content = content
     }
 
@@ -729,7 +748,7 @@ public struct SelfUIChatExecutionGroup: View {
         SelfUIChatActivity(
             title: title,
             detail: meta,
-            status: .running,
+            status: status,
             isExpanded: $isExpanded
         ) {
             VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
@@ -1419,7 +1438,7 @@ public struct SelfUIChatComposer: View {
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $text)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 72, maxHeight: 220)
+                    .frame(minHeight: 48, maxHeight: 180)
                     .disabled(!isEnabled || isBusy)
                     .selfUIPreviewEditor("chat-composer-text", text: isEnabled && !isBusy ? $text : nil,
                                          submit: { onSend() })
@@ -1448,10 +1467,10 @@ public struct SelfUIChatComposer: View {
             }
         }
         .padding(SelfUITokens.Spacing.md)
-        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 16))
         .overlay {
-            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
-                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
         }
     }
 }
@@ -1712,6 +1731,9 @@ public struct SelfUIChatSessionNavigation: View {
                         }
                         Spacer(minLength: SelfUITokens.Spacing.sm)
                         if session.unread > 0 { SelfUIBadge(String(session.unread), tone: .info) }
+                        else if let meta = session.meta {
+                            Text(meta).font(.caption).foregroundStyle(theme.colors.muted)
+                        }
                     }
                     .padding(.horizontal, SelfUITokens.Spacing.sm)
                     .frame(minHeight: SelfUITokens.Size.touchTarget)
@@ -1829,7 +1851,7 @@ public struct SelfUIChatConversationSidebar: View {
                 SelfUIChatHistorySidebar(groups: groups, onSelect: onSelect)
             }
         }
-        .background(theme.colors.surface)
+        .background(theme.colors.surfaceSoft)
     }
 }
 

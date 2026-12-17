@@ -13,6 +13,26 @@ internal sealed partial class PreviewScene
 {
     internal const int Width = 480;
     internal const int Height = 848;
+    internal const int DesktopWidth = 1160;
+    internal const int DesktopHeight = 720;
+    private static readonly HashSet<string> DesktopWideFixtures =
+    [
+        "chat",
+        "sign-in",
+        "auth-settings",
+        "account-settings",
+        "app-shell",
+        "chat-workspace",
+        "data-workspace",
+        "resource-workspace",
+        "resource-browser-layout",
+    ];
+
+    internal static (int Width, int Height) SizeFor(string fixture) =>
+        DesktopWideFixtures.Contains(fixture) ? (DesktopWidth, DesktopHeight) : (Width, Height);
+
+    internal int SceneWidth { get; }
+    internal int SceneHeight { get; }
     private readonly string fixture;
     private readonly List<Hit> targets = [];
     private Hit? pressed;
@@ -33,11 +53,12 @@ internal sealed partial class PreviewScene
     internal PreviewScene(string fixture, bool darkTheme = false)
     {
         this.fixture = fixture;
+        (SceneWidth, SceneHeight) = SizeFor(fixture);
         PreviewThemes.Apply(darkTheme);
         Root = new Border
         {
-            Width = Width,
-            Height = Height,
+            Width = SceneWidth,
+            Height = SceneHeight,
             RequestedTheme = darkTheme ? ElementTheme.Dark : ElementTheme.Light,
             Background = SelfUITheme.Current.Colors.CanvasBrush,
         };
@@ -103,8 +124,8 @@ internal sealed partial class PreviewScene
         }
         else
         {
-            body.Children.Add(Text("演示账号 demo / selfui，请勿输入真实凭据。"));
-            username = new SelfUITextField { Label = "用户名", IsRequired = true };
+            body.Children.Add(Text("本地演示，不创建真实会话或发起认证请求。", 14));
+            username = new SelfUITextField { Label = "用户名", Text = "demo", IsRequired = true };
             password = new SelfUIPasswordInput { Label = "密码 *" };
             visiblePassword = new SelfUITextField { Label = "密码", IsRequired = true, Visibility = Visibility.Collapsed };
             body.Children.Add(username);
@@ -113,17 +134,29 @@ internal sealed partial class PreviewScene
             HitArea(() => Descendant<TextBox>(username), () => Focus(Descendant<TextBox>(username)));
             HitArea(() => Descendant<PasswordBox>(password), () => Focus(Descendant<PasswordBox>(password)), () => !showing);
             HitArea(() => Descendant<TextBox>(visiblePassword), () => Focus(Descendant<TextBox>(visiblePassword)), () => showing);
+            var login = Button("登录", Submit, SelfUIButtonVariant.Primary);
+            login.HorizontalAlignment = HorizontalAlignment.Stretch;
+            body.Children.Add(login);
+            body.Children.Add(new SelfUIAuthDivider { Label = "或" });
+            var secondaryActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             showPassword = Button("显示密码", TogglePassword, SelfUIButtonVariant.Ghost);
-            body.Children.Add(showPassword);
-            body.Children.Add(Button("登录", Submit, SelfUIButtonVariant.Primary));
+            var sso = Button("使用 OIDC 单点登录", () =>
+            {
+                authenticated = true;
+                SignInFixture();
+            });
+            secondaryActions.Children.Add(sso);
+            secondaryActions.Children.Add(showPassword);
+            body.Children.Add(secondaryActions);
             feedback = new StackPanel { Spacing = 6 };
             body.Children.Add(feedback);
         }
         Root.Child = new SelfUIAuthLayout
         {
-            Title = authenticated ? "已登录演示工作区" : "登录",
-            Subtitle = "SelfUI · Windows 原生认证示例", Body = body,
-            VerticalAlignment = VerticalAlignment.Center,
+            Title = authenticated ? "已登录演示工作区" : "登录 Example",
+            Subtitle = "SelfUI · Windows 原生认证",
+            Body = body,
+            Footer = Text("支持密码登录与统一 OIDC 身份源跳转", 12),
         };
     }
 
@@ -186,7 +219,7 @@ internal sealed partial class PreviewScene
                 px.ValueKind != JsonValueKind.Number || py.ValueKind != JsonValueKind.Number ||
                 !px.TryGetDouble(out var x) || !py.TryGetDouble(out var y) || !double.IsFinite(x) || !double.IsFinite(y) ||
                 x is < 0 or > 1 || y is < 0 or > 1) return;
-            var p = new Point(x * Width, y * Height);
+            var p = new Point(x * SceneWidth, y * SceneHeight);
             if (RouteScrollPointer(phase, p)) return;
             if (phase == "move" || RoutePopupPointer(phase, p)) return;
             var hit = targets.LastOrDefault(target => target.Enabled() && target.Area() is { IsLoaded: true, Visibility: Visibility.Visible } element &&

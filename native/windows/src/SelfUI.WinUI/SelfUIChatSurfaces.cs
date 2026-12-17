@@ -23,17 +23,19 @@ public sealed class SelfUIChatSessionNavigation : SelfUIBaseControl
     {
         var button = new Button
         {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            MinHeight = SelfUITokens.SizeTouchTarget,
-            Padding = new Thickness(SelfUITokens.SpaceSm),
-            Background = session.Active ? Theme.Colors.AccentSoftBrush : null,
+            MinHeight = 36,
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(10, 6, 10, 6),
+            Background = session.Active ? Theme.Colors.AccentSoftBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
             BorderThickness = new Thickness(0),
         };
         var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var copy = new StackPanel { Spacing = 1 };
-        copy.Children.Add(MakeText(session.Title, SelfUITokens.FontUi, session.Active ? SelfUITokens.WeightStrong : SelfUITokens.WeightLabel));
+        copy.Children.Add(MakeText(session.Title, SelfUITokens.FontSmall, session.Active ? SelfUITokens.WeightStrong : SelfUITokens.WeightUi));
         if (!string.IsNullOrWhiteSpace(session.Subtitle)) copy.Children.Add(MakeText(session.Subtitle, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         row.Children.Add(copy);
         if (session.Unread > 0)
@@ -41,6 +43,13 @@ public sealed class SelfUIChatSessionNavigation : SelfUIBaseControl
             var badge = new SelfUIBadge { Text = session.Unread.ToString(), Tone = SelfUITone.Info };
             Grid.SetColumn(badge, 1);
             row.Children.Add(badge);
+        }
+        else if (!string.IsNullOrWhiteSpace(session.Meta))
+        {
+            var meta = MakeText(session.Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            meta.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(meta, 1);
+            row.Children.Add(meta);
         }
         button.Content = row;
         AutomationProperties.SetName(button, session.Title);
@@ -59,16 +68,18 @@ public sealed class SelfUIChatHistorySidebar : SelfUIBaseControl
     public event EventHandler? NewChatRequested;
     protected override void Build()
     {
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm, Padding = new Thickness(8, 4, 8, 12) };
         if (!HideNewChatButton)
         {
-            var create = new Button { Content = "新对话", MinHeight = 40, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var create = new Button { Content = "新对话", MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Stretch };
             create.Click += (_, _) => NewChatRequested?.Invoke(this, EventArgs.Empty);
             panel.Children.Add(create);
         }
         foreach (var group in Groups)
         {
-            panel.Children.Add(MakeText(group.Title, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush));
+            var label = MakeText(group.Title, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush);
+            label.Margin = new Thickness(10, 8, 10, 2);
+            panel.Children.Add(label);
             var navigation = new SelfUIChatSessionNavigation();
             foreach (var session in group.Sessions) navigation.Sessions.Add(session);
             navigation.SessionInvoked += (_, session) => SessionInvoked?.Invoke(this, session);
@@ -91,11 +102,11 @@ public sealed class SelfUIChatConversationSidebar : SelfUIBaseControl
         var grid = new Grid();
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var actions = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, Padding = new Thickness(SelfUITokens.SpaceSm) };
+        var actions = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, Padding = new Thickness(10, 12, 10, 6) };
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var create = new Button { Content = "新对话", MinHeight = 40, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var search = new Button { Content = "搜索", MinHeight = 40 };
+        var create = new Button { Content = "新对话", MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var search = new Button { Content = "搜索", MinHeight = 36 };
         create.Click += (_, _) => NewChatRequested?.Invoke(this, EventArgs.Empty);
         search.Click += (_, _) => SearchRequested?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(create);
@@ -108,7 +119,7 @@ public sealed class SelfUIChatConversationSidebar : SelfUIBaseControl
         var scroll = new ScrollViewer { Content = history, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(scroll, 1);
         grid.Children.Add(scroll);
-        Root.Children.Add(new Border { Background = Theme.Colors.SurfaceBrush, Child = grid });
+        Root.Children.Add(new Border { Background = Theme.Colors.SurfaceSoftBrush, Child = grid });
     }
 }
 

@@ -39,22 +39,61 @@ public sealed class SelfUIChatPage : SelfUIBaseControl
     public FrameworkElement? Composer { get; set; }
     protected override void Build()
     {
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = Sidebar is null ? new GridLength(0) : new GridLength(280, GridUnitType.Pixel) });
+        VerticalContentAlignment = VerticalAlignment.Stretch;
+        var grid = new Grid { Background = Theme.Colors.CanvasBrush, VerticalAlignment = VerticalAlignment.Stretch };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = Sidebar is null ? new GridLength(0) : new GridLength(268, GridUnitType.Pixel) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        if (Sidebar is not null) { grid.Children.Add(new Border { Background = Theme.Colors.SurfaceBrush, Child = Sidebar }); }
-        var main = new Grid();
+        if (Sidebar is not null)
+        {
+            grid.Children.Add(new Border
+            {
+                Background = Theme.Colors.SurfaceSoftBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(0, 0, 1, 0),
+                Child = Sidebar,
+            });
+        }
+        var main = new Grid { Background = Theme.Colors.CanvasBrush };
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         main.Children.Add(new SelfUIChatHeader { Title = Title, Subtitle = Subtitle, Actions = HeaderActions });
-        var scroll = new ScrollViewer { Content = Body ?? new Grid(), Padding = new Thickness(SelfUITokens.SpaceXl), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var bodyHost = new Border
+        {
+            MaxWidth = 820,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(24, 16, 24, 16),
+            Child = Body ?? new Grid(),
+        };
+        var scroll = new ScrollViewer
+        {
+            Content = new Grid
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Children = { bodyHost },
+            },
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
         Grid.SetRow(scroll, 1);
         main.Children.Add(scroll);
-        if (Composer is not null) { Grid.SetRow(Composer, 2); main.Children.Add(Composer); }
+        if (Composer is not null)
+        {
+            var composerHost = new Border
+            {
+                MaxWidth = 820,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(24, 8, 24, 16),
+                Child = Composer,
+            };
+            Grid.SetRow(composerHost, 2);
+            main.Children.Add(composerHost);
+        }
         Grid.SetColumn(main, 1);
         grid.Children.Add(main);
-        Root.Children.Add(grid);
+        Content = grid;
     }
 }
 
@@ -89,7 +128,13 @@ public sealed class SelfUIChatHeader : SelfUIBaseControl
         Grid.SetColumn(copy, 1);
         grid.Children.Add(copy);
         if (Actions is not null) { Grid.SetColumn(Actions, 2); grid.Children.Add(Actions); }
-        Root.Children.Add(grid);
+        Root.Children.Add(new Border
+        {
+            Background = Theme.Colors.SurfaceBrush,
+            BorderBrush = Theme.Colors.LineBrush,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = grid,
+        });
     }
 }
 

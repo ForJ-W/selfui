@@ -30,12 +30,15 @@ import dev.selfui.core.SelfUIAuthenticationSettings
 import dev.selfui.core.SelfUIAvatar
 import dev.selfui.core.SelfUIBadge
 import dev.selfui.core.SelfUIButton
+import dev.selfui.core.SelfUICard
 import dev.selfui.core.SelfUICheckbox
 import dev.selfui.core.SelfUICheckboxField
+import dev.selfui.core.SelfUICopyValue
 import dev.selfui.core.SelfUIEmptyState
 import dev.selfui.core.SelfUIKeyValue
 import dev.selfui.core.SelfUIKeyValueItem
 import dev.selfui.core.SelfUIMeter
+import dev.selfui.core.SelfUIPageHeader
 import dev.selfui.core.SelfUIProgress
 import dev.selfui.core.SelfUIStatistic
 import dev.selfui.core.SelfUISwitch
@@ -154,21 +157,41 @@ internal fun CoreFixture(fixture: PreviewFixture) {
 @Composable
 internal fun AuthSettingsFixture() {
     var enabled by remember { mutableStateOf(true) }
-    var issuer by remember { mutableStateOf("https://identity.example.test") }
-    var client by remember { mutableStateOf("selfui-preview") }
+    var ssoEnabled by remember { mutableStateOf(true) }
+    var issuer by remember { mutableStateOf("https://identity.example.test/.well-known/openid-configuration") }
+    var client by remember { mutableStateOf("selfui-lab") }
+    var scopes by remember { mutableStateOf("openid profile email") }
     var feedback by remember { mutableStateOf("") }
     var invalid by remember { mutableStateOf(false) }
     fun check() = runCatching { URI(issuer) }.getOrNull()?.let { it.scheme == "https" && it.host != null } == true && client.isNotBlank()
-    PreviewSection("Authentication / Settings") {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SelfUIPageHeader(
+            title = "统一认证配置",
+            subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
+            actions = { SelfUIBadge("OIDC 已启用", tone = SelfUITone.SUCCESS) },
+        )
         SelfUIAuthenticationSettings {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("仅演示 OIDC 设置，不请求真实身份服务。")
-                SelfUISwitch(enabled, { enabled = it; feedback = "" }, label = "启用 OIDC")
-                SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "签发者 URL", enabled = enabled, keyboardOptions = editorOptions)
+                SelfUISwitch(enabled, { enabled = it; feedback = "" }, label = "启用 OIDC", description = "允许成员通过统一身份提供商完成认证。")
+                SelfUISwitch(ssoEnabled, { ssoEnabled = it }, label = "启用单点登录 (SSO)", description = "在登录页展示外部身份源入口。")
+                SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "Well-Known 发现地址", enabled = enabled, keyboardOptions = editorOptions)
                 SelfUITextField(client, { client = it.take(128); feedback = "" }, label = "客户端 ID", enabled = enabled, keyboardOptions = editorOptions)
+                SelfUITextField(scopes, { scopes = it.take(128) }, label = "Scopes", enabled = enabled, keyboardOptions = editorOptions)
+                Text("回调地址 (Redirect URI)", color = SelfUITokens.colorMuted, fontSize = 13.sp)
+                SelfUICopyValue("https://app.example.test/auth/callback", label = "复制")
+                SelfUIKeyValue(
+                    listOf(
+                        SelfUIKeyValueItem("PKCE 方法", "S256（推荐）"),
+                        SelfUIKeyValueItem("会话超时", "7 天（604800 秒）"),
+                        SelfUIKeyValueItem("字段映射", "sub · preferred_username · email"),
+                    ),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelfUIButton("模拟验证", { invalid = !check(); feedback = if (invalid) "请填写 HTTPS 签发者地址和客户端 ID。" else "本地格式验证通过。" }, enabled = enabled)
-                    SelfUIButton("保存设置", { invalid = enabled && !check(); feedback = if (invalid) "演示设置未保存，请检查字段。" else "已保存演示设置。" }, variant = SelfUIButtonVariant.PRIMARY)
+                    SelfUIButton("模拟验证", { invalid = !check(); feedback = if (invalid) "请填写 HTTPS 发现地址和客户端 ID。" else "连接验证成功（合成结果）" }, enabled = enabled)
+                    SelfUIButton("保存设置", { invalid = enabled && !check(); feedback = if (invalid) "演示设置未保存，请检查字段。" else "示例认证设置已保存。" }, variant = SelfUIButtonVariant.PRIMARY)
                 }
                 if (feedback.isNotEmpty()) {
                     if (invalid) SelfUIAuthError(title = "设置未通过验证", message = feedback)
@@ -185,14 +208,27 @@ internal fun AccountSettingsFixture() {
     var linked by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf<String?>(null) }
-    PreviewSection("Account / Settings") {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         SelfUIAccountSettings(
-            identity = SelfUIAccountIdentity("Ada Chen", "维护者", "ada-demo", "ada@example.test", "演示账户"),
+            identity = SelfUIAccountIdentity("Example User", "成员", "example", "user@example.test", "本地密码登录"),
             onChangePassword = { mode = "password"; passwordError = null; feedback = "" },
             onLinkAccount = { mode = "provider"; feedback = "" },
         ) {
-            Text("仅演示，不会修改账户；请勿输入真实密码。", color = SelfUITokens.colorMuted)
-            Text(if (linked) "演示身份源：已关联" else "演示身份源：未关联")
+            SelfUICard(
+                title = "密码安全",
+                description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
+            ) {
+                SelfUIBadge("已设置密码", tone = SelfUITone.SUCCESS)
+            }
+            SelfUICard(
+                title = "第三方身份关联",
+                description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
+            ) {
+                SelfUIBadge(if (linked) "已关联示例身份源" else "未关联", tone = if (linked) SelfUITone.SUCCESS else SelfUITone.NEUTRAL)
+            }
         }
         SelfUIAccountPasswordDialog(mode == "password", { if (!it) mode = "" }, onSubmit = { _, next ->
             if (next.length < 8) passwordError = "演示新密码至少需要 8 个字符。"

@@ -3,6 +3,7 @@ package dev.selfui.preview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,10 +18,20 @@ import dev.selfui.core.SelfUIBadge
 import dev.selfui.core.SelfUIButton
 import dev.selfui.core.SelfUIChatActivity
 import dev.selfui.core.SelfUIChatActivityIcon
+import dev.selfui.core.SelfUIChatChangeSummary
+import dev.selfui.core.SelfUIChatCommand
+import dev.selfui.core.SelfUIChatCommandActivity
+import dev.selfui.core.SelfUIChatExecutionGroup
+import dev.selfui.core.SelfUIChatFileChange
+import dev.selfui.core.SelfUIChatHeaderActions
+import dev.selfui.core.SelfUIChatImageActivity
 import dev.selfui.core.SelfUIChatPageNotice
 import dev.selfui.core.SelfUIChatRetryButton
+import dev.selfui.core.SelfUIChatTaskRun
+import dev.selfui.core.SelfUIChatToolCall
 import dev.selfui.core.SelfUIChatTurn
 import dev.selfui.core.generated.SelfUIChatToolKind
+import dev.selfui.core.generated.SelfUITokens
 import dev.selfui.core.SelfUIChatApproval
 import dev.selfui.core.SelfUIChatApprovalRequest
 import dev.selfui.core.SelfUIChatCommandOutput
@@ -138,8 +149,16 @@ internal fun ChatFixture() {
     var phase by remember { mutableStateOf(SelfUIActivityStatus.PENDING) }
     var sequence by remember { mutableIntStateOf(0) }
     var details by remember { mutableStateOf(false) }
+    var findOpen by remember { mutableStateOf(false) }
+    var planEnabled by remember { mutableStateOf(true) }
     var project by remember { mutableStateOf(demoProjects.first().value) }
     var projectOpen by remember { mutableStateOf(false) }
+    val composerReferences = remember {
+        listOf(
+            SelfUIChatComposerReference("layout-audit", "layout-audit.png", "PNG · 样图"),
+            SelfUIChatComposerReference("composer-spec", "composer-spec.png", "PNG · 样图"),
+        )
+    }
     fun submit() {
         val value = draft.trim()
         if (value.isEmpty()) return
@@ -158,26 +177,92 @@ internal fun ChatFixture() {
         phase = if (approved) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.FAILED
     }
     SelfUIChatPage(
-        "AI-Agent / Chat", subtitle = "本地演示 · 不请求模型",
+        "窄屏会话抽屉适配",
+        subtitle = "web · main · ${demoProjects.first { it.value == project }.label}",
         headerActions = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelfUIButton("项目", { projectOpen = true })
-                SelfUIButton(if (details) "会话" else "任务", { details = !details })
+                SelfUIChatHeaderActions(
+                    findOpen = findOpen,
+                    onFind = { findOpen = !findOpen },
+                    reviewOpen = details,
+                    onReview = { details = !details },
+                    onMore = {},
+                )
             }
         },
         composer = {
-            Column {
-                SelfUIChatMessageQueue(queued, onRemove = { index -> queued = queued.filterIndexed { i, _ -> i != index } })
-                SelfUIChatComposer(draft, { draft = it.take(128) }, ::submit,
-                    modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "本地演示",
-                    tools = { if (phase != SelfUIActivityStatus.BLOCKED && queued.isNotEmpty()) SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() }) },
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (queued.isNotEmpty()) {
+                    SelfUIChatMessageQueue(queued, onRemove = { index -> queued = queued.filterIndexed { i, _ -> i != index } })
+                }
+                SelfUIChatComposer(
+                    draft,
+                    { draft = it.take(128) },
+                    ::submit,
+                    references = composerReferences,
+                    placeholder = "和 SelfUI 一起工作",
+                    modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "SelfUI High",
+                    tools = {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SelfUIChatComposerPlanButton(planEnabled, { planEnabled = it })
+                            if (phase != SelfUIActivityStatus.BLOCKED && queued.isNotEmpty()) {
+                                SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() })
+                            }
+                        }
+                    },
                 )
             }
         },
     ) {
-        Column(modifier = Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("当前项目：${demoProjects.first { it.value == project }.label}")
-            if (details) SelfUIChatPlan(plan(phase == SelfUIActivityStatus.COMPLETE)) else SelfUIChatThread(messages)
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (details) {
+                SelfUIChatPlan(plan(phase == SelfUIActivityStatus.COMPLETE))
+            } else {
+                SelfUIChatTaskRun(
+                    title = "用时 23 分钟 15 秒",
+                    status = SelfUIActivityStatus.COMPLETE,
+                    initiallyExpanded = true,
+                ) {
+                    Text(
+                        "我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。",
+                        color = SelfUITokens.colorInk,
+                    )
+                    SelfUIChatImageActivity(
+                        "已查看 1 张图像",
+                        images = listOf(SampleCover),
+                        description = "已完成 1 个图像查看与 2 项工具调用",
+                    )
+                    SelfUIChatExecutionGroup(
+                        title = "已读取文件运行了命令",
+                        status = SelfUIActivityStatus.COMPLETE,
+                        initiallyExpanded = true,
+                    ) {
+                        SelfUIChatToolCall(
+                            "已读取 AGENTS.md",
+                            detail = "已核对组件边界与多端渲染约定",
+                            status = SelfUIActivityStatus.COMPLETE,
+                        )
+                        SelfUIChatCommandActivity(
+                            SelfUIChatCommand(
+                                "pnpm test -- composer",
+                                "$ pnpm test -- composer\nRUN composer.test.tsx\n✓ single-line layout\n✓ multiline layout",
+                                0,
+                                SelfUIActivityStatus.COMPLETE,
+                            ),
+                        )
+                    }
+                }
+                SelfUIChatChangeSummary(
+                    listOf(
+                        SelfUIChatFileChange("packages/chat/src/Composer.tsx", additions = 2, deletions = 1),
+                        SelfUIChatFileChange("packages/chat/src/Composer.css", additions = 1, deletions = 0),
+                    ),
+                )
+                if (sequence > 0 || phase != SelfUIActivityStatus.PENDING) {
+                    SelfUIChatThread(messages)
+                }
+            }
             if (phase == SelfUIActivityStatus.BLOCKED) SelfUIChatApproval(confirmation, onDecision = { finish(it != "deny") })
         }
     }

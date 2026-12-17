@@ -67,28 +67,30 @@ public struct SelfUIAuthLayout<Content: View>: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-                    Text(title)
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(theme.colors.ink)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(.system(size: SelfUITokens.Typography.body))
-                            .foregroundStyle(theme.colors.muted)
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
+                    VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                        Text(title)
+                            .font(.system(size: 28, weight: .bold))
+                            .foregroundStyle(theme.colors.ink)
+                        if let subtitle {
+                            Text(subtitle)
+                                .font(.system(size: SelfUITokens.Typography.body))
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                    }
+                    content
+                    if let footer {
+                        footer
                     }
                 }
-                content
-                if let footer {
-                    footer
-                }
+                .padding(SelfUITokens.Spacing.xl)
+                .frame(maxWidth: 440, alignment: .leading)
+                .selfUIPanel()
+                .frame(maxWidth: .infinity, minHeight: max(0, proxy.size.height - SelfUITokens.Spacing.xl * 2), alignment: .center)
+                .padding(SelfUITokens.Spacing.xl)
             }
-            .padding(SelfUITokens.Spacing.xl)
-            .frame(maxWidth: 440, alignment: .leading)
-            .selfUIPanel()
-            .frame(maxWidth: .infinity)
-            .padding(SelfUITokens.Spacing.xl)
         }
         .background(theme.colors.canvas)
     }

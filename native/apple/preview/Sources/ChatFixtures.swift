@@ -28,40 +28,187 @@ extension FixtureView {
     private var composer: some View {
         let blocked = state.target == .chat && state.chatPhase == .blocked
         let standalone = state.target == .chatComposer
-        return SelfUIChatComposer(text: $state.draft,
-            attachments: standalone ? AnyView(SelfUIChatComposerReferences(items: state.composerReference
+        let attachmentBar: AnyView? = standalone
+            ? AnyView(SelfUIChatComposerReferences(items: state.composerReference
                 ? [.init(id: "notes", title: "发布清单", description: "只附加到本次草稿")] : []) { id in
                     if id == "notes" { state.composerReference = false }
-                }) : nil,
-            leading: standalone ? AnyView(SelfUIChatComposerPlanButton(active: state.composerPlan) { state.composerPlan = $0 }) : nil,
+                })
+            : (state.target == .chat ? AnyView(chatAttachmentBar) : nil)
+        let leadingView: AnyView? = standalone || state.target == .chat
+            ? AnyView(SelfUIChatComposerPlanButton(active: state.composerPlan) { state.composerPlan = $0 })
+            : nil
+        let actionsView: AnyView? = state.target == .chat
+            ? AnyView(SelfUIChatComposerModelPicker(
+                options: [
+                    .init("selfui-high", label: "SelfUI High"),
+                    .init("selfui-std", label: "SelfUI Standard"),
+                    .init("assistant", label: "Assistant"),
+                ],
+                selection: Binding(get: { Optional(state.chatModel) }, set: { if let v = $0 { state.chatModel = v } })
+            ))
+            : nil
+        return SelfUIChatComposer(
+            text: $state.draft,
+            placeholder: state.target == .chat ? "和 SelfUI 一起工作" : "输入消息",
+            attachments: attachmentBar,
+            leading: leadingView,
+            actions: actionsView,
             primaryAction: AnyView(button(blocked ? "加入队列" : "发送", .sendChat, variant: .primary,
                 enabled: !(blocked && state.queued.count >= 2) && !state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)),
-            onSend: { state.activate(.sendChat) }, onStop: {})
+            onSend: { state.activate(.sendChat) },
+            onStop: {}
+        )
+    }
+
+    private var chatAttachmentBar: some View {
+        HStack(spacing: 10) {
+            ForEach(["layout-audit.png", "composer-spec.png"], id: \.self) { name in
+                HStack(spacing: 8) {
+                    Image(systemName: "photo")
+                        .font(.system(size: 16))
+                        .frame(width: 32, height: 32)
+                        .background(theme.colors.canvas, in: RoundedRectangle(cornerRadius: 6))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name).font(.caption).fontWeight(.medium)
+                        Text("PNG · 样图").font(.caption2).foregroundStyle(theme.colors.muted)
+                    }
+                }
+                .padding(6)
+                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .stroke(theme.colors.line, lineWidth: 1)
+                }
+            }
+        }
+    }
+
+    private var chatSidebarGroups: [SelfUIChatSessionGroup] {
+        [
+            .init(title: "已置顶", sessions: [
+                .init(id: "narrow-drawer", title: "窄屏会话抽屉适配", meta: "web", isActive: state.activeChatSession == "narrow-drawer"),
+            ]),
+            .init(title: "项目 · web", sessions: [
+                .init(id: "build-pipeline", title: "构建流水线排查示例", meta: "web", isActive: state.activeChatSession == "build-pipeline"),
+                .init(id: "focus-order", title: "键盘焦点顺序检查", meta: "web", isActive: state.activeChatSession == "focus-order"),
+                .init(id: "release-draft", title: "版本变更说明草稿", meta: "web", isActive: state.activeChatSession == "release-draft"),
+            ]),
+            .init(title: "项目 · docs", sessions: [
+                .init(id: "docs-assets", title: "文档站资源清单核对", meta: "docs", isActive: state.activeChatSession == "docs-assets"),
+                .init(id: "form-validation", title: "表单校验状态演示", meta: "docs", isActive: state.activeChatSession == "form-validation"),
+            ]),
+            .init(title: "星期四", sessions: [
+                .init(id: "thursday-log", title: "日常会话记录示例", isActive: state.activeChatSession == "thursday-log"),
+            ]),
+            .init(title: "已归档", sessions: [
+                .init(id: "archived-sample", title: "已归档会话示例", meta: "docs", isActive: state.activeChatSession == "archived-sample"),
+            ]),
+        ]
+    }
+
+    private var chatActiveHeader: (title: String, subtitle: String) {
+        switch state.activeChatSession {
+        case "build-pipeline": ("构建流水线排查示例", "web · main")
+        case "focus-order": ("键盘焦点顺序检查", "web · main")
+        case "release-draft": ("版本变更说明草稿", "web · main")
+        case "docs-assets": ("文档站资源清单核对", "docs · main")
+        case "form-validation": ("表单校验状态演示", "docs · main")
+        case "thursday-log": ("日常会话记录示例", "notes · local")
+        case "archived-sample": ("已归档会话示例", "docs · archived")
+        default: ("窄屏会话抽屉适配", "web · main")
+        }
+    }
+
+    private var chatAgentTurn: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SelfUIChatTaskRun(title: "用时 23 分钟 15 秒", detail: "已完成 1 个图像查看与 2 项工具调用", status: .complete) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。")
+                        .font(.body)
+                        .foregroundStyle(theme.colors.ink)
+                    SelfUIChatImageActivity(
+                        image: Image(systemName: "mountain.2.fill"),
+                        caption: "已查看 1 张图像",
+                        status: .complete
+                    )
+                    SelfUIChatExecutionGroup(
+                        title: "已读取文件运行了命令",
+                        meta: "2 项记录",
+                        status: .complete,
+                        content: [
+                            AnyView(SelfUIChatToolCall(
+                                title: "已读取 AGENTS.md",
+                                detail: "已核对组件边界与多端渲染约定",
+                                status: .complete
+                            )),
+                            AnyView(SelfUIChatCommandActivity(
+                                command: .init(
+                                    "pnpm test -- composer",
+                                    output: "$ pnpm test -- composer\nRUN composer.test.tsx\n✓ single-line layout\n✓ multiline layout",
+                                    exitCode: 0,
+                                    status: .complete
+                                ),
+                                initiallyExpanded: true
+                            )),
+                        ]
+                    )
+                }
+            }
+            SelfUIChatChangeSummary(changes: [
+                .init(path: "packages/chat/src/Composer.tsx", status: "modified", additions: 2, deletions: 1),
+                .init(path: "packages/chat/src/Composer.css", status: "modified", additions: 1, deletions: 0),
+            ])
+        }
     }
 
     var chat: some View {
-        let project = previewChatProjects.first { $0.id == state.chatProject }?.label ?? "未选择"
+        let info = chatActiveHeader
+        #if os(macOS)
+        let sidebarView: AnyView? = AnyView(SelfUIChatConversationSidebar(
+            groups: chatSidebarGroups,
+            onSelect: { state.activeChatSession = $0.id },
+            onNewChat: { state.demoActive = false; state.messages = previewChatHistory }
+        ))
+        #else
+        let sidebarView: AnyView? = nil
+        #endif
         return ZStack {
-            SelfUIChatPage(title: "AI-Agent / Chat", subtitle: "本地演示 · 不请求模型", headerActions: AnyView(
-                HStack(spacing: 8) {
-                    NativeFixtureButton("项目", "chat:project") {
-                        state.draftChatProject = state.chatProject
-                        state.chatProjectOpen = true
+            SelfUIChatPage(
+                title: info.title,
+                subtitle: info.subtitle,
+                sidebar: sidebarView,
+                headerActions: AnyView(
+                    HStack(spacing: 8) {
+                        NativeFixtureButton("项目", "chat:project") {
+                            state.draftChatProject = state.chatProject
+                            state.chatProjectOpen = true
+                        }
+                        button(state.demoActive ? "会话" : "任务", .toggleDemo)
+                        SelfUIChatHeaderActions(items: [
+                            .init(label: "查找", action: {}),
+                            .init(label: "审阅", action: { state.demoActive.toggle() }),
+                        ])
                     }
-                    button(state.demoActive ? "会话" : "任务", .toggleDemo)
-                }
-            ), composer: AnyView(
-                VStack(spacing: 6) {
-                    if !state.queued.isEmpty {
-                        SelfUIChatMessageQueue(messages: state.queued) { message in state.queued.removeAll { $0.id == message.id } }
-                        if state.chatPhase != .blocked { button("运行下一条", .nextQueued) }
+                ),
+                composer: AnyView(
+                    VStack(spacing: 6) {
+                        if !state.queued.isEmpty {
+                            SelfUIChatMessageQueue(messages: state.queued) { message in state.queued.removeAll { $0.id == message.id } }
+                            if state.chatPhase != .blocked { button("运行下一条", .nextQueued) }
+                        }
+                        composer
                     }
-                    composer
-                }
-            )) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("当前项目：\(project)").frame(maxWidth: .infinity, alignment: .leading)
-                    if state.demoActive { samplePlan(state.chatPhase == .complete) } else { SelfUIChatThread(messages: state.messages) }
+                )
+            ) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if state.demoActive {
+                        samplePlan(state.chatPhase == .complete)
+                    } else if state.messages.count > 2 || state.chatPhase != .pending {
+                        chatAgentTurn
+                        SelfUIChatThread(messages: Array(state.messages.suffix(2)))
+                    } else {
+                        chatAgentTurn
+                    }
                     if state.chatPhase == .blocked { approval }
                 }
             }
