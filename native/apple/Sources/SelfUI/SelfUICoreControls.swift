@@ -1063,7 +1063,7 @@ public struct SelfUISkeleton: View {
 
     public var body: some View {
         RoundedRectangle(cornerRadius: SelfUITokens.Radius.small)
-            .fill(theme.colors.surfaceSoft)
+            .fill(theme.colors.line.opacity(0.72))
             .frame(width: width, height: height)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
             .accessibilityHidden(true)

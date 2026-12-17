@@ -53,7 +53,11 @@ private struct CatalogueExample: View {
         case .radioGroup: SelfUIRadioGroup(label: "团队", options: [.init("design", label: "设计"), .init("build", label: "研发")], selection: $selected)
         case .resultState: SelfUIResultState(title: "核对完成", description: "所有示例记录已就绪。", tone: .success) { EmptyView() }
         case .selectedFiles: SelfUISelectedFiles(files: files) { file in files.removeAll { $0.id == file.id } }
-        case .skeleton: SelfUISkeleton(width: 180, height: 18)
+        case .skeleton:
+            VStack(alignment: .leading, spacing: 8) {
+                SelfUISkeleton(width: 220, height: 18)
+                SelfUISkeleton(width: 150, height: 14)
+            }
         case .slider: SelfUISlider(label: "不透明度", value: $number, range: 0...100)
         case .spinner: SelfUISpinner(label: "正在同步")
         case .surface: SelfUISurface { Text("预览区 · 工作区指南") }
@@ -85,7 +89,7 @@ private struct CatalogueExample: View {
         case .resourceWorkspace: SelfUIResourceWorkspace(resource: .init(id: "notes", title: "发布清单")) { list }
         case .authLoadingScreen: SelfUIAuthLoadingScreen(title: "正在验证演示账户…").frame(height: 200)
         case .chatActivityIcon: SelfUIChatActivityIcon(active: true)
-        case .chatComposerPlanButton: SelfUIChatComposerPlanButton(active: active) { active = $0 }
+        case .chatComposerPlanButton: SelfUIChatComposerPlanButton(active: !active) { active = !$0 }
         case .chatComposerReferences: SelfUIChatComposerReferences(items: tags.map { .init(id: $0, title: $0) }) { id in tags.removeAll { $0 == id } }
         case .chatMarkdown: SelfUIChatMarkdown(markdown, onCopy: { _ in text = "已复制到本次预览" }); Text(text)
         case .chatPageNotice: SelfUIChatPageNotice("只使用本地示例。")
