@@ -29,12 +29,16 @@ export const APPLE_RELEVANT_PATHS = [
 const DEFAULT_API_BASE_URL = "https://api.github.com";
 const DEFAULT_RELEASE_TAG = "apple-snapshots";
 const DEFAULT_ASSET_NAME = "apple-snapshots.tar.gz";
-const DEFAULT_TIMEOUT_MS = 1_260_000;
+const DEFAULT_TIMEOUT_MS = 1_680_000;
 const DEFAULT_NOT_FOUND_TIMEOUT_MS = 60_000;
 const DEFAULT_POLL_INTERVAL_MS = 15_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
-const DEFAULT_CHUNK_TIMEOUT_MS = 25_000;
-const DEFAULT_DOWNLOAD_TIMEOUT_MS = 180_000;
+const DEFAULT_CHUNK_TIMEOUT_MS = 35_000;
+const DEFAULT_DOWNLOAD_TIMEOUT_MS = 900_000;
+const DEFAULT_PARALLEL_CHUNK_TIMEOUT_MS = 300_000;
+const DEFAULT_PARALLEL_THRESHOLD_BYTES = 4 * 1024 * 1024;
+const DEFAULT_PARALLEL_CHUNK_SIZE = 2 * 1024 * 1024;
+const DEFAULT_PARALLEL_CONCURRENCY = 6;
 const DEFAULT_MAX_DOWNLOAD_ATTEMPTS = 6;
 const PROGRESS_LOG_INTERVAL_BYTES = 2 * 1024 * 1024;
 const ALLOWED_ARCHIVE_ROOTS = new Set(["macos", "ios", "metadata.json"]);
@@ -203,42 +207,40 @@ async function fetchReleaseJson({
   return { status: response.status, release };
 }
 
-function downloadWithCurl({ redirectedUrl, existingChunks, downloadTimeoutMs }) {
-  const tempDir = mkdtempSync(path.join(os.tmpdir(), "selfui-curl-"));
-  const partPath = path.join(tempDir, DEFAULT_ASSET_NAME);
-  try {
-    if (existingChunks.length > 0) {
-      writeFileSync(partPath, Buffer.concat(existingChunks));
-    }
-    execFileSync(
-      "curl",
-      [
-        "-fSL",
-        "--connect-timeout",
-        "20",
-        "--speed-time",
-        "25",
-        "--speed-limit",
-        "1024",
-        "-C",
-        "-",
-        "-o",
-        partPath,
-        redirectedUrl,
-      ],
-      {
-        stdio: ["ignore", "pipe", "pipe"],
-        timeout: downloadTimeoutMs,
-      },
-    );
-    const buffer = readFileSync(partPath);
-    if (!buffer.length) {
-      throw new Error("curl downloaded an empty archive.");
-    }
-    return buffer;
-  } finally {
-    rmSync(tempDir, { recursive: true, force: true });
+async function resolveRedirectedAssetUrl({
+  assetUrl,
+  token,
+  fetchImpl,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+}) {
+  const headers = {
+    Accept: "application/octet-stream",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "selfui-apple-snapshots-pull",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
+  // Never forward Authorization across 301/302/303/307/308 redirects to object storage.
+  const firstResponse = await fetchImpl(assetUrl, {
+    headers,
+    redirect: "manual",
+    signal: createRequestSignal(requestTimeoutMs),
+  });
+  if (
+    firstResponse.status >= 300 &&
+    firstResponse.status < 400 &&
+    firstResponse.headers?.get("location")
+  ) {
+    return {
+      redirectedUrl: new URL(firstResponse.headers.get("location"), assetUrl).toString(),
+      directResponse: null,
+    };
+  }
+  if (!firstResponse.ok) {
+    throw new Error(`GitHub asset download failed (${firstResponse.status})`);
+  }
+  return { redirectedUrl: null, directResponse: firstResponse };
 }
 
 async function readResponseWithStallTimeout({
@@ -249,6 +251,7 @@ async function readResponseWithStallTimeout({
   getReceivedBytes,
   totalBytes,
   logger,
+  suppressProgressLog = false,
 }) {
   if (!response.body || typeof response.body.getReader !== "function") {
     const buf = Buffer.from(await response.arrayBuffer());
@@ -282,7 +285,7 @@ async function readResponseWithStallTimeout({
       if (value && value.byteLength > 0) {
         onChunk(value);
         const receivedBytes = getReceivedBytes();
-        if (receivedBytes >= nextProgressLog) {
+        if (!suppressProgressLog && receivedBytes >= nextProgressLog) {
           const gotMb = (receivedBytes / (1024 * 1024)).toFixed(1);
           const totalMb =
             totalBytes !== null ? (totalBytes / (1024 * 1024)).toFixed(1) : "?";
@@ -310,11 +313,227 @@ async function readResponseWithStallTimeout({
   }
 }
 
-async function downloadAssetBuffer({
+async function downloadAssetInParallel({
+  assetUrl,
+  assetSize,
+  token,
+  fetchImpl,
+  logger = console,
+  sleep = defaultSleep,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  chunkTimeoutMs = DEFAULT_CHUNK_TIMEOUT_MS,
+  chunkAttemptTimeoutMs = DEFAULT_PARALLEL_CHUNK_TIMEOUT_MS,
+  maxDownloadAttempts = DEFAULT_MAX_DOWNLOAD_ATTEMPTS,
+  parallelChunkSize = DEFAULT_PARALLEL_CHUNK_SIZE,
+  parallelConcurrency = DEFAULT_PARALLEL_CONCURRENCY,
+}) {
+  const startedAt = Date.now();
+  const initial = await resolveRedirectedAssetUrl({
+    assetUrl,
+    token,
+    fetchImpl,
+    requestTimeoutMs,
+  });
+  if (initial.directResponse) {
+    const directBuffer = Buffer.from(await initial.directResponse.arrayBuffer());
+    const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+    logger.log(
+      `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} (${directBuffer.length} bytes in ${elapsed}s).`,
+    );
+    return directBuffer;
+  }
+
+  const ranges = [];
+  for (let start = 0; start < assetSize; start += parallelChunkSize) {
+    ranges.push({
+      index: ranges.length,
+      start,
+      end: Math.min(start + parallelChunkSize - 1, assetSize - 1),
+    });
+  }
+
+  const totalChunks = ranges.length;
+  const concurrency = Math.min(parallelConcurrency, totalChunks);
+  let currentRedirectedUrl = initial.redirectedUrl;
+  let refreshPromise = null;
+  const refreshRedirectedUrl = async (staleUrl) => {
+    if (currentRedirectedUrl !== staleUrl) {
+      return currentRedirectedUrl;
+    }
+    if (!refreshPromise) {
+      refreshPromise = resolveRedirectedAssetUrl({
+        assetUrl,
+        token,
+        fetchImpl,
+        requestTimeoutMs,
+      })
+        .then(({ redirectedUrl: nextUrl }) => {
+          if (nextUrl) {
+            currentRedirectedUrl = nextUrl;
+          }
+          return currentRedirectedUrl;
+        })
+        .finally(() => {
+          refreshPromise = null;
+        });
+    }
+    return refreshPromise;
+  };
+
+  logger.log(
+    `[native:snapshots:pull] Downloading ${DEFAULT_ASSET_NAME} (${(assetSize / (1024 * 1024)).toFixed(1)} MB) in ${totalChunks} chunks (concurrency=${concurrency}) from ${safeHostLabel(currentRedirectedUrl)}...`,
+  );
+
+  const results = new Array(totalChunks);
+  const parallelAbort = new AbortController();
+  let completedChunks = 0;
+  let completedBytes = 0;
+  let nextIdx = 0;
+  let fallbackToSequential = false;
+
+  const runWorker = async () => {
+    while (true) {
+      if (fallbackToSequential || parallelAbort.signal.aborted) {
+        return;
+      }
+      const range = ranges[nextIdx];
+      nextIdx += 1;
+      if (!range) {
+        return;
+      }
+
+      const sliceExpected = range.end - range.start + 1;
+      const sliceChunks = [];
+      let sliceGot = 0;
+      const appendSliceChunk = (chunk) => {
+        const buf = Buffer.from(chunk);
+        if (buf.length > 0) {
+          sliceChunks.push(buf);
+          sliceGot += buf.length;
+        }
+      };
+
+      let succeeded = false;
+      for (let attempt = 1; attempt <= maxDownloadAttempts; attempt += 1) {
+        if (fallbackToSequential || parallelAbort.signal.aborted) {
+          return;
+        }
+        const requestUrl = currentRedirectedUrl;
+        const controller = new AbortController();
+        const onParentAbort = () => controller.abort(parallelAbort.signal.reason);
+        parallelAbort.signal.addEventListener("abort", onParentAbort, { once: true });
+        const attemptTimer = setTimeout(() => {
+          controller.abort(
+            new Error(
+              `Chunk ${range.index + 1}/${totalChunks} timed out after ${chunkAttemptTimeoutMs}ms`,
+            ),
+          );
+        }, chunkAttemptTimeoutMs);
+
+        try {
+          const cdnResponse = await fetchImpl(requestUrl, {
+            redirect: "follow",
+            headers: {
+              "User-Agent": "selfui-apple-snapshots-pull",
+              Range: `bytes=${range.start + sliceGot}-${range.end}`,
+            },
+            signal: controller.signal,
+          });
+
+          if (cdnResponse.status === 200) {
+            logger.warn(
+              `[native:snapshots:pull] CDN ignored Range header on chunk ${range.index + 1}/${totalChunks}; falling back to sequential download.`,
+            );
+            fallbackToSequential = true;
+            parallelAbort.abort(new Error("CDN ignored Range header"));
+            return;
+          }
+          if (cdnResponse.status !== 206) {
+            throw new Error(
+              `GitHub asset chunk download failed (${cdnResponse.status})`,
+            );
+          }
+
+          await readResponseWithStallTimeout({
+            response: cdnResponse,
+            controller,
+            chunkTimeoutMs,
+            onChunk: appendSliceChunk,
+            getReceivedBytes: () => sliceGot,
+            totalBytes: sliceExpected,
+            logger,
+            suppressProgressLog: true,
+          });
+          succeeded = true;
+          break;
+        } catch (error) {
+          if (fallbackToSequential || parallelAbort.signal.aborted) {
+            return;
+          }
+          const safeError = sanitizeToken(
+            error instanceof Error ? error.message : String(error),
+            token,
+          );
+          logger.warn(
+            `[native:snapshots:pull] Chunk ${range.index + 1}/${totalChunks} attempt ${attempt}/${maxDownloadAttempts} failed at +${sliceGot}/${sliceExpected}: ${safeError}`,
+          );
+          if (attempt >= maxDownloadAttempts) {
+            parallelAbort.abort(error);
+            throw error;
+          }
+          try {
+            await refreshRedirectedUrl(requestUrl);
+          } catch {
+            // Keep existing redirected URL if refresh fails transiently.
+          }
+          await sleep(Math.min(1500 * attempt, 5000));
+        } finally {
+          clearTimeout(attemptTimer);
+          parallelAbort.signal.removeEventListener("abort", onParentAbort);
+        }
+      }
+
+      if (!succeeded) {
+        return;
+      }
+
+      const combinedSlice = Buffer.concat(sliceChunks);
+      if (combinedSlice.length !== sliceExpected) {
+        throw new Error(
+          `Chunk ${range.index + 1}/${totalChunks} size mismatch (${combinedSlice.length}/${sliceExpected})`,
+        );
+      }
+      results[range.index] = combinedSlice;
+      completedChunks += 1;
+      completedBytes += combinedSlice.length;
+      logger.log(
+        `[native:snapshots:pull] Chunk ${range.index + 1}/${totalChunks} done (${completedChunks}/${totalChunks}, ${(completedBytes / (1024 * 1024)).toFixed(1)} / ${(assetSize / (1024 * 1024)).toFixed(1)} MB)...`,
+      );
+    }
+  };
+
+  await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+  if (fallbackToSequential) {
+    return null;
+  }
+
+  const full = Buffer.concat(results);
+  if (full.length !== assetSize) {
+    throw new Error(
+      `Parallel download size mismatch (${full.length}/${assetSize} bytes)`,
+    );
+  }
+  const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
+  logger.log(
+    `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} in ${totalChunks} chunks (${full.length} bytes in ${elapsed}s).`,
+  );
+  return full;
+}
+
+async function downloadAssetSequential({
   assetUrl,
   token,
   fetchImpl,
-  useCustomFetch = false,
   logger = console,
   sleep = defaultSleep,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -322,15 +541,6 @@ async function downloadAssetBuffer({
   downloadTimeoutMs = DEFAULT_DOWNLOAD_TIMEOUT_MS,
   maxDownloadAttempts = DEFAULT_MAX_DOWNLOAD_ATTEMPTS,
 }) {
-  const headers = {
-    Accept: "application/octet-stream",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "selfui-apple-snapshots-pull",
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   let chunks = [];
   let receivedBytes = 0;
   let totalBytes = null;
@@ -356,44 +566,17 @@ async function downloadAssetBuffer({
     }, downloadTimeoutMs);
 
     try {
-      // Never forward Authorization across 301/302/303/307/308 redirects to object storage.
-      const firstResponse = await fetchImpl(assetUrl, {
-        headers,
-        redirect: "manual",
-        signal: createRequestSignal(requestTimeoutMs),
+      const { redirectedUrl, directResponse } = await resolveRedirectedAssetUrl({
+        assetUrl,
+        token,
+        fetchImpl,
+        requestTimeoutMs,
       });
 
-      if (
-        firstResponse.status >= 300 &&
-        firstResponse.status < 400 &&
-        firstResponse.headers?.get("location")
-      ) {
-        const location = firstResponse.headers.get("location");
-        const redirectedUrl = new URL(location, assetUrl).toString();
+      if (redirectedUrl) {
         logger.log(
           `[native:snapshots:pull] Fetching asset payload from ${safeHostLabel(redirectedUrl)}...`,
         );
-
-        if (!useCustomFetch && attempt >= 3) {
-          clearTimeout(overallTimer);
-          const curlBuffer = downloadWithCurl({
-            redirectedUrl,
-            existingChunks: chunks,
-            downloadTimeoutMs,
-          });
-          if (totalBytes !== null && curlBuffer.length < totalBytes) {
-            chunks = [curlBuffer];
-            receivedBytes = curlBuffer.length;
-            throw new Error(
-              `Incomplete curl download (${curlBuffer.length}/${totalBytes} bytes)`,
-            );
-          }
-          const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
-          logger.log(
-            `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} via curl (${curlBuffer.length} bytes in ${elapsed}s).`,
-          );
-          return curlBuffer;
-        }
 
         const cdnHeaders = {
           "User-Agent": "selfui-apple-snapshots-pull",
@@ -457,10 +640,7 @@ async function downloadAssetBuffer({
         return Buffer.concat(chunks);
       }
 
-      if (!firstResponse.ok) {
-        throw new Error(`GitHub asset download failed (${firstResponse.status})`);
-      }
-      const directBuffer = Buffer.from(await firstResponse.arrayBuffer());
+      const directBuffer = Buffer.from(await directResponse.arrayBuffer());
       const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);
       logger.log(
         `[native:snapshots:pull] Downloaded ${DEFAULT_ASSET_NAME} (${directBuffer.length} bytes in ${elapsed}s).`,
@@ -482,6 +662,59 @@ async function downloadAssetBuffer({
       clearTimeout(overallTimer);
     }
   }
+}
+
+async function downloadAssetBuffer({
+  assetUrl,
+  assetSize = null,
+  token,
+  fetchImpl,
+  logger = console,
+  sleep = defaultSleep,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  chunkTimeoutMs = DEFAULT_CHUNK_TIMEOUT_MS,
+  downloadTimeoutMs = DEFAULT_DOWNLOAD_TIMEOUT_MS,
+  chunkAttemptTimeoutMs = DEFAULT_PARALLEL_CHUNK_TIMEOUT_MS,
+  maxDownloadAttempts = DEFAULT_MAX_DOWNLOAD_ATTEMPTS,
+  parallelThresholdBytes = DEFAULT_PARALLEL_THRESHOLD_BYTES,
+  parallelChunkSize = DEFAULT_PARALLEL_CHUNK_SIZE,
+  parallelConcurrency = DEFAULT_PARALLEL_CONCURRENCY,
+}) {
+  if (
+    Number.isFinite(assetSize) &&
+    assetSize >= parallelThresholdBytes &&
+    parallelConcurrency > 1
+  ) {
+    const parallelBuffer = await downloadAssetInParallel({
+      assetUrl,
+      assetSize,
+      token,
+      fetchImpl,
+      logger,
+      sleep,
+      requestTimeoutMs,
+      chunkTimeoutMs,
+      chunkAttemptTimeoutMs,
+      maxDownloadAttempts,
+      parallelChunkSize,
+      parallelConcurrency,
+    });
+    if (parallelBuffer) {
+      return parallelBuffer;
+    }
+  }
+
+  return downloadAssetSequential({
+    assetUrl,
+    token,
+    fetchImpl,
+    logger,
+    sleep,
+    requestTimeoutMs,
+    chunkTimeoutMs,
+    downloadTimeoutMs,
+    maxDownloadAttempts,
+  });
 }
 
 function assertExtractedTreeSafe(rootDir) {
@@ -635,6 +868,30 @@ export async function pullAppleSnapshots(options = {}) {
       DEFAULT_MAX_DOWNLOAD_ATTEMPTS,
     10,
   );
+  const chunkAttemptTimeoutMs = Number.parseInt(
+    options.chunkAttemptTimeoutMs ??
+      env.SELFUI_APPLE_SNAPSHOTS_PARALLEL_CHUNK_TIMEOUT_MS ??
+      DEFAULT_PARALLEL_CHUNK_TIMEOUT_MS,
+    10,
+  );
+  const parallelThresholdBytes = Number.parseInt(
+    options.parallelThresholdBytes ??
+      env.SELFUI_APPLE_SNAPSHOTS_PARALLEL_THRESHOLD_BYTES ??
+      DEFAULT_PARALLEL_THRESHOLD_BYTES,
+    10,
+  );
+  const parallelChunkSize = Number.parseInt(
+    options.parallelChunkSize ??
+      env.SELFUI_APPLE_SNAPSHOTS_PARALLEL_CHUNK_SIZE ??
+      DEFAULT_PARALLEL_CHUNK_SIZE,
+    10,
+  );
+  const parallelConcurrency = Number.parseInt(
+    options.parallelConcurrency ??
+      env.SELFUI_APPLE_SNAPSHOTS_PARALLEL_CONCURRENCY ??
+      DEFAULT_PARALLEL_CONCURRENCY,
+    10,
+  );
 
   if (!rawSlug.trim()) {
     const message =
@@ -751,15 +1008,19 @@ export async function pullAppleSnapshots(options = {}) {
 
     const buffer = await downloadAssetBuffer({
       assetUrl: latestAsset.url || latestAsset.browser_download_url,
+      assetSize: typeof latestAsset.size === "number" ? latestAsset.size : null,
       token,
       fetchImpl,
-      useCustomFetch: Boolean(options.fetchImpl),
       logger,
       sleep,
       requestTimeoutMs,
       chunkTimeoutMs,
       downloadTimeoutMs,
+      chunkAttemptTimeoutMs,
       maxDownloadAttempts,
+      parallelThresholdBytes,
+      parallelChunkSize,
+      parallelConcurrency,
     });
     const { metadata } = verifyAndExtractArchive(buffer, previewsDir);
     await mergeFn();
