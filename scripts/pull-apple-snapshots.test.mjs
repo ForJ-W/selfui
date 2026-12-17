@@ -238,6 +238,93 @@ test("pullAppleSnapshots polls until matching commit when Apple files changed", 
   }
 });
 
+test("pullAppleSnapshots briefly retries 404 on non-Apple commits and updates once tag is restored", async () => {
+  const archive = makeSampleArchiveBuffer({ commit: "2222222bbbbbbb" });
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), "selfui-pull-404-retry-"));
+  let releaseCalls = 0;
+
+  let apiPort = 0;
+  const apiServer = http.createServer((req, res) => {
+    if (req.url === "/repos/acme/selfui-apple/releases/tags/apple-snapshots") {
+      releaseCalls += 1;
+      if (releaseCalls < 3) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          body: "commit=2222222bbbbbbb version=1.1.37 run=101",
+          assets: [
+            {
+              name: "apple-snapshots.tar.gz",
+              url: `http://127.0.0.1:${apiPort}/assets/2`,
+            },
+          ],
+        }),
+      );
+      return;
+    }
+    if (req.url === "/assets/2") {
+      res.writeHead(200, { "Content-Type": "application/gzip" });
+      res.end(archive);
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => apiServer.listen(0, "127.0.0.1", resolve));
+  apiPort = apiServer.address().port;
+
+  try {
+    let clock = 0;
+    const result = await pullAppleSnapshots({
+      repoRoot: tempRoot,
+      previewsDir: path.join(tempRoot, "previews"),
+      apiBaseUrl: `http://127.0.0.1:${apiPort}`,
+      repoSlug: "acme/selfui-apple",
+      token: "ghp_retry_404_token",
+      headSha: "3333333nonapple",
+      changedFiles: ["packages/core/src/button.tsx"],
+      notFoundTimeoutMs: 5000,
+      pollIntervalMs: 100,
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms;
+      },
+      mergeFn: () => {},
+      logger: { log() {}, warn() {} },
+    });
+
+    assert.equal(result.status, "updated");
+    assert.equal(result.attempts, 3);
+    assert.equal(result.commit, "2222222bbbbbbb");
+  } finally {
+    apiServer.close();
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
+test("pullAppleSnapshots skips 404 retry when waitForMatch is false (--no-wait)", async () => {
+  let requests = 0;
+  const result = await pullAppleSnapshots({
+    repoSlug: "acme/selfui-apple",
+    token: "ghp_nowait_token",
+    waitForMatch: false,
+    fetchImpl: async () => {
+      requests += 1;
+      return { ok: false, status: 404, text: async () => "" };
+    },
+    logger: { log() {}, warn() {} },
+  });
+
+  assert.equal(result.status, "fallback");
+  assert.equal(result.reason, "release-not-found");
+  assert.equal(requests, 1);
+});
+
 test("pullAppleSnapshots degrades gracefully and redacts token on HTTP errors", async () => {
   const token = "ghp_SensitiveErrorLeakTest";
   const warnings = [];

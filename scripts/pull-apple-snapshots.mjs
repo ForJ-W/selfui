@@ -27,6 +27,7 @@ const DEFAULT_API_BASE_URL = "https://api.github.com";
 const DEFAULT_RELEASE_TAG = "apple-snapshots";
 const DEFAULT_ASSET_NAME = "apple-snapshots.tar.gz";
 const DEFAULT_TIMEOUT_MS = 900_000;
+const DEFAULT_NOT_FOUND_TIMEOUT_MS = 60_000;
 const DEFAULT_POLL_INTERVAL_MS = 15_000;
 const ALLOWED_ARCHIVE_ROOTS = new Set(["macos", "ios", "metadata.json"]);
 const REPO_SLUG_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
@@ -319,6 +320,15 @@ export async function pullAppleSnapshots(options = {}) {
     options.timeoutMs ?? env.SELFUI_APPLE_SNAPSHOTS_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS,
     10,
   );
+  const notFoundTimeoutMs =
+    options.waitForMatch === false
+      ? 0
+      : Number.parseInt(
+          options.notFoundTimeoutMs ??
+            env.SELFUI_APPLE_SNAPSHOTS_NOT_FOUND_TIMEOUT_MS ??
+            DEFAULT_NOT_FOUND_TIMEOUT_MS,
+          10,
+        );
   const pollIntervalMs = Number.parseInt(
     options.pollIntervalMs ??
       env.SELFUI_APPLE_SNAPSHOTS_POLL_MS ??
@@ -361,7 +371,10 @@ export async function pullAppleSnapshots(options = {}) {
     (Boolean(gitInfo.headSha) && isAppleRelevantChange(gitInfo.changedFiles));
 
   try {
-    const deadline = now() + (shouldWaitForHead ? timeoutMs : 0);
+    const effectiveTimeoutMs = shouldWaitForHead
+      ? timeoutMs
+      : Math.min(notFoundTimeoutMs, timeoutMs);
+    const deadline = now() + effectiveTimeoutMs;
     let latestRelease = null;
     let latestAsset = null;
     let latestCommit = null;
@@ -394,7 +407,8 @@ export async function pullAppleSnapshots(options = {}) {
         }
       }
 
-      if (!shouldWaitForHead || now() >= deadline) {
+      const shouldRetryNotFound = !latestAsset && effectiveTimeoutMs > 0;
+      if ((!shouldWaitForHead && !shouldRetryNotFound) || now() >= deadline) {
         break;
       }
 
@@ -402,9 +416,15 @@ export async function pullAppleSnapshots(options = {}) {
       if (remaining <= 0) {
         break;
       }
-      logger.log(
-        `[native:snapshots:pull] Waiting for Apple snapshot release matching ${gitInfo.headSha?.slice(0, 7) ?? "HEAD"} (attempt ${attempt}, current=${latestCommit ?? "none"})...`,
-      );
+      if (!latestAsset && !shouldWaitForHead) {
+        logger.log(
+          `[native:snapshots:pull] Waiting for release tag "${tag}" to become available (attempt ${attempt})...`,
+        );
+      } else {
+        logger.log(
+          `[native:snapshots:pull] Waiting for Apple snapshot release matching ${gitInfo.headSha?.slice(0, 7) ?? "HEAD"} (attempt ${attempt}, current=${latestCommit ?? "none"})...`,
+        );
+      }
       await sleep(Math.min(pollIntervalMs, remaining));
     }
 

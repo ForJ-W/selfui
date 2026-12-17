@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "native/apple/**"
-      - "native/contracts/**"
-      - "ci/check-apple-preview.sh"
-      - ".github/workflows/export-apple-snapshots.yml"
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +14,47 @@ permissions:
   contents: write
 
 jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apple_changed: ${{ steps.diff.outputs.apple_changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect Apple-relevant changes
+        id: diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "apple_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=""
+          if [ -n "$EVENT_BEFORE" ] && [[ ! "$EVENT_BEFORE" =~ ^0+$ ]] && git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null; then
+            CHANGED="$(git diff --name-only "$EVENT_BEFORE" "$CURRENT_SHA")"
+          elif git rev-parse "${CURRENT_SHA}~1" >/dev/null 2>&1; then
+            CHANGED="$(git diff --name-only "${CURRENT_SHA}~1" "$CURRENT_SHA")"
+          else
+            echo "apple_changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s\n' "$CHANGED" | grep -Eq '^(native/apple/|native/contracts/|ci/check-apple-preview\.sh$|\.github/workflows/export-apple-snapshots\.yml$)'; then
+            echo "apple_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "apple_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   export-apple-snapshots:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.apple_changed == 'true' }}
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
@@ -202,17 +237,105 @@ jobs:
           ARCHIVE="${RUNNER_TEMP}/apple-snapshots.tar.gz"
           VERSION="$(node -p "require('./package.json').version")"
           NOTES="commit=${GITHUB_SHA} version=${VERSION} run=${GITHUB_RUN_ID}"
-          if gh release view apple-snapshots >/dev/null 2>&1; then
+
+          delete_drafts() {
+            gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" | node -e '
+              const fs = require("node:fs");
+              const releases = JSON.parse(fs.readFileSync(0, "utf8"));
+              for (const r of releases) {
+                if (
+                  r &&
+                  r.draft === true &&
+                  (r.tag_name === "apple-snapshots" || String(r.name || "").startsWith("Apple Snapshots"))
+                ) {
+                  console.log(r.id);
+                }
+              }
+            ' | while IFS= read -r id; do
+              [ -n "$id" ] || continue
+              echo "Deleting stale draft release ${id}..."
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}" >/dev/null
+            done
+          }
+
+          if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/apple-snapshots" >/dev/null 2>&1; then
             gh release upload apple-snapshots "$ARCHIVE" --clobber
             gh release edit apple-snapshots \
+              --draft=false \
+              --prerelease \
               --target "$GITHUB_SHA" \
               --title "Apple Snapshots (${VERSION})" \
-              --notes "$NOTES" \
-              --prerelease
+              --notes "$NOTES"
           else
+            delete_drafts
             gh release create apple-snapshots "$ARCHIVE" \
               --target "$GITHUB_SHA" \
               --title "Apple Snapshots (${VERSION})" \
               --notes "$NOTES" \
               --prerelease
           fi
+
+          delete_drafts
+
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/apple-snapshots" | node -e '
+            const fs = require("node:fs");
+            const r = JSON.parse(fs.readFileSync(0, "utf8"));
+            const hasAsset = Array.isArray(r.assets) && r.assets.some((a) => a && a.name === "apple-snapshots.tar.gz");
+            console.log(`Verified release: id=${r.id} tag=${r.tag_name} draft=${r.draft} prerelease=${r.prerelease} hasAsset=${hasAsset}`);
+            if (r.draft !== false || r.prerelease !== true || r.tag_name !== "apple-snapshots" || !hasAsset) {
+              process.exit(1);
+            }
+          '
+
+  restore-apple-release:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.apple_changed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Restore published release tag if pruned
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if PUBLISHED_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/apple-snapshots" 2>/dev/null)"; then
+            OK="$(printf '%s' "$PUBLISHED_JSON" | node -e '
+              const r = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+              const hasAsset = Array.isArray(r.assets) && r.assets.some((a) => a && a.name === "apple-snapshots.tar.gz");
+              console.log(r.draft === false && hasAsset ? "ok" : "no");
+            ')"
+            if [ "$OK" = "ok" ]; then
+              echo "Published release apple-snapshots is intact."
+              exit 0
+            fi
+          fi
+
+          DRAFT_ID="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" | node -e '
+            const releases = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const candidate = releases.find((r) =>
+              r &&
+              r.draft === true &&
+              (r.tag_name === "apple-snapshots" || String(r.name || "").startsWith("Apple Snapshots")) &&
+              Array.isArray(r.assets) &&
+              r.assets.some((a) => a && a.name === "apple-snapshots.tar.gz")
+            );
+            if (candidate) console.log(candidate.id);
+          ')"
+
+          if [ -z "$DRAFT_ID" ]; then
+            echo "Warning: no Apple Snapshots release or restorable draft found."
+            exit 0
+          fi
+
+          echo "Restoring pruned draft release ${DRAFT_ID} back to tag apple-snapshots..."
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${DRAFT_ID}" \
+            -f tag_name="apple-snapshots" \
+            -F draft=false \
+            -F prerelease=true >/dev/null
+
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/apple-snapshots" | node -e '
+            const r = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const hasAsset = Array.isArray(r.assets) && r.assets.some((a) => a && a.name === "apple-snapshots.tar.gz");
+            console.log(`Restored release: id=${r.id} tag=${r.tag_name} draft=${r.draft} hasAsset=${hasAsset}`);
+            if (r.draft !== false || !hasAsset) process.exit(1);
+          '
