@@ -219,15 +219,15 @@ private func isCapturedFrameReady(_ image: CGImage, dark: Bool) -> Bool {
     }
 
     var inkPixels = 0
-    for y in stride(from: 0, to: height, by: 2) {
+    for y in 0..<height {
         let rowOffset = y * width * 4
-        for x in stride(from: 0, to: width, by: 2) {
+        for x in 0..<width {
             let idx = rowOffset + x * 4
-            if abs(Int(bytes[idx]) - cornerB) > 10 ||
-                abs(Int(bytes[idx + 1]) - cornerG) > 10 ||
-                abs(Int(bytes[idx + 2]) - cornerR) > 10 {
+            if abs(Int(bytes[idx]) - cornerB) > 4 ||
+                abs(Int(bytes[idx + 1]) - cornerG) > 4 ||
+                abs(Int(bytes[idx + 2]) - cornerR) > 4 {
                 inkPixels += 1
-                if inkPixels >= 40 {
+                if inkPixels >= 12 {
                     return true
                 }
             }
