@@ -1,16 +1,16 @@
 {
   "name": "@selfui/lab",
-  "version": "1.1.44",
+  "version": "1.1.45",
   "private": true,
   "type": "module",
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.0",
     "@fontsource-variable/noto-sans-sc": "5.3.1",
-    "@selfui/account": "1.1.44",
-    "@selfui/application": "1.1.44",
-    "@selfui/auth": "1.1.44",
-    "@selfui/core": "1.1.44",
-    "@selfui/utils": "1.1.44",
+    "@selfui/account": "1.1.45",
+    "@selfui/application": "1.1.45",
+    "@selfui/auth": "1.1.45",
+    "@selfui/core": "1.1.45",
+    "@selfui/utils": "1.1.45",
     "lucide-react": "1.48.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"

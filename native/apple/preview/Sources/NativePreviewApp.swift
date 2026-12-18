@@ -185,12 +185,13 @@ private func isCapturedFrameReady(_ image: CGImage, dark: Bool, isOverlay: Bool 
     let cornerG = Int(bytes[cornerIdx + 1])
     let cornerR = Int(bytes[cornerIdx + 2])
     if !isOverlay {
-        let expectedR = dark ? 0x11 : 0xF7
-        let expectedG = dark ? 0x16 : 0xF9
-        let expectedB = dark ? 0x1E : 0xFB
-        guard abs(cornerR - expectedR) <= 16,
-              abs(cornerG - expectedG) <= 16,
-              abs(cornerB - expectedB) <= 16 else {
+        let validCorners: [(Int, Int, Int)] = dark
+            ? [(0x11, 0x16, 0x1E), (0x1B, 0x22, 0x2D), (0x23, 0x2D, 0x3B)]
+            : [(0xF7, 0xF9, 0xFB), (0xFF, 0xFF, 0xFF), (0xF3, 0xF5, 0xF7)]
+        let matchesBackdrop = validCorners.contains { er, eg, eb in
+            abs(cornerR - er) <= 16 && abs(cornerG - eg) <= 16 && abs(cornerB - eb) <= 16
+        }
+        guard matchesBackdrop else {
             return false
         }
     }
@@ -223,7 +224,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.44"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.45"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -384,7 +385,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.44"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.45"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc

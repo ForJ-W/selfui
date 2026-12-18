@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: apple-snapshots
-  cancel-in-progress: true
+  group: apple-snapshots-${{ github.ref_type }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
