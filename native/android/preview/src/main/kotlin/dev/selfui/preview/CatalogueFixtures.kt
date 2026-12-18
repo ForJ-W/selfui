@@ -1,11 +1,13 @@
 package dev.selfui.preview
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,13 +89,14 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
             }
             PreviewFixture.Switch -> {
                 SelfUISwitch(checked, { checked = it }, label = "自动保存")
+                SelfUISwitch(true, {}, label = "发送使用统计")
                 SelfUISwitch(false, {}, label = "保持登录", enabled = false)
-                Text(if (checked) "状态：已开启" else "状态：已关闭")
+                Text(if (checked) "状态：已开启" else "状态：已关闭", color = SelfUIThemeColors.colorInk)
             }
             PreviewFixture.Checkbox -> {
                 SelfUICheckbox(checked, { checked = it }, label = "启用通知")
                 SelfUICheckbox(false, {}, label = "全选部分项目", indeterminate = true)
-                Text("checked：$checked")
+                Text("checked：$checked", color = SelfUIThemeColors.colorInk)
             }
             PreviewFixture.CheckboxField -> {
                 SelfUICheckboxField(checked, { checked = it }, label = "启用通知", description = "只在安全事件发生时发送邮件。")
@@ -100,25 +104,25 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
             PreviewFixture.Badge -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelfUIBadge("在线", tone = SelfUITone.SUCCESS, dot = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelfUIBadge("中性", tone = SelfUITone.NEUTRAL, dot = true)
+                    SelfUIBadge("默认", tone = SelfUITone.NEUTRAL, dot = true)
                     SelfUIBadge("信息", tone = SelfUITone.INFO, dot = true)
                     SelfUIBadge("成功", tone = SelfUITone.SUCCESS, dot = true)
                     SelfUIBadge("警告", tone = SelfUITone.WARNING, dot = true)
-                    SelfUIBadge("危险", tone = SelfUITone.DANGER, dot = true)
+                    SelfUIBadge("失败", tone = SelfUITone.DANGER, dot = true)
                 }
             }
             PreviewFixture.Tag -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelfUITag("设计系统", tone = SelfUITone.INFO)
-                    SelfUITag("前端", tone = SelfUITone.NEUTRAL)
+                    SelfUITag("设计系统", onRemove = {}, tone = SelfUITone.INFO)
+                    SelfUITag("前端", onRemove = {}, tone = SelfUITone.NEUTRAL)
                     SelfUITag("可用", tone = SelfUITone.SUCCESS)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelfUITag("中性", tone = SelfUITone.NEUTRAL)
+                    SelfUITag("默认", tone = SelfUITone.NEUTRAL)
                     SelfUITag("信息", tone = SelfUITone.INFO)
                     SelfUITag("成功", tone = SelfUITone.SUCCESS)
                     SelfUITag("警告", tone = SelfUITone.WARNING)
-                    SelfUITag("危险", tone = SelfUITone.DANGER)
+                    SelfUITag("失败", tone = SelfUITone.DANGER)
                 }
             }
             PreviewFixture.Avatar -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -143,14 +147,14 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
                 SelfUIStatisticItem("待处理告警", "2", "低优先级"),
             ))
             PreviewFixture.Progress -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SelfUIProgress(0.72f, label = "同步文件 72%")
-                SelfUIProgress(0.40f, label = "验证检查 2/5 项")
-                SelfUIProgress(0f, label = "等待队列 0%")
+                SelfUIProgress(0.72f, label = "上传进度", valueText = "72%", tone = SelfUITone.SUCCESS)
+                SelfUIProgress(0.40f, label = "数据迁移", valueText = "2 / 5 项")
+                SelfUIProgress(0f, label = "等待处理", valueText = "0%")
             }
             PreviewFixture.Meter -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SelfUIMeter(0.40f, label = "内存 6.4/16 GB", tone = SelfUITone.SUCCESS)
-                SelfUIMeter(0.38f, label = "CPU 38%", tone = SelfUITone.INFO)
-                SelfUIMeter(0.36f, label = "存储 1.8/5 TB", tone = SelfUITone.WARNING)
+                SelfUIMeter(0.40f, label = "内存 6.4/16 GB", tone = SelfUITone.WARNING)
+                SelfUIMeter(0.38f, label = "CPU 38%", tone = SelfUITone.SUCCESS)
+                SelfUIMeter(0.36f, label = "存储 1.8/5 TB", tone = SelfUITone.INFO)
             }
             PreviewFixture.Select, PreviewFixture.DateField, PreviewFixture.Dialog,
             PreviewFixture.ConfirmDialog, PreviewFixture.ActionMenu -> OverlayFixture(fixture, stateId)
@@ -199,38 +203,48 @@ internal fun AuthSettingsFixture(stateId: String = "default") {
     var feedback by remember(stateId) { mutableStateOf(if (stateId == "verified") "连接验证成功（合成结果）" else "") }
     var invalid by remember { mutableStateOf(false) }
     fun check() = runCatching { URI(issuer) }.getOrNull()?.let { it.scheme == "https" && it.host != null } == true && client.isNotBlank()
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        SelfUIPageHeader(
-            title = "统一认证配置",
-            subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
-            actions = { SelfUIBadge("OIDC 已启用", tone = SelfUITone.SUCCESS) },
-        )
-        SelfUIAuthenticationSettings {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelfUISwitch(enabled, { enabled = it; feedback = "" }, label = "启用 OIDC", description = "允许成员通过统一身份提供商完成认证。")
-                SelfUISwitch(ssoEnabled, { ssoEnabled = it }, label = "启用单点登录 (SSO)", description = "在登录页展示外部身份源入口。")
-                SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "Well-Known 发现地址", enabled = enabled, keyboardOptions = editorOptions)
-                SelfUITextField(client, { client = it.take(128); feedback = "" }, label = "客户端 ID", enabled = enabled, keyboardOptions = editorOptions)
-                SelfUITextField(scopes, { scopes = it.take(128) }, label = "Scopes", enabled = enabled, keyboardOptions = editorOptions)
-                Text("回调地址 (Redirect URI)", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
-                SelfUICopyValue("https://app.example.test/auth/callback", label = "复制")
-                SelfUIKeyValue(
-                    listOf(
-                        SelfUIKeyValueItem("PKCE 方法", "S256（推荐）"),
-                        SelfUIKeyValueItem("会话超时", "7 天（604800 秒）"),
-                        SelfUIKeyValueItem("字段映射", "sub · preferred_username · email"),
-                    ),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelfUIButton("模拟验证", { invalid = !check(); feedback = if (invalid) "请填写 HTTPS 发现地址和客户端 ID。" else "连接验证成功（合成结果）" }, enabled = enabled)
-                    SelfUIButton("保存设置", { invalid = enabled && !check(); feedback = if (invalid) "演示设置未保存，请检查字段。" else "示例认证设置已保存。" }, variant = SelfUIButtonVariant.PRIMARY)
-                }
-                if (feedback.isNotEmpty()) {
-                    if (invalid) SelfUIAuthError(title = "设置未通过验证", message = feedback)
-                    else SelfUIBadge(feedback, tone = SelfUITone.SUCCESS)
+    Box(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 880.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SelfUIPageHeader(
+                title = "统一认证配置",
+                subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
+                actions = { SelfUIBadge("OIDC 已启用", tone = SelfUITone.SUCCESS) },
+            )
+            SelfUIAuthenticationSettings {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SelfUISwitch(enabled, { enabled = it; feedback = "" }, label = "启用 OIDC", description = "允许成员通过统一身份提供商完成认证。", modifier = Modifier.weight(1f))
+                        SelfUISwitch(ssoEnabled, { ssoEnabled = it }, label = "启用单点登录 (SSO)", description = "在登录页展示外部身份源入口。", modifier = Modifier.weight(1f))
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "Well-Known 发现地址", modifier = Modifier.weight(1f), enabled = enabled, keyboardOptions = editorOptions)
+                        SelfUITextField(client, { client = it.take(128); feedback = "" }, label = "客户端 ID", modifier = Modifier.weight(1f), enabled = enabled, keyboardOptions = editorOptions)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        SelfUITextField(scopes, { scopes = it.take(128) }, label = "Scopes", modifier = Modifier.weight(1f), enabled = enabled, keyboardOptions = editorOptions)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("回调地址 (Redirect URI)", color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLabel, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                            SelfUICopyValue("https://app.example.test/auth/callback", label = "复制")
+                        }
+                    }
+                    SelfUIKeyValue(
+                        listOf(
+                            SelfUIKeyValueItem("PKCE 方法", "S256（推荐）"),
+                            SelfUIKeyValueItem("会话超时", "7 天（604800 秒）"),
+                            SelfUIKeyValueItem("字段映射", "sub · preferred_username · email"),
+                        ),
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        SelfUIButton("模拟验证", { invalid = !check(); feedback = if (invalid) "请填写 HTTPS 发现地址和客户端 ID。" else "连接验证成功（合成结果）" }, enabled = enabled)
+                        SelfUIButton("保存设置", { invalid = enabled && !check(); feedback = if (invalid) "演示设置未保存，请检查字段。" else "示例认证设置已保存。" }, variant = SelfUIButtonVariant.PRIMARY)
+                    }
+                    if (feedback.isNotEmpty()) {
+                        if (invalid) SelfUIAuthError(title = "设置未通过验证", message = feedback)
+                        else SelfUIBadge(feedback, tone = SelfUITone.SUCCESS)
+                    }
                 }
             }
         }
@@ -243,37 +257,43 @@ internal fun AccountSettingsFixture(stateId: String = "default") {
     var linked by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf<String?>(null) }
-    Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        SelfUIAccountSettings(
-            identity = SelfUIAccountIdentity("Example User", "成员", "example", "user@example.test", "本地密码登录"),
-            onChangePassword = { mode = "password"; passwordError = null; feedback = "" },
-            onLinkAccount = { mode = "provider"; feedback = "" },
+    Box(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.TopCenter) {
+        Column(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 880.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SelfUICard(
-                title = "密码安全",
-                description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
+            SelfUIAccountSettings(
+                identity = SelfUIAccountIdentity("Example User", "成员", "example", "user@example.test", "本地密码登录"),
             ) {
-                SelfUIBadge("已设置密码", tone = SelfUITone.SUCCESS)
+                SelfUICard(
+                    title = "密码安全",
+                    description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
+                    actions = {
+                        SelfUIButton("更改密码", { mode = "password"; passwordError = null; feedback = "" }, size = SelfUIControlSize.SMALL)
+                    },
+                ) {
+                    SelfUIBadge("已设置密码", tone = SelfUITone.SUCCESS)
+                }
+                SelfUICard(
+                    title = "第三方身份关联",
+                    description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
+                    actions = {
+                        SelfUIButton("关联账户", { mode = "provider"; feedback = "" }, size = SelfUIControlSize.SMALL)
+                    },
+                ) {
+                    SelfUIBadge(if (linked) "已关联示例身份源" else "未关联", tone = if (linked) SelfUITone.SUCCESS else SelfUITone.NEUTRAL)
+                }
             }
-            SelfUICard(
-                title = "第三方身份关联",
-                description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
-            ) {
-                SelfUIBadge(if (linked) "已关联示例身份源" else "未关联", tone = if (linked) SelfUITone.SUCCESS else SelfUITone.NEUTRAL)
-            }
+            SelfUIAccountPasswordDialog(mode == "password", { if (!it) mode = "" }, onSubmit = { _, next ->
+                if (next.length < 8) passwordError = "演示新密码至少需要 8 个字符。"
+                else { mode = ""; feedback = "本地密码流程完成。" }
+            }, error = passwordError)
+            SelfUIAccountOAuthDialog(mode == "provider", { if (!it) mode = "" }, "示例身份源", onContinue = {
+                linked = !linked
+                mode = ""
+                feedback = if (linked) "本地关联完成，未打开浏览器。" else "本地关联已解除。"
+            })
+            if (feedback.isNotEmpty()) SelfUIBadge(feedback, tone = SelfUITone.SUCCESS)
         }
-        SelfUIAccountPasswordDialog(mode == "password", { if (!it) mode = "" }, onSubmit = { _, next ->
-            if (next.length < 8) passwordError = "演示新密码至少需要 8 个字符。"
-            else { mode = ""; feedback = "本地密码流程完成。" }
-        }, error = passwordError)
-        SelfUIAccountOAuthDialog(mode == "provider", { if (!it) mode = "" }, "示例身份源", onContinue = {
-            linked = !linked
-            mode = ""
-            feedback = if (linked) "本地关联完成，未打开浏览器。" else "本地关联已解除。"
-        })
-        if (feedback.isNotEmpty()) SelfUIBadge(feedback, tone = SelfUITone.SUCCESS)
     }
 }

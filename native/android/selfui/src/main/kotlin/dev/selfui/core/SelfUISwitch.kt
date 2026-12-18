@@ -1,28 +1,35 @@
 package dev.selfui.core
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUITokens
 
-/** A native Android switch whose entire label row is a 44dp-or-larger target. */
+/** A native Android switch matching SelfUI Web 34x20 track proportions and accessible row target. */
 @Composable
 public fun SelfUISwitch(
     checked: Boolean,
@@ -34,40 +41,63 @@ public fun SelfUISwitch(
     size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
     enabled: Boolean = true,
 ): Unit {
-    val minHeight = when (size) {
-        SelfUIControlSize.SMALL -> SelfUITokens.sizeTouchTarget
-        SelfUIControlSize.DEFAULT -> SelfUITokens.sizeTouchTarget
-        SelfUIControlSize.LARGE -> 48.dp
+    val trackWidth = when (size) {
+        SelfUIControlSize.SMALL -> 28.dp
+        SelfUIControlSize.DEFAULT -> 34.dp
+        SelfUIControlSize.LARGE -> 42.dp
     }
+    val trackHeight = when (size) {
+        SelfUIControlSize.SMALL -> 16.dp
+        SelfUIControlSize.DEFAULT -> 20.dp
+        SelfUIControlSize.LARGE -> 24.dp
+    }
+    val thumbSize = when (size) {
+        SelfUIControlSize.SMALL -> 12.dp
+        SelfUIControlSize.DEFAULT -> 14.dp
+        SelfUIControlSize.LARGE -> 18.dp
+    }
+    val trackInset = if (size == SelfUIControlSize.SMALL) 2.dp else 3.dp
+    val gap = when (size) {
+        SelfUIControlSize.SMALL -> 7.dp
+        SelfUIControlSize.DEFAULT -> 9.dp
+        SelfUIControlSize.LARGE -> 10.dp
+    }
+    val trackColor = if (checked) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorLineStrong
+    val thumbColor = if (checked) SelfUIThemeColors.colorOnAccent else Color.White
+
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = minHeight)
+                .heightIn(min = 32.dp)
                 .toggleable(
                     value = checked,
                     enabled = enabled,
                     role = Role.Switch,
                     onValueChange = onCheckedChange,
                 )
-                .semantics(mergeDescendants = true) {},
+                .semantics(mergeDescendants = true) {}
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled,
-                modifier = Modifier.clearAndSetSemantics {},
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = SelfUIThemeColors.colorOnAccent,
-                    checkedTrackColor = SelfUIThemeColors.colorAccent,
-                    checkedBorderColor = SelfUIThemeColors.colorAccent,
-                    uncheckedThumbColor = SelfUIThemeColors.colorSurface,
-                    uncheckedTrackColor = SelfUIThemeColors.colorSurfaceSoft,
-                    uncheckedBorderColor = SelfUIThemeColors.colorLineStrong,
-                ),
-            )
-            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .alpha(if (enabled) 1f else 0.5f)
+                    .size(width = trackWidth, height = trackHeight)
+                    .clip(CircleShape)
+                    .background(trackColor)
+                    .padding(trackInset),
+                contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(thumbSize)
+                        .shadow(1.dp, CircleShape, clip = false)
+                        .clip(CircleShape)
+                        .background(thumbColor),
+                )
+            }
+            Spacer(Modifier.width(gap))
             Text(
                 text = label,
                 color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
@@ -76,6 +106,7 @@ public fun SelfUISwitch(
                     SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
                     SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
                 },
+                fontWeight = FontWeight(SelfUITokens.weightUi),
             )
         }
         val helper = error ?: description

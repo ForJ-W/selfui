@@ -129,9 +129,15 @@ struct InteractiveControlFixture: View {
                     isOpen = false
                 }
             } else if target == .secretDialog {
-                SelfUISecretDialog(isPresented: $isOpen, title: "设置演示密钥", hint: "仅接受 demo-secret。", error: error) { value in
-                    guard value == "demo-secret" else { error = "请使用上方的演示密钥。"; return }
-                    report = "已通过本地密钥校验；未保存或回显输入。"
+                SelfUISecretDialog(
+                    isPresented: $isOpen,
+                    title: "新访问密钥",
+                    label: "一次性密钥",
+                    hint: "此密钥仅展示一次，请妥善保存。",
+                    value: "sk_demo_9f8a_selfui_2M9Q",
+                    error: error
+                ) { _ in
+                    report = "已保存一次性演示密钥。"
                     isOpen = false
                 }
             }
@@ -186,9 +192,7 @@ struct AccountControlFixture: View {
                                     username: "example",
                                     email: "user@example.test",
                                     authMethod: "本地密码登录"
-                                ),
-                                onPassword: { open(.password) },
-                                onOAuth: { open(.oauth) }
+                                )
                             ) {
                                 accountCards
                                 if !report.isEmpty { SelfUIBadge(report, tone: .success) }
@@ -246,12 +250,18 @@ struct AccountControlFixture: View {
     private var passwordSecurityCard: some View {
         SelfUICard(title: "密码安全", description: "建议定期更换登录密码，新密码至少需要 8 位字符。") {
             SelfUIBadge("已设置密码", tone: .success)
+        } actions: {
+            SelfUIButton("更改密码", variant: .secondary, size: .small) { open(.password) }
+                .selfUIPreviewAction("account:password") { open(.password) }
         }
     }
 
     private var oauthSecurityCard: some View {
         SelfUICard(title: "第三方身份关联", description: "绑定外部 OIDC 身份源后，可快捷完成单点登录。") {
             SelfUIBadge(linked ? "已关联示例身份源" : "未关联", tone: linked ? .success : .neutral)
+        } actions: {
+            SelfUIButton("关联账户", variant: .secondary, size: .small) { open(.oauth) }
+                .selfUIPreviewAction("account:oauth") { open(.oauth) }
         }
     }
 

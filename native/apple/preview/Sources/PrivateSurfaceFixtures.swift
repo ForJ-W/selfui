@@ -8,7 +8,8 @@ extension FixtureView {
     var clipboardFixture: some View {
         VStack(alignment: .leading, spacing: 14) {
             if state.target == .copyValue {
-                SelfUICopyValue(label: "发布编号", value: previewCopyValue, onCopy: { _ in state.activate(.copyPreview) })
+                SelfUICopyValue(label: "", value: "https://example.com/docs", onCopy: { _ in state.activate(.copyPreview) })
+                SelfUICopyValue(label: "", value: "sk_demo_9f8a7b6c5d4e3K2M", secret: true, onCopy: { _ in state.activate(.copyPreview) })
             } else {
                 SelfUICodeBlock(previewCodeValue, language: "JavaScript", onCopy: { _ in state.activate(.copyPreview) })
             }
@@ -19,27 +20,31 @@ extension FixtureView {
     }
 
     var appShellFixture: some View {
-        SelfUIAppShell(title: "发布工作区", subtitle: "SelfUI / \(platform) · AppShell", navigation: [
-            .init(id: "overview", label: "项目", systemImage: "square.grid.2x2", isSelected: state.demoChoice == "alpha", action: { state.activate(.firstChoice) }),
-            .init(id: "releases", label: "发布", systemImage: "shippingbox", isSelected: state.demoChoice == "beta", action: { state.activate(.secondChoice) }),
+        let currentLabel = state.demoChoice == "beta" ? "成员" : "概览"
+        let headerTitle = state.demoChoice == "beta" ? "成员管理" : "工作区概览"
+        return SelfUIAppShell(title: "Example", subtitle: "工作区概览", navigation: [
+            .init(id: "overview", label: "概览", systemImage: "square.grid.2x2", isSelected: state.demoChoice != "beta", action: { state.activate(.firstChoice) }),
+            .init(id: "members", label: "成员", systemImage: "person.2", isSelected: state.demoChoice == "beta", action: { state.activate(.secondChoice) }),
             .init(id: "settings", label: "设置", systemImage: "gearshape", isDisabled: true),
-        ], account: .init(name: "Ada", role: "本地演示 · 维护者", action: { state.activate(.shellAccount) })) {
-            button("演示账号", .shellToolbar, variant: .ghost)
+        ], account: .init(name: "Example User", description: "本地演示", role: "维护者", action: { state.activate(.shellAccount) })) {
+            button("退出登录", .shellToolbar, variant: .ghost, size: .small)
         } content: {
-            VStack(alignment: .leading, spacing: 10) {
-                if state.demoChoice == "account" {
-                    Text("演示账号").font(.title3.bold())
-                    Text("Ada · 维护者 · 本地演示")
-                } else if state.demoChoice == "beta" {
-                    Text("发布记录").font(.title3.bold())
-                    Text("版本 2.4 · 审核通过 · 演示数据")
-                } else {
-                    Text("项目概览").font(.title3.bold())
-                    Text("当前工作区有 3 条演示记录。")
+            VStack(alignment: .leading, spacing: 16) {
+                SelfUIPageHeader(title: headerTitle, subtitle: "AppShell 只接收导航、账户和退出回调。")
+                SelfUICard(
+                    title: "应用内容",
+                    description: "主体 children 仍由宿主页面提供。",
+                    status: "运行正常",
+                    statusTone: .success
+                ) {
+                    SelfUIKeyValue(items: [
+                        .init("当前用户", "Example User (维护者)"),
+                        .init("当前导航", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
+                    ])
                 }
             }
             .foregroundStyle(theme.colors.ink)
-            .padding(16)
+            .padding(24)
         }
     }
 

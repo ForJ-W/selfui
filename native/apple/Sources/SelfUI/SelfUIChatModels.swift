@@ -176,11 +176,13 @@ public struct SelfUIChatFileChange: Identifiable {
 public struct SelfUIChatApprovalRequest {
     public var title: String
     public var description: String
+    public var command: String?
     public var status: SelfUIActivityStatus
 
-    public init(title: String, description: String, status: SelfUIActivityStatus = .blocked) {
+    public init(title: String, description: String, command: String? = nil, status: SelfUIActivityStatus = .blocked) {
         self.title = title
         self.description = description
+        self.command = command
         self.status = status
     }
 }

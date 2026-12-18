@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SelfUI.WinUI.Generated;
 
@@ -47,9 +48,9 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(date);
                 break;
             case "dialog":
-                var details = new SelfUIDialog { Title = "发布详情", Description = "工作区 · 演示内容", CloseButtonText = "关闭详情", Child = Text("版本 2.4 · 只读演示记录") };
+                var details = new SelfUIDialog { Title = "编辑成员", Description = "焦点会进入弹层，关闭后返回触发按钮。", CloseButtonText = "取消", PrimaryButtonText = "保存", Child = Text("Dialog 负责焦点陷阱、Escape、遮罩和 aria 标题，内容与行为由宿主提供。", 14) };
                 panel.Children.Add(details);
-                panel.Children.Add(Button("打开详情", async () => { popupAnchor = null; await details.ShowAsync(); status.Text = "已关闭详情"; }));
+                panel.Children.Add(Button("打开 Dialog", async () => { popupAnchor = null; await details.ShowAsync(); status.Text = "示例已保存"; }, SelfUIButtonVariant.Primary));
                 if (stateId == "open")
                 {
                     pendingStateAction = async () => { popupAnchor = null; _ = details.ShowAsync(); await Task.Delay(260); };
@@ -72,18 +73,26 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(reset);
                 break;
             case "action-menu":
-                var menu = new SelfUIActionMenu { Label = "演示操作", TriggerText = "更多操作" };
+                var menu = new SelfUIActionMenu { Label = "更多操作", TriggerText = "•••" };
                 var pinStatus = Text("记录未固定");
                 void Pin(bool next)
                 {
                     pinStatus.Text = next ? "记录已固定" : "记录未固定";
                 }
-                menu.Items.Add(new SelfUIActionItem("工作区操作", Kind: SelfUIActionKind.Label));
-                menu.Items.Add(new SelfUIActionItem("查看详情", OnSelect: () => status.Text = "已查看详情"));
+                menu.Items.Add(new SelfUIActionItem("刷新", OnSelect: () => status.Text = "已刷新"));
+                menu.Items.Add(new SelfUIActionItem("停用", Disabled: true));
                 menu.Items.Add(new SelfUIActionItem("", Kind: SelfUIActionKind.Separator));
                 menu.Items.Add(new SelfUIActionItem("固定记录", Kind: SelfUIActionKind.Checkbox, OnCheckedChange: Pin));
-                menu.Items.Add(new SelfUIActionItem("仅管理员可用", Disabled: true));
-                panel.Children.Add(menu);
+                menu.Items.Add(new SelfUIActionItem("删除", Danger: true, OnSelect: () => status.Text = "已触发删除"));
+                var menuRow = new Grid { ColumnSpacing = 12 };
+                menuRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                menuRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var rowLabel = Text("成员列表行", 14);
+                rowLabel.VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment.Center;
+                menuRow.Children.Add(rowLabel);
+                Grid.SetColumn(menu, 1);
+                menuRow.Children.Add(menu);
+                panel.Children.Add(menuRow);
                 panel.Children.Add(pinStatus);
                 HitArea(() => Descendant<Microsoft.UI.Xaml.Controls.Button>(menu), () => {
                     if (Descendant<Microsoft.UI.Xaml.Controls.Button>(menu) is { Flyout: { } flyout } trigger)

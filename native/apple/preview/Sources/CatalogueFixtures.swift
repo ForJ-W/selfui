@@ -84,11 +84,18 @@ extension FixtureView {
             case .keyValue:
                 SelfUIKeyValue(items: [.init("区域", "华东"), .init("环境", "预览")])
             case .statistic:
-                SelfUIStatistic(item: .init("活跃工作区", "24", detail: "本地演示数据"))
+                SelfUIStatistic(item: .init("部署成功率", "99.8", detail: "最近 30 天", unit: "%", trend: "+0.4%", trendTone: .success))
             case .progress, .meter:
-                if state.target == .progress { SelfUIProgress(value: Double(state.progress) / 100, label: "上传 \(state.progress)%") }
-                else { SelfUIMeter(value: Double(state.progress) / 100, label: "容量 \(state.progress)%") }
-                HStack(spacing: 8) { button("增加", .advance); button("重置", .resetProgress) }
+                if state.target == .progress {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SelfUIProgress(value: 0.72, label: "上传进度", valueText: "72%", tone: .success)
+                        SelfUIProgress(value: Double(state.progress) / 100, label: "数据迁移", valueText: "2 / 5 项")
+                        SelfUIProgress(value: 0, label: "等待处理", valueText: "0%")
+                    }
+                } else {
+                    SelfUIMeter(value: Double(state.progress) / 100, label: "容量 \(state.progress)%")
+                    HStack(spacing: 8) { button("增加", .advance); button("重置", .resetProgress) }
+                }
             default:
                 if state.target.rawValue.hasPrefix("chat-") { chatComponent } else { extendedCore }
             }
@@ -162,6 +169,7 @@ extension FixtureView {
                         #endif
 
                         HStack(spacing: 10) {
+                            Spacer(minLength: 0)
                             button("模拟验证", .verify, enabled: state.policy)
                             button("保存设置", .savePolicy, variant: .primary)
                         }
@@ -184,12 +192,22 @@ extension FixtureView {
 @MainActor
 extension FixtureView {
     var authLayoutDemo: some View {
-        SelfUIAuthLayout(title: "预览工作区", subtitle: "SelfUI · \(platform)", content: {
+        SelfUIAuthLayout(title: "登录 Example", subtitle: "SelfUI · \(platform) 原生认证", content: {
             VStack(alignment: .leading, spacing: 12) {
-                Text(state.demoActive ? "已进入演示工作区" : "查看登录布局的内容和页脚插槽。")
-                button(state.demoActive ? "返回" : "继续演示", .toggleDemo, variant: .primary)
+                SelfUITextField(text: $state.input, label: "用户名", placeholder: "demo")
+                SelfUIPasswordInput(text: $state.demoText, label: "密码")
+                button("登录", .toggleDemo, variant: .primary)
+                if state.demoActive {
+                    Text("已提交演示账号：\(state.input.isEmpty ? "demo" : state.input)")
+                        .font(.caption)
+                        .foregroundStyle(theme.colors.muted)
+                }
             }
-        }, footer: { Text("仅在当前预览运行").font(.caption) })
+        }, footer: {
+            Text("支持密码登录与统一 OIDC 身份源跳转")
+                .font(.caption)
+                .foregroundStyle(theme.colors.muted)
+        })
     }
 
     @ViewBuilder
@@ -203,23 +221,61 @@ extension FixtureView {
             Text("\(state.demoText.utf16.count)/128")
         case .field:
             SelfUIField(label: "工作区名称", hint: "支持英文和中文", isRequired: true) {
-                TextField("工作区名称", text: $state.demoText).textFieldStyle(.roundedBorder)
+                TextField("工作区名称", text: $state.demoText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: SelfUITokens.Typography.ui))
+                    .foregroundStyle(theme.colors.ink)
+                    .padding(.horizontal, SelfUITokens.Spacing.md)
+                    .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.controlDefault, alignment: .leading)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                    }
                     .modifier(TargetRegion(action: .demoEdit))
             }
             SelfUIField(label: "回调地址", error: "请输入独立的 HTTPS 回调路径") {
-                TextField("回调地址", text: .constant("not-a-url")).textFieldStyle(.roundedBorder)
+                TextField("回调地址", text: .constant("not-a-url"))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: SelfUITokens.Typography.ui))
+                    .foregroundStyle(theme.colors.ink)
+                    .padding(.horizontal, SelfUITokens.Spacing.md)
+                    .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.controlDefault, alignment: .leading)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            .stroke(theme.colors.danger, lineWidth: SelfUITokens.Border.width)
+                    }
             }
         case .searchField:
             SelfUISearchField(text: $state.demoText, placeholder: "搜索组件或工具")
             let names = ["Alpha", "Beta", "Gamma"].filter { state.demoText.isEmpty || $0.localizedCaseInsensitiveContains(state.demoText) }
             Text(names.isEmpty ? "没有匹配结果" : names.joined(separator: " · "))
         case .card:
-            SelfUICard(title: "演示工作区", description: "展示标题、内容和底部操作。", content: {
-                Text(state.demoActive ? "环境：预览 · 区域：华东" : "当前有 3 个项目。")
-            }, actions: { button(state.demoActive ? "收起详情" : "展开详情", .toggleDemo) })
+            SelfUICard(
+                title: "生产环境",
+                description: "Asia / Shanghai · 最近更新于 2 分钟前",
+                status: "运行中",
+                statusTone: .success,
+                tags: ["API", "v2"],
+                content: {
+                    Text(state.demoActive ? "已展开部署摘要与运行状态。" : "卡片正文可组合任意 SelfUI 内容，状态、标签和操作分别保持独立语义。")
+                },
+                actions: { button("查看", .toggleDemo) },
+                footer: {
+                    Text("过去 24 小时可用性 99.99%")
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
+            )
         case .pageHeader:
-            SelfUIPageHeader(title: state.demoActive ? "工作区概览" : "项目详情", subtitle: "本地样例") {
-                button(state.demoActive ? "查看详情" : "返回概览", .toggleDemo)
+            SelfUIPageHeader(
+                title: state.demoActive ? "工作区概览" : "团队与权限",
+                subtitle: "管理团队访问权限与发布配置",
+                eyebrow: "WORKSPACE",
+                onBack: { state.activate(.toggleDemo) }
+            ) {
+                button("邀请成员", .toggleDemo, variant: .primary)
             }
         case .toolbar:
             SelfUIToolbar(items: [.init(label: "切换筛选", action: { state.activate(.toggleDemo) })])
@@ -241,15 +297,19 @@ extension FixtureView {
             ])
         case .capabilityStatusList:
             SelfUICapabilityStatusList(items: [
-                .init("本地存储", "就绪", tone: .success),
-                .init("演示队列", "待确认", tone: .warning),
-                .init("外部服务", "不可用", tone: .danger),
+                .init("本地存储", "就绪", tone: .success, detail: "配置已持久化"),
+                .init("演示队列", "待确认", tone: .warning, detail: "当前有 2 项等待执行"),
+                .init("外部服务", "不可用", tone: .danger, detail: "离线预览不连接远端"),
             ])
         case .table:
-            SelfUITable(columns: [.init("name", label: "项目", width: 124), .init("status", label: "状态", width: 96)], rows: [
-                .init("alpha", values: ["name": "Alpha", "status": "就绪"]),
-                .init("beta", values: ["name": "Beta", "status": "待确认"]),
-            ])
+            SelfUITable(
+                columns: [.init("name", label: "名称"), .init("region", label: "说明"), .init("status", label: "状态")],
+                rows: [
+                    .init("alpha", values: ["name": "主节点", "region": "ap-southeast-1", "status": "正常"]),
+                    .init("beta", values: ["name": "副本节点", "region": "ap-northeast-1", "status": "同步中"]),
+                ],
+                caption: "资源状态示例"
+            )
         case .authDivider:
             button("演示密码登录", .loadStart)
             SelfUIAuthDivider(label: "或")
@@ -297,8 +357,7 @@ extension FixtureView {
                 ? [.init("工作区")]
                 : [.init("工作区", action: { state.activate(.toggleDemo) }), .init("设计系统", action: { state.activate(.toggleDemo) }), .init("基础组件")])
         case .pagination:
-            SelfUIPagination(page: state.demoPage, pageCount: 3, onPrevious: { state.activate(.previousPage) }, onNext: { state.activate(.nextPage) })
-            Text("第 \(state.demoPage) 页：演示项目 \(["Alpha", "Beta", "Gamma"][state.demoPage - 1])")
+            SelfUIPagination(page: state.demoPage, pageCount: 12, summary: "共 118 条 · 第 \(state.demoPage) / 12 页", onPrevious: { state.activate(.previousPage) }, onNext: { state.activate(.nextPage) })
         case .navGroup:
             SelfUINavGroup(title: "工作区", items: [
                 .init(id: "alpha", label: "概览", systemImage: "house", isSelected: state.demoChoice == "alpha"),

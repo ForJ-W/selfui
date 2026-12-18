@@ -23,7 +23,7 @@ public sealed record SelfUIChatPlanItem(string Title, string? Description = null
 public sealed record SelfUIChatToolDetail(string Title, string Detail);
 public sealed record SelfUIChatCommand(string Command, string? Output = null, int? ExitCode = null, SelfUIActivityStatus Status = SelfUIActivityStatus.Pending);
 public sealed record SelfUIChatFileChange(string Path, string Status = "modified", int Additions = 0, int Deletions = 0, string? Patch = null);
-public sealed record SelfUIChatApprovalRequest(string Title, string Description, SelfUIActivityStatus Status = SelfUIActivityStatus.Blocked);
+public sealed record SelfUIChatApprovalRequest(string Title, string Description, SelfUIActivityStatus Status = SelfUIActivityStatus.Blocked, string? Command = null);
 public sealed record SelfUIChatChoice(string Value, string Label, string? Description = null);
 public sealed record SelfUIChatVoiceState(bool Available = true, bool Recording = false, bool Paused = false, long DurationMs = 0, IReadOnlyList<float>? Levels = null);
 
@@ -191,10 +191,13 @@ public sealed class SelfUIChatHeaderActions : SelfUIBaseControl
     public event EventHandler? MoreRequested;
     protected override void Build()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        var find = new Button { Content = FindOpen ? "关闭查找" : "查找", MinHeight = 36 };
-        var review = new Button { Content = ReviewOpen ? "关闭审阅" : "审阅", MinHeight = 36 };
-        var more = new Button { Content = "•••", MinHeight = 36 };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, VerticalAlignment = VerticalAlignment.Center };
+        var find = new Button { Content = FindOpen ? "关闭查找" : "查找" };
+        var review = new Button { Content = ReviewOpen ? "关闭审阅" : "审阅" };
+        var more = new Button { Content = "•••", MinWidth = 34 };
+        SelfUIControlStyles.StyleButton(find, Theme, FindOpen ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(review, Theme, ReviewOpen ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(more, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
         find.Click += (_, _) => FindRequested?.Invoke(this, EventArgs.Empty);
         review.Click += (_, _) => ReviewRequested?.Invoke(this, EventArgs.Empty);
         more.Click += (_, _) => MoreRequested?.Invoke(this, EventArgs.Empty);
@@ -216,7 +219,12 @@ public sealed class SelfUIChatUserMessage : SelfUIBaseControl
     protected override void Build()
     {
         var meta = string.Join(" · ", new[] { Author, Timestamp }.Where(value => !string.IsNullOrWhiteSpace(value)));
-        if (meta.Length > 0) Root.Children.Add(MakeText(meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+        if (meta.Length > 0)
+        {
+            var metaText = MakeText(meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            metaText.HorizontalAlignment = HorizontalAlignment.Right;
+            Root.Children.Add(metaText);
+        }
         var bubble = new Border { MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Right, Background = Theme.Colors.AccentSoftBrush, CornerRadius = new CornerRadius(SelfUITokens.RadiusPanel), Padding = new Thickness(SelfUITokens.SpaceMd), Child = MakeText(Message, SelfUITokens.FontBody) };
         Root.Children.Add(bubble);
         if (Actions is not null) { Actions.HorizontalAlignment = HorizontalAlignment.Right; Root.Children.Add(Actions); }
@@ -234,12 +242,21 @@ public sealed class SelfUIChatReplyActions : SelfUIBaseControl
     public event EventHandler<string>? FeedbackChanged;
     protected override void Build()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        if (!string.IsNullOrWhiteSpace(Timestamp)) row.Children.Add(MakeText(Timestamp, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        var copy = new Button { Content = "复制", MinHeight = 36 }; copy.Click += (_, _) => CopyRequested?.Invoke(this, EventArgs.Empty);
-        var retry = new Button { Content = "重试", MinHeight = 36 }; retry.Click += (_, _) => RetryRequested?.Invoke(this, EventArgs.Empty);
-        var up = new Button { Content = Feedback == "up" ? "已赞" : "赞", MinHeight = 36 }; up.Click += (_, _) => FeedbackChanged?.Invoke(this, "up");
-        var down = new Button { Content = Feedback == "down" ? "已踩" : "踩", MinHeight = 36 }; down.Click += (_, _) => FeedbackChanged?.Invoke(this, "down");
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, VerticalAlignment = VerticalAlignment.Center };
+        if (!string.IsNullOrWhiteSpace(Timestamp))
+        {
+            var ts = MakeText(Timestamp, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            ts.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(ts);
+        }
+        var copy = new Button { Content = "复制" }; copy.Click += (_, _) => CopyRequested?.Invoke(this, EventArgs.Empty);
+        var retry = new Button { Content = "重试" }; retry.Click += (_, _) => RetryRequested?.Invoke(this, EventArgs.Empty);
+        var up = new Button { Content = Feedback == "up" ? "已赞" : "赞" }; up.Click += (_, _) => FeedbackChanged?.Invoke(this, "up");
+        var down = new Button { Content = Feedback == "down" ? "已踩" : "踩" }; down.Click += (_, _) => FeedbackChanged?.Invoke(this, "down");
+        SelfUIControlStyles.StyleButton(copy, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(retry, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(up, Theme, Feedback == "up" ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(down, Theme, Feedback == "down" ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
         row.Children.Add(copy); row.Children.Add(retry); row.Children.Add(up); row.Children.Add(down);
         Root.Children.Add(row);
     }
@@ -295,10 +312,18 @@ public sealed class SelfUIChatResponse : SelfUIBaseControl
     protected override void Build()
     {
         Root.Children.Add(new SelfUIChatContent { Body = Body });
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        row.Children.Add(new SelfUIBadge { Text = Status.ToContractValue(), Tone = Status.ToTone() });
-        if (!string.IsNullOrWhiteSpace(Timestamp)) row.Children.Add(MakeText(Timestamp, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        Root.Children.Add(row);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center };
+        if (Status != SelfUIActivityStatus.Complete)
+        {
+            row.Children.Add(new SelfUIBadge { Text = SelfUIChatPanelsHelper.StatusLabel(Status), Tone = Status.ToTone(), VerticalAlignment = VerticalAlignment.Center });
+        }
+        if (!string.IsNullOrWhiteSpace(Timestamp))
+        {
+            var ts = MakeText(Timestamp, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            ts.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(ts);
+        }
+        if (row.Children.Count > 0) Root.Children.Add(row);
     }
 }
 
@@ -309,14 +334,15 @@ public sealed class SelfUIChatFollowUps : SelfUIBaseControl
     public IList<SelfUIChatFollowUp> Items { get; } = new List<SelfUIChatFollowUp>();
     protected override void Build()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
+        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
         foreach (var item in Items)
         {
-            var button = new Button { Content = item.Label, MinHeight = 36 };
+            var button = new Button { Content = item.Label };
+            SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
             button.Click += (_, _) => item.OnSelect?.Invoke();
-            row.Children.Add(button);
+            stack.Children.Add(button);
         }
-        Root.Children.Add(row);
+        Root.Children.Add(stack);
     }
 }
 

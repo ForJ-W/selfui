@@ -82,9 +82,12 @@ struct AdditionalChatFixture: View {
         switch target {
         case .chatWorkspace:
             SelfUIChatWorkspace(title: "演示工作区", activity: AnyView(SelfUIChatToolDetails(items: toolSteps)), initiallyOpen: stateId == "artifact-open") {
-                SelfUIChatContent(previewChatAnswer).padding(10)
+                VStack(alignment: .leading, spacing: 12) {
+                    SelfUIChatHeader(title: "发布说明评审", subtitle: "docs · main")
+                    SelfUIChatContent(previewChatAnswer).padding(10)
+                }
             }
-            .frame(height: 260)
+            .frame(height: 290)
         case .chatHeaderActions:
             SelfUIChatHeaderActions(items: [
                 .init(label: "新对话", action: { report = "已打开新的演示对话。" }),

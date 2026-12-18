@@ -6,7 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
-import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -22,30 +22,57 @@ import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val SnapshotLogicalWidth = 480
-internal const val SnapshotLogicalHeight = 848
-internal const val SnapshotScale = 1.5f
-internal const val SnapshotWidth = 720
-internal const val SnapshotHeight = 1272
+private data class ViewportSpec(
+    val logicalWidth: Int,
+    val logicalHeight: Int,
+    val scale: Float,
+    val cropToContent: Boolean,
+) {
+    val pxWidth: Int get() = (logicalWidth * scale).roundToInt()
+    val pxHeight: Int get() = (logicalHeight * scale).roundToInt()
+}
 
 internal object SnapshotExporter {
-    private val fullHeightFixtures = setOf(
+    private val desktopWideFixtures = setOf(
         "sign-in",
         "auth-settings",
         "account-settings",
         "chat",
         "app-shell",
-        "auth-layout",
         "chat-workspace",
-        "dialog",
-        "confirm-dialog",
-        "form-dialog",
-        "secret-dialog",
-        "account-password-dialog",
-        "account-oauth-dialog",
-        "chat-project-dialog",
-        "scroll-area",
+        "data-workspace",
+        "resource-workspace",
+        "resource-browser-layout",
     )
+
+    private val fullHeightDesktopFixtures = setOf(
+        "sign-in",
+        "auth-settings",
+        "account-settings",
+        "chat",
+        "app-shell",
+    )
+
+    private val tallModalStates = setOf(
+        "form-dialog:open",
+        "account-password-dialog:open",
+        "image-viewer:open",
+    )
+
+    private val extraTallModalStates = setOf(
+        "date-field:open",
+    )
+
+    private val fullHeightAuthFixture = setOf("auth-layout")
+
+    private fun viewportFor(fixtureId: String, state: SnapshotStateSpec): ViewportSpec = when {
+        desktopWideFixtures.contains(fixtureId) -> ViewportSpec(1120, 720, 1.25f, cropToContent = !fullHeightDesktopFixtures.contains(fixtureId))
+        extraTallModalStates.contains("$fixtureId:${state.id}") -> ViewportSpec(480, 660, 1.5f, cropToContent = false)
+        tallModalStates.contains("$fixtureId:${state.id}") -> ViewportSpec(480, 560, 1.5f, cropToContent = false)
+        state.fullHeight -> ViewportSpec(480, 420, 1.5f, cropToContent = false)
+        fullHeightAuthFixture.contains(fixtureId) -> ViewportSpec(480, 460, 1.5f, cropToContent = false)
+        else -> ViewportSpec(480, 848, 1.5f, cropToContent = true)
+    }
 
     fun exportAll(
         activity: PreviewActivity,
@@ -60,7 +87,7 @@ internal object SnapshotExporter {
         val activeThemes = themes.filter { it == "light" || it == "dark" }.ifEmpty { listOf("light") }
         val handler = Handler(Looper.getMainLooper())
         val container = ComposeView(activity).apply {
-            layoutParams = ViewGroup.LayoutParams(SnapshotWidth, SnapshotHeight)
+            layoutParams = FrameLayout.LayoutParams(720, 1272)
         }
         activity.setContentView(container)
 
@@ -71,39 +98,43 @@ internal object SnapshotExporter {
             val theme: String,
             val state: SnapshotStateSpec,
             val multiState: Boolean,
+            val viewport: ViewportSpec,
         )
         val tasks = fixtures.flatMap { fixture ->
             val states = SnapshotStates.statesFor(fixture.id)
             val multiState = states.size > 1
             activeThemes.flatMap { theme ->
-                states.map { state -> ExportTask(fixture, theme, state, multiState) }
+                states.map { state ->
+                    ExportTask(fixture, theme, state, multiState, viewportFor(fixture.id, state))
+                }
             }
         }
         lateinit var step: () -> Unit
 
         fun captureAndSave(task: ExportTask, attempt: Int) {
-            val widthSpec = View.MeasureSpec.makeMeasureSpec(SnapshotWidth, View.MeasureSpec.EXACTLY)
-            val heightSpec = View.MeasureSpec.makeMeasureSpec(SnapshotHeight, View.MeasureSpec.EXACTLY)
+            val vp = task.viewport
+            val widthSpec = View.MeasureSpec.makeMeasureSpec(vp.pxWidth, View.MeasureSpec.EXACTLY)
+            val heightSpec = View.MeasureSpec.makeMeasureSpec(vp.pxHeight, View.MeasureSpec.EXACTLY)
             container.measure(widthSpec, heightSpec)
-            container.layout(0, 0, SnapshotWidth, SnapshotHeight)
+            container.layout(0, 0, vp.pxWidth, vp.pxHeight)
 
-            val full = Bitmap.createBitmap(SnapshotWidth, SnapshotHeight, Bitmap.Config.ARGB_8888)
+            val full = Bitmap.createBitmap(vp.pxWidth, vp.pxHeight, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(full)
             container.draw(canvas)
 
-            if (attempt == 0 && isUniformBitmap(full)) {
+            if (attempt == 0 && isUniformBitmap(full, vp.pxWidth, vp.pxHeight)) {
                 full.recycle()
                 handler.postDelayed({ captureAndSave(task, 1) }, 180)
                 return
             }
 
-            val croppedHeight = if (fullHeightFixtures.contains(task.fixture.id) || task.state.fullHeight) {
-                SnapshotHeight
+            val croppedHeight = if (!vp.cropToContent) {
+                vp.pxHeight
             } else {
-                measureContentHeight(full)
+                measureContentHeight(full, vp.pxWidth, vp.pxHeight)
             }
-            val outputBitmap = if (croppedHeight < SnapshotHeight) {
-                Bitmap.createBitmap(full, 0, 0, SnapshotWidth, croppedHeight).also { full.recycle() }
+            val outputBitmap = if (croppedHeight < vp.pxHeight) {
+                Bitmap.createBitmap(full, 0, 0, vp.pxWidth, croppedHeight).also { full.recycle() }
             } else {
                 full
             }
@@ -137,8 +168,8 @@ internal object SnapshotExporter {
                 put("label", variantLabel)
                 put("theme", task.theme)
                 put("src", "android/$filename")
-                put("width", SnapshotLogicalWidth)
-                put("height", (croppedHeight / SnapshotScale).roundToInt())
+                put("width", vp.logicalWidth)
+                put("height", (croppedHeight / vp.scale).roundToInt())
             })
             handler.post { step() }
         }
@@ -165,9 +196,11 @@ internal object SnapshotExporter {
                 activity.finish()
             } else {
                 val task = tasks[index++]
+                val vp = task.viewport
                 val dark = task.theme == "dark"
+                container.layoutParams = FrameLayout.LayoutParams(vp.pxWidth, vp.pxHeight)
                 container.setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(density = SnapshotScale, fontScale = 1f)) {
+                    CompositionLocalProvider(LocalDensity provides Density(density = vp.scale, fontScale = 1f)) {
                         androidx.compose.runtime.key(task.fixture, task.theme, task.state.id) {
                             PreviewContent(fixture = task.fixture, darkTheme = dark, stateId = task.state.id)
                         }
@@ -180,13 +213,13 @@ internal object SnapshotExporter {
         handler.post { step() }
     }
 
-    private fun isUniformBitmap(bitmap: Bitmap): Boolean {
+    private fun isUniformBitmap(bitmap: Bitmap, pxWidth: Int, pxHeight: Int): Boolean {
         val bg = bitmap.getPixel(0, 0)
         val bgR = (bg shr 16) and 0xFF
         val bgG = (bg shr 8) and 0xFF
         val bgB = bg and 0xFF
-        for (y in 0 until SnapshotHeight step 8) {
-            for (x in 0 until SnapshotWidth step 8) {
+        for (y in 0 until pxHeight step 8) {
+            for (x in 0 until pxWidth step 8) {
                 val px = bitmap.getPixel(x, y)
                 val r = (px shr 16) and 0xFF
                 val g = (px shr 8) and 0xFF
@@ -199,15 +232,15 @@ internal object SnapshotExporter {
         return true
     }
 
-    private fun measureContentHeight(bitmap: Bitmap): Int {
+    private fun measureContentHeight(bitmap: Bitmap, pxWidth: Int, pxHeight: Int): Int {
         val bg = bitmap.getPixel(0, 0)
         val bgR = (bg shr 16) and 0xFF
         val bgG = (bg shr 8) and 0xFF
         val bgB = bg and 0xFF
-        val rowPixels = IntArray(SnapshotWidth)
-        var lastRow = 120
-        for (y in SnapshotHeight - 1 downTo 0) {
-            bitmap.getPixels(rowPixels, 0, SnapshotWidth, 0, y, SnapshotWidth, 1)
+        val rowPixels = IntArray(pxWidth)
+        var lastRow = 96
+        for (y in pxHeight - 1 downTo 0) {
+            bitmap.getPixels(rowPixels, 0, pxWidth, 0, y, pxWidth, 1)
             var hasInk = false
             for (px in rowPixels) {
                 val r = (px shr 16) and 0xFF
@@ -223,7 +256,7 @@ internal object SnapshotExporter {
                 break
             }
         }
-        return (lastRow + 42).coerceIn(160, SnapshotHeight)
+        return (lastRow + 36).coerceIn(132, pxHeight)
     }
 
     private fun isoNow(): String {

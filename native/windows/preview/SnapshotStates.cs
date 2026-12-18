@@ -17,10 +17,6 @@ internal static class SnapshotStates
         "chat-project-dialog:open",
         "image-viewer:open",
         "feedback-provider:confirm",
-        "select:open",
-        "date-field:open",
-        "autocomplete:filtered",
-        "action-menu:open",
         "account-settings:password-dialog",
     ];
 

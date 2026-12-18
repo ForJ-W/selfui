@@ -23,6 +23,7 @@ public struct SelfUIActionMenu: View {
     public var items: [SelfUIActionItem]
     public var initialOpen: Bool
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     public init(label: String = "更多", systemImage: String = "ellipsis.circle", items: [SelfUIActionItem], initialOpen: Bool = false) {
         self.label = label
@@ -48,7 +49,7 @@ public struct SelfUIActionMenu: View {
                             else if let description = item.description { Text("\(item.label) — \(description)") }
                             else { Text(item.label) }
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: item.isDanger ? .danger : .ghost, compact: true, theme: theme))
                         .disabled(item.isDisabled)
                         .selfUIPreviewAction("menu:\(label):\(item.id)", enabled: !item.isDisabled) {
                             isOpen.wrappedValue = false
@@ -322,15 +323,26 @@ public struct SelfUICapabilityStatusList: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            ForEach(items) { item in
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 HStack(spacing: SelfUITokens.Spacing.sm) {
-                    Text(item.label)
-                        .foregroundStyle(theme.colors.ink)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.label)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                        if let detail = item.detail {
+                            Text(detail)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                    }
                     Spacer(minLength: SelfUITokens.Spacing.sm)
                     SelfUIBadge(item.status, tone: item.tone)
                 }
+                .padding(.vertical, 6)
                 .frame(minHeight: SelfUITokens.Size.touchTarget)
-                Divider().overlay(theme.colors.line)
+                if index < items.count - 1 {
+                    Divider().overlay(theme.colors.line)
+                }
             }
         }
     }
@@ -340,6 +352,9 @@ public struct SelfUICapabilityStatusList: View {
 public struct SelfUICard: View {
     public var title: String?
     public var description: String?
+    public var status: String?
+    public var statusTone: SelfUITone
+    public var tags: [String]
     public var content: AnyView
     public var actions: AnyView?
     public var footer: AnyView?
@@ -349,12 +364,18 @@ public struct SelfUICard: View {
     public init<Content: View, Actions: View, Footer: View>(
         title: String? = nil,
         description: String? = nil,
+        status: String? = nil,
+        statusTone: SelfUITone = .neutral,
+        tags: [String] = [],
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions,
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = title
         self.description = description
+        self.status = status
+        self.statusTone = statusTone
+        self.tags = tags
         self.content = AnyView(content())
         self.actions = AnyView(actions())
         self.footer = AnyView(footer())
@@ -363,19 +384,35 @@ public struct SelfUICard: View {
     public init<Content: View, Actions: View>(
         title: String? = nil,
         description: String? = nil,
+        status: String? = nil,
+        statusTone: SelfUITone = .neutral,
+        tags: [String] = [],
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) {
         self.title = title
         self.description = description
+        self.status = status
+        self.statusTone = statusTone
+        self.tags = tags
         self.content = AnyView(content())
         self.actions = AnyView(actions())
         self.footer = nil
     }
 
-    public init<Content: View>(title: String? = nil, description: String? = nil, @ViewBuilder content: () -> Content) {
+    public init<Content: View>(
+        title: String? = nil,
+        description: String? = nil,
+        status: String? = nil,
+        statusTone: SelfUITone = .neutral,
+        tags: [String] = [],
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.description = description
+        self.status = status
+        self.statusTone = statusTone
+        self.tags = tags
         self.content = AnyView(content())
         self.actions = nil
         self.footer = nil
@@ -383,23 +420,39 @@ public struct SelfUICard: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
-            if title != nil || description != nil || actions != nil {
-                HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if let title {
-                            Text(title)
-                                .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
-                                .foregroundStyle(theme.colors.ink)
+            if title != nil || description != nil || status != nil || !tags.isEmpty || actions != nil {
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                    HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let title {
+                                Text(title)
+                                    .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
+                                    .foregroundStyle(theme.colors.ink)
+                            }
+                            if let description {
+                                Text(description)
+                                    .font(.system(size: SelfUITokens.Typography.ui))
+                                    .foregroundStyle(theme.colors.muted)
+                            }
                         }
-                        if let description {
-                            Text(description)
-                                .font(.system(size: SelfUITokens.Typography.ui))
-                                .foregroundStyle(theme.colors.muted)
+                        if status != nil || actions != nil {
+                            Spacer(minLength: SelfUITokens.Spacing.sm)
+                            HStack(spacing: SelfUITokens.Spacing.sm) {
+                                if let status {
+                                    SelfUIBadge(status, tone: statusTone, dot: true)
+                                }
+                                if let actions {
+                                    actions
+                                }
+                            }
                         }
                     }
-                    if let actions {
-                        Spacer(minLength: SelfUITokens.Spacing.sm)
-                        actions
+                    if !tags.isEmpty {
+                        HStack(spacing: SelfUITokens.Spacing.xs) {
+                            ForEach(Array(tags.enumerated()), id: \.offset) { index, tag in
+                                SelfUITag(tag, variant: index == 0 ? .soft : .outline)
+                            }
+                        }
                     }
                 }
             }
@@ -698,16 +751,16 @@ public struct SelfUICarousel: View {
                         }
                     }
                     if showArrows && items.count > 1 {
-                        Button("上一项") {
+                        Button("‹") {
                             step(-1)
                         }
-                        .labelStyle(.titleOnly)
-                        .buttonStyle(.bordered)
-                        Button("下一项") {
+                        .accessibilityLabel("上一项")
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                        Button("›") {
                             step(1)
                         }
-                        .labelStyle(.titleOnly)
-                        .buttonStyle(.bordered)
+                        .accessibilityLabel("下一项")
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
                     }
                 }
                 .padding(.horizontal, SelfUITokens.Spacing.md)
@@ -829,6 +882,7 @@ public struct SelfUIConfirmDialog: View {
     public var cancelLabel: String
     public var onConfirm: () -> Void
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     public init(
         isPresented: Binding<Bool>,
@@ -873,34 +927,52 @@ public struct SelfUIConfirmDialog: View {
 public struct SelfUICopyValue: View {
     public var label: String
     public var value: String
+    public var secret: Bool
     public var onCopy: ((String) -> Void)?
 
     @Environment(\.selfUITheme) private var theme
     @State private var copied = false
 
-    public init(label: String, value: String, onCopy: ((String) -> Void)? = nil) {
+    public init(label: String, value: String, secret: Bool = false, onCopy: ((String) -> Void)? = nil) {
         self.label = label
         self.value = value
+        self.secret = secret
         self.onCopy = onCopy
+    }
+
+    private var displayedValue: String {
+        guard secret else { return value }
+        if value.count <= 4 { return String(repeating: "•", count: max(4, value.count)) }
+        return String(repeating: "•", count: 14) + value.suffix(4)
     }
 
     public var body: some View {
         HStack(spacing: SelfUITokens.Spacing.sm) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(label)
-                    .font(.caption)
-                    .foregroundStyle(theme.colors.muted)
-                let text = Text(value).font(.system(.body, design: .monospaced))
-                if onCopy == nil { text.textSelection(.enabled) } else { text }
+            VStack(alignment: .leading, spacing: 2) {
+                if !label.isEmpty {
+                    Text(label)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
+                let text = Text(displayedValue)
+                    .font(.system(size: SelfUITokens.Typography.ui, design: .monospaced))
+                    .foregroundStyle(theme.colors.ink)
+                if onCopy == nil && !secret { text.textSelection(.enabled) } else { text }
             }
             Spacer(minLength: SelfUITokens.Spacing.sm)
             Button(copied ? "已复制" : "复制") {
                 if let onCopy { onCopy(value) } else { selfUICopyToPasteboard(value) }
                 copied = true
             }
-            .buttonStyle(.bordered)
-            .frame(minHeight: SelfUITokens.Size.touchTarget)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
             .selfUIPreviewControl("copy-value")
+        }
+        .padding(.horizontal, SelfUITokens.Spacing.md)
+        .padding(.vertical, SelfUITokens.Spacing.sm)
+        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
         }
     }
 }
@@ -918,30 +990,38 @@ public struct SelfUIDataTable: View {
     }
 
     public var body: some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-                GridRow {
-                    ForEach(columns) { column in
-                        Text(column.label)
-                            .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
-                            .foregroundStyle(theme.colors.muted)
-                            .frame(minWidth: column.width ?? 120, alignment: .leading)
-                            .padding(SelfUITokens.Spacing.sm)
-                    }
-                }
-                .background(theme.colors.surfaceSoft)
-                ForEach(rows) { row in
-                    GridRow {
-                        ForEach(columns) { column in
-                            Text(row.values[column.id] ?? "")
-                                .foregroundStyle(theme.colors.ink)
-                                .frame(minWidth: column.width ?? 120, alignment: .leading)
-                                .padding(SelfUITokens.Spacing.sm)
-                        }
-                    }
-                    Divider().overlay(theme.colors.line)
+        Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                ForEach(columns) { column in
+                    Text(column.label)
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
+                        .foregroundStyle(theme.colors.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, SelfUITokens.Spacing.md)
+                        .padding(.vertical, 10)
                 }
             }
+            .background(theme.colors.surfaceSoft)
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                Divider().overlay(theme.colors.line)
+                GridRow {
+                    ForEach(columns) { column in
+                        Text(row.values[column.id] ?? "")
+                            .font(.system(size: SelfUITokens.Typography.ui))
+                            .foregroundStyle(theme.colors.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, SelfUITokens.Spacing.md)
+                            .padding(.vertical, 10)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(theme.colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
         }
     }
 }
@@ -952,6 +1032,7 @@ public struct SelfUIDateField: View {
     @Binding public var value: Date
     public var initialOpen: Bool
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     public init(label: String? = nil, value: Binding<Date>, initialOpen: Bool = false) {
         self.label = label
@@ -979,6 +1060,7 @@ public struct SelfUIDialog<DialogContent: View>: View {
     public var title: String
     public var content: DialogContent
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     public init(isPresented: Binding<Bool>, title: String, @ViewBuilder content: () -> DialogContent) {
         _isPresented = isPresented
@@ -993,7 +1075,7 @@ public struct SelfUIDialog<DialogContent: View>: View {
                     content
                 } actions: {
                     Button("关闭") { isPresented = false }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                         .selfUIPreviewControl("modal-close")
                 }
             }

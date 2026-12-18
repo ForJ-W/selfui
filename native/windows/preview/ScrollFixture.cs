@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Foundation;
 
@@ -11,13 +12,39 @@ internal sealed partial class PreviewScene
 
     private void ScrollFixture(StackPanel panel)
     {
-        panel.Children.Add(Text("在列表区域内拖动；标题与下方说明不会随列表滚动。"));
-        var rows = new StackPanel { Spacing = 8 };
-        for (int index = 1; index <= 16; index++)
-            rows.Children.Add(new SelfUIBadge { Text = $"发布记录 {index} · {(index == 16 ? "列表末尾" : "已完成")}" });
-        scrollArea = new SelfUIScrollArea { Child = rows, MaxHeight = 265 };
-        panel.Children.Add(scrollArea);
-        panel.Children.Add(Text("列表外的固定说明"));
+        var rows = new StackPanel { Spacing = 8, Padding = new Thickness(4) };
+        for (int index = 1; index <= 8; index++)
+        {
+            var body = new StackPanel
+            {
+                Spacing = 2,
+                Children =
+                {
+                    Text($"区块 {index}", 14),
+                    Text("原生滚动内容", 12),
+                },
+            };
+            rows.Children.Add(new Border
+            {
+                Background = SelfUITheme.Current.Colors.SurfaceBrush,
+                BorderBrush = SelfUITheme.Current.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8, 12, 8),
+                Child = body,
+            });
+        }
+        scrollArea = new SelfUIScrollArea { Child = rows, MaxHeight = 220 };
+        panel.Children.Add(new Border
+        {
+            Background = SelfUITheme.Current.Colors.SurfaceSoftBrush,
+            BorderBrush = SelfUITheme.Current.Colors.LineBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(8),
+            Child = scrollArea,
+        });
+        panel.Children.Add(Text("颜色从右边或底边往内容侧泛开，滚动时显示。"));
     }
 
     private bool RouteScrollPointer(string phase, Point point)

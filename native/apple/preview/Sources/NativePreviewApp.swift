@@ -19,6 +19,9 @@ enum PreviewCapture {
     ]
 
     static func size(for target: PreviewTarget) -> CGSize {
+        if target == .authLayout {
+            return CGSize(width: width, height: 460)
+        }
         #if os(macOS)
         if desktopWideFixtures.contains(target.rawValue) {
             return CGSize(width: desktopWidth, height: desktopHeight)
@@ -31,11 +34,7 @@ enum PreviewCapture {
 private let previewDarkTheme = SelfUITheme.dark
 
 private let fullHeightFixtures: Set<String> = [
-    "sign-in", "auth-settings", "account-settings", "chat",
-    "app-shell", "auth-layout", "chat-workspace", "data-workspace",
-    "resource-workspace", "resource-browser-layout",
-    "dialog", "confirm-dialog", "form-dialog", "secret-dialog",
-    "account-password-dialog", "account-oauth-dialog", "chat-project-dialog", "scroll-area",
+    "sign-in", "auth-settings", "account-settings", "chat", "app-shell", "scroll-area",
 ]
 
 @MainActor
@@ -160,7 +159,8 @@ private func cropVertical(_ image: CGImage, fixture: String, fullHeight: Bool = 
         }
         if hasInk { lastRow = y; break }
     }
-    let cropHeight = min(height, max(88, lastRow + 28))
+    let scale = max(1, width / Int(PreviewCapture.width))
+    let cropHeight = min(height, max(88 * scale, lastRow + 28 * scale))
     return image.cropping(to: CGRect(x: 0, y: 0, width: width, height: cropHeight)) ?? image
 }
 
@@ -223,7 +223,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.43"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.44"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -277,6 +277,8 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
                     let state = PreviewState(target, stateId: stateSpec.id)
                     let theme = dark ? previewDarkTheme : SelfUITheme.standard
                     let root = FixtureView(state: state)
+                        .font(.system(size: SelfUITokens.Typography.body))
+                        .foregroundStyle(theme.colors.ink)
                         .frame(width: captureSize.width, height: captureSize.height, alignment: .topLeading)
                         .background(theme.colors.canvas)
                         .environment(\.selfUITheme, theme)
@@ -382,7 +384,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.43"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.44"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc
@@ -412,7 +414,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         hostVC.view.window?.clipsToBounds = false
 
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
+        format.scale = 2
         format.opaque = true
         let renderer = UIGraphicsImageRenderer(bounds: PreviewCapture.bounds, format: format)
 
@@ -434,6 +436,8 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
                         ? UIColor(red: 0x11 / 255.0, green: 0x16 / 255.0, blue: 0x1E / 255.0, alpha: 1.0)
                         : UIColor(red: 0xF7 / 255.0, green: 0xF9 / 255.0, blue: 0xFB / 255.0, alpha: 1.0)
                     let root = FixtureView(state: state)
+                        .font(.system(size: SelfUITokens.Typography.body))
+                        .foregroundStyle(theme.colors.ink)
                         .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
                         .background(theme.colors.canvas)
                         .environment(\.selfUITheme, theme)

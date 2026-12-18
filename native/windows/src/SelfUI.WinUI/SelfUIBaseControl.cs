@@ -48,7 +48,12 @@ public abstract class SelfUIBaseControl : UserControl
         };
     }
 
-    protected static Border MakePanel(FrameworkElement child, Brush? background = null, Thickness? padding = null, double radius = -1)
+    protected static Border MakePanel(
+        FrameworkElement child,
+        Brush? background = null,
+        Thickness? padding = null,
+        double radius = -1,
+        HorizontalAlignment horizontalAlignment = HorizontalAlignment.Stretch)
     {
         return new Border
         {
@@ -58,7 +63,7 @@ public abstract class SelfUIBaseControl : UserControl
             BorderThickness = new Thickness(SelfUITokens.BorderWidth),
             CornerRadius = new CornerRadius(radius < 0 ? SelfUITokens.RadiusPanel : radius),
             Padding = padding ?? new Thickness(SelfUITokens.SpaceLg),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalAlignment = horizontalAlignment,
         };
     }
 
@@ -93,7 +98,7 @@ public sealed record SelfUIResourceItem(
     string? Description = null,
     string? Meta = null,
     ImageSource? Image = null);
-public sealed record SelfUICapabilityStatus(string Label, string Status, SelfUITone Tone = SelfUITone.Neutral);
+public sealed record SelfUICapabilityStatus(string Label, string Status, SelfUITone Tone = SelfUITone.Neutral, string? Detail = null);
 public sealed record SelfUIRadioOption(string Value, string Label, string? Description = null, bool Disabled = false);
 public sealed record SelfUICheckboxOption(string Value, string Label, string? Description = null, bool Disabled = false);
 public sealed record SelfUIAutocompleteOption(string Value, string Label, string? Description = null, bool Disabled = false);

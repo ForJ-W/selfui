@@ -1,11 +1,18 @@
 package dev.selfui.core
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -14,7 +21,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIChatToolKind
+import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUITokens
 
 @Composable
@@ -24,21 +34,48 @@ public fun SelfUIChatTurn(label: String, modifier: Modifier = Modifier, content:
 @Composable
 public fun SelfUIChatPageNotice(message: String, modifier: Modifier = Modifier, isError: Boolean = false): Unit =
     Text(message, modifier.semantics { liveRegion = if (isError) LiveRegionMode.Assertive else LiveRegionMode.Polite },
-        color = if (isError) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted)
+        color = if (isError) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted,
+        fontSize = SelfUITokens.fontSmall)
 
 @Composable
 public fun SelfUIChatRetryButton(onRetry: () -> Unit, modifier: Modifier = Modifier, label: String = "重试", iconOnly: Boolean = false): Unit {
-    if (iconOnly) IconButton(onClick = onRetry, modifier = modifier.semantics { contentDescription = label }) {
-        ChatGlyph("M6 9 A7 7 0 1 1 5 15 M6 4 V9 H11")
-    } else OutlinedButton(onClick = onRetry, modifier = modifier) { Text(label) }
+    if (iconOnly) {
+        val shape = RoundedCornerShape(SelfUITokens.radiusControl)
+        Box(
+            modifier = modifier
+                .size(SelfUITokens.sizeControlSmall)
+                .clip(shape)
+                .background(SelfUIThemeColors.colorSurface)
+                .border(1.dp, SelfUIThemeColors.colorLineStrong, shape)
+                .clickable(role = Role.Button, onClick = onRetry)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) {
+            ChatGlyph("M6 9 A7 7 0 1 1 5 15 M6 4 V9 H11", color = SelfUIThemeColors.colorInk)
+        }
+    } else {
+        SelfUIButton(text = label, onClick = onRetry, modifier = modifier, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL)
+    }
 }
 
 @Composable
-public fun SelfUIChatSidebarToggle(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier): Unit =
-    IconButton(onClick = onToggle, modifier = modifier.semantics {
-        contentDescription = if (open) "关闭会话导航" else "打开会话导航"
-        stateDescription = if (open) "已展开" else "已收起"
-    }) { ChatGlyph("M3 4 H21 V20 H3 Z M9 4 V20") }
+public fun SelfUIChatSidebarToggle(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier): Unit {
+    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
+    Box(
+        modifier = modifier
+            .size(SelfUITokens.sizeControlSmall)
+            .clip(shape)
+            .background(if (open) SelfUIThemeColors.colorAccentSoft else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics {
+                contentDescription = if (open) "关闭会话导航" else "打开会话导航"
+                stateDescription = if (open) "已展开" else "已收起"
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        ChatGlyph("M3 4 H21 V20 H3 Z M9 4 V20", color = SelfUIThemeColors.colorInk)
+    }
+}
 
 @Composable
 private fun ChatGlyph(description: String, modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {

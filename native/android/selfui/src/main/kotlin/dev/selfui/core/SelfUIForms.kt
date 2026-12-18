@@ -9,8 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,23 +24,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -48,7 +47,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -56,6 +57,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -110,30 +113,6 @@ public data class SelfUIColorOption(
     public val disabled: Boolean = false,
 )
 
-@Composable
-private fun selfUIInputColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = SelfUIThemeColors.colorInk,
-    unfocusedTextColor = SelfUIThemeColors.colorInk,
-    disabledTextColor = SelfUIThemeColors.colorMuted,
-    errorTextColor = SelfUIThemeColors.colorInk,
-    focusedPlaceholderColor = SelfUIThemeColors.colorMuted,
-    unfocusedPlaceholderColor = SelfUIThemeColors.colorMuted,
-    focusedBorderColor = SelfUIThemeColors.colorAccent,
-    unfocusedBorderColor = SelfUIThemeColors.colorLineStrong,
-    disabledBorderColor = SelfUIThemeColors.colorLine,
-    errorBorderColor = SelfUIThemeColors.colorDanger,
-    focusedContainerColor = SelfUIThemeColors.colorSurface,
-    unfocusedContainerColor = SelfUIThemeColors.colorSurface,
-    disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
-    cursorColor = SelfUIThemeColors.colorAccent,
-    focusedLabelColor = SelfUIThemeColors.colorAccent,
-    unfocusedLabelColor = SelfUIThemeColors.colorMuted,
-    errorLabelColor = SelfUIThemeColors.colorDanger,
-)
-
-private fun selfUIInputShape(size: SelfUIControlSize = SelfUIControlSize.DEFAULT) =
-    RoundedCornerShape(if (size == SelfUIControlSize.SMALL) SelfUITokens.radiusSmall else SelfUITokens.radiusControl)
-
 /** A label wrapper shared by composite native fields. */
 @Composable
 public fun SelfUIField(
@@ -144,11 +123,11 @@ public fun SelfUIField(
     required: Boolean = false,
     content: @Composable () -> Unit,
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
             text = if (required) "$label *" else label,
             color = SelfUIThemeColors.colorInk,
-            fontSize = SelfUITokens.fontSmall,
+            fontSize = SelfUITokens.fontLabel,
             fontWeight = FontWeight(SelfUITokens.weightLabel),
         )
         content()
@@ -176,30 +155,20 @@ public fun SelfUIInput(
     readOnly: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ): Unit {
-    OutlinedTextField(
+    SelfUIRawTextInput(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().heightIn(min = when (size) {
-            SelfUIControlSize.SMALL -> SelfUITokens.sizeControlSmall
-            SelfUIControlSize.DEFAULT -> SelfUITokens.sizeControlDefault
-            SelfUIControlSize.LARGE -> SelfUITokens.sizeControlLarge
-        }),
+        modifier = modifier,
+        placeholder = placeholder,
+        size = size,
         enabled = enabled,
         readOnly = readOnly,
-        placeholder = placeholder?.let { { Text(it) } },
         singleLine = true,
-        shape = selfUIInputShape(size),
-        colors = selfUIInputColors(),
         keyboardOptions = keyboardOptions,
-        textStyle = androidx.compose.ui.text.TextStyle(fontSize = when (size) {
-            SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
-            SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
-            SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
-        }),
     )
 }
 
-/** A standalone native checkbox with a 44dp touch target. */
+/** A standalone native checkbox. */
 @Composable
 public fun SelfUICheckbox(
     checked: Boolean,
@@ -216,7 +185,9 @@ public fun SelfUICheckbox(
         else -> ToggleableState.Off
     }
     Row(
-        modifier = modifier.clickable(enabled = enabled, role = Role.Checkbox) { onCheckedChange(!checked) }.heightIn(min = SelfUITokens.sizeTouchTarget),
+        modifier = modifier
+            .clickable(enabled = enabled, role = Role.Checkbox) { onCheckedChange(!checked) }
+            .heightIn(min = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
@@ -224,7 +195,7 @@ public fun SelfUICheckbox(
             state = toggleState,
             onClick = null,
             enabled = enabled,
-            colors = androidx.compose.material3.CheckboxDefaults.colors(
+            colors = CheckboxDefaults.colors(
                 checkedColor = SelfUIThemeColors.colorAccent,
                 uncheckedColor = SelfUIThemeColors.colorLineStrong,
                 checkmarkColor = SelfUIThemeColors.colorOnAccent,
@@ -234,16 +205,17 @@ public fun SelfUICheckbox(
             ),
         )
         if (label != null) {
-            Text(label, color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted, fontSize = when (size) {
-                SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
-                SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
-                SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
-            })
+            Text(
+                text = label,
+                color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
+                fontSize = size.inputFontSize(),
+            )
         }
     }
 }
 
 /** A native multi-select group with a visible legend and group error. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun SelfUICheckboxGroup(
     label: String,
@@ -256,34 +228,59 @@ public fun SelfUICheckboxGroup(
     orientation: SelfUIOrientation = SelfUIOrientation.VERTICAL,
     enabled: Boolean = true,
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        Text(label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            color = SelfUIThemeColors.colorInk,
+            fontSize = SelfUITokens.fontLabel,
+            fontWeight = FontWeight(SelfUITokens.weightLabel),
+        )
         if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         val content: @Composable () -> Unit = {
             options.forEach { option ->
+                val itemEnabled = enabled && !option.disabled
                 Row(
-                    modifier = Modifier.clickable(enabled = enabled && !option.disabled, role = Role.Checkbox) {
-                        onValueChange(if (option.value in value) value - option.value else value + option.value)
-                    }.heightIn(min = SelfUITokens.sizeTouchTarget),
+                    modifier = Modifier
+                        .clickable(enabled = itemEnabled, role = Role.Checkbox) {
+                            onValueChange(if (option.value in value) value - option.value else value + option.value)
+                        }
+                        .heightIn(min = 32.dp)
+                        .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
                 ) {
                     Checkbox(
                         checked = option.value in value,
                         onCheckedChange = null,
-                        enabled = enabled && !option.disabled,
+                        enabled = itemEnabled,
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = SelfUIThemeColors.colorAccent,
+                            uncheckedColor = SelfUIThemeColors.colorLineStrong,
+                            checkmarkColor = SelfUIThemeColors.colorOnAccent,
+                            disabledCheckedColor = SelfUIThemeColors.colorAccent.copy(alpha = 0.5f),
+                            disabledUncheckedColor = SelfUIThemeColors.colorLine,
+                        ),
                     )
                     Column {
-                        Text(option.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
-                        if (option.description != null) Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        Text(
+                            option.label,
+                            color = if (itemEnabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
+                            fontSize = SelfUITokens.fontUi,
+                        )
+                        if (option.description != null) {
+                            Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        }
                     }
                 }
             }
         }
         if (orientation == SelfUIOrientation.HORIZONTAL) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) { content() }
         } else {
-            Column { content() }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { content() }
         }
         if (error != null) {
             Text(error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall)
@@ -291,7 +288,8 @@ public fun SelfUICheckboxGroup(
     }
 }
 
-/** A native radio group backed by Material 3 radio buttons. */
+/** A native radio group aligned with SelfUI neutral accent tokens. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun SelfUIRadioGroup(
     label: String,
@@ -304,35 +302,68 @@ public fun SelfUIRadioGroup(
     orientation: SelfUIOrientation = SelfUIOrientation.VERTICAL,
     enabled: Boolean = true,
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        Text(label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
+    Column(modifier = modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            color = SelfUIThemeColors.colorInk,
+            fontSize = SelfUITokens.fontLabel,
+            fontWeight = FontWeight(SelfUITokens.weightLabel),
+        )
         if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         val content: @Composable () -> Unit = {
             options.forEach { option ->
+                val itemEnabled = enabled && !option.disabled
                 Row(
-                    modifier = Modifier.selectable(
-                        selected = option.value == value,
-                        enabled = enabled && !option.disabled,
-                        role = Role.RadioButton,
-                        onClick = { onValueChange(option.value) },
-                    ).heightIn(min = SelfUITokens.sizeTouchTarget),
+                    modifier = Modifier
+                        .selectable(
+                            selected = option.value == value,
+                            enabled = itemEnabled,
+                            role = Role.RadioButton,
+                            onClick = { onValueChange(option.value) },
+                        )
+                        .heightIn(min = 32.dp)
+                        .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
                 ) {
-                    RadioButton(selected = option.value == value, onClick = null, enabled = enabled && !option.disabled)
+                    RadioButton(
+                        selected = option.value == value,
+                        onClick = null,
+                        enabled = itemEnabled,
+                        colors = RadioButtonDefaults.colors(
+                            selectedColor = SelfUIThemeColors.colorAccent,
+                            unselectedColor = SelfUIThemeColors.colorLineStrong,
+                            disabledSelectedColor = SelfUIThemeColors.colorAccent.copy(alpha = 0.5f),
+                            disabledUnselectedColor = SelfUIThemeColors.colorLine,
+                        ),
+                    )
                     Column {
-                        Text(option.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
-                        if (option.description != null) Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        Text(
+                            option.label,
+                            color = if (itemEnabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
+                            fontSize = SelfUITokens.fontUi,
+                        )
+                        if (option.description != null) {
+                            Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        }
                     }
                 }
             }
         }
-        if (orientation == SelfUIOrientation.HORIZONTAL) Column { content() } else Column { content() }
+        if (orientation == SelfUIOrientation.HORIZONTAL) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) { content() }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+        }
         if (error != null) Text(error, color = SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall)
     }
 }
 
-/** A native Material 3 slider with a visible value. */
+/** A native slider matching Web compact thin track & circular thumb (no M3 purple or stop dots). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun SelfUISlider(
     value: Float,
@@ -343,14 +374,56 @@ public fun SelfUISlider(
     steps: Int = 0,
     enabled: Boolean = true,
 ): Unit {
+    val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
+    val fraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         if (label != null) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-                Text(value.toString(), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
+                Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                val formatted = if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
+                Text(formatted, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
             }
         }
-        Slider(value = value, onValueChange = onValueChange, enabled = enabled, valueRange = valueRange, steps = steps)
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .alpha(if (enabled) 1f else 0.5f),
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+            thumb = {
+                Box(
+                    modifier = Modifier
+                        .size(16.dp)
+                        .shadow(2.dp, CircleShape, clip = false)
+                        .clip(CircleShape)
+                        .background(SelfUIThemeColors.colorSurface)
+                        .border(2.dp, SelfUIThemeColors.colorAccent, CircleShape),
+                )
+            },
+            track = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(SelfUIThemeColors.colorLineStrong.copy(alpha = 0.45f)),
+                ) {
+                    if (fraction > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction)
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(SelfUIThemeColors.colorAccent),
+                        )
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -368,7 +441,7 @@ public fun SelfUINumberField(
 ): Unit {
     var draft by remember(value) { mutableStateOf(value?.toString().orEmpty()) }
     val field: @Composable () -> Unit = {
-        OutlinedTextField(
+        SelfUIRawTextInput(
             value = draft,
             onValueChange = { next ->
                 draft = next
@@ -376,19 +449,16 @@ public fun SelfUINumberField(
                 if (next.isBlank()) onValueChange(null)
                 else if (parsed != null && (min == null || parsed >= min) && (max == null || parsed <= max)) onValueChange(parsed)
             },
-            modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
-            placeholder = placeholder?.let { { Text(it) } },
+            placeholder = placeholder,
             singleLine = true,
-            shape = selfUIInputShape(),
-            colors = selfUIInputColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     }
-    if (label == null) field() else SelfUIField(label = label) { field() }
+    if (label == null) field() else SelfUIField(label = label, modifier = modifier) { field() }
 }
 
-/** A native date picker that returns UTC epoch milliseconds like Material 3. */
+/** A native date picker that returns UTC epoch milliseconds matching SelfUI surface tokens. */
 @OptIn(ExperimentalMaterial3Api::class, SelfUIPreviewOnly::class)
 @Composable
 public fun SelfUIDateField(
@@ -405,48 +475,100 @@ public fun SelfUIDateField(
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(millis))
     }.orEmpty()
+    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
     val field: @Composable () -> Unit = {
-        OutlinedButton(
-            onClick = { if (enabled) open = true },
-            modifier = modifier.fillMaxWidth().heightIn(min = SelfUITokens.sizeControlDefault),
-            enabled = enabled,
-            shape = RoundedCornerShape(SelfUITokens.radiusControl),
-            border = androidx.compose.foundation.BorderStroke(1.dp, SelfUIThemeColors.colorLineStrong),
-            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                containerColor = SelfUIThemeColors.colorSurface,
-                contentColor = SelfUIThemeColors.colorInk,
-            ),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = SelfUITokens.sizeControlDefault)
+                .clip(shape)
+                .background(if (enabled) SelfUIThemeColors.colorSurface else SelfUIThemeColors.colorSurfaceSoft)
+                .border(SelfUITokens.borderWidth, if (open) SelfUIThemeColors.colorAccent else if (enabled) SelfUIThemeColors.colorLineStrong else SelfUIThemeColors.colorLine, shape)
+                .clickable(enabled = enabled, role = Role.Button) { open = true }
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(display.ifBlank { "选择日期" }, modifier = Modifier.weight(1f))
-            Text("▾", color = SelfUIThemeColors.colorMuted)
+            Text(
+                text = display.ifBlank { "选择日期" },
+                color = if (display.isNotBlank() && enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
+                fontSize = SelfUITokens.fontUi,
+                fontWeight = FontWeight(SelfUITokens.weightUi),
+            )
+            Text("▾", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         }
     }
-    if (label == null) field() else SelfUIField(label = label) { field() }
-    if (open) {
-        key(value) {
-            val state = rememberDatePickerState(initialSelectedDateMillis = value)
-            val confirm: @Composable () -> Unit = {
-                TextButton(onClick = {
-                    onValueChange(state.selectedDateMillis)
-                    open = false
-                }) { Text("确定") }
-            }
-            val cancel: @Composable () -> Unit = { TextButton(onClick = { open = false }) { Text("取消") } }
-            if (LocalSelfUIPreviewOverlay.current != null) {
-                SelfUIOverlayWindow({ open = false }) {
-                    Surface(shape = DatePickerDefaults.shape, color = DatePickerDefaults.colors().containerColor) {
-                        Column(Modifier.widthIn(max = 360.dp)) {
-                            DatePicker(state = state, showModeToggle = false)
-                            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+    Column(modifier = modifier) {
+        if (label == null) Box { field() } else SelfUIField(label = label) { field() }
+        if (open) {
+            key(value) {
+                val state = rememberDatePickerState(initialSelectedDateMillis = value)
+                val pickerColors = DatePickerDefaults.colors(
+                    containerColor = SelfUIThemeColors.colorSurface,
+                    titleContentColor = SelfUIThemeColors.colorMuted,
+                    headlineContentColor = SelfUIThemeColors.colorInk,
+                    weekdayContentColor = SelfUIThemeColors.colorMuted,
+                    subheadContentColor = SelfUIThemeColors.colorInk,
+                    navigationContentColor = SelfUIThemeColors.colorInk,
+                    yearContentColor = SelfUIThemeColors.colorInk,
+                    currentYearContentColor = SelfUIThemeColors.colorAccentInk,
+                    selectedYearContentColor = SelfUIThemeColors.colorOnAccent,
+                    selectedYearContainerColor = SelfUIThemeColors.colorAccent,
+                    dayContentColor = SelfUIThemeColors.colorInk,
+                    disabledDayContentColor = SelfUIThemeColors.colorMuted.copy(alpha = 0.45f),
+                    selectedDayContentColor = SelfUIThemeColors.colorOnAccent,
+                    selectedDayContainerColor = SelfUIThemeColors.colorAccent,
+                    todayContentColor = SelfUIThemeColors.colorInk,
+                    todayDateBorderColor = SelfUIThemeColors.colorLineStrong,
+                )
+                val dialogShape = RoundedCornerShape(SelfUITokens.radiusDialog)
+                val confirm: @Composable () -> Unit = {
+                    SelfUIButton(
+                        text = "确定",
+                        onClick = {
+                            onValueChange(state.selectedDateMillis)
+                            open = false
+                        },
+                        variant = SelfUIButtonVariant.PRIMARY,
+                        size = SelfUIControlSize.SMALL,
+                    )
+                }
+                val cancel: @Composable () -> Unit = {
+                    SelfUIButton(
+                        text = "取消",
+                        onClick = { open = false },
+                        variant = SelfUIButtonVariant.GHOST,
+                        size = SelfUIControlSize.SMALL,
+                    )
+                }
+                if (LocalSelfUIPreviewOverlay.current != null) {
+                    Surface(
+                        modifier = Modifier.padding(top = 6.dp).widthIn(max = 360.dp),
+                        shape = RoundedCornerShape(SelfUITokens.radiusPanel),
+                        color = SelfUIThemeColors.colorSurface,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, SelfUIThemeColors.colorLine),
+                    ) {
+                        Column(Modifier.fillMaxWidth()) {
+                            DatePicker(state = state, title = null, headline = null, showModeToggle = false, colors = pickerColors)
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            ) {
                                 cancel()
                                 confirm()
                             }
                         }
                     }
-                }
-            } else {
-                DatePickerDialog(onDismissRequest = { open = false }, confirmButton = confirm, dismissButton = cancel) {
-                    DatePicker(state = state)
+                } else {
+                    DatePickerDialog(
+                        onDismissRequest = { open = false },
+                        confirmButton = confirm,
+                        dismissButton = cancel,
+                        shape = dialogShape,
+                        colors = pickerColors,
+                    ) {
+                        DatePicker(state = state, colors = pickerColors)
+                    }
                 }
             }
         }
@@ -462,21 +584,27 @@ public fun SelfUISearchField(
     placeholder: String = "搜索",
     enabled: Boolean = true,
 ): Unit {
-    OutlinedTextField(
+    SelfUIRawTextInput(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
+        placeholder = placeholder,
         enabled = enabled,
-        placeholder = { Text(placeholder) },
-        leadingIcon = { Text("⌕", fontSize = SelfUITokens.fontLarge) },
+        singleLine = true,
+        leadingIcon = { Text("⌕", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontLarge) },
         trailingIcon = if (value.isNotEmpty()) {
-            { TextButton(onClick = { onValueChange("") }) { Text("清除") } }
+            {
+                SelfUIButton(
+                    text = "×",
+                    onClick = { onValueChange("") },
+                    variant = SelfUIButtonVariant.GHOST,
+                    size = SelfUIControlSize.SMALL,
+                    iconOnly = true,
+                )
+            }
         } else {
             null
         },
-        singleLine = true,
-        shape = selfUIInputShape(),
-        colors = selfUIInputColors(),
     )
 }
 
@@ -493,19 +621,17 @@ public fun SelfUITextarea(
     readOnly: Boolean = false,
 ): Unit {
     val field: @Composable () -> Unit = {
-        OutlinedTextField(
+        SelfUIRawTextInput(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth(),
+            placeholder = placeholder,
             enabled = enabled,
             readOnly = readOnly,
-            placeholder = placeholder?.let { { Text(it) } },
+            singleLine = false,
             minLines = minLines,
-            shape = selfUIInputShape(),
-            colors = selfUIInputColors(),
         )
     }
-    if (label == null) field() else SelfUIField(label = label) { field() }
+    if (label == null) field() else SelfUIField(label = label, modifier = modifier) { field() }
 }
 
 /** A syntax-free native code editor. */
@@ -519,18 +645,16 @@ public fun SelfUICodeEditor(
     enabled: Boolean = true,
 ): Unit {
     val field: @Composable () -> Unit = {
-        OutlinedTextField(
+        SelfUIRawTextInput(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier.fillMaxWidth(),
             enabled = enabled,
+            singleLine = false,
             minLines = minLines,
-            shape = selfUIInputShape(),
-            colors = selfUIInputColors(),
-            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = SelfUITokens.fontUi),
+            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontUi),
         )
     }
-    if (label == null) field() else SelfUIField(label = label) { field() }
+    if (label == null) field() else SelfUIField(label = label, modifier = modifier) { field() }
 }
 
 /** A native tag input with removable chips. */
@@ -552,8 +676,8 @@ public fun SelfUITagInput(
         }
         draft = ""
     }
-    SelfUIField(label = label) {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+    SelfUIField(label = label, modifier = modifier) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
             if (value.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
                     value.take(4).forEach { item ->
@@ -563,17 +687,21 @@ public fun SelfUITagInput(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-                OutlinedTextField(
+                SelfUIRawTextInput(
                     value = draft,
                     onValueChange = { draft = it },
                     modifier = Modifier.weight(1f),
                     enabled = enabled && (max == null || value.size < max),
-                    placeholder = { Text(placeholder) },
+                    placeholder = placeholder,
                     singleLine = true,
-                    shape = selfUIInputShape(),
-                    colors = selfUIInputColors(),
                 )
-                TextButton(onClick = add, enabled = enabled && draft.isNotBlank()) { Text("添加") }
+                SelfUIButton(
+                    text = "添加",
+                    onClick = add,
+                    variant = SelfUIButtonVariant.SECONDARY,
+                    size = SelfUIControlSize.SMALL,
+                    enabled = enabled && draft.isNotBlank(),
+                )
             }
         }
     }
@@ -596,25 +724,28 @@ public fun SelfUIAutocomplete(
     var expanded by remember(initialExpanded) { mutableStateOf(initialExpanded) }
     val filtered = options.filter { it.label.contains(value, ignoreCase = true) || it.value.contains(value, ignoreCase = true) }
     val field: @Composable () -> Unit = {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
+                SelfUIRawTextInput(
                     value = value,
                     onValueChange = { onValueChange(it); expanded = true },
-                    modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
-                    placeholder = placeholder?.let { { Text(it) } },
+                    placeholder = placeholder,
                     singleLine = true,
-                    shape = selfUIInputShape(),
-                    colors = selfUIInputColors(),
                 )
                 if (LocalSelfUIPreviewOverlay.current == null) {
-                    DropdownMenu(expanded = expanded && enabled && filtered.isNotEmpty(), onDismissRequest = { expanded = false }) {
+                    DropdownMenu(
+                        expanded = expanded && enabled && filtered.isNotEmpty(),
+                        onDismissRequest = { expanded = false },
+                        containerColor = SelfUIThemeColors.colorSurface,
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, SelfUIThemeColors.colorLine),
+                    ) {
                         filtered.forEach { option ->
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text(option.label)
+                                        Text(option.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
                                         if (option.description != null) Text(option.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                                     }
                                 },
@@ -630,8 +761,8 @@ public fun SelfUIAutocomplete(
                 }
             }
             if (LocalSelfUIPreviewOverlay.current != null && expanded && enabled && filtered.isNotEmpty()) {
-                SelfUISurface(modifier = Modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED, padding = SelfUISurfacePadding.SMALL) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SelfUISurface(modifier = Modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED, padding = SelfUISurfacePadding.NONE) {
+                    Column(modifier = Modifier.padding(5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         filtered.forEachIndexed { index, option ->
                             if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
                             Column(
@@ -654,7 +785,7 @@ public fun SelfUIAutocomplete(
             }
         }
     }
-    if (label == null) field() else SelfUIField(label = label) { field() }
+    if (label == null) Box(modifier = modifier) { field() } else SelfUIField(label = label, modifier = modifier) { field() }
 }
 
 /** A file list with native remove actions. */
@@ -668,7 +799,12 @@ public fun SelfUISelectedFiles(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         files.forEachIndexed { index, file ->
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = SelfUITokens.sizeTouchTarget),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+                    .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
+                    .background(SelfUIThemeColors.colorSurface)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
             ) {
@@ -676,7 +812,14 @@ public fun SelfUISelectedFiles(
                     Text(file.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
                     Text("${(file.sizeBytes / 1024L).coerceAtLeast(1L)} KB", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 }
-                if (onRemove != null) TextButton(onClick = { onRemove(index) }) { Text("移除") }
+                if (onRemove != null) {
+                    SelfUIButton(
+                        text = "移除",
+                        onClick = { onRemove(index) },
+                        variant = SelfUIButtonVariant.GHOST,
+                        size = SelfUIControlSize.SMALL,
+                    )
+                }
             }
         }
     }
@@ -695,11 +838,13 @@ public fun SelfUIFilePicker(
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         onFilesSelected(if (multiple) uris else uris.take(1))
     }
-    OutlinedButton(
+    SelfUIButton(
+        text = label,
         onClick = { launcher.launch(mimeTypes) },
-        modifier = modifier.heightIn(min = SelfUITokens.sizeTouchTarget),
+        modifier = modifier,
+        variant = SelfUIButtonVariant.SECONDARY,
         enabled = enabled,
-    ) { Text(label) }
+    )
 }
 
 /** A large native file-target surface using the Android document picker. */
@@ -726,7 +871,7 @@ public fun SelfUIFileDropzone(
         verticalArrangement = Arrangement.Center,
     ) {
         Text("＋", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontHeading)
-        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightLabel))
+        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
         Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
     }
 }

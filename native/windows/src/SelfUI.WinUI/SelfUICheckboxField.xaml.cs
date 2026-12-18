@@ -65,6 +65,7 @@ public sealed partial class SelfUICheckboxField : UserControl
     public SelfUICheckboxField()
     {
         InitializeComponent();
+        Loaded += (_, _) => ApplyPresentation();
         ApplyPresentation();
     }
 
@@ -149,24 +150,10 @@ public sealed partial class SelfUICheckboxField : UserControl
             _ => SelfUITokens.FontUi,
         };
 
-        InputCheck.MinHeight = SelfUITokens.SizeTouchTarget;
-        InputCheck.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
+        SelfUIControlStyles.StyleCheckBox(InputCheck, SelfUITheme.Current, Size);
         LabelText.Text = Label;
         LabelText.FontSize = fontSize;
         LabelText.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
-
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundFillChecked", colors.Accent);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundFillCheckedPointerOver", colors.AccentHover);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundFillCheckedPressed", colors.AccentHover);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundFillCheckedDisabled", colors.AccentSoft);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundStrokeChecked", colors.Accent);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundStrokeCheckedPointerOver", colors.AccentHover);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundStrokeCheckedPressed", colors.AccentHover);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundStrokeUnchecked", colors.LineStrong);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundStrokeUncheckedPointerOver", colors.Accent);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundFillIndeterminate", colors.Accent);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundFillIndeterminatePointerOver", colors.AccentHover);
-        SelfUITheme.SetResourceBrush(InputCheck.Resources, "CheckBoxCheckBackgroundStrokeIndeterminate", colors.Accent);
 
         var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Description;
         HelperText.Text = helper ?? string.Empty;

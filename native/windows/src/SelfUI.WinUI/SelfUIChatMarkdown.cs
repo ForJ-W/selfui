@@ -70,21 +70,38 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                     }
                     break;
                 case Table table:
-                    var grid = new Grid { ColumnSpacing = 12, RowSpacing = 4 };
+                    var grid = new Grid { Background = Theme.Colors.SurfaceBrush };
+                    var rowCount = table.OfType<TableRow>().Count();
                     var r = 0;
                     foreach (var row in table.OfType<TableRow>())
                     {
                         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); var c = 0;
                         foreach (var cell in row.OfType<TableCell>())
                         {
-                            if (c == grid.ColumnDefinitions.Count) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                            var body = new StackPanel { MaxWidth = 200 }; AddBlocks(body, cell);
-                            if (row.IsHeader) foreach (var t in body.Children.OfType<TextBlock>()) t.FontWeight = Microsoft.UI.Text.FontWeights.Bold;
-                            Grid.SetRow(body, r); Grid.SetColumn(body, c++); grid.Children.Add(body);
+                            if (c == grid.ColumnDefinitions.Count) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                            var body = new StackPanel { Padding = new Thickness(10, 7, 10, 7) };
+                            AddBlocks(body, cell);
+                            if (row.IsHeader) foreach (var t in body.Children.OfType<TextBlock>()) t.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+                            var cellBorder = new Border
+                            {
+                                Background = row.IsHeader ? Theme.Colors.SurfaceSoftBrush : Theme.Colors.SurfaceBrush,
+                                BorderBrush = Theme.Colors.LineBrush,
+                                BorderThickness = new Thickness(0, 0, 0, r < rowCount - 1 ? 1 : 0),
+                                Child = body,
+                            };
+                            Grid.SetRow(cellBorder, r); Grid.SetColumn(cellBorder, c++); grid.Children.Add(cellBorder);
                         }
                         r++;
                     }
-                    parent.Children.Add(new ScrollViewer { Content = grid, HorizontalScrollMode = ScrollMode.Enabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollMode = ScrollMode.Disabled }); break;
+                    parent.Children.Add(new Border
+                    {
+                        Background = Theme.Colors.SurfaceBrush,
+                        BorderBrush = Theme.Colors.LineBrush,
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+                        Child = grid,
+                    });
+                    break;
                 case ThematicBreakBlock: parent.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush }); break;
                 // Raw HTML, link definitions and unsupported nodes never instantiate a control.
             }
@@ -101,7 +118,7 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                 case HtmlEntityInline t: dest.Add(new Run { Text = t.Transcoded.ToString() }); break;
                 case LineBreakInline b: dest.Add(b.IsHard ? (Inline)new LineBreak() : new Run { Text = " " }); break;
                 case CodeInline c: dest.Add(new Run { Text = c.Content, FontFamily = new FontFamily("Consolas") }); break;
-                case TaskList task: dest.Add(new Run { Text = task.Checked ? "☑ " : "☐ " }); break;
+                case TaskList task: dest.Add(new Run { Text = task.Checked ? "✓ " : "☐ ", Foreground = task.Checked ? Theme.Colors.AccentBrush : Theme.Colors.MutedBrush }); break;
                 case EmphasisInline e:
                     Span span = e.DelimiterChar == '~' ? new Span { TextDecorations = TextDecorations.Strikethrough } : e.DelimiterCount >= 2 ? new Bold() : new Italic();
                     AddInlines(span.Inlines, e, allowLinks); dest.Add(span); break;

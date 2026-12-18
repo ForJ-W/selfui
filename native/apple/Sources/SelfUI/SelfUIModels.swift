@@ -18,11 +18,24 @@ public struct SelfUIStatisticItem: Identifiable {
     public var label: String
     public var value: String
     public var detail: String?
-    public init(_ label: String, _ value: String, detail: String? = nil) {
+    public var unit: String?
+    public var trend: String?
+    public var trendTone: SelfUITone
+    public init(
+        _ label: String,
+        _ value: String,
+        detail: String? = nil,
+        unit: String? = nil,
+        trend: String? = nil,
+        trendTone: SelfUITone = .neutral
+    ) {
         self.id = label
         self.label = label
         self.value = value
         self.detail = detail
+        self.unit = unit
+        self.trend = trend
+        self.trendTone = trendTone
     }
 }
 
@@ -71,11 +84,13 @@ public struct SelfUICapabilityStatus: Identifiable {
     public let id: String
     public var label: String
     public var status: String
+    public var detail: String?
     public var tone: SelfUITone
-    public init(_ label: String, _ status: String, tone: SelfUITone = .neutral) {
+    public init(_ label: String, _ status: String, tone: SelfUITone = .neutral, detail: String? = nil) {
         self.id = label
         self.label = label
         self.status = status
+        self.detail = detail
         self.tone = tone
     }
 }
@@ -396,6 +411,16 @@ func selfUIActivityTone(_ status: SelfUIActivityStatus) -> SelfUITone {
     case .complete: return .success
     case .failed: return .danger
     case .blocked: return .warning
+    }
+}
+
+func selfUIActivityLabel(_ status: SelfUIActivityStatus) -> String {
+    switch status {
+    case .pending: return "等待中"
+    case .running: return "进行中"
+    case .complete: return "已完成"
+    case .failed: return "失败"
+    case .blocked: return "待批准"
     }
 }
 

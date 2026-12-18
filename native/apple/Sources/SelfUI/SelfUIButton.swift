@@ -36,6 +36,7 @@ public struct SelfUIButton: View {
                 if isBusy {
                     ProgressView()
                         .controlSize(.small)
+                        .tint(variant == .primary ? theme.colors.onAccent : theme.colors.ink)
                         .accessibilityHidden(true)
                 }
                 Text(title)
@@ -146,5 +147,69 @@ private struct SelfUIButtonStyle: ButtonStyle {
         case .ghost: return .clear
         case .danger: return theme.colors.danger.opacity(0.25)
         }
+    }
+}
+
+struct SelfUISurfaceButtonStyle: ButtonStyle {
+    var variant: SelfUIButtonVariant = .secondary
+    var compact: Bool = false
+    let theme: SelfUITheme
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fg: Color = switch variant {
+        case .primary: theme.colors.onAccent
+        case .secondary: theme.colors.ink
+        case .ghost: theme.colors.muted
+        case .danger: theme.colors.danger
+        }
+        let bg: Color = switch variant {
+        case .primary: configuration.isPressed ? theme.colors.accentHover : theme.colors.accent
+        case .secondary: configuration.isPressed ? theme.colors.surfaceSoft : theme.colors.surface
+        case .ghost: configuration.isPressed ? theme.colors.surfaceSoft : .clear
+        case .danger: theme.colors.dangerSoft
+        }
+        let border: Color = switch variant {
+        case .primary: theme.colors.accent
+        case .secondary: theme.colors.lineStrong
+        case .ghost: .clear
+        case .danger: theme.colors.danger.opacity(0.28)
+        }
+
+        configuration.label
+            .font(.system(size: compact ? SelfUITokens.Typography.small : SelfUITokens.Typography.ui, weight: .medium))
+            .foregroundStyle(fg)
+            .padding(.horizontal, compact ? 10 : 14)
+            .padding(.vertical, compact ? 5 : 8)
+            .frame(minHeight: compact ? SelfUITokens.Size.controlSmall : SelfUITokens.Size.controlDefault)
+            .background(
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .fill(bg)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .stroke(border, lineWidth: SelfUITokens.Border.width)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
+extension View {
+    func selfUIFieldChrome(theme: SelfUITheme, isEnabled: Bool = true, borderColor: Color? = nil, minHeight: CGFloat? = SelfUITokens.Size.controlDefault) -> some View {
+        self
+            .font(.system(size: SelfUITokens.Typography.ui))
+            .foregroundStyle(isEnabled ? theme.colors.ink : theme.colors.muted)
+            .padding(.horizontal, SelfUITokens.Spacing.md)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .fill(isEnabled ? theme.colors.surface : theme.colors.surfaceSoft)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .stroke(borderColor ?? (isEnabled ? theme.colors.lineStrong : theme.colors.line), lineWidth: SelfUITokens.Border.width)
+            }
     }
 }

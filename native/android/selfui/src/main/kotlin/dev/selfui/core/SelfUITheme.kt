@@ -1,6 +1,8 @@
 package dev.selfui.core
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -15,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import dev.selfui.core.generated.SelfUITokens
 
@@ -126,52 +129,91 @@ public object SelfUIThemeColors {
         @Composable @ReadOnlyComposable get() = LocalSelfUIColors.current.colorWarningSoft
 }
 
-/** SelfUI colors exposed to hosts that need to derive matching surfaces. */
-public val SelfUIColorScheme: ColorScheme = lightColorScheme(
-    primary = SelfUITokens.colorAccent,
-    onPrimary = SelfUITokens.colorOnAccent,
-    primaryContainer = SelfUITokens.colorAccentSoft,
-    onPrimaryContainer = SelfUITokens.colorAccentInk,
-    secondary = SelfUITokens.colorSurfaceSoft,
-    onSecondary = SelfUITokens.colorInk,
-    tertiary = SelfUITokens.colorAccentInk,
-    background = SelfUITokens.colorCanvas,
-    onBackground = SelfUITokens.colorInk,
-    surface = SelfUITokens.colorSurface,
-    onSurface = SelfUITokens.colorInk,
-    surfaceVariant = SelfUITokens.colorSurfaceSoft,
-    onSurfaceVariant = SelfUITokens.colorMuted,
-    outline = SelfUITokens.colorLineStrong,
-    outlineVariant = SelfUITokens.colorLine,
-    error = SelfUITokens.colorDanger,
-    onError = Color.White,
-    errorContainer = SelfUITokens.colorDangerSoft,
-    onErrorContainer = SelfUITokens.colorDanger,
-    scrim = SelfUITokens.colorAccent.copy(alpha = 0.42f),
-)
+private fun SelfUIColors.toMaterialColorScheme(darkTheme: Boolean): ColorScheme =
+    if (darkTheme) {
+        darkColorScheme(
+            primary = colorAccent,
+            onPrimary = colorOnAccent,
+            primaryContainer = colorAccentSoft,
+            onPrimaryContainer = colorAccentInk,
+            inversePrimary = colorAccentSoft,
+            secondary = colorSurfaceSoft,
+            onSecondary = colorInk,
+            secondaryContainer = colorSurfaceSoft,
+            onSecondaryContainer = colorInk,
+            tertiary = colorAccentInk,
+            onTertiary = colorOnAccent,
+            tertiaryContainer = colorAccentSoft,
+            onTertiaryContainer = colorAccentInk,
+            background = colorCanvas,
+            onBackground = colorInk,
+            surface = colorSurface,
+            onSurface = colorInk,
+            surfaceVariant = colorSurfaceSoft,
+            onSurfaceVariant = colorMuted,
+            surfaceTint = Color.Transparent,
+            inverseSurface = colorAccent,
+            inverseOnSurface = colorOnAccent,
+            error = colorDanger,
+            onError = colorOnAccent,
+            errorContainer = colorDangerSoft,
+            onErrorContainer = colorDanger,
+            outline = colorLineStrong,
+            outlineVariant = colorLine,
+            scrim = Color.Black.copy(alpha = 0.42f),
+            surfaceBright = colorSurface,
+            surfaceDim = colorCanvas,
+            surfaceContainerLowest = colorCanvas,
+            surfaceContainerLow = colorSurface,
+            surfaceContainer = colorSurface,
+            surfaceContainerHigh = colorSurfaceSoft,
+            surfaceContainerHighest = colorSurfaceSoft,
+        )
+    } else {
+        lightColorScheme(
+            primary = colorAccent,
+            onPrimary = colorOnAccent,
+            primaryContainer = colorAccentSoft,
+            onPrimaryContainer = colorAccentInk,
+            inversePrimary = colorAccentSoft,
+            secondary = colorSurfaceSoft,
+            onSecondary = colorInk,
+            secondaryContainer = colorSurfaceSoft,
+            onSecondaryContainer = colorInk,
+            tertiary = colorAccentInk,
+            onTertiary = colorOnAccent,
+            tertiaryContainer = colorAccentSoft,
+            onTertiaryContainer = colorAccentInk,
+            background = colorCanvas,
+            onBackground = colorInk,
+            surface = colorSurface,
+            onSurface = colorInk,
+            surfaceVariant = colorSurfaceSoft,
+            onSurfaceVariant = colorMuted,
+            surfaceTint = Color.Transparent,
+            inverseSurface = colorAccent,
+            inverseOnSurface = colorOnAccent,
+            error = colorDanger,
+            onError = Color.White,
+            errorContainer = colorDangerSoft,
+            onErrorContainer = colorDanger,
+            outline = colorLineStrong,
+            outlineVariant = colorLine,
+            scrim = Color.Black.copy(alpha = 0.42f),
+            surfaceBright = colorSurface,
+            surfaceDim = colorCanvas,
+            surfaceContainerLowest = colorSurface,
+            surfaceContainerLow = colorCanvas,
+            surfaceContainer = colorSurface,
+            surfaceContainerHigh = colorSurfaceSoft,
+            surfaceContainerHighest = colorSurfaceSoft,
+        )
+    }
 
-public val SelfUIDarkColorScheme: ColorScheme = darkColorScheme(
-    primary = SelfUIDarkColors.colorAccent,
-    onPrimary = SelfUIDarkColors.colorOnAccent,
-    primaryContainer = SelfUIDarkColors.colorAccentSoft,
-    onPrimaryContainer = SelfUIDarkColors.colorAccentInk,
-    secondary = SelfUIDarkColors.colorSurfaceSoft,
-    onSecondary = SelfUIDarkColors.colorInk,
-    tertiary = SelfUIDarkColors.colorAccentInk,
-    background = SelfUIDarkColors.colorCanvas,
-    onBackground = SelfUIDarkColors.colorInk,
-    surface = SelfUIDarkColors.colorSurface,
-    onSurface = SelfUIDarkColors.colorInk,
-    surfaceVariant = SelfUIDarkColors.colorSurfaceSoft,
-    onSurfaceVariant = SelfUIDarkColors.colorMuted,
-    outline = SelfUIDarkColors.colorLineStrong,
-    outlineVariant = SelfUIDarkColors.colorLine,
-    error = SelfUIDarkColors.colorDanger,
-    onError = SelfUIDarkColors.colorOnAccent,
-    errorContainer = SelfUIDarkColors.colorDangerSoft,
-    onErrorContainer = SelfUIDarkColors.colorDanger,
-    scrim = SelfUIDarkColors.colorAccent.copy(alpha = 0.42f),
-)
+/** SelfUI colors exposed to hosts that need to derive matching surfaces. */
+public val SelfUIColorScheme: ColorScheme = SelfUILightColors.toMaterialColorScheme(darkTheme = false)
+
+public val SelfUIDarkColorScheme: ColorScheme = SelfUIDarkColors.toMaterialColorScheme(darkTheme = true)
 
 private val SelfUITypography = Typography(
     bodyLarge = TextStyle(
@@ -206,18 +248,23 @@ private val SelfUIShapes = Shapes(
     small = androidx.compose.foundation.shape.RoundedCornerShape(SelfUITokens.radiusControl),
     medium = androidx.compose.foundation.shape.RoundedCornerShape(SelfUITokens.radiusPanel),
     large = androidx.compose.foundation.shape.RoundedCornerShape(SelfUITokens.radiusDialog),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(SelfUITokens.radiusDialog),
 )
 
 /** Applies the SelfUI token set while retaining the host platform font. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun SelfUITheme(
     darkTheme: Boolean = false,
     colors: SelfUIColors = if (darkTheme) SelfUIDarkColors else SelfUILightColors,
     content: @Composable () -> Unit,
 ): Unit {
-    CompositionLocalProvider(LocalSelfUIColors provides colors) {
+    CompositionLocalProvider(
+        LocalSelfUIColors provides colors,
+        LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
+    ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) SelfUIDarkColorScheme else SelfUIColorScheme,
+            colorScheme = colors.toMaterialColorScheme(darkTheme),
             typography = SelfUITypography,
             shapes = SelfUIShapes,
             content = content,

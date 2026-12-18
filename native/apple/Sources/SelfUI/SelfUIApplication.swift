@@ -70,7 +70,13 @@ public struct SelfUIAppShell<Content: View>: View {
                             .foregroundStyle(theme.colors.ink)
                             .padding(.horizontal, SelfUITokens.Spacing.sm)
                             .frame(minHeight: SelfUITokens.Size.touchTarget)
-                            .background(item.isSelected ? theme.colors.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                            .background(item.isSelected ? theme.colors.surface : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                            .overlay {
+                                if item.isSelected {
+                                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                                }
+                            }
                         }
                         .buttonStyle(.plain)
                         .disabled(item.isDisabled)
@@ -82,7 +88,7 @@ public struct SelfUIAppShell<Content: View>: View {
             }
             .frame(minWidth: 220, idealWidth: 260, maxWidth: 300, alignment: .leading)
             .padding(SelfUITokens.Spacing.sm)
-            .background(theme.colors.surface)
+            .background(theme.colors.surfaceSoft)
             .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
 
             VStack(spacing: 0) {
@@ -200,6 +206,7 @@ public struct SelfUIDataWorkspace<Content: View>: View {
 public struct SelfUIErrorBoundary: View {
     public var error: String?
     public var retry: (() -> Void)?
+    @Environment(\.selfUITheme) private var theme
 
     public init(error: String?, retry: (() -> Void)? = nil) {
         self.error = error
@@ -210,7 +217,8 @@ public struct SelfUIErrorBoundary: View {
         if let error {
             SelfUIResultState(title: "页面暂时不可用", description: error, tone: .danger) {
                 if let retry {
-                    Button("重试", action: retry).buttonStyle(.bordered)
+                    Button("重试", action: retry)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                         .selfUIPreviewControl("boundary-retry")
                 }
             }
@@ -273,9 +281,12 @@ public struct SelfUIFormDialog: View {
                 SelfUIConfinedModal(title: title, tracksInput: true) {
                     formFields
                 } actions: {
-                    Button("取消", action: cancel).buttonStyle(.bordered).disabled(isSubmitting)
+                    Button("取消", action: cancel)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                        .disabled(isSubmitting)
                         .selfUIPreviewAction("form:cancel", enabled: !isSubmitting, cancel)
-                    Button(isSubmitting ? "提交中" : "提交", action: submit).buttonStyle(.borderedProminent)
+                    Button(isSubmitting ? "提交中" : "提交", action: submit)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
                         .disabled(isSubmitting)
                         .selfUIPreviewAction("form:submit", enabled: !isSubmitting, submit)
                 }
@@ -365,6 +376,7 @@ public struct SelfUILoadState<Content: View>: View {
     public var message: String?
     public var retry: (() -> Void)?
     public var content: Content
+    @Environment(\.selfUITheme) private var theme
 
     public init(
         state: SelfUILoadingState,
@@ -389,7 +401,8 @@ public struct SelfUILoadState<Content: View>: View {
         case .error:
             SelfUIResultState(title: "加载失败", description: message, tone: .danger) {
                 if let retry {
-                    Button("重试", action: retry).buttonStyle(.bordered)
+                    Button("重试", action: retry)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                         .selfUIPreviewControl("load-retry")
                 }
             }
@@ -593,6 +606,7 @@ public struct SelfUISecretDialog: View {
     public var title: String
     public var label: String
     public var hint: String?
+    public var value: String?
     public var isSubmitting: Bool
     public var error: String?
     public var onSubmit: (String) -> Void
@@ -606,6 +620,7 @@ public struct SelfUISecretDialog: View {
         title: String = "输入密钥",
         label: String = "密钥",
         hint: String? = nil,
+        value: String? = nil,
         isSubmitting: Bool = false,
         error: String? = nil,
         onSubmit: @escaping (String) -> Void
@@ -614,6 +629,7 @@ public struct SelfUISecretDialog: View {
         self.title = title
         self.label = label
         self.hint = hint
+        self.value = value
         self.isSubmitting = isSubmitting
         self.error = error
         self.onSubmit = onSubmit
@@ -624,11 +640,25 @@ public struct SelfUISecretDialog: View {
             ZStack {
                 if isPresented {
                     SelfUIConfinedModal(title: title, tracksInput: true) {
-                        secretField
+                        secretContent
                     } actions: {
-                        Button("取消", action: cancel).buttonStyle(.bordered).disabled(isSubmitting)
-                            .selfUIPreviewAction("secret:cancel", cancel)
-                        saveButton.selfUIPreviewAction("secret:submit", enabled: canSubmit, submit)
+                        if let value {
+                            Button("我已保存") {
+                                isPresented = false
+                                onSubmit(value)
+                            }
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
+                            .selfUIPreviewAction("secret:submit", {
+                                isPresented = false
+                                onSubmit(value)
+                            })
+                        } else {
+                            Button("取消", action: cancel)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                                .disabled(isSubmitting)
+                                .selfUIPreviewAction("secret:cancel", cancel)
+                            saveButton.selfUIPreviewAction("secret:submit", enabled: canSubmit, submit)
+                        }
                     }
                 }
             }
@@ -637,8 +667,22 @@ public struct SelfUISecretDialog: View {
             Color.clear.sheet(isPresented: $isPresented, onDismiss: { secret = "" }) {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
                     Text(title).font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
-                    secretField
-                    HStack { Spacer(); Button("取消", action: cancel).disabled(isSubmitting); saveButton }
+                    secretContent
+                    HStack {
+                        Spacer()
+                        if let value {
+                            Button("我已保存") {
+                                isPresented = false
+                                onSubmit(value)
+                            }
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
+                        } else {
+                            Button("取消", action: cancel)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                                .disabled(isSubmitting)
+                            saveButton
+                        }
+                    }
                 }
                 .padding(SelfUITokens.Spacing.xl)
                 .frame(minWidth: 320)
@@ -648,10 +692,26 @@ public struct SelfUISecretDialog: View {
         }
     }
 
+    @ViewBuilder private var secretContent: some View {
+        if let value {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                if let hint {
+                    Text(hint)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
+                SelfUICopyValue(label: label, value: value, secret: true)
+            }
+        } else {
+            secretField
+        }
+    }
+
     private var secretField: some View {
         SelfUIField(label: label, hint: hint, error: error) {
             SecureField(label, text: $secret)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .selfUIFieldChrome(theme: theme, isEnabled: !isSubmitting)
                 .disabled(isSubmitting)
                 .selfUIPreviewEditor("secret:field", text: isSubmitting ? nil : $secret, submit: submit)
         }
@@ -659,7 +719,9 @@ public struct SelfUISecretDialog: View {
 
     private var canSubmit: Bool { !secret.isEmpty && !isSubmitting }
     private var saveButton: some View {
-        Button(isSubmitting ? "保存中" : "保存", action: submit).buttonStyle(.borderedProminent).disabled(!canSubmit)
+        Button(isSubmitting ? "保存中" : "保存", action: submit)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
+            .disabled(!canSubmit)
     }
 
     private func cancel() { if !isSubmitting { isPresented = false } }

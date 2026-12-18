@@ -78,6 +78,8 @@ public sealed partial class SelfUITextField : UserControl
     public SelfUITextField()
     {
         InitializeComponent();
+        Loaded += (_, _) => ApplyPresentation();
+        IsEnabledChanged += (_, _) => ApplyPresentation();
         ApplyPresentation();
     }
 
@@ -163,27 +165,29 @@ public sealed partial class SelfUITextField : UserControl
             _ => (SelfUITokens.SizeControlDefault, SelfUITokens.FontUi, 12d, 8d),
         };
 
+        var invalid = !string.IsNullOrWhiteSpace(Error);
         LabelText.Text = IsRequired ? $"{Label} *" : Label;
+        LabelText.Visibility = string.IsNullOrWhiteSpace(Label) ? Visibility.Collapsed : Visibility.Visible;
         LabelText.FontSize = SelfUITokens.FontLabel;
-        LabelText.Foreground = SelfUITheme.Brush(colors.Ink);
+        LabelText.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
         InputBox.PlaceholderText = PlaceholderText;
         InputBox.IsReadOnly = IsReadOnly;
         InputBox.MinHeight = height;
         InputBox.FontSize = fontSize;
         InputBox.Padding = new Thickness(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
         InputBox.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
-        InputBox.Background = SelfUITheme.Brush(IsReadOnly ? colors.SurfaceSoft : colors.Surface);
-        InputBox.Foreground = SelfUITheme.Brush(colors.Ink);
-        SelfUITheme.SetResourceBrush(InputBox.Resources, "TextControlPlaceholderForeground", colors.Muted);
-        SelfUITheme.SetResourceBrush(InputBox.Resources, "TextControlPlaceholderForegroundFocused", colors.Muted);
-        SelfUITheme.SetResourceBrush(InputBox.Resources, "TextControlPlaceholderForegroundPointerOver", colors.Muted);
-        InputBox.BorderThickness = new Thickness(isFocused ? SelfUITokens.BorderFocusWidth : SelfUITokens.BorderWidth);
+        InputBox.Background = SelfUITheme.Brush(!IsEnabled || IsReadOnly ? colors.SurfaceSoft : colors.Surface);
+        InputBox.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
+        SelfUIControlStyles.ApplyTextControlResources(InputBox.Resources, SelfUITheme.Current, !IsEnabled || IsReadOnly, invalid);
+        InputBox.BorderThickness = new Thickness(SelfUITokens.BorderWidth);
         InputBox.BorderBrush = SelfUITheme.Brush(
-            !string.IsNullOrWhiteSpace(Error)
+            invalid
                 ? colors.Danger
-                : isFocused
-                    ? colors.Accent
-                    : colors.LineStrong);
+                : !IsEnabled
+                    ? colors.Line
+                    : isFocused
+                        ? colors.Accent
+                        : colors.LineStrong);
 
         var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Description;
         HelperText.Text = helper ?? string.Empty;

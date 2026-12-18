@@ -19,10 +19,7 @@ internal object SnapshotStates {
         "chat-project-dialog:open",
         "image-viewer:open",
         "feedback-provider:confirm",
-        "select:open",
         "date-field:open",
-        "autocomplete:filtered",
-        "action-menu:open",
         "account-settings:password-dialog",
     )
 
@@ -35,7 +32,7 @@ internal object SnapshotStates {
         "account-password-dialog" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "修改密码", true)),
         "account-oauth-dialog" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "关联弹窗", true)),
         "chat-project-dialog" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "新建项目", true)),
-        "action-menu" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "展开菜单", true)),
+        "action-menu" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "展开菜单")),
         "popover" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "展开浮层")),
         "tooltip" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "显示提示")),
         "image-viewer" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "全屏预览", true)),
@@ -55,9 +52,9 @@ internal object SnapshotStates {
         ),
 
         // Pickers & Disclosures (6)
-        "select" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "展开下拉", true)),
+        "select" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "展开下拉")),
         "date-field" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("open", "展开日历", true)),
-        "autocomplete" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("filtered", "候选列表", true)),
+        "autocomplete" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("filtered", "候选列表")),
         "disclosure" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("expanded", "展开详情")),
         "collapse" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("expanded", "展开条目")),
         "nav-group" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("collapsed", "已收起")),

@@ -5,11 +5,12 @@
     IsEnabledChanged="OnIsEnabledChanged">
     <CheckBox
         x:Name="InputCheck"
-        MinHeight="44"
+        MinHeight="32"
         HorizontalAlignment="Stretch"
         HorizontalContentAlignment="Left"
+        VerticalContentAlignment="Center"
         Click="OnInputClick">
-        <StackPanel Spacing="2">
+        <StackPanel Spacing="2" VerticalAlignment="Center">
             <TextBlock x:Name="LabelText" />
             <TextBlock
                 x:Name="HelperText"

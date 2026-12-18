@@ -71,7 +71,8 @@ public sealed class SelfUIChatHistorySidebar : SelfUIBaseControl
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm, Padding = new Thickness(8, 4, 8, 12) };
         if (!HideNewChatButton)
         {
-            var create = new Button { Content = "新对话", MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Stretch };
+            var create = new Button { Content = "新对话", HorizontalAlignment = HorizontalAlignment.Stretch };
+            SelfUIControlStyles.StyleButton(create, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
             create.Click += (_, _) => NewChatRequested?.Invoke(this, EventArgs.Empty);
             panel.Children.Add(create);
         }
@@ -105,8 +106,10 @@ public sealed class SelfUIChatConversationSidebar : SelfUIBaseControl
         var actions = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, Padding = new Thickness(10, 12, 10, 6) };
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var create = new Button { Content = "新对话", MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var search = new Button { Content = "搜索", MinHeight = 36 };
+        var create = new Button { Content = "新对话", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var search = new Button { Content = "搜索" };
+        SelfUIControlStyles.StyleButton(create, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(search, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         create.Click += (_, _) => NewChatRequested?.Invoke(this, EventArgs.Empty);
         search.Click += (_, _) => SearchRequested?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(create);
@@ -175,9 +178,12 @@ public sealed class SelfUIChatMessageActions : SelfUIBaseControl
     protected override void Build()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        var copy = new Button { Content = "复制", MinHeight = 32 };
-        var edit = new Button { Content = "编辑", MinHeight = 32 };
-        var delete = new Button { Content = "删除", MinHeight = 32 };
+        var copy = new Button { Content = "复制" };
+        var edit = new Button { Content = "编辑" };
+        var delete = new Button { Content = "删除" };
+        SelfUIControlStyles.StyleButton(copy, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(edit, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(delete, Theme, SelfUIButtonVariant.Danger, SelfUIControlSize.Small);
         copy.Click += (_, _) => { if (Message is not null) CopyRequested?.Invoke(this, Message); };
         edit.Click += (_, _) => { if (Message is not null) EditRequested?.Invoke(this, Message); };
         delete.Click += (_, _) => { if (Message is not null) DeleteRequested?.Invoke(this, Message); };
@@ -203,8 +209,10 @@ public sealed class SelfUIChatArtifactPanel : SelfUIBaseControl
         if (!string.IsNullOrWhiteSpace(Meta)) panel.Children.Add(MakeText(Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         if (Preview is not null) panel.Children.Add(Preview);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        var open = new Button { Content = "打开", MinHeight = 36 };
-        var download = new Button { Content = "保存副本", MinHeight = 36 };
+        var open = new Button { Content = "打开" };
+        var download = new Button { Content = "保存副本" };
+        SelfUIControlStyles.StyleButton(open, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(download, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         open.Click += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
         download.Click += (_, _) => DownloadRequested?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(open);
@@ -229,7 +237,8 @@ public sealed class SelfUISandboxPreview : SelfUIBaseControl
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.Children.Add(new SelfUIBadge { Text = Status, Tone = SelfUITone.Success });
-        var reload = new Button { Content = "重新加载", MinHeight = 36 };
+        var reload = new Button { Content = "重新加载" };
+        SelfUIControlStyles.StyleButton(reload, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         reload.Click += (_, _) => ReloadRequested?.Invoke(this, EventArgs.Empty);
         Grid.SetColumn(reload, 1);
         head.Children.Add(reload);
@@ -268,6 +277,7 @@ public sealed class SelfUIChatProjectDialog : SelfUIBaseControl
             DefaultButton = ContentDialogButton.Primary,
             IsPrimaryButtonEnabled = list.SelectedItem is not null,
         };
+        SelfUIControlStyles.StyleContentDialog(dialog, Theme);
         list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedItem is not null;
         var result = await dialog.ShowAsync();
         if (result != ContentDialogResult.Primary || list.SelectedItem is not ListViewItem item || item.Tag is not string value) return null;

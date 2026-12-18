@@ -70,23 +70,27 @@ public struct SelfUIAuthLayout<Content: View>: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-                    VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                    VStack(alignment: .center, spacing: SelfUITokens.Spacing.xs) {
                         Text(title)
                             .font(.system(size: 28, weight: .bold))
                             .foregroundStyle(theme.colors.ink)
+                            .multilineTextAlignment(.center)
                         if let subtitle {
                             Text(subtitle)
                                 .font(.system(size: SelfUITokens.Typography.body))
                                 .foregroundStyle(theme.colors.muted)
+                                .multilineTextAlignment(.center)
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .center)
                     content
                     if let footer {
                         footer
+                            .frame(maxWidth: .infinity, alignment: .center)
                     }
                 }
                 .padding(SelfUITokens.Spacing.xl)
-                .frame(maxWidth: 440, alignment: .leading)
+                .frame(maxWidth: 400, alignment: .leading)
                 .selfUIPanel()
                 .frame(maxWidth: .infinity, minHeight: max(0, proxy.size.height - SelfUITokens.Spacing.xl * 2), alignment: .center)
                 .padding(SelfUITokens.Spacing.xl)
@@ -189,15 +193,17 @@ public struct SelfUIPasswordInput: View {
     public var hint: String?
     public var error: String?
 
-    @State private var localVisibility = false
+    @State private var localVisibility: Bool
     private var visibility: Binding<Bool>?
+    @Environment(\.selfUITheme) private var theme
     private var isVisible: Bool { visibility?.wrappedValue ?? localVisibility }
 
-    public init(text: Binding<String>, label: String, hint: String? = nil, error: String? = nil) {
+    public init(text: Binding<String>, label: String, hint: String? = nil, error: String? = nil, initialVisible: Bool = false) {
         _text = text
         self.label = label
         self.hint = hint
         self.error = error
+        _localVisibility = State(initialValue: initialVisible)
     }
 
     @_spi(Preview) public init(text: Binding<String>, label: String, error: String? = nil, visibility: Binding<Bool>) {
@@ -215,17 +221,29 @@ public struct SelfUIPasswordInput: View {
                         SecureField(label, text: $text)
                     }
                 }
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .font(.system(size: SelfUITokens.Typography.ui))
+                .foregroundStyle(theme.colors.ink)
                 .selfUIPreviewControl("password-text")
                 .selfUIPreviewEditor("password:\(label)", text: $text)
                 Button(action: toggleVisibility) {
                     Image(systemName: isVisible ? "eye.slash" : "eye")
+                        .font(.system(size: 13))
+                        .foregroundStyle(theme.colors.muted)
                 }
                 .buttonStyle(.plain)
-                .frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
+                .frame(width: SelfUITokens.Size.controlSmall, height: SelfUITokens.Size.controlSmall)
                 .accessibilityLabel(isVisible ? "隐藏密码" : "显示密码")
                 .selfUIPreviewControl("password-visibility")
                 .selfUIPreviewAction("password-eye:\(label)", toggleVisibility)
+            }
+            .padding(.leading, SelfUITokens.Spacing.md)
+            .padding(.trailing, SelfUITokens.Spacing.xs)
+            .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.controlDefault, alignment: .leading)
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .stroke(error == nil ? theme.colors.lineStrong : theme.colors.danger, lineWidth: SelfUITokens.Border.width)
             }
         }
     }
@@ -243,6 +261,7 @@ public struct SelfUIAccountOAuthDialog: View {
     public var message: String?
     public var isSubmitting: Bool
     public var onContinue: () -> Void
+    @Environment(\.selfUITheme) private var theme
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
     public init(
@@ -265,7 +284,8 @@ public struct SelfUIAccountOAuthDialog: View {
                 SelfUIConfinedModal(title: "关联 \(provider)", tracksInput: true) {
                     explanation
                 } actions: {
-                    Button("取消", action: cancel).buttonStyle(.bordered)
+                    Button("取消", action: cancel)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                         .selfUIPreviewAction("oauth:cancel", cancel)
                     continueButton.selfUIPreviewAction("oauth:continue", enabled: !isSubmitting, proceed)
                 }
@@ -288,7 +308,9 @@ public struct SelfUIAccountOAuthDialog: View {
     }
 
     private var continueButton: some View {
-        Button(isSubmitting ? "继续中" : "继续", action: proceed).buttonStyle(.borderedProminent).disabled(isSubmitting)
+        Button(isSubmitting ? "继续中" : "继续", action: proceed)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
+            .disabled(isSubmitting)
     }
 
     private func cancel() { isPresented = false }
@@ -304,6 +326,8 @@ public struct SelfUIAccountPasswordDialog: View {
 
     @State private var currentPassword = ""
     @State private var newPassword = ""
+    @State private var confirmPassword = ""
+    @Environment(\.selfUITheme) private var theme
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
     public init(
@@ -325,19 +349,27 @@ public struct SelfUIAccountPasswordDialog: View {
                     SelfUIConfinedModal(title: "更改密码", tracksInput: true) {
                         fields
                     } actions: {
-                        Button("取消", action: cancel).buttonStyle(.bordered).disabled(isSubmitting)
+                        Button("取消", action: cancel)
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                            .disabled(isSubmitting)
                             .selfUIPreviewAction("account-password:cancel", cancel)
                         saveButton.selfUIPreviewAction("account-password:submit", enabled: canSubmit, submit)
                     }
                 }
             }
-            .onChange(of: isPresented) { if !$0 { currentPassword = ""; newPassword = "" } }
+            .onChange(of: isPresented) { if !$0 { currentPassword = ""; newPassword = ""; confirmPassword = "" } }
         } else {
-            Color.clear.sheet(isPresented: $isPresented, onDismiss: { currentPassword = ""; newPassword = "" }) {
+            Color.clear.sheet(isPresented: $isPresented, onDismiss: { currentPassword = ""; newPassword = ""; confirmPassword = "" }) {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
                     Text("更改密码").font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
                     fields
-                    HStack { Spacer(); Button("取消", action: cancel).disabled(isSubmitting); saveButton }
+                    HStack {
+                        Spacer()
+                        Button("取消", action: cancel)
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                            .disabled(isSubmitting)
+                        saveButton
+                    }
                 }
                 .padding(SelfUITokens.Spacing.xl)
                 .frame(minWidth: 340)
@@ -348,12 +380,15 @@ public struct SelfUIAccountPasswordDialog: View {
 
     @ViewBuilder private var fields: some View {
         SelfUIPasswordInput(text: $currentPassword, label: "当前密码").disabled(isSubmitting)
-        SelfUIPasswordInput(text: $newPassword, label: "新密码", error: error).disabled(isSubmitting)
+        SelfUIPasswordInput(text: $newPassword, label: "新密码").disabled(isSubmitting)
+        SelfUIPasswordInput(text: $confirmPassword, label: "确认新密码", error: error).disabled(isSubmitting)
     }
 
-    private var canSubmit: Bool { !currentPassword.isEmpty && !newPassword.isEmpty && !isSubmitting }
+    private var canSubmit: Bool { !currentPassword.isEmpty && !newPassword.isEmpty && !confirmPassword.isEmpty && !isSubmitting }
     private var saveButton: some View {
-        Button(isSubmitting ? "保存中" : "保存", action: submit).buttonStyle(.borderedProminent).disabled(!canSubmit)
+        Button(isSubmitting ? "保存中" : "保存", action: submit)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
+            .disabled(!canSubmit)
     }
 
     private func cancel() { if !isSubmitting { isPresented = false } }
@@ -411,17 +446,25 @@ public struct SelfUIAccountSettings: View {
                                 Text(authMethod).font(.caption).foregroundStyle(theme.colors.muted)
                             }
                         }
+                        Spacer(minLength: SelfUITokens.Spacing.sm)
+                        if !identity.role.isEmpty {
+                            SelfUIBadge(identity.role)
+                        }
                     }
                 }
                 if let content { content }
-                HStack(spacing: SelfUITokens.Spacing.sm) {
-                    if let onPassword {
-                        Button("更改密码", action: onPassword).buttonStyle(.bordered)
-                            .selfUIPreviewAction("account:password") { onPassword() }
-                    }
-                    if let onOAuth {
-                        Button("关联账户", action: onOAuth).buttonStyle(.bordered)
-                            .selfUIPreviewAction("account:oauth") { onOAuth() }
+                if onPassword != nil || onOAuth != nil {
+                    HStack(spacing: SelfUITokens.Spacing.sm) {
+                        if let onPassword {
+                            Button("更改密码", action: onPassword)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                                .selfUIPreviewAction("account:password") { onPassword() }
+                        }
+                        if let onOAuth {
+                            Button("关联账户", action: onOAuth)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                                .selfUIPreviewAction("account:oauth") { onOAuth() }
+                        }
                     }
                 }
             }

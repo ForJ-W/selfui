@@ -40,7 +40,7 @@ public sealed class SelfUIFeedbackProvider : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(new SelfUIInlineAlert { Title = title ?? "", Message = text, Tone = tone });
         AutomationProperties.SetName(row, $"{title} {text}".Trim()); AutomationProperties.SetLiveSetting(row, AutomationLiveSetting.Polite);
-        if (closable) { var close = new Button { Content = "关闭" }; close.Click += (_, _) => Dismiss(id); Grid.SetColumn(close, 1); row.Children.Add(close); }
+        if (closable) { var close = new Button { Content = "关闭" }; SelfUIControlStyles.StyleButton(close, SelfUITheme.Current, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small); close.Click += (_, _) => Dismiss(id); Grid.SetColumn(close, 1); row.Children.Add(close); }
         DispatcherQueueTimer? timer = null;
         if (duration > 0) { timer = DispatcherQueue.CreateTimer(); timer.Interval = TimeSpan.FromMilliseconds(duration); timer.IsRepeating = false; timer.Tick += (_, _) => Dismiss(id); }
         entries.Add(id, (row, timer)); notices.Children.Add(row); timer?.Start(); return id;
@@ -61,10 +61,12 @@ public sealed class SelfUIFeedbackProvider : UserControl
     private async void PresentNext()
     {
         if (!IsLoaded || XamlRoot is null || active != null || queue.FirstOrDefault() is not { } request) return;
-        var error = new TextBlock { Text = "操作未完成，请重试。", Visibility = Visibility.Collapsed };
+        var error = new TextBlock { Text = "操作未完成，请重试。", Visibility = Visibility.Collapsed, Foreground = SelfUITheme.Current.Colors.DangerBrush };
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Polite);
         var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = request.Title, PrimaryButtonText = "确定", SecondaryButtonText = "取消",
-            Content = new StackPanel { Spacing = SelfUITokens.SpaceSm, Children = { new TextBlock { Text = request.Message, TextWrapping = TextWrapping.Wrap }, error } } };
+            DefaultButton = ContentDialogButton.Primary,
+            Content = new StackPanel { Spacing = SelfUITokens.SpaceSm, Children = { new TextBlock { Text = request.Message, TextWrapping = TextWrapping.Wrap, Foreground = SelfUITheme.Current.Colors.InkBrush }, error } } };
+        SelfUIControlStyles.StyleContentDialog(dialog, SelfUITheme.Current);
         active = dialog; showing = request;
         bool Current() => ReferenceEquals(queue.FirstOrDefault(), request) && ReferenceEquals(active, dialog);
         async Task Choose(bool accept)

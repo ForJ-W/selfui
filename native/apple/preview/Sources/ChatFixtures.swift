@@ -22,7 +22,15 @@ extension FixtureView {
     }
 
     private var approval: some View {
-        SelfUIChatApproval(request: .init(title: "生成演示摘要？", description: "选择只影响当前预览，不会访问文件或运行命令。"), onApprove: { state.activate(.approveChat) }, onReject: { state.activate(.denyChat) })
+        SelfUIChatApproval(
+            request: .init(
+                title: "允许运行工作区命令？",
+                description: "命令仅读取仓库变更状态，不修改磁盘文件。",
+                command: "git status --short"
+            ),
+            onApprove: { state.activate(.approveChat) },
+            onReject: { state.activate(.denyChat) }
+        )
     }
 
     private var composer: some View {
@@ -120,9 +128,9 @@ extension FixtureView {
     }
 
     private var chatAgentTurn: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             SelfUIChatTaskRun(title: "用时 23 分钟 15 秒", detail: "已完成 1 个图像查看与 2 项工具调用", status: .complete) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text("我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。")
                         .font(.body)
                         .foregroundStyle(theme.colors.ink)
@@ -136,11 +144,6 @@ extension FixtureView {
                         meta: "2 项记录",
                         status: .complete,
                         content: [
-                            AnyView(SelfUIChatToolCall(
-                                title: "已读取 AGENTS.md",
-                                detail: "已核对组件边界与多端渲染约定",
-                                status: .complete
-                            )),
                             AnyView(SelfUIChatCommandActivity(
                                 command: .init(
                                     "pnpm test -- composer",

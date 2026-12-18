@@ -5,6 +5,6 @@
     <Button
         x:Name="InputButton"
         HorizontalAlignment="Stretch"
-        VerticalAlignment="Stretch"
+        VerticalAlignment="Center"
         Click="OnInputClick" />
 </UserControl>

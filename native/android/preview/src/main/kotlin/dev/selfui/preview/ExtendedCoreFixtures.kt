@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,11 +45,24 @@ import dev.selfui.core.generated.SelfUITone
 
 @Composable
 internal fun AuthLayoutFixture() {
-    var accepted by remember { mutableStateOf(false) }
-    SelfUIAuthLayout(title = "预览工作区", subtitle = "SelfUI · Android", footer = { Text("仅在当前预览运行") }) {
+    var user by remember { mutableStateOf("demo") }
+    var secret by remember { mutableStateOf("") }
+    var submitted by remember { mutableStateOf("") }
+    SelfUIAuthLayout(
+        title = "登录 Example",
+        subtitle = "SelfUI · Android 原生认证",
+        footer = { Text("支持密码登录与统一 OIDC 身份源跳转", color = SelfUIThemeColors.colorMuted) },
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (accepted) "已进入演示工作区" else "查看登录布局的内容和页脚插槽。")
-            SelfUIButton(if (accepted) "返回" else "继续演示", { accepted = !accepted }, variant = SelfUIButtonVariant.PRIMARY)
+            SelfUITextField(user, { user = it }, "用户名")
+            SelfUIPasswordInput(secret, { secret = it }, label = "密码")
+            SelfUIButton(
+                "登录",
+                { submitted = if (user.isBlank()) "请输入用户名。" else "已提交演示账号：$user" },
+                modifier = Modifier.fillMaxWidth(),
+                variant = SelfUIButtonVariant.PRIMARY,
+            )
+            if (submitted.isNotEmpty()) Text(submitted, color = SelfUIThemeColors.colorMuted)
         }
     }
 }
@@ -104,7 +116,10 @@ internal fun ExtendedCoreFixture(fixture: PreviewFixture, stateId: String = "def
             }
         }
         PreviewFixture.PageHeader -> SelfUIPageHeader(
-            title = "工作区成员", subtitle = "WORKSPACE · 管理团队访问权限",
+            title = "团队与权限",
+            subtitle = "管理团队访问权限与发布配置",
+            eyebrow = "WORKSPACE",
+            onBack = { active = !active },
             actions = { SelfUIButton("邀请成员", { active = !active }, variant = SelfUIButtonVariant.PRIMARY) },
         )
         PreviewFixture.Toolbar -> SelfUIToolbar(
@@ -139,8 +154,15 @@ internal fun ExtendedCoreFixture(fixture: PreviewFixture, stateId: String = "def
         PreviewFixture.Table -> {
             SelfUITable(
                 caption = "资源状态示例",
-                columns = listOf(SelfUITableColumn("name", "名称", 140.dp), SelfUITableColumn("status", "状态", 110.dp)),
-                rows = listOf(SelfUITableRow(mapOf("name" to "主节点", "status" to "正常"))),
+                columns = listOf(
+                    SelfUITableColumn("name", "名称", 110.dp),
+                    SelfUITableColumn("region", "说明", 140.dp),
+                    SelfUITableColumn("status", "状态", 90.dp),
+                ),
+                rows = listOf(
+                    SelfUITableRow(mapOf("name" to "主节点", "region" to "ap-southeast-1", "status" to "正常")),
+                    SelfUITableRow(mapOf("name" to "副本节点", "region" to "ap-northeast-1", "status" to "同步中")),
+                ),
             )
         }
         PreviewFixture.AuthDivider -> {
@@ -149,12 +171,7 @@ internal fun ExtendedCoreFixture(fixture: PreviewFixture, stateId: String = "def
             SelfUIButton("使用单点登录", { active = true })
         }
         PreviewFixture.PasswordInput -> {
-            if (active) {
-                SelfUITextField(text, update, label = "密码", description = "点击右侧按钮隐藏输入内容", keyboardOptions = editorOptions)
-            } else {
-                SelfUIPasswordInput(text, update, label = "密码")
-            }
-            SelfUIButton(if (active) "隐藏" else "显示", { active = !active })
+            SelfUIPasswordInput(text, update, label = "密码", initialVisible = active)
         }
         PreviewFixture.AuthProgress -> {
             SelfUIAuthProgress(step, 3, label = "正在连接身份服务 · 步骤 $step / 3")

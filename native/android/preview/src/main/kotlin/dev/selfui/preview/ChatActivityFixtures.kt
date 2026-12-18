@@ -61,13 +61,18 @@ internal fun ChatActivityFixture(fixture: PreviewFixture, stateId: String = "def
             var open by remember(stateId) { mutableStateOf(stateId == "artifact-open") }
             SelfUIButton(if (open) "关闭产物" else "打开产物", { open = !open })
             SelfUIChatWorkspace(
-                modifier = Modifier.height(328.dp), artifactOpen = open,
+                modifier = Modifier.height(340.dp), artifactOpen = open,
                 artifact = {
                     SelfUIChatArtifactPanel(Modifier.height(174.dp), title = "发布摘要", actions = {
                         SelfUIButton("查看", { report = "已查看本地发布摘要。" })
                     }) { Text("预检通过，等待验收。") }
                 },
-            ) { SelfUIChatResponse("这是会话主区。打开产物后仍能查看这条回复。", timestamp = "10:43") }
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    dev.selfui.core.SelfUIChatHeader("发布说明评审", subtitle = "docs · main")
+                    SelfUIChatResponse("这是会话主区。打开产物后仍能查看这条回复。", timestamp = "10:43")
+                }
+            }
         }
         PreviewFixture.ChatHeaderActions -> {
             var find by remember { mutableStateOf(false) }

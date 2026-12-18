@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material3.CheckboxDefaults
@@ -51,7 +52,7 @@ public fun SelfUICheckboxField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = SelfUITokens.sizeTouchTarget)
+            .heightIn(min = 32.dp)
             .triStateToggleable(
                 state = state,
                 enabled = enabled,
@@ -60,7 +61,8 @@ public fun SelfUICheckboxField(
             )
             .semantics(mergeDescendants = true) {
                 if (indeterminate) stateDescription = "部分选中"
-            },
+            }
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TriStateCheckbox(

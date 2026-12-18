@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.selfui.core.*
 import dev.selfui.core.generated.SelfUISurfaceTone
 import dev.selfui.core.generated.SelfUITone
@@ -71,11 +72,24 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
             ),
             { choice = it },
         )
-        PreviewFixture.DataTable -> SelfUIDataTable(listOf(SelfUITableColumn("name", "文档")), documents.map { SelfUITableRow(mapOf("name" to it.title)) })
+        PreviewFixture.DataTable -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("工作区文档", color = SelfUIThemeColors.colorMuted, fontSize = dev.selfui.core.generated.SelfUITokens.fontSmall)
+            SelfUIDataTable(
+                listOf(
+                    SelfUITableColumn("name", "文档", 110.dp),
+                    SelfUITableColumn("version", "版本", 80.dp),
+                    SelfUITableColumn("status", "状态", 80.dp),
+                ),
+                listOf(
+                    SelfUITableRow(mapOf("name" to "发布清单", "version" to "v2.4", "status" to "正常")),
+                    SelfUITableRow(mapOf("name" to "组件指南", "version" to "v2.4", "status" to "正常")),
+                ),
+            )
+        }
         PreviewFixture.Disclosure -> SelfUIDisclosure("发布说明", initiallyExpanded = (stateId == "expanded")) { Text("这次更新保留了草稿。") }
         // A relayed click must never open another application's windows or read any host documents.
-        PreviewFixture.FileDropzone -> { SelfUIFileDropzone({}, title = "拖入本地文档", enabled = false); Text(files.joinToString("、") { it.name }) }
-        PreviewFixture.FilePicker -> { SelfUIFilePicker({}, label = "选择文档", enabled = false); Text(files.joinToString("、") { it.name }) }
+        PreviewFixture.FileDropzone -> { SelfUIFileDropzone({}, title = "拖入本地文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
+        PreviewFixture.FilePicker -> { SelfUIFilePicker({}, label = "选择文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
         PreviewFixture.GradientText -> SelfUIGradientText("工作区指南")
         PreviewFixture.Icon -> SelfUIIcon(contentDescription = "收藏") { Text("★") }
         PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "蓝色圆形封面", images = listOf(SampleCover)) }
@@ -128,7 +142,15 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
             }
         }
         PreviewFixture.AppShellAccountPanel -> SelfUIAppShellAccountPanel(SelfUIShellAccount("演示访客", "本地工作区"))
-        PreviewFixture.DataWorkspace -> SelfUIDataWorkspace(header = { Text("工作区文档") }) { SelfUIRecordList(documents, selectedId = choice, onSelect = { choice = it.id }) }
+        PreviewFixture.DataWorkspace -> SelfUIDataWorkspace(
+            header = {
+                SelfUIPageHeader(
+                    title = "工作区文档",
+                    subtitle = "共享规范与发布说明示例",
+                    actions = { SelfUIBadge("2 项记录", tone = SelfUITone.INFO) },
+                )
+            },
+        ) { SelfUIRecordList(documents, selectedId = choice, onSelect = { choice = it.id }) }
         PreviewFixture.FormGrid -> SelfUIFormGrid {
             SelfUITextField(text, { text = it }, "名称", keyboardOptions = editorOptions)
             SelfUITextField("", {}, "说明", keyboardOptions = editorOptions)
@@ -137,10 +159,36 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.MetadataSummary -> SelfUIMetadataSummary(listOf(SelfUIKeyValueItem("版本", "2.4"), SelfUIKeyValueItem("状态", "就绪")))
         PreviewFixture.RecordList -> SelfUIRecordList(documents, selectedId = choice, onSelect = { choice = it.id })
         PreviewFixture.RecordRow -> SelfUIRecordRow(documents.first(), selected = active, onSelect = { active = !active })
-        PreviewFixture.ResourceBrowserLayout -> SelfUIResourceBrowserLayout(list = { SelfUIRecordList(documents, onSelect = { text = it.title }) }, detail = { Text(text.ifEmpty { "选择文档以查看详情" }) })
+        PreviewFixture.ResourceBrowserLayout -> SelfUIResourceBrowserLayout(
+            list = { SelfUIRecordList(documents, onSelect = { text = it.title }) },
+            detail = {
+                SelfUIResourcePreview(text.ifEmpty { "设计令牌规范" }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("版本 2.4 · 含字体、间距与组件边界约定。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
+                        SelfUIMetadataSummary(listOf(
+                            SelfUIKeyValueItem("路径", "docs/tokens.md"),
+                            SelfUIKeyValueItem("状态", "已发布"),
+                            SelfUIKeyValueItem("大小", "14 KB"),
+                        ))
+                    }
+                }
+            },
+        )
         PreviewFixture.ResourceIcon -> SelfUIResourceIcon("文档")
         PreviewFixture.ResourcePreview -> SelfUIResourcePreview("发布清单") { Text("版本 2.4 · 文档就绪") }
-        PreviewFixture.ResourceWorkspace -> SelfUIResourceWorkspace(preview = { Text(text.ifEmpty { "组件指南" }) }) { SelfUIRecordList(documents, onSelect = { text = it.title }) }
+        PreviewFixture.ResourceWorkspace -> SelfUIResourceWorkspace(
+            preview = {
+                SelfUIResourcePreview(text.ifEmpty { "组件指南" }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("涵盖表单控件、对话框与多端原语边界。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
+                        SelfUIMetadataSummary(listOf(
+                            SelfUIKeyValueItem("文档", "components.md"),
+                            SelfUIKeyValueItem("版本", "2.4"),
+                        ))
+                    }
+                }
+            },
+        ) { SelfUIRecordList(documents, onSelect = { text = it.title }) }
         PreviewFixture.AuthLoadingScreen -> SelfUIAuthLoadingScreen(Modifier.height(200.dp), "正在验证演示账户…")
         PreviewFixture.ChatActivityIcon -> SelfUIChatActivityIcon(active = true)
         PreviewFixture.ChatComposerPlanButton -> SelfUIChatComposerPlanButton(active, { active = it })

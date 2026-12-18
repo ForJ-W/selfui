@@ -70,6 +70,7 @@ internal sealed class ShowcaseWindow
                 new RowDefinition { Height = new GridLength(1, GridUnitType.Star) },
             },
         };
+        this.sidebar = sidebar;
         var brand = new TextBlock
         {
             Text = "SelfUI · WinUI 3 Showcase",
@@ -161,11 +162,19 @@ internal sealed class ShowcaseWindow
         }
     }
 
+    private Grid? sidebar;
     private void RenderScene()
     {
         var scene = new PreviewScene(selectedFixture, darkTheme);
-        headerTitle.Text = $"{selectedFixture} · {(darkTheme ? "深色" : "浅色")} ({PreviewScene.Width}×{PreviewScene.Height})";
+        var (w, h) = PreviewScene.SizeFor(selectedFixture);
+        headerTitle.Text = $"{selectedFixture} · {(darkTheme ? "深色" : "浅色")} ({w}×{h})";
         stageHost.RequestedTheme = darkTheme ? ElementTheme.Dark : ElementTheme.Light;
+        stageHost.BorderBrush = SelfUITheme.Current.Colors.LineBrush;
+        if (sidebar is not null)
+        {
+            sidebar.Background = SelfUITheme.Current.Colors.SurfaceBrush;
+            sidebar.BorderBrush = SelfUITheme.Current.Colors.LineBrush;
+        }
         stageHost.Child = scene.Root;
     }
 }

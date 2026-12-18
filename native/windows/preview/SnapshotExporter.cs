@@ -17,19 +17,13 @@ internal static class SnapshotExporter
         "account-settings",
         "chat",
         "app-shell",
-        "auth-layout",
-        "chat-workspace",
-        "data-workspace",
-        "resource-workspace",
-        "resource-browser-layout",
-        "dialog",
-        "confirm-dialog",
-        "form-dialog",
-        "secret-dialog",
-        "account-password-dialog",
-        "account-oauth-dialog",
-        "chat-project-dialog",
-        "scroll-area",
+    ];
+
+    private static readonly HashSet<string> SpinnerWaitFixtures =
+    [
+        "spinner",
+        "page-loading",
+        "auth-loading-screen",
     ];
 
     internal static async Task RunAsync(
@@ -64,13 +58,7 @@ internal static class SnapshotExporter
 
         foreach (var fixture in selectedFixtures)
         {
-            var (sceneWidth, sceneHeight) = PreviewScene.SizeFor(fixture);
-            if (host.Width != sceneWidth || host.Height != sceneHeight)
-            {
-                host.Width = sceneWidth;
-                host.Height = sceneHeight;
-                window.AppWindow.ResizeClient(new SizeInt32(sceneWidth, sceneHeight));
-            }
+            var (baseWidth, baseHeight) = PreviewScene.SizeFor(fixture);
             var states = SnapshotStates.StatesFor(fixture);
             var multiState = states.Length > 1;
             var variants = new List<object>();
@@ -79,15 +67,24 @@ internal static class SnapshotExporter
                 var dark = theme == "dark";
                 foreach (var state in states)
                 {
-                    var scene = new PreviewScene(fixture, dark, state.Id);
+                    var isModalOverlay = !FullHeightFixtures.Contains(fixture) && SnapshotStates.IsOverlayFullHeight(fixture, state.Id);
+                    var sceneWidth = baseWidth;
+                    var sceneHeight = isModalOverlay ? 580 : baseHeight;
+                    if (host.Width != sceneWidth || host.Height != sceneHeight)
+                    {
+                        host.Width = sceneWidth;
+                        host.Height = sceneHeight;
+                        window.AppWindow.ResizeClient(new SizeInt32(sceneWidth, sceneHeight));
+                    }
+                    var scene = new PreviewScene(fixture, dark, state.Id, sceneWidth, sceneHeight);
                     host.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
                     host.Child = scene.Root;
                     host.UpdateLayout();
-                    await Task.Delay(50);
+                    await Task.Delay(SpinnerWaitFixtures.Contains(fixture) ? 350 : 60);
 
                     await scene.PrepareSnapshotStateAsync();
                     host.UpdateLayout();
-                    await Task.Delay(50);
+                    await Task.Delay(60);
 
                     var pixels = await scene.CaptureAsync(frame, overlay);
                     if (IsUniformFrame(pixels))
@@ -101,7 +98,8 @@ internal static class SnapshotExporter
                     host.UpdateLayout();
                     await Task.Delay(50);
 
-                    var cropHeight = (FullHeightFixtures.Contains(fixture) || state.FullHeight || SnapshotStates.IsOverlayFullHeight(fixture, state.Id))
+                    var keepFullHeight = FullHeightFixtures.Contains(fixture) || isModalOverlay;
+                    var cropHeight = keepFullHeight
                         ? sceneHeight
                         : MeasureContentHeight(pixels, sceneWidth, sceneHeight);
                     var cropped = cropHeight == sceneHeight

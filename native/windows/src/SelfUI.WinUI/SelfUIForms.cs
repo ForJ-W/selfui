@@ -1,3 +1,4 @@
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -21,9 +22,16 @@ public sealed class SelfUIField : SelfUIBaseControl
 
     protected override void Build()
     {
-        Root.Children.Add(MakeText(Required ? $"{Label} *" : Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
+        if (!string.IsNullOrWhiteSpace(Label))
+        {
+            Root.Children.Add(MakeText(Required ? $"{Label} *" : Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        }
+        if (Child is TextBox textBox)
+        {
+            SelfUIControlStyles.StyleTextBox(textBox, Theme, SelfUIControlSize.Default, !string.IsNullOrWhiteSpace(Error), textBox.IsReadOnly);
+        }
         if (Child is not null) Root.Children.Add(Child);
-        var helper = Error ?? Hint;
+        var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Hint;
         if (!string.IsNullOrWhiteSpace(helper))
         {
             Root.Children.Add(MakeText(helper, SelfUITokens.FontSmall, SelfUITokens.WeightUi, string.IsNullOrWhiteSpace(Error) ? Theme.Colors.MutedBrush : Theme.Colors.DangerBrush));
@@ -46,11 +54,12 @@ public sealed class SelfUIInput : SelfUIBaseControl
     public string Value { get => input.Text; set { synchronizing = true; input.Text = value; synchronizing = false; } }
     public string PlaceholderText { get => input.PlaceholderText; set => input.PlaceholderText = value; }
     public SelfUIControlSize Size { get; set; } = SelfUIControlSize.Default;
-    public bool IsReadOnly { get => input.IsReadOnly; set => input.IsReadOnly = value; }
-    public bool IsEnabledValue { get => input.IsEnabled; set => input.IsEnabled = value; }
+    public bool IsReadOnly { get => input.IsReadOnly; set { input.IsReadOnly = value; SelfUIControlStyles.StyleTextBox(input, Theme, Size, false, value); } }
+    public bool IsEnabledValue { get => input.IsEnabled; set { input.IsEnabled = value; SelfUIControlStyles.StyleTextBox(input, Theme, Size, false, input.IsReadOnly); } }
 
     protected override void Build()
     {
+        SelfUIControlStyles.StyleTextBox(input, Theme, Size, false, input.IsReadOnly);
         if (!Root.Children.Contains(input)) Root.Children.Add(input);
     }
 }
@@ -58,7 +67,7 @@ public sealed class SelfUIInput : SelfUIBaseControl
 /// <summary>Native checkbox with optional visible label.</summary>
 public sealed class SelfUICheckbox : SelfUIBaseControl
 {
-    private readonly CheckBox check = new() { MinHeight = SelfUITokens.SizeTouchTarget };
+    private readonly CheckBox check = new() { MinHeight = 32 };
     public SelfUICheckbox()
     {
         check.Checked += (_, _) => CheckedChanged?.Invoke(this, EventArgs.Empty);
@@ -69,8 +78,12 @@ public sealed class SelfUICheckbox : SelfUIBaseControl
     public bool Checked { get => check.IsChecked == true; set => check.IsChecked = value; }
     public bool IsIndeterminate { get => check.IsChecked is null; set { check.IsThreeState = value; if (value) check.IsChecked = null; } }
     public string Label { get => check.Content?.ToString() ?? string.Empty; set => check.Content = value; }
-    public bool IsEnabledValue { get => check.IsEnabled; set => check.IsEnabled = value; }
-    protected override void Build() { if (!Root.Children.Contains(check)) Root.Children.Add(check); }
+    public bool IsEnabledValue { get => check.IsEnabled; set { check.IsEnabled = value; SelfUIControlStyles.StyleCheckBox(check, Theme); } }
+    protected override void Build()
+    {
+        SelfUIControlStyles.StyleCheckBox(check, Theme);
+        if (!Root.Children.Contains(check)) Root.Children.Add(check);
+    }
 }
 
 /// <summary>Native multi-select checkbox group.</summary>
@@ -86,7 +99,7 @@ public sealed class SelfUICheckboxGroup : SelfUIBaseControl
 
     protected override void Build()
     {
-        Root.Children.Add(MakeText(Label, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
         if (!string.IsNullOrWhiteSpace(Description)) Root.Children.Add(MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         foreach (var option in Options)
         {
@@ -96,12 +109,17 @@ public sealed class SelfUICheckboxGroup : SelfUIBaseControl
                 Content = option.Label,
                 IsChecked = SelectedValues.Contains(option.Value),
                 IsEnabled = !option.Disabled,
-                MinHeight = SelfUITokens.SizeTouchTarget,
             };
+            SelfUIControlStyles.StyleCheckBox(checkbox, Theme);
             checkbox.Checked += (_, _) => Toggle(option.Value, true);
             checkbox.Unchecked += (_, _) => Toggle(option.Value, false);
             row.Children.Add(checkbox);
-            if (!string.IsNullOrWhiteSpace(option.Description)) row.Children.Add(MakeText(option.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            if (!string.IsNullOrWhiteSpace(option.Description))
+            {
+                var desc = MakeText(option.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+                desc.Margin = new Thickness(28, 0, 0, 0);
+                row.Children.Add(desc);
+            }
             Root.Children.Add(row);
         }
         if (!string.IsNullOrWhiteSpace(Error)) Root.Children.Add(MakeText(Error, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.DangerBrush));
@@ -128,21 +146,28 @@ public sealed class SelfUIRadioGroup : SelfUIBaseControl
 
     protected override void Build()
     {
-        Root.Children.Add(MakeText(Label, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
         if (!string.IsNullOrWhiteSpace(Description)) Root.Children.Add(MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         foreach (var option in Options)
         {
+            var row = new StackPanel { Spacing = 1 };
             var radio = new RadioButton
             {
                 Content = option.Label,
                 GroupName = groupName,
                 IsChecked = option.Value == SelectedValue,
                 IsEnabled = !option.Disabled,
-                MinHeight = SelfUITokens.SizeTouchTarget,
             };
+            SelfUIControlStyles.StyleRadioButton(radio, Theme);
             radio.Checked += (_, _) => { SelectedValue = option.Value; SelectionChanged?.Invoke(this, EventArgs.Empty); };
-            Root.Children.Add(radio);
-            if (!string.IsNullOrWhiteSpace(option.Description)) Root.Children.Add(MakeText(option.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            row.Children.Add(radio);
+            if (!string.IsNullOrWhiteSpace(option.Description))
+            {
+                var desc = MakeText(option.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+                desc.Margin = new Thickness(28, 0, 0, 0);
+                row.Children.Add(desc);
+            }
+            Root.Children.Add(row);
         }
         if (!string.IsNullOrWhiteSpace(Error)) Root.Children.Add(MakeText(Error, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.DangerBrush));
     }
@@ -152,9 +177,14 @@ public sealed class SelfUIRadioGroup : SelfUIBaseControl
 public sealed class SelfUISlider : SelfUIBaseControl
 {
     private readonly Slider slider = new() { Minimum = 0, Maximum = 100, StepFrequency = 1 };
+    private TextBlock? readout;
     public SelfUISlider()
     {
-        slider.ValueChanged += (_, _) => ValueChanged?.Invoke(this, EventArgs.Empty);
+        slider.ValueChanged += (_, _) =>
+        {
+            if (readout is not null) readout.Text = $"{slider.Value:0}";
+            ValueChanged?.Invoke(this, EventArgs.Empty);
+        };
         Build();
     }
     public event EventHandler? ValueChanged;
@@ -165,8 +195,16 @@ public sealed class SelfUISlider : SelfUIBaseControl
     public string? Label { get; set; }
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        if (!Root.Children.Contains(slider)) Root.Children.Add(slider);
+        SelfUIControlStyles.StyleSlider(slider, Theme);
+        var header = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.Children.Add(MakeText(Label ?? string.Empty, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.InkBrush));
+        readout = MakeText($"{slider.Value:0}", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+        Grid.SetColumn(readout, 1);
+        header.Children.Add(readout);
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(header);
+        Root.Children.Add(slider);
     }
 }
 
@@ -192,7 +230,8 @@ public sealed class SelfUINumberField : SelfUIBaseControl
     public SelfUIControlSize Size { get; set; } = SelfUIControlSize.Default;
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        SelfUIControlStyles.StyleTextBox(input, Theme, Size);
         if (!Root.Children.Contains(input)) Root.Children.Add(input);
     }
 }
@@ -200,7 +239,7 @@ public sealed class SelfUINumberField : SelfUIBaseControl
 /// <summary>Native search field.</summary>
 public sealed class SelfUISearchField : SelfUIBaseControl
 {
-    private readonly AutoSuggestBox input = new() { QueryIcon = new SymbolIcon(Symbol.Find), MinHeight = SelfUITokens.SizeTouchTarget };
+    private readonly AutoSuggestBox input = new() { QueryIcon = new SymbolIcon(Symbol.Find), MinHeight = SelfUITokens.SizeControlDefault };
     public SelfUISearchField()
     {
         input.TextChanged += (_, args) => { if (args.Reason == AutoSuggestionBoxTextChangeReason.UserInput) ValueChanged?.Invoke(this, EventArgs.Empty); };
@@ -209,13 +248,17 @@ public sealed class SelfUISearchField : SelfUIBaseControl
     public event EventHandler? ValueChanged;
     public string Value { get => input.Text; set => input.Text = value; }
     public string PlaceholderText { get => input.PlaceholderText; set => input.PlaceholderText = value; }
-    protected override void Build() { if (!Root.Children.Contains(input)) Root.Children.Add(input); }
+    protected override void Build()
+    {
+        SelfUIControlStyles.StyleAutoSuggestBox(input, Theme);
+        if (!Root.Children.Contains(input)) Root.Children.Add(input);
+    }
 }
 
 /// <summary>Native multiline text area.</summary>
 public sealed class SelfUITextarea : SelfUIBaseControl
 {
-    private readonly TextBox input = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 112 };
+    private readonly TextBox input = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 104 };
     public SelfUITextarea()
     {
         input.TextChanged += (_, _) => ValueChanged?.Invoke(this, EventArgs.Empty);
@@ -225,10 +268,12 @@ public sealed class SelfUITextarea : SelfUIBaseControl
     public string Value { get => input.Text; set => input.Text = value; }
     public string? Label { get; set; }
     public string PlaceholderText { get => input.PlaceholderText; set => input.PlaceholderText = value; }
-    public bool IsReadOnly { get => input.IsReadOnly; set => input.IsReadOnly = value; }
+    public bool IsReadOnly { get => input.IsReadOnly; set { input.IsReadOnly = value; SelfUIControlStyles.StyleTextBox(input, Theme, SelfUIControlSize.Default, false, value); } }
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        SelfUIControlStyles.StyleTextBox(input, Theme, SelfUIControlSize.Default, false, input.IsReadOnly);
+        input.MinHeight = 104;
         if (!Root.Children.Contains(input)) Root.Children.Add(input);
     }
 }
@@ -241,7 +286,7 @@ public sealed class SelfUICodeEditor : SelfUIBaseControl
         AcceptsReturn = true,
         TextWrapping = TextWrapping.NoWrap,
         FontFamily = new FontFamily("Consolas"),
-        MinHeight = 260,
+        MinHeight = 200,
     };
     public SelfUICodeEditor()
     {
@@ -250,7 +295,13 @@ public sealed class SelfUICodeEditor : SelfUIBaseControl
     }
     public event EventHandler? ValueChanged;
     public string Value { get => input.Text; set => input.Text = value; }
-    protected override void Build() { if (!Root.Children.Contains(input)) Root.Children.Add(input); }
+    protected override void Build()
+    {
+        SelfUIControlStyles.StyleTextBox(input, Theme);
+        input.FontFamily = new FontFamily("Consolas");
+        input.MinHeight = 200;
+        if (!Root.Children.Contains(input)) Root.Children.Add(input);
+    }
 }
 
 /// <summary>Native token entry with removable chips.</summary>
@@ -265,20 +316,30 @@ public sealed class SelfUITagInput : SelfUIBaseControl
 
     protected override void Build()
     {
-        Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
-        var tags = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        foreach (var value in Values.ToArray())
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        var box = new StackPanel { Spacing = 8 };
+        if (Values.Count > 0)
         {
-            var tag = new SelfUITag { Text = value, CanRemove = true };
-            tag.Removed += (_, _) => { Values.Remove(value); ValuesChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
-            tags.Children.Add(tag);
+            var tags = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
+            foreach (var value in Values.ToArray())
+            {
+                var tag = new SelfUITag { Text = value, CanRemove = true };
+                tag.Removed += (_, _) => { Values.Remove(value); ValuesChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
+                tags.Children.Add(tag);
+            }
+            box.Children.Add(tags);
         }
-        Root.Children.Add(tags);
         var row = new Grid { ColumnSpacing = SelfUITokens.SpaceXs };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var input = new TextBox { PlaceholderText = PlaceholderText, IsEnabled = Maximum is null || Values.Count < Maximum };
-        var add = new Button { Content = "添加", MinHeight = SelfUITokens.SizeTouchTarget };
+        var input = new TextBox
+        {
+            PlaceholderText = PlaceholderText,
+            IsEnabled = Maximum is null || Values.Count < Maximum,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        SelfUIControlStyles.StyleTextBox(input, Theme);
+        var add = new SelfUIButton { Text = "添加", Variant = SelfUIButtonVariant.Secondary, Size = SelfUIControlSize.Default };
         void AddValue()
         {
             var value = input.Text.Trim();
@@ -288,34 +349,68 @@ public sealed class SelfUITagInput : SelfUIBaseControl
             Refresh();
         }
         input.KeyDown += (_, args) => { if (args.Key == Windows.System.VirtualKey.Enter) { AddValue(); args.Handled = true; } };
-        add.Click += (_, _) => AddValue();
+        add.Clicked += (_, _) => AddValue();
         row.Children.Add(input);
         Grid.SetColumn(add, 1);
         row.Children.Add(add);
-        Root.Children.Add(row);
+        box.Children.Add(row);
+        Root.Children.Add(box);
     }
 }
 
 /// <summary>Native autocomplete backed by AutoSuggestBox.</summary>
 public sealed class SelfUIAutocomplete : SelfUIBaseControl
 {
-    private readonly AutoSuggestBox input = new() { MinHeight = SelfUITokens.SizeTouchTarget };
+    private readonly AutoSuggestBox input = new() { MinHeight = SelfUITokens.SizeControlDefault };
     public SelfUIAutocomplete()
     {
-        input.TextChanged += (_, _) => ValueChanged?.Invoke(this, EventArgs.Empty);
-        input.SuggestionChosen += (_, args) => { if (args.SelectedItem is string value) { input.Text = value; OptionSelected?.Invoke(this, value); } };
+        input.TextChanged += (_, _) =>
+        {
+            RefreshSuggestions();
+            ValueChanged?.Invoke(this, EventArgs.Empty);
+        };
+        input.SuggestionChosen += (_, args) =>
+        {
+            if (args.SelectedItem is string label)
+            {
+                var match = Options.FirstOrDefault(o => o.Label == label || o.Value == label);
+                input.Text = label;
+                OptionSelected?.Invoke(this, match?.Value ?? label);
+            }
+        };
         Build();
     }
     public event EventHandler? ValueChanged;
     public event EventHandler<string>? OptionSelected;
-    public string Value { get => input.Text; set => input.Text = value; }
+    public string Value
+    {
+        get => input.Text;
+        set
+        {
+            input.Text = value;
+            RefreshSuggestions();
+        }
+    }
     public string? Label { get; set; }
     public string? PlaceholderText { get => input.PlaceholderText; set => input.PlaceholderText = value; }
     public IList<SelfUIAutocompleteOption> Options { get; } = new List<SelfUIAutocompleteOption>();
+
+    private void RefreshSuggestions()
+    {
+        var query = input.Text?.Trim() ?? string.Empty;
+        input.ItemsSource = Options
+            .Where(option => !option.Disabled && (query.Length == 0 ||
+                option.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                option.Value.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            .Select(option => option.Label)
+            .ToList();
+    }
+
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
-        input.ItemsSource = Options.Where(option => !option.Disabled).Select(option => option.Value).ToList();
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        SelfUIControlStyles.StyleAutoSuggestBox(input, Theme);
+        RefreshSuggestions();
         if (!Root.Children.Contains(input)) Root.Children.Add(input);
     }
 }
@@ -330,18 +425,18 @@ public sealed class SelfUISelectedFiles : SelfUIBaseControl
     {
         foreach (var (file, index) in Files.Select((value, index) => (value, index)))
         {
-            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = SelfUITokens.SizeTouchTarget };
+            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var copy = new StackPanel { Spacing = 2 };
-            copy.Children.Add(MakeText(file.Name, SelfUITokens.FontUi));
+            var copy = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            copy.Children.Add(MakeText(file.Name, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
             copy.Children.Add(MakeText($"{Math.Max(1, file.SizeBytes / 1024)} KB", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-            var remove = new Button { Content = "移除", MinHeight = 36 };
-            remove.Click += (_, _) => RemoveRequested?.Invoke(this, index);
+            var remove = new SelfUIButton { Text = "移除", Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+            remove.Clicked += (_, _) => RemoveRequested?.Invoke(this, index);
             Grid.SetColumn(remove, 1);
             row.Children.Add(copy);
             row.Children.Add(remove);
-            Root.Children.Add(row);
+            Root.Children.Add(MakePanel(row, Theme.Colors.SurfaceBrush, new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceSm, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm), SelfUITokens.RadiusControl));
         }
     }
 }
@@ -363,8 +458,8 @@ public sealed class SelfUIFilePicker : SelfUIBaseControl
 
     protected override void Build()
     {
-        var button = new Button { Content = Label, MinHeight = SelfUITokens.SizeTouchTarget };
-        button.Click += (_, _) => PickerRequested?.Invoke(this, EventArgs.Empty);
+        var button = new SelfUIButton { Text = Label, Variant = SelfUIButtonVariant.Secondary, HorizontalAlignment = HorizontalAlignment.Left };
+        button.Clicked += (_, _) => PickerRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
     }
 }
@@ -378,18 +473,27 @@ public sealed class SelfUIFileDropzone : SelfUIBaseControl
     public event EventHandler<IReadOnlyList<StorageFile>>? FilesDropped;
     protected override void Build()
     {
+        var title = MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        title.TextAlignment = TextAlignment.Center;
+        var description = MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+        description.HorizontalAlignment = HorizontalAlignment.Center;
+        description.TextAlignment = TextAlignment.Center;
+        var icon = new FontIcon { Glyph = "\uE896", FontSize = 20, Foreground = Theme.Colors.MutedBrush, HorizontalAlignment = HorizontalAlignment.Center };
         var border = new Border
         {
             MinHeight = 132,
             Background = Theme.Colors.SurfaceSoftBrush,
             BorderBrush = Theme.Colors.LineStrongBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+            CornerRadius = new CornerRadius(SelfUITokens.RadiusPanel),
             Padding = new Thickness(SelfUITokens.SpaceXl),
             Child = new StackPanel
             {
-                Spacing = SelfUITokens.SpaceXs,
-                Children = { MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel), MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush) },
+                Spacing = 6,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { icon, title, description },
             },
         };
         border.AllowDrop = true;
@@ -414,24 +518,52 @@ public sealed class SelfUIColorSwatchGroup : SelfUIBaseControl
     public event EventHandler? SelectionChanged;
     protected override void Build()
     {
-        Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
+        Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel, Theme.Colors.InkBrush));
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceMd };
         foreach (var option in Options)
         {
+            var selected = option.Value == SelectedValue;
+            var swatch = new Grid
+            {
+                Width = 30,
+                Height = 30,
+                CornerRadius = new CornerRadius(15),
+                Background = new SolidColorBrush(option.Color),
+            };
+            if (selected)
+            {
+                swatch.Children.Add(new FontIcon
+                {
+                    Glyph = "\uE73E",
+                    FontSize = 13,
+                    Foreground = SelfUITheme.Brush(Colors.White),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
             var button = new Button
             {
-                Width = SelfUITokens.SizeTouchTarget,
-                Height = SelfUITokens.SizeTouchTarget,
-                Padding = new Thickness(2),
-                Background = null,
-                BorderThickness = new Thickness(option.Value == SelectedValue ? 3 : 1),
-                BorderBrush = option.Value == SelectedValue ? Theme.Colors.InkBrush : Theme.Colors.LineBrush,
+                Width = 40,
+                Height = 40,
+                Padding = new Thickness(3),
+                CornerRadius = new CornerRadius(20),
+                Background = new SolidColorBrush(Colors.Transparent),
+                BorderThickness = new Thickness(selected ? 2 : 1),
+                BorderBrush = selected ? Theme.Colors.InkBrush : Theme.Colors.LineBrush,
                 IsEnabled = !option.Disabled,
-                Content = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(option.Color) },
+                Content = swatch,
             };
+            button.Resources["ButtonBackground"] = new SolidColorBrush(Colors.Transparent);
+            button.Resources["ButtonBackgroundPointerOver"] = Theme.Colors.SurfaceSoftBrush;
+            button.Resources["ButtonBackgroundPressed"] = Theme.Colors.SurfaceSoftBrush;
             AutomationProperties.SetName(button, option.Label);
             button.Click += (_, _) => { SelectedValue = option.Value; SelectionChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
-            row.Children.Add(button);
+            var item = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center };
+            item.Children.Add(button);
+            var text = MakeText(option.Label, SelfUITokens.FontSmall, selected ? SelfUITokens.WeightLabel : SelfUITokens.WeightUi, selected ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush);
+            text.HorizontalAlignment = HorizontalAlignment.Center;
+            item.Children.Add(text);
+            row.Children.Add(item);
         }
         Root.Children.Add(row);
     }
@@ -445,8 +577,8 @@ public sealed class SelfUIThemeModeButton : SelfUIBaseControl
     public event EventHandler? ToggleRequested;
     protected override void Build()
     {
-        var button = new Button { Content = Dark ? "浅色模式" : "深色模式", MinHeight = SelfUITokens.SizeTouchTarget };
-        button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
+        var button = new SelfUIButton { Text = Dark ? "浅色模式" : "深色模式", Variant = SelfUIButtonVariant.Secondary, HorizontalAlignment = HorizontalAlignment.Left };
+        button.Clicked += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
     }
 }
@@ -454,7 +586,7 @@ public sealed class SelfUIThemeModeButton : SelfUIBaseControl
 /// <summary>Native calendar date field.</summary>
 public sealed class SelfUIDateField : SelfUIBaseControl
 {
-    private readonly CalendarDatePicker picker = new() { MinHeight = SelfUITokens.SizeTouchTarget };
+    private readonly CalendarDatePicker picker = new() { MinHeight = SelfUITokens.SizeControlDefault, HorizontalAlignment = HorizontalAlignment.Stretch };
     public SelfUIDateField()
     {
         picker.DateChanged += (_, _) => { ValueChanged?.Invoke(this, EventArgs.Empty); };
@@ -465,7 +597,8 @@ public sealed class SelfUIDateField : SelfUIBaseControl
     public DateTimeOffset? Value { get => picker.Date; set => picker.Date = value; }
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        SelfUIControlStyles.StyleCalendarDatePicker(picker, Theme);
         if (!Root.Children.Contains(picker)) Root.Children.Add(picker);
     }
 }

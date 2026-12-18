@@ -1,6 +1,8 @@
 package dev.selfui.core
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,10 +15,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,9 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUISurfacePadding
@@ -45,19 +41,7 @@ public data class SelfUISelectOption(
     public val disabled: Boolean = false,
 )
 
-private fun SelfUIControlSize.selectFontSize(): TextUnit = when (this) {
-    SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
-    SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
-    SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
-}
-
-private fun SelfUIControlSize.selectHeight(): androidx.compose.ui.unit.Dp = when (this) {
-    SelfUIControlSize.SMALL -> SelfUITokens.sizeControlSmall
-    SelfUIControlSize.DEFAULT -> SelfUITokens.sizeControlDefault
-    SelfUIControlSize.LARGE -> SelfUITokens.sizeControlLarge
-}
-
-/** A native Material 3 exposed dropdown with SelfUI labels and validation. */
+/** A native exposed dropdown with SelfUI metrics, labels, and validation. */
 @OptIn(ExperimentalMaterial3Api::class, SelfUIPreviewOnly::class)
 @Composable
 public fun SelfUISelect(
@@ -77,14 +61,27 @@ public fun SelfUISelect(
     val active = expanded && enabled
     val selected = options.firstOrNull { option -> option.value == value }
     val supportText = error ?: description
-    val shape = RoundedCornerShape(
-        if (size == SelfUIControlSize.SMALL) SelfUITokens.radiusSmall else SelfUITokens.radiusControl,
-    )
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val shape = size.inputShape()
+    val fontSize = size.inputFontSize()
+    val triggerBorder = when {
+        error != null -> SelfUIThemeColors.colorDanger
+        active -> SelfUIThemeColors.colorAccent
+        !enabled -> SelfUIThemeColors.colorLine
+        else -> SelfUIThemeColors.colorLineStrong
+    }
+    val triggerBg = if (enabled) SelfUIThemeColors.colorSurface else SelfUIThemeColors.colorSurfaceSoft
+    val horizontalPad = when (size) {
+        SelfUIControlSize.SMALL -> 10.dp
+        SelfUIControlSize.DEFAULT -> 12.dp
+        SelfUIControlSize.LARGE -> 14.dp
+    }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
             text = label,
+            modifier = Modifier.clickable(enabled = enabled) { expanded = !expanded },
             color = if (enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
-            fontSize = SelfUITokens.fontSmall,
+            fontSize = SelfUITokens.fontLabel,
             fontWeight = FontWeight(SelfUITokens.weightLabel),
         )
         ExposedDropdownMenuBox(
@@ -92,81 +89,62 @@ public fun SelfUISelect(
             onExpandedChange = { if (enabled) expanded = !expanded },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            OutlinedTextField(
-                value = selected?.label.orEmpty(),
-                onValueChange = {},
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
-                    .heightIn(min = size.selectHeight()),
-                enabled = enabled,
-                readOnly = true,
-                placeholder = { Text(placeholder) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = active) },
-                supportingText = supportText?.let { message ->
-                    {
-                        Text(
-                            text = message,
-                            modifier = Modifier.semantics {
-                                if (error != null) liveRegion = LiveRegionMode.Polite
-                            },
-                            color = if (error != null) {
-                                SelfUIThemeColors.colorDanger
-                            } else {
-                                SelfUIThemeColors.colorMuted
-                            },
-                            fontSize = SelfUITokens.fontSmall,
-                        )
-                    }
-                },
-                isError = error != null,
-                shape = shape,
-                textStyle = TextStyle(fontSize = size.selectFontSize()),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = SelfUIThemeColors.colorInk,
-                    unfocusedTextColor = SelfUIThemeColors.colorInk,
-                    disabledTextColor = SelfUIThemeColors.colorMuted,
-                    errorTextColor = SelfUIThemeColors.colorInk,
-                    focusedPlaceholderColor = SelfUIThemeColors.colorMuted,
-                    unfocusedPlaceholderColor = SelfUIThemeColors.colorMuted,
-                    focusedTrailingIconColor = SelfUIThemeColors.colorMuted,
-                    unfocusedTrailingIconColor = SelfUIThemeColors.colorMuted,
-                    focusedBorderColor = SelfUIThemeColors.colorAccent,
-                    unfocusedBorderColor = SelfUIThemeColors.colorLineStrong,
-                    disabledBorderColor = SelfUIThemeColors.colorLine,
-                    errorBorderColor = SelfUIThemeColors.colorDanger,
-                    focusedContainerColor = SelfUIThemeColors.colorSurface,
-                    unfocusedContainerColor = SelfUIThemeColors.colorSurface,
-                    disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
-                    cursorColor = SelfUIThemeColors.colorAccent,
-                    focusedLabelColor = SelfUIThemeColors.colorAccent,
-                    unfocusedLabelColor = SelfUIThemeColors.colorMuted,
-                    errorLabelColor = SelfUIThemeColors.colorDanger,
-                ),
-            )
+                    .heightIn(min = size.inputHeight())
+                    .clip(shape)
+                    .background(triggerBg)
+                    .border(SelfUITokens.borderWidth, triggerBorder, shape)
+                    .padding(horizontal = horizontalPad),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = selected?.label ?: placeholder,
+                    color = if (selected != null && enabled) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
+                    fontSize = fontSize,
+                    fontWeight = FontWeight(SelfUITokens.weightUi),
+                )
+                Text(
+                    text = if (active) "▴" else "▾",
+                    color = SelfUIThemeColors.colorMuted,
+                    fontSize = SelfUITokens.fontSmall,
+                )
+            }
             if (LocalSelfUIPreviewOverlay.current == null) {
                 ExposedDropdownMenu(
                     expanded = active,
                     onDismissRequest = { expanded = false },
+                    containerColor = SelfUIThemeColors.colorSurface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, SelfUIThemeColors.colorLine),
                 ) {
                     if (options.isEmpty()) {
                         DropdownMenuItem(
-                            text = { Text("暂无可选项") },
+                            text = { Text("暂无可选项", color = SelfUIThemeColors.colorMuted, fontSize = fontSize) },
                             onClick = {},
                             enabled = false,
                         )
                     }
                     options.forEach { option ->
+                        val isSelected = selected?.value == option.value
                         DropdownMenuItem(
                             text = {
-                                Column {
-                                    Text(text = option.label, fontSize = size.selectFontSize())
-                                    if (selected?.value == option.value) {
-                                        Text(
-                                            text = "已选择",
-                                            color = SelfUIThemeColors.colorMuted,
-                                            fontSize = SelfUITokens.fontSmall,
-                                        )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = option.label,
+                                        color = if (option.disabled) SelfUIThemeColors.colorMuted else if (isSelected) SelfUIThemeColors.colorAccentInk else SelfUIThemeColors.colorInk,
+                                        fontSize = fontSize,
+                                        fontWeight = FontWeight(if (isSelected) SelfUITokens.weightStrong else SelfUITokens.weightUi),
+                                    )
+                                    if (isSelected) {
+                                        Text("✓", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontSmall)
                                     }
                                 }
                             },
@@ -181,13 +159,12 @@ public fun SelfUISelect(
             }
         }
         if (LocalSelfUIPreviewOverlay.current != null && active) {
-            SelfUISurface(modifier = Modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED, padding = SelfUISurfacePadding.SMALL) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SelfUISurface(modifier = Modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED, padding = SelfUISurfacePadding.NONE) {
+                Column(modifier = Modifier.padding(5.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (options.isEmpty()) {
-                        Text("暂无可选项", color = SelfUIThemeColors.colorMuted, fontSize = size.selectFontSize(), modifier = Modifier.padding(8.dp))
+                        Text("暂无可选项", color = SelfUIThemeColors.colorMuted, fontSize = fontSize, modifier = Modifier.padding(10.dp))
                     } else {
-                        options.forEachIndexed { index, option ->
-                            if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                        options.forEach { option ->
                             val isSelected = selected?.value == option.value
                             Row(
                                 modifier = Modifier
@@ -198,15 +175,15 @@ public fun SelfUISelect(
                                         onValueChange(option.value)
                                         expanded = false
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    .padding(horizontal = 11.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
                                     text = option.label,
-                                    color = if (option.disabled) SelfUIThemeColors.colorMuted else SelfUIThemeColors.colorInk,
-                                    fontSize = size.selectFontSize(),
-                                    fontWeight = if (isSelected) FontWeight(SelfUITokens.weightStrong) else FontWeight(SelfUITokens.weightUi),
+                                    color = if (option.disabled) SelfUIThemeColors.colorMuted else if (isSelected) SelfUIThemeColors.colorAccentInk else SelfUIThemeColors.colorInk,
+                                    fontSize = fontSize,
+                                    fontWeight = FontWeight(if (isSelected) SelfUITokens.weightStrong else SelfUITokens.weightUi),
                                 )
                                 if (isSelected) {
                                     Text("✓", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontSmall)
@@ -216,6 +193,16 @@ public fun SelfUISelect(
                     }
                 }
             }
+        }
+        if (supportText != null) {
+            Text(
+                text = supportText,
+                modifier = Modifier.semantics {
+                    if (error != null) liveRegion = LiveRegionMode.Polite
+                },
+                color = if (error != null) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted,
+                fontSize = SelfUITokens.fontSmall,
+            )
         }
     }
 }

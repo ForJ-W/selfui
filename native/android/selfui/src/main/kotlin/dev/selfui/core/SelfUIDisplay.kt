@@ -13,8 +13,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,15 +28,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
@@ -58,7 +57,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.selfui.core.generated.SelfUIActivityStatus
+import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUISurfacePadding
 import dev.selfui.core.generated.SelfUISurfaceTone
@@ -319,7 +320,9 @@ public fun SelfUISurface(
             .border(1.dp, SelfUIThemeColors.colorLine, shape)
             .padding(padding.padding()),
     ) {
-        content()
+        CompositionLocalProvider(LocalContentColor provides SelfUIThemeColors.colorInk) {
+            content()
+        }
     }
 }
 
@@ -337,7 +340,7 @@ public fun SelfUICard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, shape, clip = false)
+            .shadow(1.dp, shape, clip = false)
             .clip(shape)
             .background(SelfUIThemeColors.colorSurface)
             .border(1.dp, SelfUIThemeColors.colorLine, shape),
@@ -381,7 +384,9 @@ public fun SelfUICard(
                         bottom = SelfUITokens.spaceLg,
                     ),
             ) {
-                content()
+                CompositionLocalProvider(LocalContentColor provides SelfUIThemeColors.colorInk) {
+                    content()
+                }
             }
             if (footer != null) {
                 HorizontalDivider(color = SelfUIThemeColors.colorLine)
@@ -403,6 +408,7 @@ public fun SelfUIPageHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    eyebrow: String? = null,
     onBack: (() -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
 ): Unit {
@@ -412,9 +418,23 @@ public fun SelfUIPageHeader(
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
     ) {
         if (onBack != null) {
-            TextButton(onClick = onBack) { Text("←", fontSize = SelfUITokens.fontHeading) }
+            SelfUIButton(
+                text = "←",
+                onClick = onBack,
+                variant = SelfUIButtonVariant.SECONDARY,
+                size = SelfUIControlSize.SMALL,
+                iconOnly = true,
+            )
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (eyebrow != null) {
+                Text(
+                    text = eyebrow,
+                    color = SelfUIThemeColors.colorMuted,
+                    fontSize = SelfUITokens.fontSmall,
+                    fontWeight = FontWeight(SelfUITokens.weightLabel),
+                )
+            }
             Text(
                 text = title,
                 color = SelfUIThemeColors.colorInk,
@@ -532,20 +552,36 @@ public fun SelfUIProgress(
     value: Float,
     modifier: Modifier = Modifier,
     label: String? = null,
+    valueText: String? = null,
+    tone: SelfUITone = SelfUITone.NEUTRAL,
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        if (label != null) {
+    val fraction = value.coerceIn(0f, 1f)
+    val fill = if (tone == SelfUITone.NEUTRAL) SelfUIThemeColors.colorAccent else tone.themedForeground()
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label != null || valueText != null) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
-                Text("${(value.coerceIn(0f, 1f) * 100).toInt()}%", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                Text(label.orEmpty(), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                Text(valueText ?: "${(fraction * 100).toInt()}%", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
             }
         }
-        LinearProgressIndicator(
-            progress = { value.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp)),
-            color = SelfUIThemeColors.colorAccent,
-            trackColor = SelfUIThemeColors.colorLine,
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(SelfUIThemeColors.colorSurfaceSoft)
+                .border(1.dp, SelfUIThemeColors.colorLine, CircleShape),
+        ) {
+            if (fraction > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(fill),
+                )
+            }
+        }
     }
 }
 
@@ -556,16 +592,29 @@ public fun SelfUIMeter(
     label: String? = null,
     tone: SelfUITone = SelfUITone.INFO,
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+    val fraction = value.coerceIn(0f, 1f)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null) {
-            Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
         }
-        LinearProgressIndicator(
-            progress = { value.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(999.dp)),
-            color = tone.themedForeground(),
-            trackColor = SelfUIThemeColors.colorLine,
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(CircleShape)
+                .background(SelfUIThemeColors.colorSurfaceSoft)
+                .border(1.dp, SelfUIThemeColors.colorLine, CircleShape),
+        ) {
+            if (fraction > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(tone.themedForeground()),
+                )
+            }
+        }
     }
 }
 
@@ -647,11 +696,21 @@ public fun SelfUIResultState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
     ) {
+        val badgeShape = RoundedCornerShape(12.dp)
+        val glyph = when (tone) {
+            SelfUITone.DANGER, SelfUITone.WARNING -> "!"
+            SelfUITone.SUCCESS -> "✓"
+            else -> "○"
+        }
         Box(
-            modifier = Modifier.size(52.dp).clip(CircleShape).background(tone.themedContainer()),
+            modifier = Modifier
+                .size(48.dp)
+                .clip(badgeShape)
+                .background(tone.themedContainer())
+                .border(1.dp, SelfUIThemeColors.colorLine, badgeShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text("●", color = tone.themedForeground(), fontSize = SelfUITokens.fontHeading)
+            Text(glyph, color = tone.themedForeground(), fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
         }
         Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
         if (description != null) {
@@ -683,7 +742,16 @@ public fun SelfUIErrorNotice(
         title = title,
         message = message,
         tone = SelfUITone.DANGER,
-        action = onRetry?.let { { OutlinedButton(onClick = it) { Text("重试") } } },
+        action = onRetry?.let {
+            {
+                SelfUIButton(
+                    text = "重试",
+                    onClick = it,
+                    variant = SelfUIButtonVariant.SECONDARY,
+                    size = SelfUIControlSize.SMALL,
+                )
+            }
+        },
     )
 }
 
@@ -713,9 +781,17 @@ public fun SelfUIStatistic(
     modifier: Modifier = Modifier,
     detail: String? = null,
 ): Unit {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-        Text(value, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+        Text(value, color = SelfUIThemeColors.colorInk, fontSize = 26.sp, fontWeight = FontWeight(SelfUITokens.weightHeading))
         if (detail != null) Text(detail, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
     }
 }
@@ -739,12 +815,37 @@ public fun SelfUITimeline(
 ): Unit {
     Column(modifier = modifier.fillMaxWidth()) {
         items.forEachIndexed { index, item ->
-            Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(item.tone.themedForeground()))
-                    if (index < items.lastIndex) Box(Modifier.width(1.dp).height(48.dp).background(SelfUIThemeColors.colorLine))
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(SelfUIThemeColors.colorSurface)
+                            .border(1.5.dp, item.tone.themedForeground(), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(item.tone.themedForeground()))
+                    }
+                    if (index < items.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .width(1.dp)
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(SelfUIThemeColors.colorLine),
+                        )
+                    }
                 }
-                Column(modifier = Modifier.weight(1f).padding(bottom = SelfUITokens.spaceLg)) {
+                Column(modifier = Modifier.weight(1f).padding(bottom = if (index < items.lastIndex) SelfUITokens.spaceLg else 0.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(item.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
                         if (item.meta != null) Text(item.meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
@@ -861,12 +962,24 @@ public fun SelfUICodeBlock(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(codeHeader)
-                .padding(horizontal = SelfUITokens.spaceMd, vertical = 6.dp),
+                .padding(start = 14.dp, end = 9.dp, top = 7.dp, bottom = 7.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(language ?: "代码", color = codeMuted, fontSize = SelfUITokens.fontSmall)
-            TextButton(onClick = copy) { Text("复制", color = codeInk, fontSize = SelfUITokens.fontSmall) }
+            val copyBtnShape = RoundedCornerShape(7.dp)
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 28.dp)
+                    .clip(copyBtnShape)
+                    .background(Color(0xFF272E37))
+                    .border(1.dp, Color(0xFF3B4450), copyBtnShape)
+                    .clickable(role = Role.Button, onClick = copy)
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("复制", color = Color(0xFFCBD5E1), fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightUi))
+            }
         }
         HorizontalDivider(color = codeBorder)
         Text(
@@ -884,18 +997,32 @@ public fun SelfUICopyValue(
     value: String,
     modifier: Modifier = Modifier,
     label: String = "复制",
+    secret: Boolean = false,
     onCopy: ((String) -> Unit)? = null,
 ): Unit {
     val copy = rememberCopyAction(value, onCopy)
+    val displayed = if (secret) {
+        if (value.length <= 4) "•".repeat(value.length.coerceAtLeast(4)) else "•".repeat(14) + value.takeLast(4)
+    } else value
+    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl)).padding(4.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = SelfUITokens.sizeControlDefault)
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurfaceSoft)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape)
+            .padding(start = 12.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
+        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
-        Text(value, modifier = Modifier.weight(1f).padding(horizontal = SelfUITokens.spaceSm), color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontUi)
-        Button(onClick = copy, colors = ButtonDefaults.buttonColors(containerColor = SelfUIThemeColors.colorAccentSoft, contentColor = SelfUIThemeColors.colorAccentInk)) {
-            Text(label, fontSize = SelfUITokens.fontSmall)
-        }
+        Text(displayed, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+        SelfUIButton(
+            text = label,
+            onClick = copy,
+            variant = SelfUIButtonVariant.SECONDARY,
+            size = SelfUIControlSize.SMALL,
+        )
     }
 }
 

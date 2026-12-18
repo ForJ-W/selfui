@@ -209,7 +209,7 @@ private fun ButtonFixture() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SelfUIButton(text = "小尺寸", size = SelfUIControlSize.SMALL, onClick = { active = "secondary / small" })
             SelfUIButton(text = "大尺寸", size = SelfUIControlSize.LARGE, onClick = { active = "secondary / large" })
-            SelfUIButton(text = "＋", variant = SelfUIButtonVariant.SECONDARY, onClick = { active = "secondary / icon" })
+            SelfUIButton(text = "＋", variant = SelfUIButtonVariant.SECONDARY, iconOnly = true, onClick = { active = "secondary / icon" })
         }
     }
 }
@@ -218,7 +218,6 @@ private fun ButtonFixture() {
 private fun SignInFixture(stateId: String = "default") {
     var username by remember(stateId) { mutableStateOf(if (stateId == "error" || stateId == "signed-in") "demo" else "") }
     var password by remember(stateId) { mutableStateOf(if (stateId == "error") "wrong" else "") }
-    var showPassword by remember(stateId) { mutableStateOf(false) }
     var failed by remember(stateId) { mutableStateOf(stateId == "error") }
     var signedIn by remember(stateId) { mutableStateOf(stateId == "signed-in") }
     SelfUIAuthLayout(
@@ -237,7 +236,6 @@ private fun SignInFixture(stateId: String = "default") {
                 SelfUIButton(text = "返回登录", onClick = {
                     username = ""
                     password = ""
-                    showPassword = false
                     signedIn = false
                 })
             } else {
@@ -247,11 +245,9 @@ private fun SignInFixture(stateId: String = "default") {
                     label = "用户名", required = true, placeholder = "demo",
                     keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
                 )
-                SelfUITextField(
+                dev.selfui.core.SelfUIPasswordInput(
                     value = password, onValueChange = { password = it.take(128) },
-                    label = "密码", required = true, placeholder = "selfui",
-                    keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    label = "密码",
                 )
                 SelfUIButton(
                     text = "登录",
@@ -263,21 +259,15 @@ private fun SignInFixture(stateId: String = "default") {
                     },
                 )
                 SelfUIAuthDivider(label = "或")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SelfUIButton(
-                        text = "使用 OIDC 单点登录",
-                        variant = SelfUIButtonVariant.SECONDARY,
-                        onClick = {
-                            signedIn = true
-                            failed = false
-                        },
-                    )
-                    SelfUIButton(
-                        text = if (showPassword) "隐藏密码" else "显示密码",
-                        variant = SelfUIButtonVariant.GHOST,
-                        onClick = { showPassword = !showPassword },
-                    )
-                }
+                SelfUIButton(
+                    text = "使用 OIDC 单点登录",
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = SelfUIButtonVariant.SECONDARY,
+                    onClick = {
+                        signedIn = true
+                        failed = false
+                    },
+                )
                 if (failed) {
                     SelfUIAuthDivider(label = "本地反馈")
                     SelfUIAuthError(message = "请检查演示用户名和密码。", onRetry = { failed = false })

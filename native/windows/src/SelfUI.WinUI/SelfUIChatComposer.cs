@@ -14,7 +14,8 @@ public sealed class SelfUIChatActivityViewButton : SelfUIBaseControl
     public event EventHandler? ToggleRequested;
     protected override void Build()
     {
-        var button = new Button { Content = IsOpen ? "返回对话" : "查看活动", MinHeight = 36 };
+        var button = new Button { Content = IsOpen ? "返回对话" : "查看活动" };
+        SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
     }
@@ -36,7 +37,8 @@ public sealed class SelfUIChatAttachments : SelfUIBaseControl
             var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 44 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var open = new Button { HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 40, Padding = new Thickness(SelfUITokens.SpaceSm) };
+            var open = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(SelfUITokens.SpaceSm) };
+            SelfUIControlStyles.StyleButton(open, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Default);
             var copy = new StackPanel { Spacing = 1 };
             copy.Children.Add(MakeText(file.Name, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
             copy.Children.Add(MakeText($"{Math.Max(1, file.SizeBytes / 1024)} KB", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
@@ -45,7 +47,9 @@ public sealed class SelfUIChatAttachments : SelfUIBaseControl
             row.Children.Add(open);
             if (Removable)
             {
-                var remove = new Button { Content = "×", Width = 40, Height = 40, Padding = new Thickness(0) };
+                var remove = new Button { Content = "×", Width = 36, Padding = new Thickness(0) };
+                SelfUIControlStyles.StyleButton(remove, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+                remove.Width = 36;
                 AutomationProperties.SetName(remove, $"移除 {file.Name}");
                 remove.Click += (_, _) => RemoveRequested?.Invoke(this, file);
                 Grid.SetColumn(remove, 1);
@@ -70,7 +74,8 @@ public sealed class SelfUIChatAttachmentPreview : SelfUIBaseControl
         if (File.Image is not null) panel.Children.Add(new Image { Source = File.Image, MaxHeight = 240, Stretch = Stretch.Uniform });
         panel.Children.Add(MakeText(File.Name, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
         panel.Children.Add(MakeText(File.MimeType ?? "文件", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        var remove = new Button { Content = "移除", MinHeight = 36 };
+        var remove = new Button { Content = "移除" };
+        SelfUIControlStyles.StyleButton(remove, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         remove.Click += (_, _) => RemoveRequested?.Invoke(this, EventArgs.Empty);
         panel.Children.Add(remove);
         Root.Children.Add(MakePanel(panel, Theme.Colors.SurfaceSoftBrush, new Thickness(SelfUITokens.SpaceMd), SelfUITokens.RadiusControl));
@@ -119,7 +124,8 @@ public sealed class SelfUIChatVoiceButton : SelfUIBaseControl
     protected override void Build()
     {
         var label = !State.Available ? "语音不可用" : State.Recording ? (State.Paused ? "继续录音" : "停止录音") : "开始语音";
-        var button = new Button { Content = State.Recording ? label : new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, Children = { new SelfUIChatVoiceStartIcon(), MakeText(label) } }, MinHeight = SelfUITokens.SizeTouchTarget, IsEnabled = State.Available };
+        var button = new Button { Content = State.Recording ? label : new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, Children = { new SelfUIChatVoiceStartIcon(), MakeText(label, SelfUITokens.FontUi, SelfUITokens.WeightLabel, State.Available ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush) } }, IsEnabled = State.Available };
+        SelfUIControlStyles.StyleButton(button, Theme, State.Recording ? SelfUIButtonVariant.Danger : SelfUIButtonVariant.Secondary, SelfUIControlSize.Default);
         AutomationProperties.SetName(button, label);
         button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
@@ -143,9 +149,12 @@ public sealed class SelfUIChatVoiceControls : SelfUIBaseControl
         foreach (var level in State.Levels ?? Array.Empty<float>()) waveform.Levels.Add(level);
         panel.Children.Add(waveform);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        var pause = new Button { Content = State.Paused ? "继续" : "暂停", MinHeight = 36, IsEnabled = State.Recording };
-        var stop = new Button { Content = "完成", MinHeight = 36, IsEnabled = State.Recording };
-        var cancel = new Button { Content = "取消", MinHeight = 36, IsEnabled = State.Recording };
+        var pause = new Button { Content = State.Paused ? "继续" : "暂停", IsEnabled = State.Recording };
+        var stop = new Button { Content = "完成", IsEnabled = State.Recording };
+        var cancel = new Button { Content = "取消", IsEnabled = State.Recording };
+        SelfUIControlStyles.StyleButton(pause, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(stop, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(cancel, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
         pause.Click += (_, _) => PauseRequested?.Invoke(this, EventArgs.Empty);
         stop.Click += (_, _) => StopRequested?.Invoke(this, EventArgs.Empty);
         cancel.Click += (_, _) => CancelRequested?.Invoke(this, EventArgs.Empty);
@@ -208,25 +217,25 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 52,
             MaxHeight = 180,
-            BorderThickness = new Thickness(0),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
             Padding = new Thickness(4, 4, 4, 4),
             IsEnabled = IsEnabledValue && !IsBusy,
         };
+        SelfUIControlStyles.StyleTransparentComposerTextBox(input, Theme);
         input.TextChanged += (_, _) => { Value = input.Text; ValueChanged?.Invoke(this, EventArgs.Empty); };
         entity.Children.Add(input);
         var footer = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        if (Leading is not null) footer.Children.Add(Leading);
-        if (Actions is not null) { Grid.SetColumn(Actions, 1); footer.Children.Add(Actions); }
+        if (Leading is not null) { Leading.VerticalAlignment = VerticalAlignment.Center; footer.Children.Add(Leading); }
+        if (Actions is not null) { Actions.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(Actions, 1); footer.Children.Add(Actions); }
         var send = new SelfUIButton
         {
             Text = IsBusy ? "停止" : "发送",
             Variant = SelfUIButtonVariant.Primary,
             Size = SelfUIControlSize.Small,
             MinWidth = 72,
+            VerticalAlignment = VerticalAlignment.Center,
         };
         send.Clicked += (_, _) => { if (IsBusy) StopRequested?.Invoke(this, EventArgs.Empty); else SendRequested?.Invoke(this, EventArgs.Empty); };
         Grid.SetColumn(send, 2);
@@ -254,9 +263,12 @@ public sealed class SelfUIChatComposerAttachmentsMenu : SelfUIBaseControl
     protected override void Build()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        var files = new Button { Content = "文件", MinHeight = 36 };
-        var photos = new Button { Content = "照片", MinHeight = 36 };
-        var camera = new Button { Content = "相机", MinHeight = 36 };
+        var files = new Button { Content = "文件" };
+        var photos = new Button { Content = "照片" };
+        var camera = new Button { Content = "相机" };
+        SelfUIControlStyles.StyleButton(files, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(photos, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(camera, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         files.Click += (_, _) => FilesRequested?.Invoke(this, EventArgs.Empty);
         photos.Click += (_, _) => PhotosRequested?.Invoke(this, EventArgs.Empty);
         camera.Click += (_, _) => CameraRequested?.Invoke(this, EventArgs.Empty);
@@ -276,7 +288,8 @@ public sealed class SelfUIChatComposerDictationButton : SelfUIBaseControl
     public event EventHandler? ToggleRequested;
     protected override void Build()
     {
-        var button = new Button { Content = Recording ? "停止听写" : "语音输入", MinHeight = 36, IsEnabled = Available };
+        var button = new Button { Content = Recording ? "停止听写" : "语音输入", IsEnabled = Available };
+        SelfUIControlStyles.StyleButton(button, Theme, Recording ? SelfUIButtonVariant.Danger : SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
     }
@@ -292,9 +305,12 @@ public sealed class SelfUIChatComposerMenu : SelfUIBaseControl
     protected override void Build()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        var clear = new Button { Content = "清空", MinHeight = 36 };
-        var settings = new Button { Content = "设置", MinHeight = 36 };
-        var shortcuts = new Button { Content = "快捷键", MinHeight = 36 };
+        var clear = new Button { Content = "清空" };
+        var settings = new Button { Content = "设置" };
+        var shortcuts = new Button { Content = "快捷键" };
+        SelfUIControlStyles.StyleButton(clear, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(settings, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(shortcuts, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         clear.Click += (_, _) => ClearRequested?.Invoke(this, EventArgs.Empty);
         settings.Click += (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty);
         shortcuts.Click += (_, _) => ShortcutsRequested?.Invoke(this, EventArgs.Empty);
@@ -314,7 +330,8 @@ public sealed class SelfUIChatComposerModelPicker : SelfUIBaseControl
     public event EventHandler<string>? SelectionChanged;
     protected override void Build()
     {
-        var combo = new ComboBox { MinHeight = 36, MinWidth = 180 };
+        var combo = new ComboBox { MinWidth = 140 };
+        SelfUIControlStyles.StyleComboBox(combo, Theme, SelfUIControlSize.Small);
         foreach (var option in Options)
         {
             combo.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option.Value });
@@ -342,7 +359,8 @@ public sealed class SelfUIChatComposerSpeedPicker : SelfUIBaseControl
     public event EventHandler<string>? SelectionChanged;
     protected override void Build()
     {
-        var combo = new ComboBox { MinHeight = 36, MinWidth = 120 };
+        var combo = new ComboBox { MinWidth = 110 };
+        SelfUIControlStyles.StyleComboBox(combo, Theme, SelfUIControlSize.Small);
         foreach (var option in Options)
         {
             combo.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option.Value });
@@ -373,12 +391,14 @@ public sealed class SelfUIChatComposerRunActions : SelfUIBaseControl
     protected override void Build()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        var primary = new Button { Content = Running ? "停止" : "发送", MinHeight = 36 };
+        var primary = new Button { Content = Running ? "停止" : "发送" };
+        SelfUIControlStyles.StyleButton(primary, Theme, Running ? SelfUIButtonVariant.Danger : SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
         primary.Click += (_, _) => { if (Running) StopRequested?.Invoke(this, EventArgs.Empty); else SendRequested?.Invoke(this, EventArgs.Empty); };
         row.Children.Add(primary);
         if (CanRetry)
         {
-            var retry = new Button { Content = "重试", MinHeight = 36 };
+            var retry = new Button { Content = "重试" };
+            SelfUIControlStyles.StyleButton(retry, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
             retry.Click += (_, _) => RetryRequested?.Invoke(this, EventArgs.Empty);
             row.Children.Add(retry);
         }
@@ -397,11 +417,14 @@ public sealed class SelfUIChatMessageQueue : SelfUIBaseControl
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceXs };
         foreach (var message in Messages)
         {
-            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 40 };
+            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 36 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(MakeText(message.Content, SelfUITokens.FontSmall, SelfUITokens.WeightUi));
-            var remove = new Button { Content = "移除", MinHeight = 32 };
+            var text = MakeText(message.Content, SelfUITokens.FontSmall, SelfUITokens.WeightUi);
+            text.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(text);
+            var remove = new Button { Content = "移除" };
+            SelfUIControlStyles.StyleButton(remove, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
             remove.Click += (_, _) => RemoveRequested?.Invoke(this, message);
             Grid.SetColumn(remove, 1);
             row.Children.Add(remove);
@@ -423,11 +446,15 @@ public sealed class SelfUIChatInlineMessageEdit : SelfUIBaseControl
     {
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
         var input = new TextBox { Text = Value, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80 };
+        SelfUIControlStyles.StyleTextBox(input, Theme);
+        input.MinHeight = 80;
         input.TextChanged += (_, _) => Value = input.Text;
         panel.Children.Add(input);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        var save = new Button { Content = "保存", MinHeight = 36 };
-        var cancel = new Button { Content = "取消", MinHeight = 36 };
+        var save = new Button { Content = "保存" };
+        var cancel = new Button { Content = "取消" };
+        SelfUIControlStyles.StyleButton(save, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(cancel, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         save.Click += (_, _) => SaveRequested?.Invoke(this, Value);
         cancel.Click += (_, _) => CancelRequested?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(save);

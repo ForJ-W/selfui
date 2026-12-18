@@ -220,15 +220,18 @@ struct SelfUIConfinedOptions<Options: View>: View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             Button(action: toggle) {
                 Label(title, systemImage: systemImage)
-                    .frame(minHeight: SelfUITokens.Size.touchTarget)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
             .accessibilityValue(isOpen ? "已展开" : "已收起")
             .selfUIPreviewAction("options:\(id)", toggle)
             if isOpen {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) { options($isOpen) }
                     .padding(SelfUITokens.Spacing.sm)
-                    .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                    }
             }
         }
     }
@@ -295,15 +298,28 @@ struct SelfUIConfinedSelect: View {
             if isOpen {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
                     ForEach(options) { option in
+                        let isSelected = option.id == selection
                         Button {
                             selection = option.id
                             isOpen = false
                         } label: {
-                            if option.id == selection { Label(option.label, systemImage: "checkmark") }
-                            else { Text(option.label) }
+                            HStack(spacing: SelfUITokens.Spacing.sm) {
+                                Text(option.label)
+                                    .font(.system(size: SelfUITokens.Typography.ui, weight: isSelected ? .semibold : .regular))
+                                    .foregroundStyle(option.isDisabled ? theme.colors.muted : theme.colors.ink)
+                                Spacer(minLength: SelfUITokens.Spacing.sm)
+                                if isSelected {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(theme.colors.accent)
+                                }
+                            }
+                            .padding(.horizontal, SelfUITokens.Spacing.sm)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.controlDefault, alignment: .leading)
+                            .background(isSelected ? theme.colors.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.small))
                         }
-                        .buttonStyle(.bordered)
-                        .frame(minHeight: SelfUITokens.Size.touchTarget, alignment: .leading)
+                        .buttonStyle(.plain)
                         .disabled(option.isDisabled)
                         .selfUIPreviewAction("option:\(label):\(option.id)", enabled: !option.isDisabled) {
                             selection = option.id
@@ -311,8 +327,12 @@ struct SelfUIConfinedSelect: View {
                         }
                     }
                 }
-                .padding(SelfUITokens.Spacing.sm)
-                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .padding(SelfUITokens.Spacing.xs)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
             }
         }
     }
@@ -373,12 +393,17 @@ struct SelfUIConfinedDatePicker: View {
             if isOpen {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
                     HStack {
-                        Button("上个月") { shift(by: -1) }.buttonStyle(.bordered)
+                        Button("上个月") { shift(by: -1) }
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
                             .selfUIPreviewAction("date:previous-month") { shift(by: -1) }
                         Spacer(minLength: 0)
-                        Text(start.formatted(.dateTime.year().month(.wide))).accessibilityAddTraits(.isHeader)
+                        Text(start.formatted(.dateTime.year().month(.wide)))
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                            .foregroundStyle(theme.colors.ink)
+                            .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
-                        Button("下个月") { shift(by: 1) }.buttonStyle(.bordered)
+                        Button("下个月") { shift(by: 1) }
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
                             .selfUIPreviewAction("date:next-month") { shift(by: 1) }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 2) {

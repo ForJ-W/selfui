@@ -26,15 +26,20 @@ public struct SelfUIChatRetryButton: View {
     public var label: String
     public var iconOnly: Bool
     public var onRetry: () -> Void
+    @Environment(\.selfUITheme) private var theme
     public init(label: String = "重试", iconOnly: Bool = false, onRetry: @escaping () -> Void) {
         self.label = label; self.iconOnly = iconOnly; self.onRetry = onRetry
     }
     public var body: some View {
         Button(action: onRetry) {
-            HStack { Image(systemName: "arrow.counterclockwise"); if !iconOnly { Text(label) } }
-                .frame(minWidth: SelfUITokens.Size.touchTarget, minHeight: SelfUITokens.Size.touchTarget)
+            HStack(spacing: SelfUITokens.Spacing.xs) {
+                Image(systemName: "arrow.counterclockwise")
+                if !iconOnly { Text(label) }
+            }
         }
-        .buttonStyle(.bordered).accessibilityLabel(label).selfUIPreviewAction("retry:\(label)") { onRetry() }
+        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+        .accessibilityLabel(label)
+        .selfUIPreviewAction("retry:\(label)") { onRetry() }
     }
 }
 

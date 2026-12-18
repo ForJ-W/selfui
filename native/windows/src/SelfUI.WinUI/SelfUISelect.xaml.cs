@@ -81,6 +81,7 @@ public sealed partial class SelfUISelect : UserControl
     public SelfUISelect()
     {
         InitializeComponent();
+        Loaded += (_, _) => ApplyPresentation();
         ApplyPresentation();
     }
 
@@ -177,39 +178,12 @@ public sealed partial class SelfUISelect : UserControl
         }
 
         LabelText.Text = Label;
+        LabelText.Visibility = string.IsNullOrWhiteSpace(Label) ? Visibility.Collapsed : Visibility.Visible;
         LabelText.FontSize = SelfUITokens.FontLabel;
         LabelText.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
         InputSelect.PlaceholderText = PlaceholderText;
-        InputSelect.MinHeight = height;
-        InputSelect.FontSize = fontSize;
-        InputSelect.Padding = new Thickness(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
-        InputSelect.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
         var invalid = !string.IsNullOrWhiteSpace(Error);
-        var surface = IsEnabled ? colors.Surface : colors.SurfaceSoft;
-        var border = invalid ? colors.Danger : colors.LineStrong;
-        var focusBorder = invalid ? colors.Danger : colors.Accent;
-        InputSelect.Background = SelfUITheme.Brush(surface);
-        InputSelect.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
-        InputSelect.BorderThickness = new Thickness(SelfUITokens.BorderWidth);
-        InputSelect.BorderBrush = SelfUITheme.Brush(border);
-
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackground", surface);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackgroundUnfocused", surface);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackgroundPointerOver", colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackgroundPressed", colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackgroundDisabled", colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxForeground", colors.Ink);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxForegroundFocused", colors.Ink);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxForegroundPointerOver", colors.Ink);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxPlaceHolderForeground", colors.Muted);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBorderBrush", border);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBorderBrushPointerOver", focusBorder);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackgroundBorderBrushUnfocused", border);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxBackgroundBorderBrushFocused", focusBorder);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxItemForeground", colors.Ink);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxItemBackgroundPointerOver", colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxItemBackgroundSelected", colors.AccentSoft);
-        SelfUITheme.SetResourceBrush(InputSelect.Resources, "ComboBoxItemBackgroundSelectedUnfocused", colors.AccentSoft);
+        SelfUIControlStyles.StyleComboBox(InputSelect, SelfUITheme.Current, Size, invalid);
 
         var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Description;
         HelperText.Text = helper ?? string.Empty;

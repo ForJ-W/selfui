@@ -61,8 +61,7 @@ public struct SelfUIEmptyState: View {
             }
             if let actionLabel, let action {
                 Button(actionLabel, action: action)
-                    .buttonStyle(.bordered)
-                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
             }
         }
         .frame(maxWidth: .infinity)
@@ -76,6 +75,8 @@ public struct SelfUIErrorNotice: View {
     public var retryLabel: String?
     public var retry: (() -> Void)?
 
+    @Environment(\.selfUITheme) private var theme
+
     public init(message: String, retryLabel: String = "重试", retry: (() -> Void)? = nil) {
         self.message = message
         self.retryLabel = retryLabel
@@ -86,7 +87,7 @@ public struct SelfUIErrorNotice: View {
         SelfUIInlineAlert(title: "操作失败", message: message, tone: .danger) {
             if let retry, let retryLabel {
                 Button(retryLabel, action: retry)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
                     .selfUIPreviewControl("core-retry")
             }
         }
@@ -205,6 +206,7 @@ public struct SelfUIFilePicker: View {
     public var onFiles: ([URL]) -> Void
 
     @State private var isPresented = false
+    @Environment(\.selfUITheme) private var theme
 
     public init(
         label: String = "选择文件",
@@ -220,8 +222,7 @@ public struct SelfUIFilePicker: View {
 
     public var body: some View {
         Button(label) { isPresented = true }
-            .buttonStyle(.bordered)
-            .frame(minHeight: SelfUITokens.Size.touchTarget)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
             .fileImporter(
                 isPresented: $isPresented,
                 allowedContentTypes: allowedContentTypes,
@@ -418,6 +419,8 @@ public struct SelfUIInput: View {
     public var isSecure: Bool
     public var isEnabled: Bool
 
+    @Environment(\.selfUITheme) private var theme
+
     public init(text: Binding<String>, placeholder: String = "", isSecure: Bool = false, isEnabled: Bool = true) {
         _text = text
         self.placeholder = placeholder
@@ -433,9 +436,9 @@ public struct SelfUIInput: View {
                 TextField(placeholder, text: $text)
             }
         }
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.plain)
+        .selfUIFieldChrome(theme: theme, isEnabled: isEnabled)
         .disabled(!isEnabled)
-        .frame(minHeight: SelfUITokens.Size.controlDefault)
     }
 }
 /// Native key/value rows.
@@ -520,14 +523,18 @@ public struct SelfUIMeter: View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             if let label {
                 HStack {
-                    Text(label).font(.caption).foregroundStyle(theme.colors.muted)
+                    Text(label)
+                        .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                        .foregroundStyle(theme.colors.ink)
                     Spacer()
-                    Text("\(Int(fraction * 100))%").font(.caption).foregroundStyle(theme.colors.muted)
+                    Text("\(Int(fraction * 100))%")
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
                 }
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(theme.colors.surfaceSoft)
+                    Capsule().fill(theme.colors.line)
                     Capsule()
                         .fill(selfUIToneColor(tone, theme: theme))
                         .frame(width: proxy.size.width * fraction)
@@ -601,6 +608,8 @@ public struct SelfUINumberField: View {
     public var range: ClosedRange<Double>?
     public var isEnabled: Bool
 
+    @Environment(\.selfUITheme) private var theme
+
     public init(label: String? = nil, value: Binding<Double>, range: ClosedRange<Double>? = nil, isEnabled: Bool = true) {
         self.label = label
         _value = value
@@ -612,9 +621,9 @@ public struct SelfUINumberField: View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             if let label { SelfUISectionLabel(text: label) }
             TextField("数值", value: $value, format: .number)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .selfUIFieldChrome(theme: theme, isEnabled: isEnabled)
                 .disabled(!isEnabled)
-                .frame(minHeight: SelfUITokens.Size.controlDefault)
                 .onChange(of: value) { newValue in
                     if let range { value = min(max(newValue, range.lowerBound), range.upperBound) }
                 }
@@ -623,21 +632,41 @@ public struct SelfUINumberField: View {
 }
 /// Native page heading.
 public struct SelfUIPageHeader<Actions: View>: View {
+    public var eyebrow: String?
     public var title: String
     public var subtitle: String?
+    public var onBack: (() -> Void)?
     public var actions: Actions
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(title: String, subtitle: String? = nil, @ViewBuilder actions: () -> Actions) {
+    public init(
+        title: String,
+        subtitle: String? = nil,
+        eyebrow: String? = nil,
+        onBack: (() -> Void)? = nil,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.eyebrow = eyebrow
         self.title = title
         self.subtitle = subtitle
+        self.onBack = onBack
         self.actions = actions()
     }
 
     public var body: some View {
         HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
+            if let onBack {
+                Button("←", action: onBack)
+                    .accessibilityLabel("返回")
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+            }
             VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
+                if let eyebrow {
+                    Text(eyebrow)
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
+                        .foregroundStyle(theme.colors.muted)
+                }
                 Text(title)
                     .font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
                     .foregroundStyle(theme.colors.ink)
@@ -655,8 +684,8 @@ public struct SelfUIPageHeader<Actions: View>: View {
 }
 
 public extension SelfUIPageHeader where Actions == EmptyView {
-    init(title: String, subtitle: String? = nil) {
-        self.init(title: title, subtitle: subtitle) { EmptyView() }
+    init(title: String, subtitle: String? = nil, eyebrow: String? = nil, onBack: (() -> Void)? = nil) {
+        self.init(title: title, subtitle: subtitle, eyebrow: eyebrow, onBack: onBack) { EmptyView() }
     }
 }
 
@@ -701,25 +730,71 @@ public struct SelfUIPageTransition: View {
 public struct SelfUIPagination: View {
     public var page: Int
     public var pageCount: Int
+    public var summary: String?
     public var onPrevious: () -> Void
     public var onNext: () -> Void
+    public var onSelectPage: ((Int) -> Void)?
 
-    public init(page: Int, pageCount: Int, onPrevious: @escaping () -> Void, onNext: @escaping () -> Void) {
+    @Environment(\.selfUITheme) private var theme
+
+    public init(
+        page: Int,
+        pageCount: Int,
+        summary: String? = nil,
+        onPrevious: @escaping () -> Void,
+        onNext: @escaping () -> Void,
+        onSelectPage: ((Int) -> Void)? = nil
+    ) {
         self.page = page
         self.pageCount = pageCount
+        self.summary = summary
         self.onPrevious = onPrevious
         self.onNext = onNext
+        self.onSelectPage = onSelectPage
+    }
+
+    private var visiblePages: [Int?] {
+        let total = max(1, pageCount)
+        if total <= 5 { return (1...total).map { Optional($0) } }
+        let current = min(max(1, page), total)
+        if current <= 3 { return [1, 2, 3, nil, total] }
+        if current >= total - 2 { return [1, nil, total - 2, total - 1, total] }
+        return [1, nil, current - 1, current, current + 1, nil, total]
     }
 
     public var body: some View {
-        HStack(spacing: SelfUITokens.Spacing.sm) {
-            Button("上一页", action: onPrevious).disabled(page <= 1).selfUIPreviewControl("page-previous")
-            Spacer()
-            Text("第 \(max(1, page)) / \(max(1, pageCount)) 页")
-                .font(.system(size: SelfUITokens.Typography.small))
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button("下一页", action: onNext).disabled(page >= pageCount).selfUIPreviewControl("page-next")
+        let total = max(1, pageCount)
+        let current = min(max(1, page), total)
+        HStack(spacing: SelfUITokens.Spacing.xs) {
+            Button("上一页", action: onPrevious)
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                .disabled(current <= 1)
+                .selfUIPreviewControl("page-previous")
+            ForEach(Array(visiblePages.enumerated()), id: \.offset) { _, target in
+                if let number = target {
+                    Button("\(number)") {
+                        if let onSelectPage { onSelectPage(number) }
+                        else if number < current { onPrevious() }
+                        else if number > current { onNext() }
+                    }
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: number == current ? .primary : .secondary, compact: true, theme: theme))
+                } else {
+                    Text("...")
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                        .padding(.horizontal, 4)
+                }
+            }
+            Button("下一页", action: onNext)
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                .disabled(current >= total)
+                .selfUIPreviewControl("page-next")
+            if let summary {
+                Spacer(minLength: SelfUITokens.Spacing.sm)
+                Text(summary)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.muted)
+            }
         }
         .frame(minHeight: SelfUITokens.Size.touchTarget)
     }
@@ -762,19 +837,52 @@ public struct SelfUIPopover<PopoverContent: View>: View {
 public struct SelfUIProgress: View {
     public var value: Double?
     public var label: String?
+    public var valueText: String?
+    public var tone: SelfUITone
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(value: Double? = nil, label: String? = nil) {
+    public init(value: Double? = nil, label: String? = nil, valueText: String? = nil, tone: SelfUITone = .neutral) {
         self.value = value
         self.label = label
+        self.valueText = valueText
+        self.tone = tone
+    }
+
+    private var fillColor: Color {
+        tone == .neutral ? theme.colors.accent : selfUIToneColor(tone, theme: theme)
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            if let label { Text(label).font(.caption).foregroundStyle(theme.colors.muted) }
+            if label != nil || valueText != nil {
+                HStack {
+                    if let label {
+                        Text(label)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                    }
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    if let rightText = valueText ?? value.map({ "\(Int(min(max($0, 0), 1) * 100))%" }) {
+                        Text(rightText)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                }
+            }
             if let value {
-                ProgressView(value: min(max(value, 0), 1)).tint(theme.colors.accent)
+                let fraction = min(max(value, 0), 1)
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(theme.colors.line)
+                        if fraction > 0 {
+                            Capsule()
+                                .fill(fillColor)
+                                .frame(width: max(8, proxy.size.width * fraction))
+                        }
+                    }
+                }
+                .frame(height: 8)
             } else {
                 ProgressView().tint(theme.colors.accent)
             }
@@ -887,13 +995,24 @@ public struct SelfUIResultState<ActionContent: View>: View {
         self.action = action()
     }
 
+    private var toneIconName: String {
+        switch tone {
+        case .success: return "checkmark"
+        case .warning: return "exclamationmark"
+        case .danger: return "xmark"
+        case .info, .neutral: return "info"
+        }
+    }
+
     public var body: some View {
         VStack(spacing: SelfUITokens.Spacing.sm) {
-            Circle()
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
                 .fill(selfUIToneSurface(tone, theme: theme))
                 .frame(width: 44, height: 44)
                 .overlay {
-                    Circle().fill(selfUIToneColor(tone, theme: theme)).frame(width: 10, height: 10)
+                    Image(systemName: toneIconName)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(selfUIToneColor(tone, theme: theme))
                 }
             Text(title)
                 .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
@@ -1181,17 +1300,36 @@ public struct SelfUIStatistic: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             Text(item.label)
                 .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
                 .foregroundStyle(theme.colors.muted)
-            Text(item.value)
-                .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(theme.colors.ink)
-            if let detail = item.detail {
-                Text(detail).font(.caption).foregroundStyle(theme.colors.muted)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(item.value)
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(theme.colors.ink)
+                if let unit = item.unit {
+                    Text(unit)
+                        .font(.system(size: SelfUITokens.Typography.ui))
+                        .foregroundStyle(theme.colors.muted)
+                }
+            }
+            if item.trend != nil || item.detail != nil {
+                HStack(spacing: 6) {
+                    if let trend = item.trend {
+                        Text(trend)
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
+                            .foregroundStyle(selfUIToneColor(item.trendTone, theme: theme))
+                    }
+                    if let detail = item.detail {
+                        Text(detail)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                }
             }
         }
+        .selfUIPanel()
     }
 }
 
@@ -1218,6 +1356,7 @@ public struct SelfUITable: View {
     public var rows: [SelfUITableRow]
 
     public var caption: String?
+    @Environment(\.selfUITheme) private var theme
 
     public init(columns: [SelfUITableColumn], rows: [SelfUITableRow], caption: String? = nil) {
         self.caption = caption
@@ -1227,7 +1366,12 @@ public struct SelfUITable: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            if let caption { Text(caption).font(.caption).accessibilityAddTraits(.isHeader) }
+            if let caption {
+                Text(caption)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.muted)
+                    .accessibilityAddTraits(.isHeader)
+            }
             SelfUIDataTable(columns: columns, rows: rows)
         }
     }
@@ -1326,6 +1470,7 @@ public struct SelfUITagInput: View {
     @Binding public var tags: [String]
     public var placeholder: String
     @State private var draft = ""
+    @Environment(\.selfUITheme) private var theme
 
     public init(tags: Binding<[String]>, placeholder: String = "添加标签") {
         _tags = tags
@@ -1343,9 +1488,11 @@ public struct SelfUITagInput: View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             HStack(spacing: SelfUITokens.Spacing.xs) {
                 TextField(placeholder, text: $draft)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .selfUIFieldChrome(theme: theme)
                     .onSubmit(commit)
                 Button("添加", action: commit)
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             if !tags.isEmpty {
@@ -1412,6 +1559,7 @@ public struct SelfUITextarea: View {
 /// Native light/dark mode action.
 public struct SelfUIThemeModeButton: View {
     @Binding public var isDark: Bool
+    @Environment(\.selfUITheme) private var theme
 
     public init(isDark: Binding<Bool>) {
         _isDark = isDark
@@ -1423,8 +1571,7 @@ public struct SelfUIThemeModeButton: View {
         } label: {
             Label(isDark ? "浅色模式" : "深色模式", systemImage: isDark ? "sun.max" : "moon")
         }
-        .buttonStyle(.bordered)
-        .frame(minHeight: SelfUITokens.Size.touchTarget)
+        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
     }
 }
 
@@ -1478,6 +1625,7 @@ public struct SelfUITimeline: View {
 /// Native toolbar action row.
 public struct SelfUIToolbar: View {
     public var items: [SelfUIActionItem]
+    @Environment(\.selfUITheme) private var theme
 
     public init(items: [SelfUIActionItem]) {
         self.items = items
@@ -1487,17 +1635,23 @@ public struct SelfUIToolbar: View {
         HStack(spacing: SelfUITokens.Spacing.xs) {
             ForEach(items) { item in
                 if item.kind == .separator {
-                    Divider().frame(height: 20)
+                    Rectangle().fill(theme.colors.line).frame(width: 1, height: 20).padding(.horizontal, 4)
                 } else if item.kind == .item || item.kind == .checkbox {
                     Button(item.label, action: { item.action?() })
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
                         .disabled(item.isDisabled)
                         .selfUIPreviewControl("toolbar:\(item.id)")
                         .selfUIPreviewAction("toolbar:\(item.id)", enabled: !item.isDisabled) { item.action?() }
                 }
             }
         }
-        .frame(minHeight: SelfUITokens.Size.touchTarget)
+        .padding(.horizontal, SelfUITokens.Spacing.sm)
+        .padding(.vertical, 6)
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+        }
     }
 }
 

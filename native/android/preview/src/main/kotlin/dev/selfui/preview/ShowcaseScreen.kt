@@ -12,12 +12,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,8 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.selfui.core.SelfUIButton
+import dev.selfui.core.SelfUISearchField
+import dev.selfui.core.SelfUISwitch
 import dev.selfui.core.SelfUITheme
 import dev.selfui.core.SelfUIThemeColors
+import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUIControlSize
 
 @Composable
 internal fun ShowcaseScreen(initialFixture: PreviewFixture? = null) {
@@ -54,26 +55,27 @@ internal fun ShowcaseScreen(initialFixture: PreviewFixture? = null) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        TextButton(onClick = { selected = null }) {
-                            Text("← 返回列表")
-                        }
+                        SelfUIButton(
+                            text = "← 返回列表",
+                            onClick = { selected = null },
+                            variant = SelfUIButtonVariant.GHOST,
+                            size = SelfUIControlSize.SMALL,
+                        )
                         Text(
                             text = active.id,
+                            color = SelfUIThemeColors.colorInk,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(if (darkTheme) "深色" else "浅色", fontSize = 12.sp)
-                            Switch(
-                                checked = darkTheme,
-                                onCheckedChange = { darkTheme = it },
-                            )
-                        }
+                        SelfUISwitch(
+                            checked = darkTheme,
+                            onCheckedChange = { darkTheme = it },
+                            label = if (darkTheme) "深色" else "浅色",
+                            modifier = Modifier.padding(start = 4.dp),
+                            size = SelfUIControlSize.SMALL,
+                        )
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(color = SelfUIThemeColors.colorLine)
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         PreviewContent(
                             fixture = active,
@@ -99,35 +101,31 @@ internal fun ShowcaseScreen(initialFixture: PreviewFixture? = null) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "SelfUI · Android Showcase",
+                                color = SelfUIThemeColors.colorInk,
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
                                 text = "共 ${PreviewFixture.entries.size} 个原生 Compose 场景",
                                 fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = SelfUIThemeColors.colorMuted,
                             )
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(if (darkTheme) "深色" else "浅色", fontSize = 12.sp)
-                            Switch(
-                                checked = darkTheme,
-                                onCheckedChange = { darkTheme = it },
-                            )
-                        }
+                        SelfUISwitch(
+                            checked = darkTheme,
+                            onCheckedChange = { darkTheme = it },
+                            label = if (darkTheme) "深色" else "浅色",
+                            size = SelfUIControlSize.SMALL,
+                        )
                     }
-                    OutlinedTextField(
+                    SelfUISearchField(
                         value = query,
                         onValueChange = { query = it },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("搜索组件或场景") },
+                        placeholder = "搜索组件或场景",
                     )
                     LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         items(filtered, key = { it.id }) { item ->
@@ -139,14 +137,14 @@ internal fun ShowcaseScreen(initialFixture: PreviewFixture? = null) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(item.id, fontSize = 15.sp)
+                                Text(item.id, color = SelfUIThemeColors.colorInk, fontSize = 15.sp)
                                 Text(
                                     text = "打开 →",
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = SelfUIThemeColors.colorAccentInk,
                                 )
                             }
-                            HorizontalDivider()
+                            HorizontalDivider(color = SelfUIThemeColors.colorLine)
                         }
                     }
                 }

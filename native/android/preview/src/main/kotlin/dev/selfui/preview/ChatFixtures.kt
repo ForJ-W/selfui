@@ -41,6 +41,7 @@ import dev.selfui.core.SelfUIChatComposer
 import dev.selfui.core.SelfUIChatComposerPlanButton
 import dev.selfui.core.SelfUIChatComposerReference
 import dev.selfui.core.SelfUIChatContent
+import dev.selfui.core.SelfUIChatConversationSidebar
 import dev.selfui.core.SelfUIChatHeader
 import dev.selfui.core.SelfUIChatMessage
 import dev.selfui.core.SelfUIChatMessageData
@@ -51,6 +52,8 @@ import dev.selfui.core.SelfUIChatPlanItem
 import dev.selfui.core.SelfUIChatProjectDialog
 import dev.selfui.core.SelfUIChatResponse
 import dev.selfui.core.SelfUIChatRunNotice
+import dev.selfui.core.SelfUIChatSession
+import dev.selfui.core.SelfUIChatSessionGroup
 import dev.selfui.core.SelfUIChatThinking
 import dev.selfui.core.SelfUIChatThread
 import dev.selfui.core.SelfUIChatUserMessage
@@ -61,7 +64,11 @@ import dev.selfui.core.generated.SelfUITone
 
 private const val prompt = "请给我一份工作区摘要。"
 private const val answer = "演示工作区有三个项目。此内容只在预览内生成。"
-private val confirmation = SelfUIChatApprovalRequest("生成演示摘要？", "选择只影响当前预览，不会访问文件或运行命令。")
+private val confirmation = SelfUIChatApprovalRequest(
+    title = "允许运行工作区命令？",
+    description = "命令仅读取仓库变更状态，不修改磁盘文件。",
+    command = "git status --short",
+)
 private val history = listOf(SelfUIChatMessageData("prompt", SelfUIChatRole.USER, prompt), SelfUIChatMessageData("answer", SelfUIChatRole.ASSISTANT, answer))
 private fun plan(complete: Boolean) = listOf(
     SelfUIChatPlanItem("准备本地样例", "使用固定演示数据", SelfUIActivityStatus.COMPLETE),
@@ -168,15 +175,34 @@ internal fun ChatFixture(stateId: String = "default") {
     var planEnabled by remember { mutableStateOf(true) }
     var project by remember { mutableStateOf(demoProjects.first().value) }
     var projectOpen by remember { mutableStateOf(false) }
-    val composerReferences = remember {
+    var activeSessionId by remember(stateId) { mutableStateOf("drawer-adapt") }
+    val sidebarGroups = remember(activeSessionId) {
         listOf(
-            SelfUIChatComposerReference("layout-audit", "layout-audit.png", "PNG · 样图"),
-            SelfUIChatComposerReference("composer-spec", "composer-spec.png", "PNG · 样图"),
+            SelfUIChatSessionGroup(
+                "已置顶",
+                listOf(SelfUIChatSession("drawer-adapt", "窄屏会话抽屉适配", "web · main", active = activeSessionId == "drawer-adapt")),
+            ),
+            SelfUIChatSessionGroup(
+                "项目 · web",
+                listOf(
+                    SelfUIChatSession("pipeline-check", "构建流水线排查示例", "web", active = activeSessionId == "pipeline-check"),
+                    SelfUIChatSession("focus-order", "键盘焦点顺序检查", "web", active = activeSessionId == "focus-order"),
+                ),
+            ),
+            SelfUIChatSessionGroup(
+                "项目 · docs",
+                listOf(SelfUIChatSession("docs-audit", "文档站资源清单核对", "docs", active = activeSessionId == "docs-audit")),
+            ),
+            SelfUIChatSessionGroup(
+                "已归档",
+                listOf(SelfUIChatSession("archived-1", "已归档会话示例", "docs", active = activeSessionId == "archived-1")),
+            ),
         )
     }
     val previewAttachments = remember {
         listOf(
             SelfUIChatAttachment("layout-audit.png", 4_096, "image/png", image = SampleCover),
+            SelfUIChatAttachment("composer-spec.png", 5_120, "image/png", image = SampleCover),
         )
     }
     fun submit() {
@@ -199,9 +225,17 @@ internal fun ChatFixture(stateId: String = "default") {
     SelfUIChatPage(
         "窄屏会话抽屉适配",
         subtitle = "web · main · ${demoProjects.first { it.value == project }.label}",
+        sidebar = {
+            SelfUIChatConversationSidebar(
+                groups = sidebarGroups,
+                onSelect = { activeSessionId = it.id },
+                onNewChat = {},
+                onSearch = {},
+            )
+        },
         headerActions = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelfUIButton("项目", { projectOpen = true })
+                SelfUIButton("项目", { projectOpen = true }, size = dev.selfui.core.generated.SelfUIControlSize.SMALL)
                 SelfUIChatHeaderActions(
                     findOpen = findOpen,
                     onFind = { findOpen = !findOpen },
@@ -220,7 +254,6 @@ internal fun ChatFixture(stateId: String = "default") {
                     draft,
                     { draft = it.take(128) },
                     ::submit,
-                    references = composerReferences,
                     placeholder = "和 SelfUI 一起工作",
                     attachments = previewAttachments,
                     modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "SelfUI High",
@@ -228,7 +261,7 @@ internal fun ChatFixture(stateId: String = "default") {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             SelfUIChatComposerPlanButton(planEnabled, { planEnabled = it })
                             if (phase != SelfUIActivityStatus.BLOCKED && queued.isNotEmpty()) {
-                                SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() })
+                                SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() }, size = dev.selfui.core.generated.SelfUIControlSize.SMALL)
                             }
                         }
                     },
@@ -236,7 +269,7 @@ internal fun ChatFixture(stateId: String = "default") {
             }
         },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (details) {
                 SelfUIChatPlan(plan(phase == SelfUIActivityStatus.COMPLETE))
             } else {
@@ -252,18 +285,12 @@ internal fun ChatFixture(stateId: String = "default") {
                     SelfUIChatImageActivity(
                         "已查看 1 张图像",
                         images = listOf(SampleCover),
-                        description = "已完成 1 个图像查看与 2 项工具调用",
                     )
                     SelfUIChatExecutionGroup(
                         title = "已读取文件运行了命令",
                         status = SelfUIActivityStatus.COMPLETE,
                         initiallyExpanded = true,
                     ) {
-                        SelfUIChatToolCall(
-                            "已读取 AGENTS.md",
-                            detail = "已核对组件边界与多端渲染约定",
-                            status = SelfUIActivityStatus.COMPLETE,
-                        )
                         SelfUIChatCommandActivity(
                             SelfUIChatCommand(
                                 "pnpm test -- composer",
@@ -271,6 +298,7 @@ internal fun ChatFixture(stateId: String = "default") {
                                 0,
                                 SelfUIActivityStatus.COMPLETE,
                             ),
+                            initiallyExpanded = true,
                         )
                     }
                 }

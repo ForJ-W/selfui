@@ -9,7 +9,7 @@ internal sealed partial class PreviewScene
 {
     private const string ChatPrompt = "请给我一份工作区摘要。";
     private const string ChatAnswer = "演示工作区有三个项目。此内容只在预览内生成。";
-    private static SelfUIChatApprovalRequest ChatConfirmation => new("生成演示摘要？", "选择只影响当前预览，不会访问文件或运行命令。");
+    private static SelfUIChatApprovalRequest ChatConfirmation => new("需要确认高风险操作", "运行远端推送命令前请先确认。", SelfUIActivityStatus.Blocked, "git push origin main");
     private static SelfUIChatMessageData[] SampleMessages() =>
         [new("prompt", SelfUIChatRole.User, ChatPrompt), new("answer", SelfUIChatRole.Assistant, ChatAnswer)];
 
@@ -162,10 +162,6 @@ internal sealed partial class PreviewScene
                     if (Descendant<Button>(owner) is { IsLoaded: true } button) InvokeXamlControl(button);
                 });
                 RegisterContext(references); RegisterContext(plan);
-                panel.Children.Add(Button("恢复示例上下文", () => {
-                    if (references.Items.Count == 0) { references.Items.Add(sample); }
-                    plan.Active = true;
-                }));
                 panel.Children.Add(feedback);
                 break;
             default: throw new InvalidOperationException("Unrecognized chat fixture");
@@ -257,8 +253,8 @@ internal sealed partial class PreviewScene
 
         FrameworkElement BuildAgentTurn()
         {
-            var stack = new StackPanel { Spacing = 12 };
-            var taskBody = new StackPanel { Spacing = 10 };
+            var stack = new StackPanel { Spacing = 8 };
+            var taskBody = new StackPanel { Spacing = 6 };
             taskBody.Children.Add(MakeTextCopy("我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。"));
             taskBody.Children.Add(new SelfUIChatImageActivity
             {
@@ -272,12 +268,6 @@ internal sealed partial class PreviewScene
                 Meta = "2 项记录",
                 ChildrenControls =
                 {
-                    new SelfUIChatToolCall
-                    {
-                        Title = "已读取 AGENTS.md",
-                        Detail = "已核对组件边界与多端渲染约定",
-                        Status = SelfUIActivityStatus.Complete,
-                    },
                     new SelfUIChatCommandActivity
                     {
                         IsExpanded = true,
@@ -469,7 +459,7 @@ internal sealed partial class PreviewScene
                 popupAnchor = null;
                 try { await projectPicker.ShowAsync(); }
                 finally { projectPickerOpen = false; }
-            }));
+            }, size: SelfUIControlSize.Small));
             headerActions.Children.Add(actionsBar);
             RenderContent();
             Root.Child = new SelfUIChatPage

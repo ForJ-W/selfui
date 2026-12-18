@@ -60,6 +60,8 @@ public sealed partial class SelfUISwitch : UserControl
     public SelfUISwitch()
     {
         InitializeComponent();
+        Loaded += (_, _) => ApplyPresentation();
+        IsEnabledChanged += (_, _) => ApplyPresentation();
         ApplyPresentation();
     }
 
@@ -123,21 +125,33 @@ public sealed partial class SelfUISwitch : UserControl
 
         LabelText.Text = Label;
         LabelText.FontSize = fontSize;
-        LabelText.Foreground = SelfUITheme.Brush(colors.Ink);
-        InputSwitch.MinHeight = SelfUITokens.SizeTouchTarget;
+        LabelText.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
+        LabelText.Visibility = string.IsNullOrWhiteSpace(Label) ? Visibility.Collapsed : Visibility.Visible;
+        InputSwitch.MinHeight = 32;
+        InputSwitch.OnContent = string.Empty;
+        InputSwitch.OffContent = string.Empty;
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOn", colors.Accent);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPointerOver", colors.AccentHover);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPressed", colors.AccentHover);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnDisabled", colors.AccentSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOn", colors.Accent);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOnPointerOver", colors.AccentHover);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOnDisabled", colors.AccentSoft);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOn", colors.OnAccent);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnPointerOver", colors.OnAccent);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnPressed", colors.OnAccent);
-        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOff", colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnDisabled", colors.Surface);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOff", colors.Surface);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOffPointerOver", colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOffDisabled", colors.SurfaceSoft);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOff", colors.LineStrong);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOffPointerOver", colors.Ink);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOffDisabled", colors.LineStrong);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOff", colors.Muted);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOffPointerOver", colors.Ink);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOffDisabled", colors.Muted);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchOuterBorderStrokeDisabled", colors.LineStrong);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchContainerBackground", Microsoft.UI.Colors.Transparent);
 
         var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Description;
         HelperText.Text = helper ?? string.Empty;
@@ -148,5 +162,35 @@ public sealed partial class SelfUISwitch : UserControl
         AutomationProperties.SetName(InputSwitch, Label);
         AutomationProperties.SetHelpText(InputSwitch, helper ?? string.Empty);
         SynchronizeIsOn();
+        EnsureDisabledTrackVisible();
+    }
+
+    private void EnsureDisabledTrackVisible()
+    {
+        if (IsEnabled || !IsLoaded) return;
+        ApplyDisabledTrackRecursive(InputSwitch);
+    }
+
+    private void ApplyDisabledTrackRecursive(DependencyObject parent)
+    {
+        var colors = SelfUITheme.Current.Colors;
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is Microsoft.UI.Xaml.Shapes.Rectangle rect && (rect.Name == "OuterBorder" || rect.Width >= 32))
+            {
+                rect.Fill = SelfUITheme.Brush(IsOn ? colors.AccentSoft : colors.SurfaceSoft);
+                rect.Stroke = SelfUITheme.Brush(IsOn ? colors.AccentSoft : colors.LineStrong);
+                rect.StrokeThickness = 1;
+            }
+            else if (child is Border border && border.Name == "SwitchKnobBounds")
+            {
+                border.Background = SelfUITheme.Brush(IsOn ? colors.AccentSoft : colors.SurfaceSoft);
+                border.BorderBrush = SelfUITheme.Brush(IsOn ? colors.AccentSoft : colors.LineStrong);
+                border.BorderThickness = new Thickness(1);
+            }
+            ApplyDisabledTrackRecursive(child);
+        }
     }
 }

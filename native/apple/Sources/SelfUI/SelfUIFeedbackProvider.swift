@@ -64,6 +64,7 @@ public final class SelfUIFeedbackState: ObservableObject {
 public struct SelfUIFeedbackProvider<Content: View>: View {
     @ObservedObject private var state: SelfUIFeedbackState
     @Environment(\.selfUITracksPreviewControls) private var preview
+    @Environment(\.selfUITheme) private var theme
     private let content: Content
     public init(state: SelfUIFeedbackState, @ViewBuilder content: () -> Content) { self.state = state; self.content = content() }
     public var body: some View {
@@ -96,7 +97,11 @@ public struct SelfUIFeedbackProvider<Content: View>: View {
     private var noticeStack: some View {
         VStack { ForEach(state.notices) { notice in
             SelfUIInlineAlert(title: notice.title, message: notice.text, tone: notice.tone) {
-                if notice.closable { Button("关闭") { state.dismiss(notice.id) }.selfUIPreviewAction("feedback:\(notice.id)") { state.dismiss(notice.id) } }
+                if notice.closable {
+                    Button("关闭") { state.dismiss(notice.id) }
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                        .selfUIPreviewAction("feedback:\(notice.id)") { state.dismiss(notice.id) }
+                }
             }.task(id: notice.id) {
                 guard notice.milliseconds > 0 else { return }
                 do { try await Task.sleep(for: .milliseconds(notice.milliseconds)); state.dismiss(notice.id) } catch { }
@@ -104,8 +109,8 @@ public struct SelfUIFeedbackProvider<Content: View>: View {
         } }
     }
     @ViewBuilder private func details(_ req: SelfUIFeedbackState.Request) -> some View {
-        Text(req.message)
-        if state.failed { Text("操作未完成，请重试。").foregroundStyle(.red) }
+        Text(req.message).font(.system(size: SelfUITokens.Typography.body)).foregroundStyle(theme.colors.muted)
+        if state.failed { Text("操作未完成，请重试。").font(.system(size: SelfUITokens.Typography.small)).foregroundStyle(theme.colors.danger) }
     }
     private func actions(_ req: SelfUIFeedbackState.Request) -> some View {
         HStack { choice("取消", false, req); choice("确定", true, req) }.disabled(state.busy)
@@ -114,7 +119,7 @@ public struct SelfUIFeedbackProvider<Content: View>: View {
         Button(title) {
             Task { await state.choose(req.id, accept: accept) }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(SelfUISurfaceButtonStyle(variant: accept ? .primary : .secondary, theme: theme))
         .selfUIPreviewAction("feedback:\(req.id):\(accept)", enabled: !state.busy) {
             Task { await state.choose(req.id, accept: accept) }
         }

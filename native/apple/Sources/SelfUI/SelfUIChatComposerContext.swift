@@ -48,12 +48,22 @@ public struct SelfUIChatComposerReferences: View {
 public struct SelfUIChatComposerPlanButton: View {
     public var active: Bool
     public var onActiveChange: (Bool) -> Void
+    @Environment(\.selfUITheme) private var theme
     public init(active: Bool, onActiveChange: @escaping (Bool) -> Void) { self.active = active; self.onActiveChange = onActiveChange }
     public var body: some View {
         if active {
-            Button { onActiveChange(false) } label: { Label("计划", systemImage: "checklist").frame(minHeight: SelfUITokens.Size.touchTarget) }
-                .buttonStyle(.bordered).accessibilityAddTraits(.isSelected).accessibilityHint("关闭计划模式")
-                .selfUIPreviewAction("composer:exit-plan") { onActiveChange(false) }
+            Button { onActiveChange(false) } label: {
+                Label("计划", systemImage: "checklist")
+                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                    .foregroundStyle(theme.colors.accentInk)
+                    .padding(.horizontal, SelfUITokens.Spacing.md)
+                    .frame(minHeight: 34)
+                    .background(theme.colors.accentSoft, in: Capsule())
+                    .overlay { Capsule().stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isSelected).accessibilityHint("关闭计划模式")
+            .selfUIPreviewAction("composer:exit-plan") { onActiveChange(false) }
         }
     }
 }

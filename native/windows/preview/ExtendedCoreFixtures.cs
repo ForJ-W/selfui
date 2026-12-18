@@ -8,23 +8,27 @@ internal sealed partial class PreviewScene
 {
     private void AuthLayoutFixture()
     {
-        var status = Text("查看登录布局的内容和页脚插槽。");
-        var accepted = false;
-        SelfUIButton? action = null;
-        void Toggle()
+        var status = Text("", 12);
+        var user = new SelfUITextField { Label = "用户名", Text = "demo" };
+        var secret = new SelfUIPasswordInput { Label = "密码" };
+        HitArea(() => Descendant<TextBox>(user), () => Focus(Descendant<TextBox>(user)));
+        HitArea(() => Descendant<PasswordBox>(secret), () => Focus(Descendant<PasswordBox>(secret)));
+        var submit = Button("登录", () =>
         {
-            accepted = !accepted;
-            status.Text = accepted ? "已进入演示工作区" : "查看登录布局的内容和页脚插槽。";
-            action!.Text = accepted ? "返回" : "继续演示";
-        }
-        action = Button("继续演示", Toggle, SelfUIButtonVariant.Primary);
-        var content = new StackPanel { MinWidth = 300, Spacing = 12 };
+            status.Text = string.IsNullOrWhiteSpace(user.Text) ? "请输入用户名。" : $"已提交演示账号：{user.Text}";
+        }, SelfUIButtonVariant.Primary);
+        submit.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var content = new StackPanel { Spacing = 12 };
+        content.Children.Add(user);
+        content.Children.Add(secret);
+        content.Children.Add(submit);
         content.Children.Add(status);
-        content.Children.Add(action);
         Root.Child = new SelfUIAuthLayout
         {
-            Title = "预览工作区", Subtitle = "SelfUI · Windows", Body = content,
-            Footer = Text("仅在当前预览运行", 13),
+            Title = "登录 Example",
+            Subtitle = "SelfUI · Windows 原生认证",
+            Body = content,
+            Footer = Text("支持密码登录与统一 OIDC 身份源跳转", 12),
         };
     }
 
@@ -81,34 +85,51 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(results);
                 break;
             case "card":
-                var details = Text("当前有 3 个项目。");
-                var expanded = false;
+                var details = Text("卡片正文可组合任意 SelfUI 内容，状态、标签和操作分别保持独立语义。", 14);
                 local.Child = new SelfUICard
                 {
-                    Title = "演示工作区", Description = "展示标题、内容和底部操作。", Body = details,
-                    Actions = Button("切换详情", () => { expanded = !expanded; details.Text = expanded ? "环境：预览 · 区域：华东" : "当前有 3 个项目。"; }),
+                    Title = "生产环境",
+                    Description = "Asia / Shanghai · 最近更新于 2 分钟前",
+                    Status = new SelfUIBadge { Text = "运行中", Tone = SelfUITone.Success, Dot = true },
+                    Tags =
+                    {
+                        new SelfUITag { Text = "API", Tone = SelfUITone.Info },
+                        new SelfUITag { Text = "v2", Variant = SelfUITagVariant.Outline },
+                    },
+                    Body = details,
+                    Actions = Button("查看", () => details.Text = "环境：生产 · 区域：Asia / Shanghai", size: SelfUIControlSize.Small),
+                    Footer = Text("过去 24 小时可用性 99.99%"),
                 };
                 break;
             case "page-header":
                 SelfUIPageHeader? header = null;
                 void Header(bool overview)
                 {
-                    header = new SelfUIPageHeader { Title = overview ? "工作区概览" : "项目详情", Subtitle = "本地样例" };
+                    header = new SelfUIPageHeader
+                    {
+                        Eyebrow = "WORKSPACE",
+                        Title = overview ? "工作区概览" : "团队与权限",
+                        Subtitle = "管理团队访问权限与发布配置",
+                        Actions = Button("邀请成员", () => { }, SelfUIButtonVariant.Primary, size: SelfUIControlSize.Small),
+                    };
                     if (!overview) header.BackRequested += (_, _) => Header(true);
                     local.Child = header;
                 }
                 Header(false);
                 HitArea(() => Descendant<Microsoft.UI.Xaml.Controls.Button>(header), () => Header(true));
-                panel.Children.Add(Button("查看详情", () => Header(false)));
                 break;
             case "toolbar":
-                var filter = Text("显示全部项目");
+                var filter = new SelfUISearchField { PlaceholderText = "搜索成员" };
+                var toolbarStatus = Text("显示全部项目");
                 var filtered = false;
                 local.Child = new SelfUIToolbar
                 {
                     PrimaryContent = filter,
-                    Actions = Button("切换筛选", () => { filtered = !filtered; filter.Text = filtered ? "仅显示已启用" : "显示全部项目"; }),
+                    Actions = RowOf(
+                        Button("筛选", () => { filtered = !filtered; toolbarStatus.Text = filtered ? "仅显示已启用" : "显示全部项目"; }, size: SelfUIControlSize.Small),
+                        Button("添加", () => toolbarStatus.Text = "已打开新增示例", SelfUIButtonVariant.Primary, size: SelfUIControlSize.Small)),
                 };
+                panel.Children.Add(toolbarStatus);
                 break;
             case "loading-rows":
                 var loaded = false;
@@ -149,27 +170,29 @@ internal sealed partial class PreviewScene
             case "timeline":
                 local.Child = new SelfUITimeline { Items =
                 {
-                    new("校验输入", "已通过", "10:20", SelfUITone.Success),
-                    new("生成报告", "正在处理", "10:24", SelfUITone.Info),
-                    new("人工确认", "等待检查"),
+                    new("构建镜像", "commit 82ad37c · linux/amd64", "10:20", SelfUITone.Success),
+                    new("推送镜像", "镜像已推送到私有注册表。", "10:22", SelfUITone.Success),
+                    new("切换生产流量", "正在验证健康检查和真实请求。", "10:24", SelfUITone.Info),
+                    new("完成验收", null, null, SelfUITone.Neutral),
                 } };
                 break;
             case "capability-status-list":
                 local.Child = new SelfUICapabilityStatusList { Items =
                 {
-                    new("本地存储", "就绪", SelfUITone.Success),
-                    new("演示队列", "待确认", SelfUITone.Warning),
-                    new("外部服务", "不可用", SelfUITone.Danger),
+                    new("本地存储", "可用", SelfUITone.Success, "可读写工作区目录与本地配置。"),
+                    new("演示队列", "降级", SelfUITone.Warning, "桥接网络不可用，已回退到默认网络。"),
+                    new("外部服务", "不可用", SelfUITone.Danger, "未安装传输组件。"),
                 } };
                 break;
             case "table":
                 local.Child = new SelfUITable
                 {
-                    Columns = { new("name", "项目", 124), new("status", "状态", 96) },
+                    Caption = "资源状态示例",
+                    Columns = { new("name", "名称", 200), new("role", "说明", 220), new("status", "状态", 120) },
                     Rows =
                     {
-                        new(new Dictionary<string, string> { ["name"] = "Alpha", ["status"] = "就绪" }),
-                        new(new Dictionary<string, string> { ["name"] = "Beta", ["status"] = "待确认" }),
+                        new(new Dictionary<string, string> { ["name"] = "主节点", ["role"] = "ap-southeast-1", ["status"] = "正常" }),
+                        new(new Dictionary<string, string> { ["name"] = "副本节点", ["role"] = "ap-northeast-1", ["status"] = "同步中" }),
                     },
                 };
                 break;
@@ -208,15 +231,17 @@ internal sealed partial class PreviewScene
                 SelfUILoadState? state = null;
                 void Load(SelfUILoadingState next)
                 {
-                    state = new SelfUILoadState { State = next, Error = "演示任务未完成。", Body = Text("已加载示例项目 Alpha。") };
+                    state = new SelfUILoadState
+                    {
+                        State = next,
+                        Error = "示例查询失败",
+                        Body = new SelfUIKeyValue { Items = { new("查询状态", "成功"), new("示例数据", "3 条记录") } },
+                    };
                     state.RetryRequested += (_, _) => Load(SelfUILoadingState.Success);
                     local.Child = state;
                 }
                 Load(stateId == "loading" ? SelfUILoadingState.Loading : stateId == "error" ? SelfUILoadingState.Error : SelfUILoadingState.Success);
                 HitArea(() => Descendant<Microsoft.UI.Xaml.Controls.Button>(state), () => Load(SelfUILoadingState.Success), () => state?.State == SelfUILoadingState.Error);
-                panel.Children.Insert(panel.Children.IndexOf(local), RowOf(
-                    Button("加载", () => Load(SelfUILoadingState.Loading)), Button("成功", () => Load(SelfUILoadingState.Success)),
-                    Button("失败", () => Load(SelfUILoadingState.Error))));
                 break;
             default: NavigationFixture(panel, local); break;
         }

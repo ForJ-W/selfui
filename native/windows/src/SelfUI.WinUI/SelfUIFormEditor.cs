@@ -30,6 +30,8 @@ internal sealed class SelfUIFormEditor
                 InputScope = new InputScope { Names = { new InputScopeName { NameValue = field.Kind == SelfUIFormFieldKind.Number ? InputScopeNameValue.Number : InputScopeNameValue.Url } } } },
             _ => new SelfUITextField { Label = field.Label, IsRequired = field.Required, Text = field.Value, PlaceholderText = placeholder, Description = field.Hint ?? string.Empty },
         };
+        if (input is PasswordBox pb) SelfUIControlStyles.StylePasswordBox(pb, SelfUITheme.Current);
+        else if (input is TextBox tb) SelfUIControlStyles.StyleTextBox(tb, SelfUITheme.Current);
         input.IsEnabled = !field.Disabled;
         AutomationProperties.SetName(input, label);
         AutomationProperties.SetHelpText(input, field.Hint ?? string.Empty);

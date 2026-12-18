@@ -59,11 +59,43 @@ private struct CatalogueExample: View {
         switch target {
         case .affix: SelfUIAffix { SelfUIBadge("工作区文档") }
         case .autocomplete: SelfUIAutocomplete(label: "团队", options: [.init("design", label: "设计"), .init("build", label: "研发")], initialQuery: stateId == "filtered" ? "设" : "") { text = $0.label }
-        case .carousel: SelfUICarousel(items: docs.map { item in .init(item.id, label: item.title) { Text("\(item.title) · 文档就绪") } }, activeID: Binding(get: { selected ?? "notes" }, set: { selected = $0 }))
+        case .carousel: SelfUICarousel(items: [
+            .init("notes", label: "基础组件") {
+                VStack(alignment: .leading, spacing: 6) {
+                    SelfUITag("@selfui/core", tone: .neutral)
+                    Text("设计系统原语").font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                    Text("统一交互语义、可访问属性与 Web/原生契约。").font(.system(size: SelfUITokens.Typography.ui)).opacity(0.72)
+                }
+            },
+            .init("auth", label: "身份认证") {
+                VStack(alignment: .leading, spacing: 6) {
+                    SelfUITag("@selfui/auth", tone: .info)
+                    Text("登录与认证设置").font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                    Text("OIDC、密钥输入与密码校验演示。").font(.system(size: SelfUITokens.Typography.ui)).opacity(0.72)
+                }
+            },
+            .init("guide", label: "账户管理") {
+                VStack(alignment: .leading, spacing: 6) {
+                    SelfUITag("@selfui/account", tone: .success)
+                    Text("账户信息与安全").font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                    Text("关联账户、密码更改与会话信息。").font(.system(size: SelfUITokens.Typography.ui)).opacity(0.72)
+                }
+            },
+        ], activeID: Binding(get: { selected ?? "notes" }, set: { selected = $0 }))
         case .codeEditor: SelfUICodeEditor(text: $code).frame(height: 160)
         case .collapse: SelfUICollapse(items: docs.map { item in .init(item.id, title: item.title) { Text("文档就绪") } }, expanded: stateId == "expanded" ? ["notes"] : [])
         case .colorSwatchGroup: SelfUIColorSwatchGroup(options: [.init("design", label: "设计", color: .blue), .init("build", label: "研发", color: .orange)], selectedValue: $selected)
-        case .dataTable: SelfUIDataTable(columns: [.init("name", label: "文档")], rows: docs.map { .init($0.id, values: ["name": $0.title]) })
+        case .dataTable:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("工作区文档").font(.system(size: SelfUITokens.Typography.small)).opacity(0.68)
+                SelfUIDataTable(
+                    columns: [.init("name", label: "文档"), .init("version", label: "版本"), .init("status", label: "状态")],
+                    rows: [
+                        .init("notes", values: ["name": "发布清单", "version": "v2.4", "status": "正常"]),
+                        .init("guide", values: ["name": "组件指南", "version": "v2.4", "status": "正常"]),
+                    ]
+                )
+            }
         case .disclosure: SelfUIDisclosure(title: "发布说明", isExpanded: $active) { Text("这次更新保留了草稿。") }
         case .fileDropzone: SelfUIFileDropzone(title: "拖入文档", description: "远程演示不接收设备文件。") { _ in }.disabled(true).allowsHitTesting(false)
         case .filePicker:
@@ -115,16 +147,36 @@ private struct CatalogueExample: View {
             }
             .frame(minHeight: stateId == "confirm" ? 260 : nil)
         case .appShellAccountPanel: SelfUIAppShellAccountPanel(account: .init(name: "演示访客", description: "本地工作区"))
-        case .dataWorkspace: SelfUIDataWorkspace(title: "工作区文档") { list }
+        case .dataWorkspace:
+            SelfUIDataWorkspace(title: "工作区文档", subtitle: "共享规范与发布说明示例") {
+                VStack(alignment: .leading, spacing: 10) {
+                    SelfUIBadge("2 项记录", tone: .info)
+                    list
+                }
+            }
         case .formGrid: SelfUIFormGrid(fields: [.init(name: "name", label: "名称"), .init(name: "note", label: "说明")], values: $values)
         case .inlineNote: SelfUIInlineNote(message: "草稿只保存在本次演示中。")
         case .metadataSummary: SelfUIMetadataSummary(items: [.init("版本", "2.4"), .init("状态", "就绪")])
         case .recordList: list
         case .recordRow: SelfUIRecordRow(record: docs[0], isSelected: active) { _ in active.toggle() }
-        case .resourceBrowserLayout: SelfUIResourceBrowserLayout(sidebar: { list }, content: { Text(text.isEmpty ? "选择文档以查看详情" : text) })
+        case .resourceBrowserLayout:
+            SelfUIResourceBrowserLayout(sidebar: { list }, content: {
+                SelfUIResourcePreview(title: text.isEmpty ? "设计令牌规范" : text, meta: "版本 2.4 · 14 KB") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("版本 2.4 · 含字体、间距与组件边界约定。").font(.caption).foregroundStyle(.secondary)
+                        SelfUIMetadataSummary(items: [.init("路径", "docs/tokens.md"), .init("状态", "已发布"), .init("大小", "14 KB")])
+                    }
+                }
+            })
         case .resourceIcon: SelfUIResourceIcon(systemImage: "doc")
         case .resourcePreview: SelfUIResourcePreview(title: "发布清单", meta: "版本 2.4") { Text("文档就绪") }
-        case .resourceWorkspace: SelfUIResourceWorkspace(resource: .init(id: "notes", title: "发布清单")) { list }
+        case .resourceWorkspace:
+            SelfUIResourceWorkspace(resource: .init(id: "guide", title: "组件指南", description: "涵盖表单控件、对话框与多端原语边界。")) {
+                VStack(alignment: .leading, spacing: 12) {
+                    list
+                    SelfUIMetadataSummary(items: [.init("文档", "components.md"), .init("版本", "2.4")])
+                }
+            }
         case .authLoadingScreen: SelfUIAuthLoadingScreen(title: "正在验证演示账户…").frame(height: 200)
         case .chatActivityIcon: SelfUIChatActivityIcon(active: true)
         case .chatComposerPlanButton: SelfUIChatComposerPlanButton(active: !active) { active = !$0 }

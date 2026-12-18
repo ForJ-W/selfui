@@ -159,8 +159,8 @@ internal sealed partial class PreviewScene
             case "tag":
                 panel.Children.Add(RowOf(
                     new SelfUITag { Text = "设计系统", Tone = SelfUITone.Info },
-                    new SelfUITag { Text = "前端", Tone = SelfUITone.Neutral },
-                    new SelfUITag { Text = "可用", Tone = SelfUITone.Success }));
+                    new SelfUITag { Text = "前端", Tone = SelfUITone.Neutral, CanRemove = true },
+                    new SelfUITag { Text = "可用", Tone = SelfUITone.Success, Variant = SelfUITagVariant.Outline }));
                 panel.Children.Add(RowOf(
                     new SelfUITag { Text = "默认", Tone = SelfUITone.Neutral },
                     new SelfUITag { Text = "信息", Tone = SelfUITone.Info },
@@ -190,24 +190,41 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(container);
                 break;
             case "key-value":
-                panel.Children.Add(new SelfUIKeyValue { Items = { new("区域", "华东"), new("环境", "预览") } });
+                panel.Children.Add(new SelfUIKeyValue
+                {
+                    Items =
+                    {
+                        new("名称", "Example workspace"),
+                        new("状态", "正常"),
+                        new("区域", "Asia / Shanghai"),
+                        new("更新时间", "刚刚"),
+                    },
+                });
                 break;
             case "statistic":
-                panel.Children.Add(new SelfUIStatistic { Label = "活跃工作区", Value = "24", Detail = "本地演示数据" });
+                var stats = new Grid { ColumnSpacing = 12 };
+                stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var s0 = new SelfUIStatistic { Label = "活跃成员", Value = "24", Unit = "人", Trend = "+3", TrendTone = SelfUITone.Success, Detail = "较上周" };
+                var s1 = new SelfUIStatistic { Label = "部署成功率", Value = "99.8", Unit = "%", Trend = "+0.4%", TrendTone = SelfUITone.Success, Detail = "最近 30 天" };
+                var s2 = new SelfUIStatistic { Label = "待处理告警", Value = "2", Trend = "需关注", TrendTone = SelfUITone.Warning, Detail = "过去 24 小时" };
+                Grid.SetColumn(s1, 1);
+                Grid.SetColumn(s2, 2);
+                stats.Children.Add(s0);
+                stats.Children.Add(s1);
+                stats.Children.Add(s2);
+                panel.Children.Add(stats);
                 break;
-            case "progress": case "meter":
-                var amount = 40;
-                var progress = new Border();
-                void Update(int next)
-                {
-                    amount = next;
-                    progress.Child = fixture == "progress"
-                        ? new SelfUIProgress { Value = amount, Label = "上传" }
-                        : new SelfUIMeter { Value = amount, Label = $"容量 {amount}%", Tone = SelfUITone.Info };
-                }
-                Update(40);
-                panel.Children.Add(progress);
-                panel.Children.Add(RowOf(Button("增加", () => Update(Math.Min(100, amount + 20))), Button("重置", () => Update(40))));
+            case "progress":
+                panel.Children.Add(new SelfUIProgress { Label = "上传进度", Value = 72, Tone = SelfUITone.Success });
+                panel.Children.Add(new SelfUIProgress { Label = "数据迁移", Value = 40, ValueText = "2 / 5 项", Tone = SelfUITone.Info });
+                panel.Children.Add(new SelfUIProgress { Label = "等待处理", Value = 0, Tone = SelfUITone.Neutral });
+                break;
+            case "meter":
+                panel.Children.Add(new SelfUIMeter { Label = "内存", Value = 40, ValueText = "6.4 / 16 GB", Tone = SelfUITone.Warning });
+                panel.Children.Add(new SelfUIMeter { Label = "CPU", Value = 38, ValueText = "38%", Tone = SelfUITone.Success });
+                panel.Children.Add(new SelfUIMeter { Label = "存储", Value = 36, ValueText = "1.8 / 5 TB", Tone = SelfUITone.Info });
                 break;
             case "auth-settings": AuthSettingsFixture(); break;
             case "account-settings": AccountSettingsFixture(); break;
@@ -311,7 +328,9 @@ internal sealed partial class PreviewScene
         enable.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => { issuer.IsEnabled = client.IsEnabled = verify.IsEnabled = enable.IsOn; result.Child = null; editor = null; });
 
         body.Children.Add(grid);
-        body.Children.Add(RowOf(verify, save));
+        var actionsRow = RowOf(verify, save);
+        actionsRow.HorizontalAlignment = HorizontalAlignment.Right;
+        body.Children.Add(actionsRow);
         body.Children.Add(result);
         if (stateId == "verified") Report(true, "连接验证成功（合成结果）");
         page.Children.Add(new SelfUIAuthenticationSettings { Body = body });
@@ -344,32 +363,6 @@ internal sealed partial class PreviewScene
         var linked = false;
         var oauthStatus = new SelfUIBadge { Text = "未关联", Tone = SelfUITone.Neutral };
         var feedback = Text("");
-
-        var cards = new Grid { ColumnSpacing = 16 };
-        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var passwordCard = new SelfUICard
-        {
-            Title = "密码安全",
-            Description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
-            Body = new SelfUIBadge { Text = "已设置密码", Tone = SelfUITone.Success },
-        };
-        var oauthCard = new SelfUICard
-        {
-            Title = "第三方身份关联",
-            Description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
-            Body = oauthStatus,
-        };
-        Grid.SetColumn(oauthCard, 1);
-        cards.Children.Add(passwordCard);
-        cards.Children.Add(oauthCard);
-
-        var body = new StackPanel { Spacing = 12, Children = { cards, feedback } };
-        var account = new SelfUIAccountSettings
-        {
-            Identity = new("Example User", "成员", "example", "user@example.test", "本地密码登录"),
-            Body = body,
-        };
         var password = new SelfUIAccountPasswordDialog();
         var oauth = new SelfUIAccountOAuthDialog { Provider = "示例身份源" };
         if (stateId == "password-dialog")
@@ -396,10 +389,37 @@ internal sealed partial class PreviewScene
             }
             EndDialogInput();
         }
+
+        var cards = new Grid { ColumnSpacing = 16 };
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var passwordCard = new SelfUICard
+        {
+            Title = "密码安全",
+            Description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
+            Actions = Button("更改密码", OpenPassword, SelfUIButtonVariant.Secondary, size: SelfUIControlSize.Small),
+            Body = new SelfUIBadge { Text = "已设置密码", Tone = SelfUITone.Success },
+        };
+        var oauthCard = new SelfUICard
+        {
+            Title = "第三方身份关联",
+            Description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
+            Actions = Button("关联账户", OpenProvider, SelfUIButtonVariant.Secondary, size: SelfUIControlSize.Small),
+            Body = oauthStatus,
+        };
+        Grid.SetColumn(oauthCard, 1);
+        cards.Children.Add(passwordCard);
+        cards.Children.Add(oauthCard);
+
+        var body = new StackPanel { Spacing = 12, Children = { cards, feedback } };
+        var account = new SelfUIAccountSettings
+        {
+            Identity = new("Example User", "成员", "example", "user@example.test", "本地密码登录"),
+            InlineCardActions = true,
+            Body = body,
+        };
         account.PasswordRequested += (_, _) => OpenPassword();
         account.OAuthRequested += (_, _) => OpenProvider();
-        HitArea(() => CaptionButton(account, "更改密码"), OpenPassword);
-        HitArea(() => CaptionButton(account, "关联账户"), OpenProvider);
 
         var page = new StackPanel
         {

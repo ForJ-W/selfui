@@ -11,12 +11,25 @@ internal sealed partial class PreviewScene
     {
         var status = Text("尚未复制。内容只会复制到当前演示，不会写入系统剪贴板。");
         void Copy(string value) => status.Text = $"已复制到当前演示：\n{value}";
-        FrameworkElement control = fixture == "copy-value"
-            ? new SelfUICopyValue { Value = "selfui-demo:release-024", OnCopy = Copy }
-            : new SelfUICodeBlock { LanguageLabel = "JavaScript", Code = "const release = {\n  version: \"2.4\", ready: true\n};", OnCopy = Copy };
-        panel.Children.Add(control);
+        if (fixture == "copy-value")
+        {
+            var first = new SelfUICopyValue { Label = "复制链接", Value = "https://example.com/docs", OnCopy = Copy };
+            var second = new SelfUICopyValue { Label = "复制", Value = "ONE_TIME_TOKEN_DEMO_7J5H3K2M", Secret = true, OnCopy = Copy };
+            panel.Children.Add(first);
+            panel.Children.Add(second);
+            panel.Children.Add(status);
+            NativeClick(() => Descendant<ButtonBase>(first));
+            return;
+        }
+        var code = new SelfUICodeBlock
+        {
+            LanguageLabel = "TSX",
+            Code = "export function Example() {\n  return <Button variant=\"primary\">保存</Button>;\n}",
+            OnCopy = Copy,
+        };
+        panel.Children.Add(code);
         panel.Children.Add(status);
-        NativeClick(() => Descendant<ButtonBase>(control));
+        NativeClick(() => Descendant<ButtonBase>(code));
     }
 
     private void NativeClick(Func<Control?> target) => HitArea(target, () =>
@@ -26,39 +39,88 @@ internal sealed partial class PreviewScene
 
     private void AppShellFixture()
     {
-        var membersView = stateId == "members";
-        var title = Text(membersView ? "发布记录" : "项目概览", 24);
-        var detail = Text(membersView ? "Ada · 维护者 · 本地演示" : "当前工作区有 3 条演示记录。");
-        var body = new StackPanel { Spacing = 12, Children = { title, detail } };
-        void ChangePage(string route)
+        var activeRoute = stateId == "members" ? "members" : "overview";
+        var navFeedback = "";
+        (string Id, string Label, Action Select)[] navSpecs = [];
+
+        void SelectRoute(string route, string label)
         {
-            title.Text = route == "overview" ? "项目概览" : "发布记录";
-            detail.Text = route == "overview" ? "当前工作区有 3 条演示记录。" : "版本 2.4 · 审核通过 · 演示数据";
+            activeRoute = route;
+            navFeedback = "";
+            RenderShell();
         }
-        var shell = new SelfUIAppShell
+
+        void RenderShell()
         {
-            Title = "发布工作区", Subtitle = "SelfUI / Windows · AppShell",
-            PaneDisplayMode = NavigationViewPaneDisplayMode.Top,
-            Body = body,
-            Actions = Button("演示账号", () => detail.Text = "Ada · 维护者 · 本地演示", SelfUIButtonVariant.Ghost),
-            Navigation = {
-                new("overview", "项目", Selected: !membersView, OnSelect: () => ChangePage("overview")),
-                new("releases", "发布", Selected: membersView, OnSelect: () => ChangePage("releases")),
-                new("settings", "设置", Disabled: true),
-            },
-        };
-        Root.Child = shell;
-        // Work against the fixture's own native navigation items only. Its
-        // automation reports selection, but the ItemInvoked callback is a tap.
-        foreach (var entry in shell.Navigation.Where(item => !item.Disabled))
+            var currentLabel = activeRoute switch
+            {
+                "members" => "成员",
+                "settings" => "设置",
+                _ => "概览",
+            };
+            var headerTitle = activeRoute switch
+            {
+                "members" => "成员管理",
+                "settings" => "工作区设置",
+                _ => "工作区概览",
+            };
+            var header = new SelfUIPageHeader
+            {
+                Title = headerTitle,
+                Subtitle = "AppShell 只接收导航、账户和退出回调。",
+            };
+            var navDisplay = string.IsNullOrEmpty(navFeedback) ? currentLabel : $"{currentLabel} · {navFeedback}";
+            var kv = new SelfUIKeyValue
+            {
+                Items =
+                {
+                    new("当前用户", "Example User (维护者)"),
+                    new("当前导航", navDisplay),
+                },
+            };
+            var card = new SelfUICard
+            {
+                Title = "应用内容",
+                Description = "主体 children 仍由宿主页面提供。",
+                Status = new SelfUIBadge { Text = "运行正常", Tone = SelfUITone.Success },
+                Body = kv,
+            };
+            var body = new StackPanel { Spacing = 16, Children = { header, card } };
+            var shell = new SelfUIAppShell
+            {
+                Title = "Example",
+                Subtitle = "工作区概览",
+                Account = new("Example User", "本地演示", "维护者", OnSelect: () => { navFeedback = "Example User · 维护者"; RenderShell(); }),
+                Actions = Button("退出登录", () => { navFeedback = "已触发退出回调（本地演示）"; RenderShell(); }, SelfUIButtonVariant.Ghost, size: SelfUIControlSize.Small),
+                Body = body,
+            };
+            foreach (var spec in navSpecs)
+            {
+                shell.Navigation.Add(new(spec.Id, spec.Label, Selected: activeRoute == spec.Id, OnSelect: spec.Select));
+            }
+            Root.Child = shell;
+            if (shell.Actions is not null)
+            {
+                shell.Actions.VerticalAlignment = VerticalAlignment.Center;
+            }
+        }
+
+        navSpecs =
+        [
+            ("overview", "概览", () => SelectRoute("overview", "概览")),
+            ("members", "成员", () => SelectRoute("members", "成员")),
+            ("settings", "设置", () => SelectRoute("settings", "设置")),
+        ];
+        RenderShell();
+        foreach (var spec in navSpecs)
         {
-            NavigationViewItem? Target() => Descendants<NavigationViewItem>(shell)
+            var entry = spec;
+            Button? Target() => Descendants<Button>(Root)
                 .FirstOrDefault(row => Equals(row.Tag, entry.Id));
             HitArea(Target, () =>
             {
-                if (Descendant<NavigationView>(shell) is not { } view || Target() is not { IsEnabled: true } row) return;
-                view.SelectedItem = row;
-                entry.OnSelect?.Invoke();
+                if (Target() is not { IsEnabled: true }) return;
+                entry.Select();
             }, () => Target()?.IsEnabled == true);
         }
     }

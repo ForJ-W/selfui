@@ -6,6 +6,19 @@ using SelfUI.WinUI.Generated;
 
 namespace SelfUI.WinUI;
 
+internal static class SelfUIChatPanelsHelper
+{
+    internal static string StatusLabel(SelfUIActivityStatus status) => status switch
+    {
+        SelfUIActivityStatus.Complete => "已完成",
+        SelfUIActivityStatus.Running => "运行中",
+        SelfUIActivityStatus.Pending => "待处理",
+        SelfUIActivityStatus.Failed => "失败",
+        SelfUIActivityStatus.Blocked => "待确认",
+        _ => status.ToContractValue(),
+    };
+}
+
 /// <summary>Expandable native activity disclosure used by chat execution surfaces.</summary>
 public sealed class SelfUIChatActivity : SelfUIBaseControl
 {
@@ -18,36 +31,46 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
 
     protected override void Build()
     {
-        var header = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = SelfUITokens.SizeTouchTarget };
+        var header = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 30 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.Children.Add(new Border
         {
-            Width = 9,
-            Height = 9,
-            CornerRadius = new CornerRadius(5),
+            Width = 8,
+            Height = 8,
+            CornerRadius = new CornerRadius(4),
             Background = SelfUIControlSemantics.ToneBrush(Status.ToTone()),
             VerticalAlignment = VerticalAlignment.Center,
         });
-        var copy = new StackPanel { Spacing = 1 };
+        var copy = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         copy.Children.Add(MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
         if (!string.IsNullOrWhiteSpace(Description)) copy.Children.Add(MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         Grid.SetColumn(copy, 1);
         header.Children.Add(copy);
-        var badge = new SelfUIBadge { Text = Status.ToContractValue(), Tone = Status.ToTone() };
+        var badge = new SelfUIBadge
+        {
+            Text = SelfUIChatPanelsHelper.StatusLabel(Status),
+            Tone = Status.ToTone(),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
         Grid.SetColumn(badge, 2);
         header.Children.Add(badge);
         var isOpen = IsExpanded;
-        var chevron = MakeText(Body is null ? "" : (isOpen ? "⌄" : "›"), SelfUITokens.FontUi, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush);
-        chevron.VerticalAlignment = VerticalAlignment.Center;
+        var chevron = new FontIcon
+        {
+            Glyph = isOpen ? "\uE70D" : "\uE76C",
+            FontSize = 11,
+            Foreground = Theme.Colors.MutedBrush,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
         Grid.SetColumn(chevron, 3);
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         if (Body is not null) header.Children.Add(chevron);
 
         var bodyHost = new Border
         {
-            Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceXs, SelfUITokens.SpaceMd, SelfUITokens.SpaceMd),
+            Padding = new Thickness(SelfUITokens.SpaceMd, 2, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm),
             Visibility = isOpen && Body is not null ? Visibility.Visible : Visibility.Collapsed,
             Child = Body,
         };
@@ -56,10 +79,13 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
             Content = header,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceXs, SelfUITokens.SpaceMd, SelfUITokens.SpaceXs),
+            Padding = new Thickness(SelfUITokens.SpaceMd, 3, SelfUITokens.SpaceMd, 3),
             Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
             BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(SelfUITokens.RadiusPanel),
         };
+        trigger.Resources["ButtonBackgroundPointerOver"] = Theme.Colors.SurfaceSoftBrush;
+        trigger.Resources["ButtonBackgroundPressed"] = Theme.Colors.SurfaceSoftBrush;
         if (Body is not null)
         {
             trigger.Click += (_, _) =>
@@ -67,7 +93,7 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
                 isOpen = !isOpen;
                 IsExpanded = isOpen;
                 bodyHost.Visibility = isOpen ? Visibility.Visible : Visibility.Collapsed;
-                chevron.Text = isOpen ? "⌄" : "›";
+                chevron.Glyph = isOpen ? "\uE70D" : "\uE76C";
             };
         }
         var container = new StackPanel { Spacing = 0, Children = { trigger } };
@@ -123,20 +149,35 @@ public sealed class SelfUIChatCommandActivity : SelfUIBaseControl
 
     protected override void Build()
     {
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
-        var command = new Border
+        var panel = new StackPanel { Spacing = 4 };
+        if (string.IsNullOrWhiteSpace(Command.Output))
         {
-            Background = Theme.Colors.SurfaceSoftBrush,
-            CornerRadius = new CornerRadius(SelfUITokens.RadiusSmall),
-            Padding = new Thickness(SelfUITokens.SpaceSm),
-            Child = MakeText(Command.Command, SelfUITokens.FontSmall, SelfUITokens.WeightStrong),
-        };
-        panel.Children.Add(command);
-        if (!string.IsNullOrWhiteSpace(Command.Output)) panel.Children.Add(new SelfUIChatCommandOutput { Text = Command.Output });
-        if (Command.ExitCode is not null) panel.Children.Add(MakeText($"退出码 {Command.ExitCode}", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        var rerun = new Button { Content = "重新运行", MinHeight = 36 };
+            var command = new Border
+            {
+                Background = Theme.Colors.SurfaceSoftBrush,
+                CornerRadius = new CornerRadius(SelfUITokens.RadiusSmall),
+                Padding = new Thickness(SelfUITokens.SpaceSm, 4, SelfUITokens.SpaceSm, 4),
+                Child = MakeText(Command.Command, SelfUITokens.FontSmall, SelfUITokens.WeightStrong),
+            };
+            panel.Children.Add(command);
+        }
+        else
+        {
+            panel.Children.Add(MakeText("Shell", SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush));
+            panel.Children.Add(new SelfUIChatCommandOutput { Text = Command.Output });
+        }
+        var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
+        if (Command.ExitCode is not null)
+        {
+            var exitText = MakeText($"退出码 {Command.ExitCode}", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            exitText.VerticalAlignment = VerticalAlignment.Center;
+            footer.Children.Add(exitText);
+        }
+        var rerun = new Button { Content = "重新运行" };
+        SelfUIControlStyles.StyleButton(rerun, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         rerun.Click += (_, _) => RerunRequested?.Invoke(this, EventArgs.Empty);
-        panel.Children.Add(rerun);
+        footer.Children.Add(rerun);
+        panel.Children.Add(footer);
         Root.Children.Add(new SelfUIChatActivity
         {
             Title = string.IsNullOrWhiteSpace(Command.Command) ? "命令" : Command.Command,
@@ -165,13 +206,13 @@ public sealed class SelfUIChatImageActivity : SelfUIBaseControl
                 BorderBrush = Theme.Colors.LineBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(6),
+                Padding = new Thickness(4),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Child = new Image { Source = Source, Width = 128, Height = 88, Stretch = Stretch.Uniform },
+                Child = new Image { Source = Source, Width = 92, Height = 60, Stretch = Stretch.Uniform },
             });
         }
-        if (!string.IsNullOrWhiteSpace(Caption)) panel.Children.Add(MakeText(Caption, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        Root.Children.Add(new SelfUIChatActivity { Title = Caption ?? "图像", Status = Status, Body = panel });
+        var headerTitle = string.IsNullOrWhiteSpace(Caption) ? "图像" : Caption;
+        Root.Children.Add(new SelfUIChatActivity { Title = headerTitle, Status = Status, Body = panel });
     }
 }
 
@@ -186,8 +227,9 @@ public sealed class SelfUIChatComposerSelect : SelfUIBaseControl
 
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
-        var combo = new ComboBox { MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Stretch };
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
+        var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        SelfUIControlStyles.StyleComboBox(combo, Theme, SelfUIControlSize.Small);
         foreach (var option in Options)
         {
             combo.Items.Add(new ComboBoxItem { Content = option.Label, Tag = option.Value });
@@ -222,15 +264,23 @@ public sealed class SelfUIChatPlanProposal : SelfUIBaseControl
         if (!string.IsNullOrWhiteSpace(Summary)) panel.Children.Add(MakeText(Summary, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         foreach (var item in Items)
         {
-            var row = new StackPanel { Spacing = 1 };
-            row.Children.Add(MakeText(item.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
-            if (!string.IsNullOrWhiteSpace(item.Description)) row.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-            row.Children.Add(new SelfUIBadge { Text = item.Status.ToContractValue(), Tone = item.Status.ToTone() });
+            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var copy = new StackPanel { Spacing = 1 };
+            copy.Children.Add(MakeText(item.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
+            if (!string.IsNullOrWhiteSpace(item.Description)) copy.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            row.Children.Add(copy);
+            var badge = new SelfUIBadge { Text = SelfUIChatPanelsHelper.StatusLabel(item.Status), Tone = item.Status.ToTone(), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(badge, 1);
+            row.Children.Add(badge);
             panel.Children.Add(row);
         }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        var approve = new Button { Content = "批准计划", MinHeight = 36 };
-        var reject = new Button { Content = "拒绝", MinHeight = 36 };
+        var approve = new Button { Content = "批准计划" };
+        var reject = new Button { Content = "拒绝" };
+        SelfUIControlStyles.StyleButton(approve, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(reject, Theme, SelfUIButtonVariant.Danger, SelfUIControlSize.Small);
         approve.Click += (_, _) => Approved?.Invoke(this, EventArgs.Empty);
         reject.Click += (_, _) => Rejected?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(approve);
@@ -262,7 +312,7 @@ public sealed class SelfUIChatExecutionGroup : SelfUIBaseControl
     public IList<FrameworkElement> ChildrenControls { get; } = new List<FrameworkElement>();
     protected override void Build()
     {
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        var panel = new StackPanel { Spacing = 4 };
         foreach (var child in ChildrenControls) panel.Children.Add(child);
         Root.Children.Add(new SelfUIChatActivity { Title = Title, Description = Meta, Status = Status, Body = panel });
     }
@@ -279,11 +329,12 @@ public sealed class SelfUIChatPlan : SelfUIBaseControl
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceXs };
         foreach (var item in Items)
         {
-            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 36 };
+            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 32 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(new SelfUIBadge { Text = item.Status.ToContractValue(), Tone = item.Status.ToTone() });
-            var copy = new StackPanel { Spacing = 1, Children = { MakeText(item.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel) } };
+            var badge = new SelfUIBadge { Text = SelfUIChatPanelsHelper.StatusLabel(item.Status), Tone = item.Status.ToTone(), VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(badge);
+            var copy = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center, Children = { MakeText(item.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel) } };
             if (!string.IsNullOrWhiteSpace(item.Description)) copy.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
             Grid.SetColumn(copy, 1);
             row.Children.Add(copy);
@@ -344,24 +395,59 @@ public sealed class SelfUIChatFileDiff : SelfUIBaseControl
 {
     public SelfUIChatFileDiff() => Refresh();
     public SelfUIChatFileChange Change { get; set; } = new(string.Empty);
+    public bool ShowSummary { get; set; } = true;
     protected override void Build()
     {
-        Root.Children.Add(new SelfUIChatChangeSummary { Changes = { Change } });
-        if (string.IsNullOrWhiteSpace(Change.Patch)) return;
-        var text = new TextBlock
+        if (ShowSummary)
         {
-            Text = Change.Patch,
-            FontFamily = new FontFamily("Cascadia Mono"),
-            FontSize = SelfUITokens.FontSmall,
-            TextWrapping = TextWrapping.Wrap,
-            IsTextSelectionEnabled = true,
-        };
+            var head = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            head.Children.Add(MakeText(Change.Path, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
+            var delta = SelfUIChatChangeSummary.MakeDeltaRow(Change, Theme);
+            Grid.SetColumn(delta, 1);
+            head.Children.Add(delta);
+            Root.Children.Add(MakePanel(head, Theme.Colors.SurfaceBrush, new Thickness(12, 8, 12, 8), SelfUITokens.RadiusControl));
+        }
+        if (string.IsNullOrWhiteSpace(Change.Patch)) return;
+        var lines = new StackPanel { Spacing = 1 };
+        foreach (var line in Change.Patch.Split('\n'))
+        {
+            var trimmed = line.TrimEnd('\r');
+            var bg = trimmed.StartsWith('+') && !trimmed.StartsWith("+++")
+                ? Theme.Colors.SuccessSoftBrush
+                : trimmed.StartsWith('-') && !trimmed.StartsWith("---")
+                    ? Theme.Colors.DangerSoftBrush
+                    : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+            var fg = trimmed.StartsWith('+') && !trimmed.StartsWith("+++")
+                ? Theme.Colors.SuccessBrush
+                : trimmed.StartsWith('-') && !trimmed.StartsWith("---")
+                    ? Theme.Colors.DangerBrush
+                    : Theme.Colors.InkBrush;
+            lines.Children.Add(new Border
+            {
+                Background = bg,
+                Padding = new Thickness(6, 2, 6, 2),
+                CornerRadius = new CornerRadius(3),
+                Child = new TextBlock
+                {
+                    Text = trimmed,
+                    FontFamily = new FontFamily("Cascadia Mono"),
+                    FontSize = SelfUITokens.FontSmall,
+                    Foreground = fg,
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                },
+            });
+        }
         Root.Children.Add(new Border
         {
             Background = Theme.Colors.SurfaceSoftBrush,
+            BorderBrush = Theme.Colors.LineBrush,
+            BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(SelfUITokens.RadiusSmall),
-            Padding = new Thickness(SelfUITokens.SpaceSm),
-            Child = text,
+            Padding = new Thickness(SelfUITokens.SpaceXs),
+            Child = lines,
         });
     }
 }
@@ -371,16 +457,27 @@ public sealed class SelfUIChatChangeSummary : SelfUIBaseControl
 {
     public SelfUIChatChangeSummary() => Refresh();
     public IList<SelfUIChatFileChange> Changes { get; } = new List<SelfUIChatFileChange>();
+
+    internal static StackPanel MakeDeltaRow(SelfUIChatFileChange item, SelfUITheme theme)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(new TextBlock { Text = $"+{item.Additions}", FontSize = SelfUITokens.FontSmall, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = theme.Colors.SuccessBrush });
+        row.Children.Add(new TextBlock { Text = $"-{item.Deletions}", FontSize = SelfUITokens.FontSmall, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = theme.Colors.DangerBrush });
+        return row;
+    }
+
     protected override void Build()
     {
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceXs };
         foreach (var item in Changes)
         {
-            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 36 };
+            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 32 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(MakeText(item.Path, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
-            var delta = MakeText($"+{item.Additions}  -{item.Deletions}", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            var path = MakeText(item.Path, SelfUITokens.FontSmall, SelfUITokens.WeightLabel);
+            path.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(path);
+            var delta = MakeDeltaRow(item, Theme);
             Grid.SetColumn(delta, 1);
             row.Children.Add(delta);
             panel.Children.Add(row);
@@ -400,13 +497,23 @@ public sealed class SelfUIChatFileReview : SelfUIBaseControl
     protected override void Build()
     {
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
-        var summary = new SelfUIChatChangeSummary();
-        foreach (var item in Changes) summary.Changes.Add(item);
-        panel.Children.Add(summary);
-        foreach (var item in Changes) panel.Children.Add(new SelfUIChatFileDiff { Change = item });
+        foreach (var item in Changes)
+        {
+            var header = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            header.Children.Add(MakeText(item.Path, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
+            var delta = SelfUIChatChangeSummary.MakeDeltaRow(item, Theme);
+            Grid.SetColumn(delta, 1);
+            header.Children.Add(delta);
+            panel.Children.Add(header);
+            panel.Children.Add(new SelfUIChatFileDiff { Change = item, ShowSummary = false });
+        }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        var accept = new Button { Content = "保留变更", MinHeight = 36 };
-        var revert = new Button { Content = "撤销变更", MinHeight = 36 };
+        var accept = new Button { Content = "保留变更" };
+        var revert = new Button { Content = "撤销变更" };
+        SelfUIControlStyles.StyleButton(accept, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(revert, Theme, SelfUIButtonVariant.Danger, SelfUIControlSize.Small);
         accept.Click += (_, _) => AcceptRequested?.Invoke(this, EventArgs.Empty);
         revert.Click += (_, _) => RevertRequested?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(accept);
@@ -427,16 +534,41 @@ public sealed class SelfUIChatApproval : SelfUIBaseControl
     {
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
         panel.Children.Add(MakeText(Request.Description, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        panel.Children.Add(new SelfUIBadge { Text = Request.Status.ToContractValue(), Tone = Request.Status.ToTone() });
+        if (!string.IsNullOrWhiteSpace(Request.Command))
+        {
+            panel.Children.Add(new Border
+            {
+                Background = Theme.Colors.SurfaceSoftBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(SelfUITokens.RadiusSmall),
+                Padding = new Thickness(10, 6, 10, 6),
+                Child = new TextBlock
+                {
+                    Text = Request.Command,
+                    FontFamily = new FontFamily("Cascadia Mono"),
+                    FontSize = SelfUITokens.FontSmall,
+                    Foreground = Theme.Colors.InkBrush,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            });
+        }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        var approve = new Button { Content = "批准", MinHeight = 36 };
-        var reject = new Button { Content = "拒绝", MinHeight = 36 };
+        var approve = new Button { Content = "批准" };
+        var reject = new Button { Content = "拒绝" };
+        SelfUIControlStyles.StyleButton(approve, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
+        SelfUIControlStyles.StyleButton(reject, Theme, SelfUIButtonVariant.Danger, SelfUIControlSize.Small);
         approve.Click += (_, _) => Approved?.Invoke(this, EventArgs.Empty);
         reject.Click += (_, _) => Rejected?.Invoke(this, EventArgs.Empty);
         actions.Children.Add(approve);
         actions.Children.Add(reject);
         panel.Children.Add(actions);
-        Root.Children.Add(new SelfUICard { Title = Request.Title, Body = panel });
+        Root.Children.Add(new SelfUICard
+        {
+            Title = Request.Title,
+            Status = new SelfUIBadge { Text = SelfUIChatPanelsHelper.StatusLabel(Request.Status), Tone = Request.Status.ToTone() },
+            Body = panel,
+        });
     }
 }
 
@@ -457,7 +589,8 @@ public sealed class SelfUIChatRunNotice : SelfUIBaseControl
             SelfUIActivityStatus.Pending => "等待运行",
             _ => "正在运行",
         };
-        var action = new Button { Content = "查看", MinHeight = 36 };
+        var action = new Button { Content = "查看" };
+        SelfUIControlStyles.StyleButton(action, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         action.Click += (_, _) => ActionRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(new SelfUIInlineAlert { Title = title, Message = Message, Tone = Status.ToTone(), Action = action });
     }
@@ -474,7 +607,8 @@ public sealed class SelfUIChatFileList : SelfUIBaseControl
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceXs };
         foreach (var file in Files)
         {
-            var button = new Button { HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 36, Padding = new Thickness(SelfUITokens.SpaceSm) };
+            var button = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Default);
             var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

@@ -3,13 +3,22 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel x:Name="Root" Spacing="2">
-        <ToggleSwitch x:Name="InputSwitch" Toggled="OnInputToggled">
-            <ToggleSwitch.Header>
-                <TextBlock x:Name="LabelText" />
-            </ToggleSwitch.Header>
-        </ToggleSwitch>
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <ToggleSwitch
+                x:Name="InputSwitch"
+                MinWidth="0"
+                Padding="0"
+                OnContent=""
+                OffContent=""
+                VerticalAlignment="Center"
+                Toggled="OnInputToggled" />
+            <TextBlock
+                x:Name="LabelText"
+                VerticalAlignment="Center" />
+        </StackPanel>
         <TextBlock
             x:Name="HelperText"
+            Margin="50,0,0,0"
             Visibility="Collapsed"
             TextWrapping="Wrap" />
     </StackPanel>

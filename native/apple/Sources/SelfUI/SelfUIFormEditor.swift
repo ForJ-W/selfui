@@ -8,6 +8,7 @@ struct SelfUIFormEditor: View {
     var busy = false
     var onSubmit: (@MainActor () -> Void)? = nil
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     private var enabled: Bool { !busy && !field.isDisabled }
     private var label: String { field.isRequired ? "\(field.label) *" : field.label }
@@ -28,7 +29,20 @@ struct SelfUIFormEditor: View {
                     .selfUIPreviewAction("form:\(field.name)", enabled: enabled) { checked.wrappedValue.toggle() }
             case .textarea:
                 SelfUIField(label: field.label, hint: field.hint, error: error, isRequired: field.isRequired) {
-                    TextEditor(text: value).frame(minHeight: 80, maxHeight: confinesPreview ? 100 : nil)
+                    TextEditor(text: value)
+                        .scrollContentBackground(.hidden)
+                        .font(.system(size: SelfUITokens.Typography.ui))
+                        .foregroundStyle(enabled ? theme.colors.ink : theme.colors.muted)
+                        .padding(SelfUITokens.Spacing.sm)
+                        .frame(minHeight: 80, maxHeight: confinesPreview ? 100 : nil)
+                        .background(
+                            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                                .fill(enabled ? theme.colors.surface : theme.colors.surfaceSoft)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                                .stroke(error == nil ? theme.colors.lineStrong : theme.colors.danger, lineWidth: SelfUITokens.Border.width)
+                        }
                         .accessibilityLabel(label)
                         .selfUIPreviewEditor("form:\(field.name)", text: enabled ? value : nil, allowsLineBreak: true)
                 }

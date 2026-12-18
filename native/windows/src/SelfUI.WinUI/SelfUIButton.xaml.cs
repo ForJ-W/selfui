@@ -50,6 +50,9 @@ public sealed partial class SelfUIButton : UserControl
     public SelfUIButton()
     {
         InitializeComponent();
+        VerticalAlignment = VerticalAlignment.Center;
+        Loaded += (_, _) => ApplyPresentation();
+        IsEnabledChanged += (_, _) => ApplyPresentation();
         ApplyPresentation();
     }
 
@@ -105,7 +108,7 @@ public sealed partial class SelfUIButton : UserControl
             _ => (SelfUITokens.SizeControlDefault, 14d, 9d, SelfUITokens.FontUi),
         };
 
-        InputButton.IsEnabled = !IsBusy;
+        InputButton.IsEnabled = IsEnabled && !IsBusy;
         InputButton.MinHeight = height;
         InputButton.Padding = new Thickness(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
         InputButton.FontSize = fontSize;
@@ -137,14 +140,16 @@ public sealed partial class SelfUIButton : UserControl
         InputButton.Resources["ButtonForegroundDisabled"] = SelfUITheme.Brush(colors.Muted);
         InputButton.Resources["ButtonBorderBrushDisabled"] = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.Line);
 
+        var effectiveForeground = (IsEnabled && !IsBusy) || Variant == SelfUIButtonVariant.Primary ? foreground : colors.Muted;
         var label = new TextBlock
         {
             Text = Text,
             FontSize = fontSize,
             FontWeight = Microsoft.UI.Text.FontWeights.Medium,
-            LineHeight = 20,
+            Foreground = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost && IsHovering() ? colors.Ink : effectiveForeground),
             VerticalAlignment = VerticalAlignment.Center,
         };
+        static bool IsHovering() => false;
         var panel = new StackPanel
         {
             Orientation = Orientation.Horizontal,

@@ -1,29 +1,32 @@
 package dev.selfui.core
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUITokens
@@ -56,7 +59,7 @@ private fun SelfUIControlSize.buttonMetrics(): ButtonMetrics = when (this) {
     )
 }
 
-/** A native Material 3 button with SelfUI tone, density and busy semantics. */
+/** A native Compose button with SelfUI tone, density, square icon support and busy semantics. */
 @Composable
 public fun SelfUIButton(
     text: String,
@@ -68,96 +71,69 @@ public fun SelfUIButton(
     busy: Boolean = false,
     busyLabel: String = "正在加载",
     leadingIcon: (@Composable () -> Unit)? = null,
+    iconOnly: Boolean = false,
 ): Unit {
     val metrics = size.buttonMetrics()
     val active = enabled && !busy
-    val contentPadding = PaddingValues(
-        horizontal = metrics.horizontalPadding,
-        vertical = metrics.verticalPadding,
-    )
-    val contentModifier = Modifier
-        .heightIn(min = metrics.height)
-        .semantics { if (busy) stateDescription = busyLabel }
-    val content: @Composable RowScope.() -> Unit = {
-            if (busy) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(SelfUITokens.sizeIcon),
-                    color = if (variant == SelfUIButtonVariant.PRIMARY) {
-                        SelfUIThemeColors.colorOnAccent
-                    } else {
-                        SelfUIThemeColors.colorAccentInk
-                    },
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.width(8.dp))
-            } else if (leadingIcon != null) {
-                leadingIcon()
-                Spacer(Modifier.width(8.dp))
+    val buttonShape = RoundedCornerShape(SelfUITokens.radiusControl)
+    val contentPadding = if (iconOnly) {
+        PaddingValues(0.dp)
+    } else {
+        PaddingValues(horizontal = metrics.horizontalPadding, vertical = metrics.verticalPadding)
+    }
+    val containerColor = when (variant) {
+        SelfUIButtonVariant.PRIMARY -> SelfUIThemeColors.colorAccent
+        SelfUIButtonVariant.SECONDARY -> SelfUIThemeColors.colorSurface
+        SelfUIButtonVariant.GHOST -> Color.Transparent
+        SelfUIButtonVariant.DANGER -> SelfUIThemeColors.colorDangerSoft
+    }
+    val borderColor = when (variant) {
+        SelfUIButtonVariant.PRIMARY -> SelfUIThemeColors.colorAccent
+        SelfUIButtonVariant.SECONDARY -> if (active) SelfUIThemeColors.colorLineStrong else SelfUIThemeColors.colorLine
+        SelfUIButtonVariant.GHOST -> Color.Transparent
+        SelfUIButtonVariant.DANGER -> SelfUIThemeColors.colorDanger.copy(alpha = 0.25f)
+    }
+    val contentColor = when (variant) {
+        SelfUIButtonVariant.PRIMARY -> SelfUIThemeColors.colorOnAccent
+        SelfUIButtonVariant.SECONDARY -> SelfUIThemeColors.colorInk
+        SelfUIButtonVariant.GHOST -> SelfUIThemeColors.colorMuted
+        SelfUIButtonVariant.DANGER -> SelfUIThemeColors.colorDanger
+    }
+
+    Row(
+        modifier = modifier
+            .alpha(if (active) 1f else 0.5f)
+            .let { if (iconOnly) it.size(metrics.height) else it.heightIn(min = metrics.height) }
+            .clip(buttonShape)
+            .background(containerColor)
+            .let {
+                if (borderColor != Color.Transparent) it.border(SelfUITokens.borderWidth, borderColor, buttonShape)
+                else it
             }
+            .clickable(enabled = active, role = Role.Button, onClick = onClick)
+            .semantics { if (busy) stateDescription = busyLabel }
+            .padding(contentPadding),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (busy) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(SelfUITokens.sizeIcon),
+                color = contentColor,
+                strokeWidth = 2.dp,
+            )
+            if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+        } else if (leadingIcon != null) {
+            leadingIcon()
+            if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+        }
+        if (text.isNotEmpty()) {
             Text(
                 text = text,
+                color = contentColor,
                 fontSize = metrics.fontSize,
                 fontWeight = FontWeight(SelfUITokens.weightUi),
             )
-    }
-
-    val buttonShape = RoundedCornerShape(SelfUITokens.radiusControl)
-    when (variant) {
-        SelfUIButtonVariant.PRIMARY -> Button(
-            onClick = onClick,
-            modifier = modifier.then(contentModifier),
-            enabled = active,
-            shape = buttonShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SelfUIThemeColors.colorAccent,
-                contentColor = SelfUIThemeColors.colorOnAccent,
-                disabledContainerColor = SelfUIThemeColors.colorAccent.copy(alpha = 0.5f),
-                disabledContentColor = SelfUIThemeColors.colorOnAccent.copy(alpha = 0.7f),
-            ),
-            contentPadding = contentPadding,
-            content = content,
-        )
-        SelfUIButtonVariant.SECONDARY -> OutlinedButton(
-            onClick = onClick,
-            modifier = modifier.then(contentModifier),
-            enabled = active,
-            shape = buttonShape,
-            border = BorderStroke(1.dp, if (active) SelfUIThemeColors.colorLineStrong else SelfUIThemeColors.colorLine),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = SelfUIThemeColors.colorSurface,
-                contentColor = SelfUIThemeColors.colorInk,
-                disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
-                disabledContentColor = SelfUIThemeColors.colorMuted.copy(alpha = 0.7f),
-            ),
-            contentPadding = contentPadding,
-            content = content,
-        )
-        SelfUIButtonVariant.GHOST -> TextButton(
-            onClick = onClick,
-            modifier = modifier.then(contentModifier),
-            enabled = active,
-            shape = buttonShape,
-            colors = ButtonDefaults.textButtonColors(
-                contentColor = SelfUIThemeColors.colorMuted,
-                disabledContentColor = SelfUIThemeColors.colorMuted.copy(alpha = 0.55f),
-            ),
-            contentPadding = contentPadding,
-            content = content,
-        )
-        SelfUIButtonVariant.DANGER -> Button(
-            onClick = onClick,
-            modifier = modifier.then(contentModifier),
-            enabled = active,
-            shape = buttonShape,
-            border = BorderStroke(1.dp, SelfUIThemeColors.colorDanger.copy(alpha = 0.28f)),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = SelfUIThemeColors.colorDangerSoft,
-                contentColor = SelfUIThemeColors.colorDanger,
-                disabledContainerColor = SelfUIThemeColors.colorDangerSoft.copy(alpha = 0.55f),
-                disabledContentColor = SelfUIThemeColors.colorDanger.copy(alpha = 0.55f),
-            ),
-            contentPadding = contentPadding,
-            content = content,
-        )
+        }
     }
 }

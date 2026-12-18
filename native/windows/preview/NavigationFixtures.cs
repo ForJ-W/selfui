@@ -62,15 +62,13 @@ internal sealed partial class PreviewScene
                 SelfUIPagination? paginator = null;
                 void Page(int page)
                 {
-                    local.Child = paginator = new SelfUIPagination { Page = page, PageCount = 3 };
-                    paginator.PageChanged += (_, _) => DisplayPage(paginator.Page);
-                    DisplayPage(page);
+                    local.Child = paginator = new SelfUIPagination { Page = page, PageCount = 12, Summary = $"共 118 条 · 第 {page} / 12 页" };
+                    paginator.PageChanged += (_, _) => Page(paginator.Page);
                 }
-                void DisplayPage(int page) => status.Text = $"第 {page} 页：演示项目 {new[] { "Alpha", "Beta", "Gamma" }[page - 1]}";
-                Page(stateId == "page-3" ? 3 : 1);
+                Page(stateId == "page-3" ? 3 : 2);
                 HitArea(() => CaptionButton(paginator!, "上一页"), () => Page(paginator!.Page - 1), () => paginator!.Page > 1);
-                HitArea(() => CaptionButton(paginator!, "下一页"), () => Page(paginator!.Page + 1), () => paginator!.Page < 3);
-                break;
+                HitArea(() => CaptionButton(paginator!, "下一页"), () => Page(paginator!.Page + 1), () => paginator!.Page < 12);
+                return;
             case "nav-group":
                 status.Text = "当前：概览";
                 var nav = new SelfUINavGroup
@@ -94,17 +92,25 @@ internal sealed partial class PreviewScene
                 local.Child = segmented;
                 break;
             case "tabs":
-                var tabInitial = stateId == "access" ? "beta" : "alpha";
-                var tabs = new SelfUITabs { SelectedValue = tabInitial, Tabs = { new("alpha", "概览"), new("beta", "详情"), new("locked", "不可选", true) } };
-                status.Text = $"{(tabInitial == "alpha" ? "概览" : "详情")} · 演示数据";
-                tabs.ValueChanged += (_, _) => { if (tabs.SelectedValue is "alpha" or "beta") status.Text = $"{(tabs.SelectedValue == "alpha" ? "概览" : "详情")} · 演示数据"; };
+                var tabInitial = stateId == "access" ? "access" : "details";
+                SelfUITabs? tabs = null;
+                FrameworkElement TabPanelFor(string activeTab) => activeTab == "details"
+                    ? new SelfUIKeyValue { Items = { new("标识", "resource-01"), new("状态", "正常") } }
+                    : new SelfUICopyValue { Value = "https://example.com/resource-01", Label = "复制链接" };
+                tabs = new SelfUITabs
+                {
+                    SelectedValue = tabInitial,
+                    Tabs = { new("details", "详情"), new("access", "访问") },
+                    Panel = TabPanelFor(tabInitial),
+                };
+                tabs.ValueChanged += (_, _) => tabs.Panel = TabPanelFor(tabs.SelectedValue);
                 for (var i = 0; i < 2; i++)
                 {
                     var index = i;
                     HitArea(() => Descendants<Microsoft.UI.Xaml.Controls.Button>(tabs).ElementAtOrDefault(index), () => { if (Descendants<Microsoft.UI.Xaml.Controls.Button>(tabs).ElementAtOrDefault(index) is { } btn) InvokeXamlControl(btn); });
                 }
                 local.Child = tabs;
-                break;
+                return;
             case "resource-list":
                 var resources = new SelfUIResourceList
                 {
@@ -122,21 +128,41 @@ internal sealed partial class PreviewScene
                 break;
             case "page-transition":
                 var next = stateId == "step-2";
-                void Transition() => local.Child = new SelfUIPageTransition { TransitionKey = next ? "detail" : "summary", Child = Text(next ? "详情 · 演示页面" : "概览 · 演示页面") };
+                FrameworkElement RouteCard() => new SelfUISurface
+                {
+                    Child = new StackPanel
+                    {
+                        Spacing = 6,
+                        Children =
+                        {
+                            new SelfUIBadge { Text = next ? "第 2 次进入" : "第 1 次进入", Tone = SelfUITone.Info },
+                            Text("页面内容已切换", 15),
+                            Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。"),
+                        },
+                    },
+                };
+                void Transition() => local.Child = new SelfUIPageTransition { TransitionKey = next ? "step-2" : "step-1", Child = RouteCard() };
                 Transition();
-                panel.Children.Insert(panel.Children.IndexOf(local), Button("切换页面", () => { next = !next; Transition(); }));
+                panel.Children.Insert(panel.Children.IndexOf(local), Button("播放切换动画", () => { next = !next; Transition(); }, SelfUIButtonVariant.Primary));
                 return;
             case "error-boundary":
                 SelfUIErrorBoundary? boundary = null;
                 void SetFailed(bool failed)
                 {
-                    boundary = new SelfUIErrorBoundary { Failed = failed, Body = new SelfUIBadge { Text = "工作区正常", Tone = SelfUITone.Success } };
+                    boundary = new SelfUIErrorBoundary
+                    {
+                        Failed = failed,
+                        Body = new SelfUITextField { Label = "安全内容", Text = "子组件渲染正常", IsReadOnly = true },
+                    };
                     boundary.RetryRequested += (_, _) => SetFailed(false);
                     local.Child = boundary;
                 }
                 SetFailed(stateId == "failed");
                 HitArea(() => CaptionButton(boundary!, "重新加载"), () => SetFailed(false));
-                panel.Children.Insert(panel.Children.IndexOf(local), Button("模拟失败", () => SetFailed(true)));
+                if (stateId != "failed")
+                {
+                    panel.Children.Add(Button("触发渲染错误", () => SetFailed(true), SelfUIButtonVariant.Danger));
+                }
                 return;
             default:
                 throw new InvalidOperationException("Unrecognized preview fixture");

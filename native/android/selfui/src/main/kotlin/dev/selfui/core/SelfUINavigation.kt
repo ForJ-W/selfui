@@ -1,6 +1,7 @@
 package dev.selfui.core
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -24,20 +26,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUISurfacePadding
 import dev.selfui.core.generated.SelfUISurfaceTone
 import dev.selfui.core.generated.SelfUITokens
@@ -229,19 +224,26 @@ public fun SelfUIBreadcrumbs(
     items: List<SelfUIBreadcrumbItem>,
     modifier: Modifier = Modifier,
 ): Unit {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEachIndexed { index, item ->
             if (index > 0) Text("›", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
-            if (item.onSelect != null && index < items.lastIndex) {
-                TextButton(onClick = item.onSelect) { Text(item.label, fontSize = SelfUITokens.fontSmall) }
-            } else {
-                Text(item.label, color = if (index == items.lastIndex) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-            }
+            val current = index == items.lastIndex
+            val clickable = item.onSelect != null && !current
+            Text(
+                text = item.label,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .let { if (clickable) it.clickable(role = Role.Button) { item.onSelect?.invoke() } else it }
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                color = if (current) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted,
+                fontSize = SelfUITokens.fontUi,
+                fontWeight = FontWeight(if (current) SelfUITokens.weightLabel else SelfUITokens.weightUi),
+            )
         }
     }
 }
 
-/** A native pagination control. */
+/** A native pagination control with numbered pages and compact prev/next buttons. */
 @Composable
 public fun SelfUIPagination(
     page: Int,
@@ -249,10 +251,45 @@ public fun SelfUIPagination(
     onPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ): Unit {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        OutlinedButton(onClick = { onPageChange((page - 1).coerceAtLeast(1)) }, enabled = page > 1) { Text("上一页") }
-        Text("$page / ${pageCount.coerceAtLeast(1)}", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
-        OutlinedButton(onClick = { onPageChange((page + 1).coerceAtMost(pageCount.coerceAtLeast(1))) }, enabled = page < pageCount) { Text("下一页") }
+    val total = pageCount.coerceAtLeast(1)
+    val safePage = page.coerceIn(1, total)
+    val windowStart = (safePage - 1).coerceIn(1, (total - 2).coerceAtLeast(1))
+    val windowEnd = (windowStart + 2).coerceAtMost(total)
+    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        SelfUIButton(
+            text = "上一页",
+            onClick = { onPageChange((safePage - 1).coerceAtLeast(1)) },
+            variant = SelfUIButtonVariant.SECONDARY,
+            size = SelfUIControlSize.SMALL,
+            enabled = safePage > 1,
+        )
+        for (p in windowStart..windowEnd) {
+            val active = p == safePage
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(shape)
+                    .background(if (active) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorSurface)
+                    .border(1.dp, if (active) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorLine, shape)
+                    .clickable(enabled = !active, role = Role.Button) { onPageChange(p) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = p.toString(),
+                    color = if (active) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorInk,
+                    fontSize = SelfUITokens.fontSmall,
+                    fontWeight = FontWeight(SelfUITokens.weightLabel),
+                )
+            }
+        }
+        SelfUIButton(
+            text = "下一页",
+            onClick = { onPageChange((safePage + 1).coerceAtMost(total)) },
+            variant = SelfUIButtonVariant.SECONDARY,
+            size = SelfUIControlSize.SMALL,
+            enabled = safePage < total,
+        )
     }
 }
 
@@ -312,31 +349,55 @@ public fun SelfUICarousel(
             ) {
                 Row(
                     modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items.forEach { item ->
-                        FilterChip(
-                            selected = item.id == current?.id,
-                            onClick = { onActiveIdChange(item.id) },
-                            enabled = !item.disabled,
-                            label = { Text(item.label, fontSize = SelfUITokens.fontSmall) },
-                        )
+                        val selected = item.id == current?.id
+                        val pillShape = RoundedCornerShape(SelfUITokens.radiusSmall)
+                        Box(
+                            modifier = Modifier
+                                .clip(pillShape)
+                                .background(if (selected) SelfUIThemeColors.colorSurface else Color.Transparent)
+                                .let { if (selected) it.border(1.dp, SelfUIThemeColors.colorLine, pillShape) else it }
+                                .clickable(enabled = !item.disabled, role = Role.Tab) { onActiveIdChange(item.id) }
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = item.label,
+                                color = when {
+                                    item.disabled -> SelfUIThemeColors.colorMuted.copy(alpha = 0.5f)
+                                    selected -> SelfUIThemeColors.colorInk
+                                    else -> SelfUIThemeColors.colorMuted
+                                },
+                                fontSize = SelfUITokens.fontSmall,
+                                fontWeight = FontWeight(if (selected) SelfUITokens.weightStrong else SelfUITokens.weightUi),
+                            )
+                        }
                     }
                 }
                 if (showArrows && items.size > 1) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-                        OutlinedButton(
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SelfUIButton(
+                            text = "‹",
                             onClick = {
                                 val next = items[(activeIndex - 1 + items.size) % items.size]
                                 if (!next.disabled) onActiveIdChange(next.id)
                             },
-                        ) { Text("‹") }
-                        OutlinedButton(
+                            variant = SelfUIButtonVariant.SECONDARY,
+                            size = SelfUIControlSize.SMALL,
+                            iconOnly = true,
+                        )
+                        SelfUIButton(
+                            text = "›",
                             onClick = {
                                 val next = items[(activeIndex + 1) % items.size]
                                 if (!next.disabled) onActiveIdChange(next.id)
                             },
-                        ) { Text("›") }
+                            variant = SelfUIButtonVariant.SECONDARY,
+                            size = SelfUIControlSize.SMALL,
+                            iconOnly = true,
+                        )
                     }
                 }
             }
@@ -395,15 +456,33 @@ public fun SelfUINavGroup(
     content: @Composable () -> Unit,
 ): Unit {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
-    Column(modifier = modifier.fillMaxWidth()) {
-        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-            Text("${if (expanded) "▾" else "▸"} $title", modifier = Modifier.weight(1f), fontSize = SelfUITokens.fontSmall)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = if (expanded) "▾" else "▸",
+                color = SelfUIThemeColors.colorMuted,
+                fontSize = SelfUITokens.fontSmall,
+            )
+            Text(
+                text = title,
+                color = SelfUIThemeColors.colorMuted,
+                fontSize = SelfUITokens.fontSmall,
+                fontWeight = FontWeight(SelfUITokens.weightLabel),
+            )
         }
         if (expanded) content()
     }
 }
 
-/** A simple native table with horizontal scrolling. */
+/** A native table with full-width column distribution and unified horizontal scrolling. */
 @Composable
 public fun SelfUITable(
     columns: List<SelfUITableColumn>,
@@ -411,24 +490,66 @@ public fun SelfUITable(
     modifier: Modifier = Modifier,
     caption: String? = null,
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth()) {
-        caption?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
-        // Scroll the grid as a unit: headers and body must stay in the same column.
-        Column(Modifier.horizontalScroll(rememberScrollState())) {
-            Row(
-                modifier = Modifier.fillMaxWidth().background(SelfUIThemeColors.colorSurfaceSoft).padding(SelfUITokens.spaceSm),
-            ) {
-                columns.forEach { column ->
-                    Text(column.label, modifier = Modifier.width(column.width ?: 112.dp), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-                }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val availableWidth = maxWidth
+        val count = columns.size.coerceAtLeast(1)
+        val innerAvail = (availableWidth - 28.dp).coerceAtLeast(112.dp)
+        val rawWidths = columns.map { column ->
+            column.width ?: maxOf(112.dp, innerAvail / count)
+        }
+        val rawSum = rawWidths.fold(0.dp) { acc, w -> acc + w }
+        val columnWidths = if (rawSum < innerAvail) {
+            val extra = (innerAvail - rawSum) / count
+            rawWidths.map { it + extra }
+        } else {
+            rawWidths
+        }
+        val tableShape = RoundedCornerShape(SelfUITokens.radiusPanel)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            caption?.let {
+                Text(
+                    text = it,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                    color = SelfUIThemeColors.colorMuted,
+                    fontSize = SelfUITokens.fontSmall,
+                )
             }
-            rows.forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceSm)) {
-                    columns.forEach { column ->
-                        Text(row.values[column.key].orEmpty(), modifier = Modifier.width(column.width ?: 112.dp), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+            // Scroll the grid as a unit: headers and body must stay in the same column.
+            Column(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .clip(tableShape)
+                    .background(SelfUIThemeColors.colorSurface)
+                    .border(1.dp, SelfUIThemeColors.colorLine, tableShape),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .background(SelfUIThemeColors.colorSurfaceSoft)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    columns.forEachIndexed { colIndex, column ->
+                        Text(
+                            text = column.label,
+                            modifier = Modifier.width(columnWidths[colIndex]),
+                            color = SelfUIThemeColors.colorMuted,
+                            fontSize = SelfUITokens.fontSmall,
+                            fontWeight = FontWeight(SelfUITokens.weightLabel),
+                        )
                     }
                 }
-                HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                rows.forEach { row ->
+                    HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                        columns.forEachIndexed { colIndex, column ->
+                            Text(
+                                text = row.values[column.key].orEmpty(),
+                                modifier = Modifier.width(columnWidths[colIndex]),
+                                color = SelfUIThemeColors.colorInk,
+                                fontSize = SelfUITokens.fontUi,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -486,6 +607,7 @@ public fun SelfUIDialog(
                 .background(SelfUIThemeColors.colorSurface)
                 .border(1.dp, SelfUIThemeColors.colorLine, shape),
         ) {
+            CompositionLocalProvider(LocalContentColor provides SelfUIThemeColors.colorInk) {
             Column {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
@@ -519,12 +641,12 @@ public fun SelfUIDialog(
                     }
                 }
             }
+            }
         }
     }
 }
 
-/** A native confirmation dialog. */
-@OptIn(SelfUIPreviewOnly::class)
+/** A native confirmation dialog matching Web 16px modal & neutral surface tokens. */
 @Composable
 public fun SelfUIConfirmDialog(
     open: Boolean,
@@ -551,23 +673,18 @@ public fun SelfUIConfirmDialog(
     val cancel: @Composable () -> Unit = {
         SelfUIButton(text = cancelLabel, onClick = dismiss, variant = SelfUIButtonVariant.SECONDARY, enabled = !busy)
     }
-    if (LocalSelfUIPreviewOverlay.current != null) {
-        SelfUIDialog(
-            open = true,
-            onDismiss = dismiss,
-            title = title,
-            modifier = modifier.widthIn(min = 280.dp, max = 420.dp),
-            footer = {
-                cancel()
-                confirm()
-            },
-        ) {
-            Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
-        }
-        return
+    SelfUIDialog(
+        open = true,
+        onDismiss = dismiss,
+        title = title,
+        modifier = modifier.widthIn(min = 280.dp, max = 420.dp),
+        footer = {
+            cancel()
+            confirm()
+        },
+    ) {
+        Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
     }
-    AlertDialog(onDismissRequest = dismiss, title = { Text(title) }, text = { Text(description) },
-        confirmButton = confirm, dismissButton = cancel, modifier = modifier)
 }
 
 /** A native action menu rendered as a dropdown or confined preview menu. */
@@ -587,9 +704,16 @@ public fun SelfUIActionMenu(
             onClick = { open = !open },
             modifier = Modifier.semantics { contentDescription = label },
             variant = SelfUIButtonVariant.SECONDARY,
+            size = SelfUIControlSize.SMALL,
         )
         if (LocalSelfUIPreviewOverlay.current == null) {
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                containerColor = SelfUIThemeColors.colorSurface,
+                shape = RoundedCornerShape(SelfUITokens.radiusPanel),
+                border = BorderStroke(1.dp, SelfUIThemeColors.colorLine),
+            ) {
                 items.forEach { item ->
                     when (item.kind) {
                         SelfUIActionKind.SEPARATOR -> HorizontalDivider(color = SelfUIThemeColors.colorLine)
@@ -735,8 +859,13 @@ public fun SelfUIImageViewer(
             verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Color.White, fontSize = SelfUITokens.fontLarge)
-                TextButton(onClick = { onOpenChange(false) }) { Text("关闭", color = Color.White) }
+                Text(title, color = Color.White, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                SelfUIButton(
+                    text = "关闭",
+                    onClick = { onOpenChange(false) },
+                    variant = SelfUIButtonVariant.SECONDARY,
+                    size = SelfUIControlSize.SMALL,
+                )
             }
             images.forEach { painter ->
                 androidx.compose.foundation.Image(

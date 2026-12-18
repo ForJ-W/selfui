@@ -51,8 +51,17 @@ internal sealed partial class PreviewScene
                     artifact.DownloadRequested += (_, _) => Show("这是本地样本预览，未保存文件。");
                     surface.Child = new SelfUIChatWorkspace
                     {
-                        Body = new SelfUIChatResponse { Body = "这是会话主区。打开产物后仍能查看这条回复。", Timestamp = "10:43" },
-                        ArtifactOpen = artifactOpen, Artifact = artifact,
+                        Body = new StackPanel
+                        {
+                            Spacing = 12,
+                            Children =
+                            {
+                                new SelfUIChatHeader { Title = "发布说明评审", Subtitle = "docs · main" },
+                                new SelfUIChatResponse { Body = "这是会话主区。打开产物后仍能查看这条回复。", Timestamp = "10:43" },
+                            },
+                        },
+                        ArtifactOpen = artifactOpen,
+                        Artifact = artifact,
                     };
                 }
                 var toggle = Button("打开 / 关闭产物", () => { artifactOpen = !artifactOpen; Workspace(); });

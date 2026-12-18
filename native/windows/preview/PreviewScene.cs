@@ -11,7 +11,7 @@ namespace SelfUI.WinUI.Preview;
 
 internal sealed partial class PreviewScene
 {
-    internal const int Width = 480;
+    internal const int Width = 640;
     internal const int Height = 848;
     internal const int DesktopWidth = 1160;
     internal const int DesktopHeight = 720;
@@ -29,7 +29,9 @@ internal sealed partial class PreviewScene
     ];
 
     internal static (int Width, int Height) SizeFor(string fixture) =>
-        DesktopWideFixtures.Contains(fixture) ? (DesktopWidth, DesktopHeight) : (Width, Height);
+        fixture == "auth-layout"
+            ? (Width, 460)
+            : DesktopWideFixtures.Contains(fixture) ? (DesktopWidth, DesktopHeight) : (Width, Height);
 
     internal int SceneWidth { get; }
     internal int SceneHeight { get; }
@@ -43,20 +45,19 @@ internal sealed partial class PreviewScene
     private bool signInInitialized;
     private SelfUITextField? username;
     private SelfUIPasswordInput? password;
-    private SelfUITextField? visiblePassword;
-    private SelfUIButton? showPassword;
     private StackPanel? feedback;
-    private bool showing;
     private bool authenticated;
 
     internal Border Root { get; }
     private sealed record Hit(Func<FrameworkElement?> Area, Action Invoke, Func<bool> Enabled);
 
-    internal PreviewScene(string fixture, bool darkTheme = false, string stateId = "default")
+    internal PreviewScene(string fixture, bool darkTheme = false, string stateId = "default", int? overrideWidth = null, int? overrideHeight = null)
     {
         this.fixture = fixture;
         this.stateId = stateId;
-        (SceneWidth, SceneHeight) = SizeFor(fixture);
+        var (w, h) = SizeFor(fixture);
+        SceneWidth = overrideWidth ?? w;
+        SceneHeight = overrideHeight ?? h;
         PreviewThemes.Apply(darkTheme);
         Root = new Border
         {
@@ -73,10 +74,10 @@ internal sealed partial class PreviewScene
         }
     }
 
-    private static TextBlock Text(string value, double size = 16) => new()
+    private static TextBlock Text(string value, double size = 13) => new()
     {
         Text = value, FontSize = size, TextWrapping = TextWrapping.Wrap,
-        Foreground = SelfUITheme.Current.Colors.InkBrush,
+        Foreground = size <= 13 ? SelfUITheme.Current.Colors.MutedBrush : SelfUITheme.Current.Colors.InkBrush,
     };
 
     private void HitArea(Func<FrameworkElement?> target, Action action, Func<bool>? allowed = null) =>
@@ -125,34 +126,28 @@ internal sealed partial class PreviewScene
         if (authenticated)
         {
             body.Children.Add(Text("登录已在本地完成，没有建立真实会话。"));
-            body.Children.Add(Button("返回登录", () => { authenticated = showing = false; SignInFixture(); }));
+            body.Children.Add(Button("返回登录", () => { authenticated = false; SignInFixture(); }));
         }
         else
         {
             body.Children.Add(Text("本地演示，不创建真实会话或发起认证请求。", 14));
             username = new SelfUITextField { Label = "用户名", Text = "demo", IsRequired = true };
             password = new SelfUIPasswordInput { Label = "密码 *" };
-            visiblePassword = new SelfUITextField { Label = "密码", IsRequired = true, Visibility = Visibility.Collapsed };
             body.Children.Add(username);
             body.Children.Add(password);
-            body.Children.Add(visiblePassword);
             HitArea(() => Descendant<TextBox>(username), () => Focus(Descendant<TextBox>(username)));
-            HitArea(() => Descendant<PasswordBox>(password), () => Focus(Descendant<PasswordBox>(password)), () => !showing);
-            HitArea(() => Descendant<TextBox>(visiblePassword), () => Focus(Descendant<TextBox>(visiblePassword)), () => showing);
+            HitArea(() => Descendant<PasswordBox>(password), () => Focus(Descendant<PasswordBox>(password)));
             var login = Button("登录", Submit, SelfUIButtonVariant.Primary);
             login.HorizontalAlignment = HorizontalAlignment.Stretch;
             body.Children.Add(login);
             body.Children.Add(new SelfUIAuthDivider { Label = "或" });
-            var secondaryActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            showPassword = Button("显示密码", TogglePassword, SelfUIButtonVariant.Ghost);
             var sso = Button("使用 OIDC 单点登录", () =>
             {
                 authenticated = true;
                 SignInFixture();
             });
-            secondaryActions.Children.Add(sso);
-            secondaryActions.Children.Add(showPassword);
-            body.Children.Add(secondaryActions);
+            sso.HorizontalAlignment = HorizontalAlignment.Stretch;
+            body.Children.Add(sso);
             feedback = new StackPanel { Spacing = 6 };
             body.Children.Add(feedback);
         }
@@ -169,22 +164,10 @@ internal sealed partial class PreviewScene
         }
     }
 
-    private void TogglePassword()
-    {
-        if (visiblePassword is null || password is null || showPassword is null) return;
-        if (showing) password.Value = visiblePassword.Text;
-        else visiblePassword.Text = password.Value;
-        showing = !showing;
-        visiblePassword.Visibility = showing ? Visibility.Visible : Visibility.Collapsed;
-        password.Visibility = showing ? Visibility.Collapsed : Visibility.Visible;
-        showPassword.Text = showing ? "隐藏密码" : "显示密码";
-        editor = null;
-    }
-
     private void Submit()
     {
-        if (feedback is null || username is null || password is null || visiblePassword is null) return;
-        authenticated = username.Text == "demo" && (showing ? visiblePassword.Text : password.Value) == "selfui";
+        if (feedback is null || username is null || password is null) return;
+        authenticated = username.Text == "demo" && password.Value == "selfui";
         if (authenticated) { SignInFixture(); return; }
         if (feedback.Children.Count != 0) return;
         var error = new SelfUIAuthError { Message = "请检查演示用户名和密码。" };

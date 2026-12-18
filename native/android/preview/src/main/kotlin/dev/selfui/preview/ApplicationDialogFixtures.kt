@@ -43,10 +43,18 @@ internal fun ApplicationDialogFixture(fixture: PreviewFixture, stateId: String =
         }
         PreviewFixture.SecretDialog -> {
             SelfUIButton("显示一次性密钥", { open = true })
-            SelfUISecretDialog(open, ::close, "新访问密钥", "DEMO_ONLY_7J5H3K2M9Q", onSubmit = { value ->
-                open = false
-                status = "已接收 ${value.length} 个字符，未保存或回显密钥。"
-            }, description = "一次性值仅在本次确认期间展示，请妥善保存。")
+            SelfUISecretDialog(
+                open = open,
+                onOpenChange = ::close,
+                title = "新访问密钥",
+                label = "一次性密钥",
+                onSubmit = { value ->
+                    open = false
+                    status = "已接收 ${value.length} 个字符，未保存或回显密钥。"
+                },
+                description = "此密钥仅展示一次，请妥善保存。",
+                secretValue = "sk_demo_9f8a_selfui_2M9Q",
+            )
         }
         PreviewFixture.AccountPasswordDialog -> {
             Text("这是本地演示，请勿输入真实密码。")
