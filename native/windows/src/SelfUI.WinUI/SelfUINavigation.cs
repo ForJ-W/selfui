@@ -55,11 +55,25 @@ public sealed class SelfUITooltip : SelfUIBaseControl
     public SelfUITooltip() => Refresh();
     public string TooltipText { get; set; } = string.Empty;
     public FrameworkElement? Child { get; set; }
+    public bool IsOpen { get; set; }
     protected override void Build()
     {
         var child = Child ?? new Border { Width = 24, Height = 24 };
         ToolTipService.SetToolTip(child, TooltipText);
-        Root.Children.Add(child);
+        if (!IsOpen || string.IsNullOrWhiteSpace(TooltipText))
+        {
+            Root.Children.Add(child);
+            return;
+        }
+        var bubble = new Border
+        {
+            Background = Theme.Colors.AccentBrush,
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(9, 5, 9, 5),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Child = MakeText(TooltipText, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.OnAccentBrush),
+        };
+        Root.Children.Add(new StackPanel { Spacing = 6, Children = { child, bubble } });
     }
 }
 
@@ -98,6 +112,7 @@ public sealed class SelfUIDialog : SelfUIBaseControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
             Title = Title,
             Content = content,
             CloseButtonText = CloseButtonText,
@@ -132,6 +147,7 @@ public sealed class SelfUIConfirmDialog : SelfUIBaseControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
             Title = Title,
             Content = MakeText(Description),
             PrimaryButtonText = Busy ? "处理中…" : ConfirmText,
@@ -139,6 +155,16 @@ public sealed class SelfUIConfirmDialog : SelfUIBaseControl
             IsPrimaryButtonEnabled = !Busy,
             DefaultButton = ContentDialogButton.Close,
         };
+        if (Danger)
+        {
+            var colors = Theme.Colors;
+            var softBorder = Windows.UI.Color.FromArgb(0x48, colors.Danger.R, colors.Danger.G, colors.Danger.B);
+            var primaryStyle = new Style(typeof(Button));
+            primaryStyle.Setters.Add(new Setter(Control.BackgroundProperty, SelfUITheme.Brush(colors.DangerSoft)));
+            primaryStyle.Setters.Add(new Setter(Control.ForegroundProperty, SelfUITheme.Brush(colors.Danger)));
+            primaryStyle.Setters.Add(new Setter(Control.BorderBrushProperty, SelfUITheme.Brush(softBorder)));
+            dialog.PrimaryButtonStyle = primaryStyle;
+        }
         var result = await dialog.ShowAsync();
         if (result == ContentDialogResult.Primary) Confirmed?.Invoke(this, EventArgs.Empty);
         return result == ContentDialogResult.Primary;
@@ -169,7 +195,19 @@ public sealed class SelfUICarousel : SelfUIBaseControl
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         foreach (var item in Items)
         {
-            var button = new Button { Content = item.Label, IsEnabled = !item.Disabled, MinHeight = 32 };
+            var selected = item.Id == current.Id;
+            var button = new Button
+            {
+                Content = item.Label,
+                IsEnabled = !item.Disabled,
+                MinHeight = 32,
+                Padding = new Thickness(10, 4, 10, 4),
+                CornerRadius = new CornerRadius(7),
+                Background = selected ? Theme.Colors.SurfaceBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                Foreground = selected ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush,
+                BorderBrush = selected ? Theme.Colors.LineStrongBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                BorderThickness = new Thickness(1),
+            };
             button.Click += (_, _) => { ActiveId = item.Id; ActiveIdChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
             tabs.Children.Add(button);
         }
@@ -193,51 +231,124 @@ public sealed class SelfUICarousel : SelfUIBaseControl
     }
 }
 
-/// <summary>Native WinUI TabView.</summary>
+/// <summary>Native Web-aligned underline tabs.</summary>
 public sealed class SelfUITabs : SelfUIBaseControl
 {
-    private readonly TabView tabs = new() { CanReorderTabs = false, IsAddTabButtonVisible = false };
-    public SelfUITabs()
-    {
-        tabs.SelectionChanged += (_, _) => { SelectedValue = Tabs.ElementAtOrDefault(tabs.SelectedIndex)?.Value ?? string.Empty; ValueChanged?.Invoke(this, EventArgs.Empty); };
-        Build();
-    }
+    public SelfUITabs() => Refresh();
     public event EventHandler? ValueChanged;
     public IList<SelfUITabItem> Tabs { get; } = new List<SelfUITabItem>();
     public string SelectedValue { get; set; } = string.Empty;
     public FrameworkElement? Panel { get; set; }
     protected override void Build()
     {
-        tabs.TabItems.Clear();
+        var activeValue = Tabs.Any(tab => tab.Value == SelectedValue)
+            ? SelectedValue
+            : Tabs.FirstOrDefault()?.Value ?? string.Empty;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
         foreach (var tab in Tabs)
         {
-            tabs.TabItems.Add(new TabViewItem { Header = tab.Label, IsClosable = false, Content = Panel ?? new Grid(), IsEnabled = !tab.Disabled });
+            var selected = tab.Value == activeValue;
+            var label = MakeText(
+                tab.Label,
+                SelfUITokens.FontUi,
+                selected ? SelfUITokens.WeightStrong : SelfUITokens.WeightUi,
+                selected ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush);
+            var indicator = new Border
+            {
+                Height = 2,
+                Background = selected ? Theme.Colors.AccentBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                CornerRadius = new CornerRadius(1),
+            };
+            var content = new StackPanel { Spacing = 8, Children = { label, indicator } };
+            var button = new Button
+            {
+                Content = content,
+                Tag = tab.Value,
+                IsEnabled = !tab.Disabled,
+                Opacity = tab.Disabled ? 0.45 : 1.0,
+                Padding = new Thickness(2, 8, 2, 0),
+                MinHeight = 36,
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                BorderThickness = new Thickness(0),
+            };
+            AutomationProperties.SetName(button, tab.Label);
+            button.Click += (_, _) =>
+            {
+                if (SelectedValue == tab.Value) return;
+                SelectedValue = tab.Value;
+                ValueChanged?.Invoke(this, EventArgs.Empty);
+                Refresh();
+            };
+            row.Children.Add(button);
         }
-        var index = Tabs.ToList().FindIndex(tab => tab.Value == SelectedValue);
-        tabs.SelectedIndex = index < 0 ? 0 : index;
-        if (!Root.Children.Contains(tabs)) Root.Children.Add(tabs);
+        var header = new Border
+        {
+            BorderBrush = Theme.Colors.LineBrush,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = row,
+        };
+        var host = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        host.Children.Add(header);
+        if (Panel is not null) host.Children.Add(Panel);
+        Root.Children.Add(host);
     }
 }
 
 /// <summary>Native segmented control.</summary>
 public sealed class SelfUISegmentedControl : SelfUIBaseControl
 {
-    private readonly RadioButtons group = new() { MaxColumns = 5 };
-    public SelfUISegmentedControl()
-    {
-        group.SelectionChanged += (_, _) => { SelectedValue = Options.ElementAtOrDefault(group.SelectedIndex)?.Value ?? string.Empty; ValueChanged?.Invoke(this, EventArgs.Empty); };
-        Build();
-    }
+    public SelfUISegmentedControl() => Refresh();
     public event EventHandler? ValueChanged;
     public string? Label { get; set; }
     public IList<SelfUITabItem> Options { get; } = new List<SelfUITabItem>();
     public string SelectedValue { get; set; } = string.Empty;
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        group.ItemsSource = Options.Select(option => option.Label).ToList();
-        group.SelectedIndex = Options.ToList().FindIndex(option => option.Value == SelectedValue);
-        if (!Root.Children.Contains(group)) Root.Children.Add(group);
+        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.InkBrush));
+        var activeValue = Options.Any(option => option.Value == SelectedValue)
+            ? SelectedValue
+            : Options.FirstOrDefault()?.Value ?? string.Empty;
+        var items = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+        foreach (var option in Options)
+        {
+            var selected = option.Value == activeValue;
+            var button = new Button
+            {
+                Content = MakeText(
+                    option.Label,
+                    SelfUITokens.FontSmall,
+                    selected ? SelfUITokens.WeightStrong : SelfUITokens.WeightUi,
+                    selected ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush),
+                Tag = option.Value,
+                IsEnabled = !option.Disabled,
+                MinHeight = 32,
+                Padding = new Thickness(12, 5, 12, 5),
+                CornerRadius = new CornerRadius(6),
+                Background = selected ? Theme.Colors.SurfaceBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                BorderBrush = selected ? Theme.Colors.LineBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                BorderThickness = new Thickness(1),
+            };
+            AutomationProperties.SetName(button, option.Label);
+            button.Click += (_, _) =>
+            {
+                if (SelectedValue == option.Value) return;
+                SelectedValue = option.Value;
+                ValueChanged?.Invoke(this, EventArgs.Empty);
+                Refresh();
+            };
+            items.Children.Add(button);
+        }
+        var tray = new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = Theme.Colors.SurfaceSoftBrush,
+            BorderBrush = Theme.Colors.LineBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(3),
+            Child = items,
+        };
+        Root.Children.Add(tray);
     }
 }
 
@@ -311,6 +422,7 @@ public sealed class SelfUICollapse : SelfUIBaseControl
     public SelfUICollapse() => Refresh();
     public IList<SelfUICollapseItem> Items { get; } = new List<SelfUICollapseItem>();
     public FrameworkElement? Panel { get; set; }
+    public string? SelectedValue { get; set; }
     protected override void Build()
     {
         for (var index = 0; index < Items.Count; index++)
@@ -321,7 +433,14 @@ public sealed class SelfUICollapse : SelfUIBaseControl
                 : (Panel is TextBlock tb
                     ? new TextBlock { Text = tb.Text, TextWrapping = tb.TextWrapping, Foreground = tb.Foreground, FontSize = tb.FontSize }
                     : new Grid());
-            Root.Children.Add(new Expander { Header = item.Meta is null ? item.Title : $"{item.Title}  {item.Meta}", Content = content, IsEnabled = !item.Disabled, HorizontalAlignment = HorizontalAlignment.Stretch });
+            Root.Children.Add(new Expander
+            {
+                Header = item.Meta is null ? item.Title : $"{item.Title}  {item.Meta}",
+                Content = content,
+                IsExpanded = item.Value == SelectedValue,
+                IsEnabled = !item.Disabled,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+            });
         }
     }
 }
@@ -425,7 +544,7 @@ public sealed class SelfUIImageViewer : SelfUIBaseControl
     {
         if (XamlRoot is null) throw new InvalidOperationException("SelfUIImageViewer must be loaded before ShowAsync.");
         var image = new Image { Source = Source, Stretch = Stretch.Uniform, MaxWidth = 1000, MaxHeight = 760 };
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = Title, Content = new ScrollViewer { Content = image }, CloseButtonText = CloseText };
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Title, Content = new ScrollViewer { Content = image }, CloseButtonText = CloseText };
         await dialog.ShowAsync();
     }
     protected override void Build() => Root.Children.Add(new Border { Height = 0 });
@@ -442,17 +561,59 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
     public Action<string>? OnCopy { get; set; }
     protected override void Build()
     {
-        var header = new Grid();
+        var darkSurface = Windows.UI.Color.FromArgb(0xFF, 0x17, 0x1B, 0x21);
+        var darkHeader = Windows.UI.Color.FromArgb(0xFF, 0x1D, 0x22, 0x29);
+        var darkBorder = Windows.UI.Color.FromArgb(0xFF, 0x2D, 0x36, 0x44);
+        var darkText = Windows.UI.Color.FromArgb(0xFF, 0xED, 0xF1, 0xF7);
+        var darkLabel = Windows.UI.Color.FromArgb(0xFF, 0x9A, 0xA6, 0xB8);
+        var darkButtonBg = Windows.UI.Color.FromArgb(0xFF, 0x23, 0x2A, 0x34);
+
+        var header = new Grid
+        {
+            Background = SelfUITheme.Brush(darkHeader),
+            Padding = new Thickness(12, 8, 12, 8),
+            BorderBrush = SelfUITheme.Brush(darkBorder),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+        };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.Children.Add(MakeText(LanguageLabel ?? "代码", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        var copy = new Button { Content = CopyLabel, MinHeight = 36 };
+        var lang = MakeText(LanguageLabel ?? "代码", SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUITheme.Brush(darkLabel));
+        lang.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(lang);
+        var copy = new Button
+        {
+            Content = CopyLabel,
+            MinHeight = 28,
+            Padding = new Thickness(10, 4, 10, 4),
+            CornerRadius = new CornerRadius(6),
+            FontSize = SelfUITokens.FontSmall,
+            Background = SelfUITheme.Brush(darkButtonBg),
+            Foreground = SelfUITheme.Brush(darkText),
+            BorderBrush = SelfUITheme.Brush(darkBorder),
+            BorderThickness = new Thickness(1),
+        };
         copy.Click += (_, _) => CopyText(Code, OnCopy);
         Grid.SetColumn(copy, 1);
         header.Children.Add(copy);
-        var code = new TextBlock { Text = Code, FontFamily = new FontFamily("Consolas"), FontSize = SelfUITokens.FontUi, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = OnCopy is null, Foreground = Theme.Colors.InkBrush };
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm, Children = { header, code } };
-        Root.Children.Add(MakePanel(panel, Theme.Colors.SurfaceSoftBrush, new Thickness(SelfUITokens.SpaceSm), SelfUITokens.RadiusControl));
+        var code = new TextBlock
+        {
+            Text = Code,
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = SelfUITokens.FontUi,
+            TextWrapping = TextWrapping.Wrap,
+            IsTextSelectionEnabled = OnCopy is null,
+            Foreground = SelfUITheme.Brush(darkText),
+            Margin = new Thickness(12),
+        };
+        var panel = new StackPanel { Spacing = 0, Children = { header, code } };
+        Root.Children.Add(new Border
+        {
+            Background = SelfUITheme.Brush(darkSurface),
+            BorderBrush = SelfUITheme.Brush(darkBorder),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+            Child = panel,
+        });
     }
 
     internal static void CopyText(string value, Action<string>? onCopy)

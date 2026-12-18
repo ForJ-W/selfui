@@ -16,6 +16,14 @@ internal sealed partial class PreviewScene
                 status.Text = "当前值：balanced";
                 select.ValueChanged += (_, _) => status.Text = $"当前值：{select.SelectedValue ?? "balanced"}";
                 HitArea(() => Descendant<ComboBox>(select), () => { if (Descendant<ComboBox>(select) is { } control) OpenAnchored(control, () => control.IsDropDownOpen = true); });
+                if (stateId == "open")
+                {
+                    pendingStateAction = async () =>
+                    {
+                        if (Descendant<ComboBox>(select) is { } control) OpenAnchored(control, () => control.IsDropDownOpen = true);
+                        await Task.Delay(250);
+                    };
+                }
                 panel.Children.Add(select);
                 break;
             case "date-field":
@@ -28,12 +36,24 @@ internal sealed partial class PreviewScene
                 date.ValueChanged += (_, _) => UpdateDate();
                 UpdateDate();
                 HitArea(() => Descendant<CalendarDatePicker>(date), () => { if (Descendant<CalendarDatePicker>(date) is { } control) OpenAnchored(control, () => control.IsCalendarOpen = true); });
+                if (stateId == "open")
+                {
+                    pendingStateAction = async () =>
+                    {
+                        if (Descendant<CalendarDatePicker>(date) is { } control) OpenAnchored(control, () => control.IsCalendarOpen = true);
+                        await Task.Delay(280);
+                    };
+                }
                 panel.Children.Add(date);
                 break;
             case "dialog":
                 var details = new SelfUIDialog { Title = "发布详情", Description = "工作区 · 演示内容", CloseButtonText = "关闭详情", Child = Text("版本 2.4 · 只读演示记录") };
                 panel.Children.Add(details);
                 panel.Children.Add(Button("打开详情", async () => { popupAnchor = null; await details.ShowAsync(); status.Text = "已关闭详情"; }));
+                if (stateId == "open")
+                {
+                    pendingStateAction = async () => { popupAnchor = null; _ = details.ShowAsync(); await Task.Delay(260); };
+                }
                 break;
             case "confirm-dialog":
                 var confirm = new SelfUIConfirmDialog { Title = "移除这条记录？", Description = "仅影响当前预览，不会删除任何真实数据。", ConfirmText = "移除", Danger = true };
@@ -45,6 +65,10 @@ internal sealed partial class PreviewScene
                     status.Text = accepted ? "已移除示例" : "操作已取消";
                     reset.IsEnabled = accepted;
                 }, SelfUIButtonVariant.Danger));
+                if (stateId == "open")
+                {
+                    pendingStateAction = async () => { popupAnchor = null; _ = confirm.ShowAsync(); await Task.Delay(260); };
+                }
                 panel.Children.Add(reset);
                 break;
             case "action-menu":
@@ -68,6 +92,18 @@ internal sealed partial class PreviewScene
                         OpenAnchored(trigger, () => flyout.ShowAt(trigger));
                     }
                 });
+                if (stateId == "open")
+                {
+                    pendingStateAction = async () =>
+                    {
+                        if (Descendant<Microsoft.UI.Xaml.Controls.Button>(menu) is { Flyout: { } flyout } trigger)
+                        {
+                            flyout.ShouldConstrainToRootBounds = true;
+                            OpenAnchored(trigger, () => flyout.ShowAt(trigger));
+                        }
+                        await Task.Delay(250);
+                    };
+                }
                 break;
         }
         panel.Children.Add(status);

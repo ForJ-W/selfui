@@ -4,7 +4,11 @@ import SwiftUI
 @MainActor public final class SelfUIToastState: ObservableObject {
     struct Entry: Identifiable { let id = UUID(); let text: String }
     @Published private(set) var current: Entry?
-    public init() {}
+    public init(initialMessage: String? = nil) {
+        if let initialMessage, !initialMessage.isEmpty {
+            current = Entry(text: initialMessage)
+        }
+    }
     public func show(_ message: String) { current = message.isEmpty ? nil : Entry(text: message) }
     public func dismiss() { current = nil }
     func expire(_ id: UUID) { if current?.id == id { dismiss() } }

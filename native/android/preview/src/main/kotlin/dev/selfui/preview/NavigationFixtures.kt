@@ -28,73 +28,90 @@ import dev.selfui.core.SelfUITabs
 import dev.selfui.core.generated.SelfUITone
 
 @Composable
-internal fun NavigationFixture(fixture: PreviewFixture) {
-    var value by remember { mutableStateOf("alpha") }
-    var page by remember { mutableIntStateOf(1) }
-    var active by remember { mutableStateOf(false) }
-    var checked by remember { mutableStateOf(setOf("alpha")) }
-    val options = listOf(SelfUITabItem("alpha", "概览"), SelfUITabItem("beta", "详情"))
-    val section = if (value == "alpha") "概览" else "详情"
+internal fun NavigationFixture(fixture: PreviewFixture, stateId: String = "default") {
+    var value by remember(fixture, stateId) {
+        mutableStateOf(
+            when (fixture) {
+                PreviewFixture.Tabs -> if (stateId == "access") "access" else "details"
+                PreviewFixture.SegmentedControl -> if (stateId == "active") "active" else "details"
+                PreviewFixture.PageTransition -> if (stateId == "step-2") "step-2" else "step-1"
+                else -> "alpha"
+            },
+        )
+    }
+    var page by remember(fixture, stateId) { mutableIntStateOf(if (stateId == "page-3") 3 else 2) }
+    var active by remember(fixture, stateId) { mutableStateOf(stateId == "failed") }
+    var checked by remember(fixture, stateId) {
+        mutableStateOf(if (stateId == "multi") setOf("email", "webhook") else setOf("email"))
+    }
+    val options = listOf(SelfUITabItem("details", "详情"), SelfUITabItem("access", "访问"))
     when (fixture) {
         PreviewFixture.CheckboxGroup -> {
             SelfUICheckboxGroup(
-                "同步范围", listOf(SelfUICheckboxOption("alpha", "项目说明"), SelfUICheckboxOption("beta", "变更历史"), SelfUICheckboxOption("locked", "系统日志", disabled = true)),
-                checked, { checked = it }, description = "只更改本次演示的选项。",
+                "通知方式",
+                listOf(
+                    SelfUICheckboxOption("email", "邮件", "接收安全告警与发布摘要"),
+                    SelfUICheckboxOption("webhook", "Webhook", "向内部事件总线推送事件"),
+                    SelfUICheckboxOption("sms", "短信", "暂未启用", disabled = true),
+                ),
+                checked, { checked = it }, description = "已选择 ${checked.size} 项",
             )
-            Text("已选择 ${checked.size} 项")
         }
         PreviewFixture.Breadcrumbs -> {
             val crumbItems = if (active) {
-                listOf(SelfUIBreadcrumbItem("工作区"))
+                listOf(SelfUIBreadcrumbItem("资源"))
             } else {
                 listOf(
-                    SelfUIBreadcrumbItem("工作区") { active = true },
-                    SelfUIBreadcrumbItem("设计系统") { active = true },
-                    SelfUIBreadcrumbItem("基础组件"),
+                    SelfUIBreadcrumbItem("资源") { active = true },
+                    SelfUIBreadcrumbItem("当前目录"),
                 )
             }
             SelfUIBreadcrumbs(crumbItems)
+            Text(if (active) "已返回根目录" else "当前目录")
         }
         PreviewFixture.Pagination -> {
-            SelfUIPagination(page, 3, { page = it })
-            Text("第 $page 页：演示项目 ${listOf("Alpha", "Beta", "Gamma")[page - 1]}")
+            SelfUIPagination(page, 12, { page = it })
+            Text("共 118 条 · 第 $page / 12 页")
         }
         PreviewFixture.NavGroup -> {
-            SelfUINavGroup("工作区") {
+            SelfUINavGroup("基础组件", initiallyExpanded = (stateId != "collapsed")) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     SelfUIButton("概览", { value = "alpha" })
-                    SelfUIButton("详情", { value = "beta" })
+                    SelfUIButton("成员", { value = "beta" })
+                    SelfUIButton("设置", { value = "gamma" })
                 }
             }
-            Text("当前：$section")
+            Text("查看全部分类 · @selfui/core")
         }
         PreviewFixture.SegmentedControl -> {
             val segmentedOptions = listOf(
-                SelfUITabItem("alpha", "概览"),
-                SelfUITabItem("beta", "代码"),
-                SelfUITabItem("gamma", "属性"),
+                SelfUITabItem("details", "全部"),
+                SelfUITabItem("active", "有效"),
+                SelfUITabItem("disabled", "不可用", disabled = true),
             )
-            val segmentedLabel = when (value) {
-                "beta" -> "代码"
-                "gamma" -> "属性"
-                else -> "概览"
-            }
-            SelfUISegmentedControl(value, { value = it }, segmentedOptions, label = "显示模式")
-            Text("当前：$segmentedLabel")
+            SelfUISegmentedControl(value, { value = it }, segmentedOptions, label = "资源状态")
         }
-        PreviewFixture.Tabs -> SelfUITabs(value, { value = it }, options + SelfUITabItem("locked", "不可选", disabled = true)) {
-            Text("$section · 演示数据")
+        PreviewFixture.Tabs -> SelfUITabs(value, { value = it }, options) {
+            Text(if (value == "access") "https://example.com/resource-01" else "标识：resource-01 · 状态：正常")
         }
         PreviewFixture.ResourceList -> {
-            SelfUIResourceList(listOf(SelfUIResourceItem("alpha", "设计规范", "公共组件资料", "12 KB"), SelfUIResourceItem("beta", "部署记录", "只读演示报告", "8 KB")), onSelect = { value = it.id })
-            Text("已选择：${if (value == "alpha") "设计规范" else "部署记录"}")
+            SelfUIResourceList(
+                listOf(
+                    SelfUIResourceItem("alpha", "API 网关", "核心网关节点", "正常"),
+                    SelfUIResourceItem("beta", "主数据库", "高可用主从集群", "正常"),
+                    SelfUIResourceItem("gamma", "对象存储", "静态资产存储", "就绪"),
+                ),
+                onSelect = { value = it.id },
+            )
         }
         PreviewFixture.PageTransition -> {
-            SelfUIButton("切换页面", { value = if (value == "alpha") "beta" else "alpha" })
-            SelfUIPageTransition(value) { Text("$section · 演示页面") }
+            SelfUIButton("播放切换动画", { value = if (value == "step-1") "step-2" else "step-1" })
+            SelfUIPageTransition(value) {
+                SelfUIBadge(if (value == "step-2") "第 2 次进入" else "第 1 次进入", tone = SelfUITone.INFO)
+            }
         }
         PreviewFixture.ErrorBoundary -> {
-            SelfUIButton("模拟失败", { active = true })
+            SelfUIButton("触发渲染错误", { active = true })
             SelfUIErrorBoundary(active, onRetry = { active = false }) { SelfUIBadge("工作区正常", tone = SelfUITone.SUCCESS) }
         }
         else -> error("Not a navigation fixture: $fixture")

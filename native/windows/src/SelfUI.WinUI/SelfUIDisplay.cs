@@ -22,20 +22,18 @@ public sealed class SelfUIAvatar : SelfUIBaseControl
 
     protected override void Build()
     {
-        var dimension = Size switch
+        var (dimension, radius, fontSize) = Size switch
         {
-            SelfUIControlSize.Small => 28d,
-            SelfUIControlSize.Large => 48d,
-            _ => 36d,
+            SelfUIControlSize.Small => (24d, 7d, 10d),
+            SelfUIControlSize.Large => (42d, 10d, 15d),
+            _ => (30d, 8d, SelfUITokens.FontSmall),
         };
         var container = new Border
         {
             Width = dimension,
             Height = dimension,
-            CornerRadius = new CornerRadius(dimension / 2),
-            Background = Theme.Colors.AccentSoftBrush,
-            BorderBrush = Theme.Colors.LineBrush,
-            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(radius),
+            Background = Theme.Colors.SurfaceSoftBrush,
         };
         if (Image is null)
         {
@@ -55,8 +53,8 @@ public sealed class SelfUIAvatar : SelfUIBaseControl
             container.Child = new TextBlock
             {
                 Text = initials,
-                Foreground = Theme.Colors.AccentInkBrush,
-                FontSize = Size == SelfUIControlSize.Small ? SelfUITokens.FontSmall : SelfUITokens.FontUi,
+                Foreground = Theme.Colors.InkBrush,
+                FontSize = fontSize,
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -78,18 +76,39 @@ public sealed class SelfUIBadge : SelfUIBaseControl
     public string Text { get; set; } = string.Empty;
     public SelfUITone Tone { get; set; } = SelfUITone.Neutral;
     public SelfUIControlSize Size { get; set; } = SelfUIControlSize.Default;
+    public bool Dot { get; set; }
     public void SetText(string value) { Text = value; Refresh(); }
     public void SetTone(SelfUITone value) { Tone = value; Refresh(); }
 
     protected override void Build()
     {
+        var label = MakeText(Text, Size == SelfUIControlSize.Large ? SelfUITokens.FontUi : SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUIControlSemantics.ToneBrush(Tone));
+        UIElement child;
+        if (Dot)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(new Border
+            {
+                Width = 6,
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Background = SelfUIControlSemantics.ToneBrush(Tone),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            row.Children.Add(label);
+            child = row;
+        }
+        else
+        {
+            child = label;
+        }
         Root.Children.Add(new Border
         {
             Background = SelfUIControlSemantics.ToneSurface(Tone),
-            CornerRadius = new CornerRadius(999),
-            Padding = new Thickness(8, 3, 8, 3),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(7, 2, 7, 2),
             HorizontalAlignment = HorizontalAlignment.Left,
-            Child = MakeText(Text, Size == SelfUIControlSize.Large ? SelfUITokens.FontUi : SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUIControlSemantics.ToneBrush(Tone)),
+            Child = child,
         });
     }
 }
@@ -106,14 +125,24 @@ public sealed class SelfUITag : SelfUIBaseControl
     protected override void Build()
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        content.Children.Add(MakeText(Text, SelfUITokens.FontUi, SelfUITokens.WeightUi, SelfUIControlSemantics.ToneBrush(Tone)));
+        content.Children.Add(MakeText(Text, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUIControlSemantics.ToneBrush(Tone)));
         if (CanRemove)
         {
-            var remove = new Button { Content = "×", MinWidth = 36, MinHeight = 36, Background = null, BorderThickness = new Thickness(0) };
+            var remove = new Button
+            {
+                Content = "×",
+                MinWidth = 18,
+                MinHeight = 18,
+                Padding = new Thickness(4, 0, 4, 0),
+                Background = null,
+                BorderThickness = new Thickness(0),
+                FontSize = SelfUITokens.FontSmall,
+                Foreground = Theme.Colors.MutedBrush,
+            };
             remove.Click += (_, _) => Removed?.Invoke(this, EventArgs.Empty);
             content.Children.Add(remove);
         }
-        Root.Children.Add(MakePanel(content, Theme.Colors.SurfaceBrush, new Thickness(10, 2, 4, 2), SelfUITokens.RadiusControl));
+        Root.Children.Add(MakePanel(content, Theme.Colors.SurfaceBrush, new Thickness(8, 3, CanRemove ? 4 : 8, 3), 7));
     }
 }
 
@@ -133,12 +162,12 @@ public class SelfUISurface : SelfUIBaseControl
         var inset = Inset switch
         {
             SelfUISurfacePadding.None => 0d,
-            SelfUISurfacePadding.Small => SelfUITokens.SpaceSm,
-            SelfUISurfacePadding.Large => SelfUITokens.SpaceXl,
-            _ => SelfUITokens.SpaceLg,
+            SelfUISurfacePadding.Small => 8d,
+            SelfUISurfacePadding.Large => 18d,
+            _ => 12d,
         };
         var background = Tone == SelfUISurfaceTone.Muted ? Theme.Colors.SurfaceSoftBrush : Theme.Colors.SurfaceBrush;
-        Root.Children.Add(MakePanel(Child ?? new Grid(), background, new Thickness(inset)));
+        Root.Children.Add(MakePanel(Child ?? new Grid(), background, new Thickness(inset), 12));
     }
 }
 
@@ -150,19 +179,36 @@ public sealed class SelfUICard : SelfUIBaseControl
     public string? Description { get; set; }
     public UIElement? Body { get; set; }
     public FrameworkElement? Actions { get; set; }
+    public FrameworkElement? Footer { get; set; }
 
     protected override void Build()
     {
         var content = new StackPanel { Spacing = SelfUITokens.SpaceMd };
-        if (!string.IsNullOrWhiteSpace(Title)) content.Children.Add(MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong));
-        if (!string.IsNullOrWhiteSpace(Description)) content.Children.Add(MakeText(Description, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        content.Children.Add(Body ?? new Grid());
-        if (Actions is not null)
+        var hasHeading = !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description);
+        if (hasHeading || Actions is not null)
         {
-            Actions.HorizontalAlignment = HorizontalAlignment.Right;
-            content.Children.Add(Actions);
+            var header = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var copy = new StackPanel { Spacing = 2 };
+            if (!string.IsNullOrWhiteSpace(Title)) copy.Children.Add(MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong));
+            if (!string.IsNullOrWhiteSpace(Description)) copy.Children.Add(MakeText(Description, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            header.Children.Add(copy);
+            if (Actions is not null)
+            {
+                Actions.VerticalAlignment = VerticalAlignment.Top;
+                Grid.SetColumn(Actions, 1);
+                header.Children.Add(Actions);
+            }
+            content.Children.Add(header);
         }
-        Root.Children.Add(MakePanel(content));
+        content.Children.Add(Body ?? new Grid());
+        if (Footer is not null)
+        {
+            content.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
+            content.Children.Add(Footer);
+        }
+        Root.Children.Add(MakePanel(content, null, null, 12));
     }
 }
 
@@ -548,9 +594,9 @@ public sealed class SelfUIGradientText : SelfUIBaseControl
     public string Text { get; set; } = string.Empty;
     protected override void Build()
     {
-        var brush = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 1) };
-        brush.GradientStops.Add(new GradientStop { Color = Theme.Colors.Accent, Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = Theme.Colors.AccentInk, Offset = 1 });
+        var brush = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(1, 0) };
+        brush.GradientStops.Add(new GradientStop { Color = Theme.Colors.Ink, Offset = 0 });
+        brush.GradientStops.Add(new GradientStop { Color = Theme.Colors.Success, Offset = 1 });
         Root.Children.Add(MakeText(Text, SelfUITokens.FontHeading, SelfUITokens.WeightHeading, brush));
     }
 }

@@ -6,9 +6,10 @@ import SwiftUI
 struct AdditionalChatFixture: View {
     let target: PreviewTarget
     let platform: String
+    let stateId: String
 
-    @State private var report = ""
-    @State private var active = false
+    @State private var report: String
+    @State private var active: Bool
     @State private var editing = false
     @State private var removed = false
     @State private var filtered = false
@@ -20,6 +21,24 @@ struct AdditionalChatFixture: View {
     @State private var editingText = previewChatPrompt
     @State private var committedText = previewChatPrompt
     @State private var missingFiles: Set<String> = []
+
+    init(target: PreviewTarget, platform: String, stateId: String = "default") {
+        self.target = target
+        self.platform = platform
+        self.stateId = stateId
+        let initialActive = (target == .chatPlanProposal && stateId == "approved")
+            || (target == .chatVoiceSession && stateId == "recording")
+            || (target == .chatComposerRunActions && stateId == "running")
+            || (target == .chatProjectDialog && stateId == "open")
+        _active = State(initialValue: initialActive)
+        if target == .chatPlanProposal && stateId == "approved" {
+            _report = State(initialValue: "已在预览中批准计划。")
+        } else if target == .chatInlineMessageEdit && stateId == "saved" {
+            _report = State(initialValue: "已保存当前演示消息。")
+        } else {
+            _report = State(initialValue: "")
+        }
+    }
 
     private let choices: [SelfUIChatChoice] = [
         .init("alpha", label: "项目 Alpha"), .init("beta", label: "项目 Beta"),
@@ -62,7 +81,7 @@ struct AdditionalChatFixture: View {
     @ViewBuilder private var activityFixture: some View {
         switch target {
         case .chatWorkspace:
-            SelfUIChatWorkspace(title: "演示工作区", activity: AnyView(SelfUIChatToolDetails(items: toolSteps))) {
+            SelfUIChatWorkspace(title: "演示工作区", activity: AnyView(SelfUIChatToolDetails(items: toolSteps)), initiallyOpen: stateId == "artifact-open") {
                 SelfUIChatContent(previewChatAnswer).padding(10)
             }
             .frame(height: 260)
@@ -93,7 +112,7 @@ struct AdditionalChatFixture: View {
             ], onApprove: { active = true; report = "已在预览中批准计划。" },
                 onReject: { active = false; report = "已拒绝计划，未开始任务。" })
         case .chatTaskRun:
-            SelfUIChatTaskRun(title: "整理清单", detail: "点击标题查看详情", status: active ? .complete : .running) {
+            SelfUIChatTaskRun(title: "整理清单", detail: "点击标题查看详情", status: active ? .complete : .running, initiallyExpanded: stateId != "collapsed") {
                 Text(active ? "已整理 3 条演示记录。" : "正在整理会话内的示例。")
             }
             NativeFixtureButton("切换任务状态", "task:status") { active.toggle() }

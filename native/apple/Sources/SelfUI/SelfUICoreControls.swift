@@ -246,9 +246,9 @@ public struct SelfUIGradientText: View {
         Text(text)
             .font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
             .foregroundStyle(LinearGradient(
-                colors: [theme.colors.accent, theme.colors.accentInk],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
+                colors: [theme.colors.ink, theme.colors.success],
+                startPoint: .leading,
+                endPoint: .trailing
             ))
             .accessibilityAddTraits(.isHeader)
     }
@@ -281,26 +281,40 @@ public struct SelfUIImageViewer: View {
     public var image: Image
     public var label: String
 
-    @State private var isPresented = false
+    @State private var isPresented: Bool
+    @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
-    public init(image: Image, label: String = "图像") {
+    public init(image: Image, label: String = "图像", initialPresented: Bool = false) {
         self.image = image
         self.label = label
+        _isPresented = State(initialValue: initialPresented)
     }
 
     public var body: some View {
-        Button {
-            isPresented = true
-        } label: {
-            image
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: 360)
-                .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        ZStack {
+            Button {
+                isPresented = true
+            } label: {
+                image
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 360)
+                    .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(label)
+            if confinesPreview && isPresented {
+                SelfUIConfinedModal(title: label) {
+                    image
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 240)
+                } actions: {
+                    SelfUIButton("关闭", variant: .secondary) { isPresented = false }
+                }
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .sheet(isPresented: $isPresented) {
+        .sheet(isPresented: Binding(get: { !confinesPreview && isPresented }, set: { isPresented = $0 })) {
             NavigationStack {
                 ScrollView([.horizontal, .vertical]) {
                     image.resizable().scaledToFit().padding(SelfUITokens.Spacing.xl)
@@ -715,17 +729,32 @@ public struct SelfUIPagination: View {
 public struct SelfUIPopover<PopoverContent: View>: View {
     @Binding public var isPresented: Bool
     public var content: PopoverContent
+    @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     public init(isPresented: Binding<Bool>, @ViewBuilder content: () -> PopoverContent) {
         _isPresented = isPresented
         self.content = content()
     }
 
+    @ViewBuilder
     public var body: some View {
-        Color.clear
-            .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-                content.padding(SelfUITokens.Spacing.lg)
+        if confinesPreview {
+            if isPresented {
+                content
+                    .padding(14)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                    }
             }
+        } else {
+            Color.clear
+                .popover(isPresented: $isPresented, arrowEdge: .bottom) {
+                    content.padding(SelfUITokens.Spacing.lg)
+                }
+        }
     }
 }
 
@@ -944,6 +973,7 @@ public struct SelfUISearchField: View {
 public struct SelfUISegmentedControl: View {
     public var items: [SelfUITabItem]
     @Binding public var selection: String
+    @Environment(\.selfUITheme) private var theme
 
     public init(items: [SelfUITabItem], selection: Binding<String>) {
         self.items = items
@@ -951,13 +981,38 @@ public struct SelfUISegmentedControl: View {
     }
 
     public var body: some View {
-        Picker("分段选择", selection: $selection) {
+        HStack(spacing: 2) {
             ForEach(items) { item in
-                Text(item.label).tag(item.id)
+                let selected = item.id == selection
+                Button {
+                    selection = item.id
+                } label: {
+                    Text(item.label)
+                        .font(.system(size: SelfUITokens.Typography.small, weight: selected ? .medium : .regular))
+                        .foregroundStyle(selected ? theme.colors.ink : theme.colors.muted)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(
+                            selected ? theme.colors.surface : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 6)
+                        )
+                        .overlay {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(theme.colors.line, lineWidth: 1)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .disabled(item.isDisabled)
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .padding(3)
+        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9)
+                .stroke(theme.colors.line, lineWidth: 1)
+        }
         .selfUIPreviewControl("segments")
         .disabled(items.allSatisfy(\.isDisabled))
     }
@@ -973,12 +1028,13 @@ public struct SelfUISelect: View {
     public var error: String?
     public var size: SelfUIControlSize
     public var isEnabled: Bool
+    public var initialOpen: Bool
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
     @Environment(\.selfUITheme) private var theme
 
     public init(label: String, options: [SelfUISelectOption], selection: Binding<String?>,
                 placeholder: String = "请选择", description: String? = nil, error: String? = nil,
-                size: SelfUIControlSize = .standard, isEnabled: Bool = true) {
+                size: SelfUIControlSize = .standard, isEnabled: Bool = true, initialOpen: Bool = false) {
         self.label = label
         self.options = options
         _selection = selection
@@ -987,13 +1043,14 @@ public struct SelfUISelect: View {
         self.error = error
         self.size = size
         self.isEnabled = isEnabled
+        self.initialOpen = initialOpen
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             Group {
                 if confinesPreview {
-                    SelfUIConfinedSelect(label: label, options: options, selection: $selection, placeholder: placeholder)
+                    SelfUIConfinedSelect(label: label, options: options, selection: $selection, placeholder: placeholder, initialOpen: initialOpen)
                 } else {
                     Picker(label, selection: $selection) {
                         Text(placeholder).tag(nil as String?).disabled(true)
@@ -1197,29 +1254,34 @@ public struct SelfUITabs: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: SelfUITokens.Spacing.xs) {
+                HStack(spacing: 16) {
                     ForEach(items) { item in
+                        let selected = selection == item.id
                         Button {
                             selection = item.id
                         } label: {
-                            HStack(spacing: SelfUITokens.Spacing.xs) {
-                                if let image = item.systemImage { Image(systemName: image) }
-                                Text(item.label)
+                            VStack(spacing: 8) {
+                                HStack(spacing: SelfUITokens.Spacing.xs) {
+                                    if let image = item.systemImage { Image(systemName: image) }
+                                    Text(item.label)
+                                }
+                                .font(.system(size: SelfUITokens.Typography.ui, weight: selected ? .semibold : .regular))
+                                .foregroundStyle(selected ? theme.colors.ink : theme.colors.muted)
+                                .padding(.top, 8)
+                                Rectangle()
+                                    .fill(selected ? theme.colors.accent : Color.clear)
+                                    .frame(height: 2)
                             }
-                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
-                            .foregroundStyle(selection == item.id ? theme.colors.accentInk : theme.colors.muted)
-                            .padding(.horizontal, SelfUITokens.Spacing.md)
-                            .frame(minHeight: SelfUITokens.Size.touchTarget)
-                            .background(
-                                selection == item.id ? theme.colors.accentSoft : Color.clear,
-                                in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                            )
                         }
                         .buttonStyle(.plain)
+                        .opacity(item.isDisabled ? 0.45 : 1.0)
                         .disabled(item.isDisabled)
                         .selfUIPreviewControl("tab:\(item.id)")
                     }
                 }
+            }
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(theme.colors.line).frame(height: 1)
             }
             if selectedTab != nil {
                 content(selection)
@@ -1243,17 +1305,17 @@ public struct SelfUITag: View {
 
     public var body: some View {
         Text(text)
-            .font(.caption)
+            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
             .foregroundStyle(selfUIToneColor(tone, theme: theme))
-            .padding(.horizontal, SelfUITokens.Spacing.sm)
-            .padding(.vertical, SelfUITokens.Spacing.xxs)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
             .background(
                 variant == .soft ? selfUIToneSurface(tone, theme: theme) : Color.clear,
-                in: Capsule()
+                in: RoundedRectangle(cornerRadius: 7)
             )
             .overlay {
                 if variant == .outline {
-                    Capsule().stroke(selfUIToneColor(tone, theme: theme).opacity(0.35), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 7).stroke(selfUIToneColor(tone, theme: theme).opacity(0.35), lineWidth: 1)
                 }
             }
     }
@@ -1442,20 +1504,36 @@ public struct SelfUIToolbar: View {
 /// Native help/tooltip affordance.
 public struct SelfUITooltip<Content: View>: View {
     public var text: String
+    public var isOpen: Bool
     public var content: Content
 
-    public init(_ text: String, @ViewBuilder content: () -> Content) {
+    @Environment(\.selfUITheme) private var theme
+
+    public init(_ text: String, isOpen: Bool = false, @ViewBuilder content: () -> Content) {
         self.text = text
+        self.isOpen = isOpen
         self.content = content()
     }
 
     @ViewBuilder
     public var body: some View {
-        #if os(macOS)
-        content.help(text)
-        #else
-        content.accessibilityHint(text)
-        #endif
+        if isOpen {
+            VStack(alignment: .leading, spacing: 6) {
+                content
+                Text(text)
+                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                    .foregroundStyle(theme.colors.onAccent)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(theme.colors.accent, in: RoundedRectangle(cornerRadius: 7))
+            }
+        } else {
+            #if os(macOS)
+            content.help(text)
+            #else
+            content.accessibilityHint(text)
+            #endif
+        }
     }
 }
 

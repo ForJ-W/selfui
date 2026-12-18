@@ -156,24 +156,38 @@ struct SelfUIConfinedModal<Body: View, Actions: View>: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.32).accessibilityHidden(true)
+            Color.black.opacity(0.42).accessibilityHidden(true)
                 .background {
                     if tracksInput {
                         Color.clear.modifier(SelfUIPreviewInteractionRegion(id: "modal-scrim"))
                     }
                 }
-            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
-                Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                content
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .font(.title3.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, SelfUITokens.Spacing.xl)
+                    .padding(.vertical, SelfUITokens.Spacing.md)
+                Divider().overlay(theme.colors.line)
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                    content
+                }
+                .padding(SelfUITokens.Spacing.xl)
+                Divider().overlay(theme.colors.line)
                 HStack(spacing: SelfUITokens.Spacing.sm) {
                     Spacer(minLength: 0)
                     actions
                 }
+                .padding(.horizontal, SelfUITokens.Spacing.xl)
+                .padding(.vertical, SelfUITokens.Spacing.md)
             }
             .foregroundStyle(theme.colors.ink)
-            .padding(SelfUITokens.Spacing.xl)
-            .frame(maxWidth: 360, alignment: .leading)
-            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .frame(maxWidth: 380, alignment: .leading)
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            }
             .padding(SelfUITokens.Spacing.md)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -186,18 +200,20 @@ struct SelfUIConfinedModal<Body: View, Actions: View>: View {
 /// or Menu presentation in regular applications.
 struct SelfUIConfinedOptions<Options: View>: View {
     @Environment(\.selfUITheme) private var theme
-    @State private var isOpen = false
+    @State private var isOpen: Bool
     let id: String
     let title: String
     let systemImage: String
     let options: (Binding<Bool>) -> Options
 
     init(id: String, title: String, systemImage: String = "chevron.up.chevron.down",
+         initialOpen: Bool = false,
          @ViewBuilder options: @escaping (Binding<Bool>) -> Options) {
         self.id = id
         self.title = title
         self.systemImage = systemImage
         self.options = options
+        _isOpen = State(initialValue: initialOpen)
     }
 
     var body: some View {
@@ -222,7 +238,7 @@ struct SelfUIConfinedOptions<Options: View>: View {
 
 struct SelfUIConfinedSelect: View {
     @Environment(\.selfUITheme) private var theme
-    @State private var isOpen = false
+    @State private var isOpen: Bool
     let label: String
     let options: [SelfUISelectOption]
     @Binding var selection: String?
@@ -234,13 +250,15 @@ struct SelfUIConfinedSelect: View {
         options: [SelfUISelectOption],
         selection: Binding<String?>,
         placeholder: String = "请选择",
-        compact: Bool = false
+        compact: Bool = false,
+        initialOpen: Bool = false
     ) {
         self.label = label
         self.options = options
         _selection = selection
         self.placeholder = placeholder
         self.compact = compact
+        _isOpen = State(initialValue: initialOpen)
     }
 
     var body: some View {
@@ -306,9 +324,15 @@ struct SelfUIConfinedDatePicker: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.selfUITheme) private var theme
     @State private var shownMonth: Date?
-    @State private var isOpen = false
+    @State private var isOpen: Bool
     let label: String
     @Binding var value: Date
+
+    init(label: String, value: Binding<Date>, initialOpen: Bool = false) {
+        self.label = label
+        _value = value
+        _isOpen = State(initialValue: initialOpen)
+    }
 
     private var start: Date { calendar.dateInterval(of: .month, for: shownMonth ?? value)?.start ?? value }
     private var offset: Int { (calendar.component(.weekday, from: start) - calendar.firstWeekday + 7) % 7 }

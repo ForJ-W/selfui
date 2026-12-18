@@ -25,8 +25,8 @@ private val projectFields = listOf(
 )
 
 @Composable
-internal fun ApplicationDialogFixture(fixture: PreviewFixture) {
-    var open by remember { mutableStateOf(false) }
+internal fun ApplicationDialogFixture(fixture: PreviewFixture, stateId: String = "default") {
+    var open by remember(fixture, stateId) { mutableStateOf(stateId == "open") }
     var status by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf<String?>(null) }
     fun close(next: Boolean) {
@@ -35,18 +35,18 @@ internal fun ApplicationDialogFixture(fixture: PreviewFixture) {
     }
     when (fixture) {
         PreviewFixture.FormDialog -> {
-            SelfUIButton("编辑示例项目", { open = true })
+            SelfUIButton("打开结构化表单", { open = true })
             SelfUIFormDialog(open, ::close, "编辑项目", projectFields, onSubmit = { values ->
                 open = false
                 status = "已保存示例：${values["title"]} · ${values["notes"]} · 团队 ${values["team"]} · 通知${if (values["notify"] == "true") "开启" else "关闭"}"
             }, description = "修改仅保留在本次预览。")
         }
         PreviewFixture.SecretDialog -> {
-            SelfUIButton("输入演示密钥", { open = true })
-            SelfUISecretDialog(open, ::close, "演示密钥", "密钥", onSubmit = { value ->
+            SelfUIButton("显示一次性密钥", { open = true })
+            SelfUISecretDialog(open, ::close, "新访问密钥", "DEMO_ONLY_7J5H3K2M9Q", onSubmit = { value ->
                 open = false
                 status = "已接收 ${value.length} 个字符，未保存或回显密钥。"
-            }, description = "请使用任意演示文本，不要填写真正的密钥。")
+            }, description = "一次性值仅在本次确认期间展示，请妥善保存。")
         }
         PreviewFixture.AccountPasswordDialog -> {
             Text("这是本地演示，请勿输入真实密码。")

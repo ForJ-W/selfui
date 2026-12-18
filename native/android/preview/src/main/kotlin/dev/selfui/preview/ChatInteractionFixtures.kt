@@ -51,11 +51,11 @@ private val demoSpeeds = listOf(SelfUIChatChoice("normal", "均衡"), SelfUIChat
 private const val initialMessage = "请核对演示发布说明。"
 
 @Composable
-internal fun ChatInteractionFixture(fixture: PreviewFixture) {
+internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "default") {
     var report by remember { mutableStateOf("") }
     when (fixture) {
         PreviewFixture.ChatProjectDialog -> {
-            var open by remember { mutableStateOf(false) }
+            var open by remember(stateId) { mutableStateOf(stateId == "open") }
             var project by remember { mutableStateOf(demoProjects.first().value) }
             SelfUIButton("选择演示项目", { open = true })
             SelfUIChatProjectDialog(open, { open = it; if (!it) report = "已取消，未更改项目。" }, onSubmit = { value ->
@@ -90,7 +90,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture) {
         }
         PreviewFixture.ChatAttachmentPreview -> SelfUIChatAttachmentPreview(demoFiles[1], onOpen = { report = "已选择内置封面，没有打开本地文件。" })
         PreviewFixture.ChatVoiceSession, PreviewFixture.ChatVoiceControls, PreviewFixture.ChatVoiceButton, PreviewFixture.ChatComposerDictationButton ->
-            VoiceFixture(fixture)
+            VoiceFixture(fixture, stateId)
         PreviewFixture.ChatComposerAttachmentsMenu -> SelfUIChatComposerAttachmentsMenu(
             onPickFiles = { report = "已加入演示附件 release-notes.md" }, onPickImages = { report = "已加入演示附件 cover.png" },
         )
@@ -100,7 +100,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture) {
             SelfUIActionItem("不可用操作", disabled = true),
         ))
         PreviewFixture.ChatComposerRunActions -> {
-            var running by remember { mutableStateOf(false) }
+            var running by remember(stateId) { mutableStateOf(stateId == "running") }
             SelfUIChatComposerRunActions(
                 running = running,
                 onStop = { running = false; report = "已停止本地演示运行。" },
@@ -109,9 +109,9 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture) {
             )
         }
         PreviewFixture.ChatInlineMessageEdit -> {
-            var message by remember { mutableStateOf(initialMessage) }
-            var draft by remember { mutableStateOf(message) }
-            var open by remember { mutableStateOf(true) }
+            var message by remember(stateId) { mutableStateOf(initialMessage) }
+            var draft by remember(stateId) { mutableStateOf(message) }
+            var open by remember(stateId) { mutableStateOf(stateId != "saved") }
             if (open) SelfUIChatInlineMessageEdit(
                 draft, { draft = it.take(128) },
                 onSave = { if (draft.isNotBlank()) { message = draft.trim(); open = false; report = "已保存演示消息。" } },
@@ -149,7 +149,14 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture) {
                 SelfUIChatSession("overview", "工作区摘要", "今天 · 10:42", active = selected == "overview"),
                 SelfUIChatSession("release", "发布验收", "今天 · 09:20", active = selected == "release", unread = if (selected == "release") 0 else 1),
             )
-            val groups = listOf(SelfUIChatSessionGroup("今天", sessions))
+            val webSessions = listOf(
+                SelfUIChatSession("composer", "窄屏会话抽屉适配", "web · main", active = false),
+                SelfUIChatSession("docs", "多端快照验收清单", "docs · main", active = false),
+            )
+            val groups = listOf(
+                SelfUIChatSessionGroup("优先事项", sessions),
+                SelfUIChatSessionGroup("web", webSessions),
+            )
             val select: (SelfUIChatSession) -> Unit = { selected = it.id; report = "当前会话：${it.title}" }
             val newChat: () -> Unit = { selected = ""; report = "已打开空白演示会话。" }
             when (fixture) {
@@ -170,8 +177,16 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture) {
 }
 
 @Composable
-private fun VoiceFixture(fixture: PreviewFixture) {
-    var recording by remember { mutableStateOf(false) }
+private fun VoiceFixture(fixture: PreviewFixture, stateId: String = "default") {
+    var recording by remember(fixture, stateId) {
+        mutableStateOf(
+            when (fixture) {
+                PreviewFixture.ChatVoiceControls -> true
+                PreviewFixture.ChatVoiceSession -> stateId == "recording"
+                else -> false
+            },
+        )
+    }
     var paused by remember { mutableStateOf(false) }
     var completed by remember { mutableStateOf(false) }
     val start: () -> Unit = { recording = true; paused = false; completed = false }

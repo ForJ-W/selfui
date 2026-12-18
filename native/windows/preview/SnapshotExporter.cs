@@ -71,45 +71,66 @@ internal static class SnapshotExporter
                 host.Height = sceneHeight;
                 window.AppWindow.ResizeClient(new SizeInt32(sceneWidth, sceneHeight));
             }
+            var states = SnapshotStates.StatesFor(fixture);
+            var multiState = states.Length > 1;
             var variants = new List<object>();
             foreach (var theme in selectedThemes)
             {
                 var dark = theme == "dark";
-                var scene = new PreviewScene(fixture, dark);
-                host.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
-                host.Child = scene.Root;
-                host.UpdateLayout();
-                await Task.Delay(50);
-
-                var pixels = await scene.CaptureAsync(frame, overlay);
-                if (IsUniformFrame(pixels))
+                foreach (var state in states)
                 {
-                    await Task.Delay(120);
+                    var scene = new PreviewScene(fixture, dark, state.Id);
+                    host.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+                    host.Child = scene.Root;
                     host.UpdateLayout();
-                    pixels = await scene.CaptureAsync(frame, overlay);
+                    await Task.Delay(50);
+
+                    await scene.PrepareSnapshotStateAsync();
+                    host.UpdateLayout();
+                    await Task.Delay(50);
+
+                    var pixels = await scene.CaptureAsync(frame, overlay);
+                    if (IsUniformFrame(pixels))
+                    {
+                        await Task.Delay(140);
+                        host.UpdateLayout();
+                        pixels = await scene.CaptureAsync(frame, overlay);
+                    }
+
+                    scene.CloseActiveOverlays();
+                    host.UpdateLayout();
+                    await Task.Delay(50);
+
+                    var cropHeight = (FullHeightFixtures.Contains(fixture) || state.FullHeight || SnapshotStates.IsOverlayFullHeight(fixture, state.Id))
+                        ? sceneHeight
+                        : MeasureContentHeight(pixels, sceneWidth, sceneHeight);
+                    var cropped = cropHeight == sceneHeight
+                        ? pixels
+                        : pixels.AsSpan(0, sceneWidth * cropHeight * 4).ToArray();
+
+                    var filename = state.Id == "default"
+                        ? $"{fixture}-{theme}.png"
+                        : $"{fixture}--{state.Id}-{theme}.png";
+                    var destination = Path.Combine(outputDir, filename);
+                    await SavePngAsync(destination, cropped, sceneWidth, cropHeight);
+                    totalPngs++;
+
+                    var variantId = state.Id == "default"
+                        ? (dark ? "dark-default" : "default")
+                        : (dark ? $"dark-{state.Id}" : state.Id);
+                    var variantLabel = state.Id == "default"
+                        ? (multiState ? "默认" : (dark ? "深色默认" : "浅色默认"))
+                        : state.Label;
+                    variants.Add(new
+                    {
+                        id = variantId,
+                        label = variantLabel,
+                        theme,
+                        src = $"windows/{filename}",
+                        width = sceneWidth,
+                        height = cropHeight,
+                    });
                 }
-
-                var cropHeight = FullHeightFixtures.Contains(fixture)
-                    ? sceneHeight
-                    : MeasureContentHeight(pixels, sceneWidth, sceneHeight);
-                var cropped = cropHeight == sceneHeight
-                    ? pixels
-                    : pixels.AsSpan(0, sceneWidth * cropHeight * 4).ToArray();
-
-                var filename = $"{fixture}-{theme}.png";
-                var destination = Path.Combine(outputDir, filename);
-                await SavePngAsync(destination, cropped, sceneWidth, cropHeight);
-                totalPngs++;
-
-                variants.Add(new
-                {
-                    id = theme == "dark" ? "dark-default" : "default",
-                    label = theme == "dark" ? "深色默认" : "浅色默认",
-                    theme,
-                    src = $"windows/{filename}",
-                    width = sceneWidth,
-                    height = cropHeight,
-                });
             }
             fragments[fixture] = variants;
         }

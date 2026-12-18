@@ -100,6 +100,7 @@ final class PreviewState: ObservableObject {
     }
 
     let target: PreviewTarget
+    let stateId: String
     @Published fileprivate var count = 0
     @Published fileprivate var username = ""
     @Published fileprivate var password = ""
@@ -184,11 +185,61 @@ final class PreviewState: ObservableObject {
     private var pressed: Hit?
     private var caret = 0
 
-    init(_ target: PreviewTarget) {
+    init(_ target: PreviewTarget, stateId: String = "default") {
         self.target = target
+        self.stateId = stateId
         if target == .textarea { demoText = "本次更新优化了表单尺寸与深浅色主题对比度。" }
         if target == .field { demoText = "workspace" }
-        if target == .toggle || target == .checkbox || target == .checkboxField { checked = true }
+        if target == .toggle { checked = stateId != "off" }
+        if target == .checkbox || target == .checkboxField { checked = stateId != "unchecked" }
+        if target == .checkboxGroup && stateId == "multi" { demoChecks = ["alpha", "beta"] }
+        if target == .emptyState && stateId == "loaded" { checked = true }
+        if target == .tabs { demoChoice = stateId == "access" ? "beta" : "alpha" }
+        if target == .segmentedControl { demoChoice = stateId == "active" ? "beta" : "alpha" }
+        if target == .appShell { demoChoice = stateId == "members" ? "beta" : "alpha" }
+        if target == .pagination { demoPage = stateId == "page-3" ? 3 : 1 }
+        if target == .pageTransition && stateId == "step-2" { demoActive = true }
+        if target == .navGroup { demoNavExpanded = stateId != "collapsed" }
+        if target == .errorBoundary && stateId == "failed" { demoActive = true }
+        if target == .loadState {
+            demoLoad = stateId == "loading" ? .loading : stateId == "error" ? .error : .success
+        }
+        if target == .passwordInput && stateId == "visible" {
+            demoPasswordVisible = true
+            demoText = "selfui-demo"
+        }
+        if target == .signIn {
+            if stateId == "signed-in" {
+                signedIn = true
+            } else if stateId == "error" {
+                username = "demo"
+                failure = true
+            }
+        }
+        if target == .authSettings && stateId == "verified" {
+            report = "本地格式验证通过。"
+            invalidReport = false
+        }
+        if target == .dialog || target == .confirmDialog {
+            demoActive = stateId == "open"
+        }
+        if target == .chat {
+            if stateId == "approval" {
+                chatPhase = .blocked
+            } else if stateId == "plan" {
+                demoActive = true
+                chatPhase = .complete
+            }
+        }
+        if target == .chatApproval && stateId == "approved" {
+            chatPhase = .complete
+        }
+        if target == .chatActivity {
+            demoActive = stateId != "collapsed"
+        }
+        if target == .chatComposer && stateId == "draft" {
+            draft = "请核对多端组件对齐状态。"
+        }
         if target == .chatMessageQueue {
             queued = [.init(id: "first", role: .user, content: "对比两个演示项目。"), .init(id: "second", role: .user, content: "列出工作区说明。")]
         }
@@ -439,7 +490,7 @@ struct FixtureView: View {
             case .signIn: signIn
             case .authSettings: authSettings
             case .accountSettings, .accountPasswordDialog, .accountOAuthDialog:
-                AccountControlFixture(target: state.target, platform: platform)
+                AccountControlFixture(target: state.target, platform: platform, stateId: state.stateId)
             case .affix, .autocomplete, .carousel, .codeEditor, .collapse,
                  .colorSwatchGroup, .dataTable, .disclosure, .feedbackProvider,
                  .fileDropzone, .filePicker, .gradientText, .icon,
@@ -462,7 +513,7 @@ struct FixtureView: View {
             case .scrollArea: scrollAreaFixture
             case .sandboxPreview, .chatFollowUps, .chatFileDiff, .chatChangeSummary, .chatFileReview, .chatActivityViewButton: localChatWidgetFixture
             case .select, .dateField, .actionMenu, .formDialog, .secretDialog:
-                InteractiveControlFixture(target: state.target, platform: platform)
+                InteractiveControlFixture(target: state.target, platform: platform, stateId: state.stateId)
             case .chatWorkspace, .chatHeaderActions, .chatReplyActions, .chatCommandActivity, .chatImageActivity,
                 .chatPlanProposal, .chatTaskRun, .chatExecutionGroup, .chatToolCall, .chatExploration, .chatToolDetails,
                 .chatProjectDialog, .chatComposerSelect, .chatAttachments, .chatAttachmentPreview, .chatVoiceSession,
@@ -470,7 +521,7 @@ struct FixtureView: View {
                 .chatComposerSpeedPicker, .chatComposerMenu, .chatComposerModelPicker, .chatComposerRunActions,
                 .chatInlineMessageEdit, .chatLanding, .chatMessageActions, .chatArtifactPanel, .chatSessionNavigation,
                 .chatHistorySidebar, .chatConversationSidebar, .chatFileList:
-                AdditionalChatFixture(target: state.target, platform: platform)
+                AdditionalChatFixture(target: state.target, platform: platform, stateId: state.stateId)
             case .input, .toggle, .checkbox, .checkboxField, .badge, .tag, .avatar, .emptyState, .keyValue, .statistic, .progress, .meter,
                 .textarea, .field, .searchField, .card, .pageHeader, .loadingRows, .errorNotice, .timeline, .capabilityStatusList, .table,
                 .authDivider, .passwordInput, .authProgress, .authError, .loadState, .toolbar, .checkboxGroup, .breadcrumbs, .pagination,

@@ -115,11 +115,12 @@ public sealed partial class SelfUIButton : UserControl
         InputButton.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
         InputButton.BorderThickness = new Thickness(SelfUITokens.BorderWidth);
 
+        var softDangerBorder = Windows.UI.Color.FromArgb(0x48, colors.Danger.R, colors.Danger.G, colors.Danger.B);
         var (background, foreground, border, hover) = Variant switch
         {
             SelfUIButtonVariant.Primary => (colors.Accent, colors.OnAccent, colors.Accent, colors.AccentHover),
             SelfUIButtonVariant.Ghost => (Colors.Transparent, colors.Muted, Colors.Transparent, colors.SurfaceSoft),
-            SelfUIButtonVariant.Danger => (colors.DangerSoft, colors.Danger, colors.Danger, colors.DangerSoft),
+            SelfUIButtonVariant.Danger => (colors.DangerSoft, colors.Danger, softDangerBorder, colors.DangerSoft),
             _ => (colors.Surface, colors.Ink, colors.LineStrong, colors.SurfaceSoft),
         };
 
@@ -132,6 +133,9 @@ public sealed partial class SelfUIButton : UserControl
         InputButton.Resources["ButtonForegroundPressed"] = SelfUITheme.Brush(foreground);
         InputButton.Resources["ButtonBorderBrushPointerOver"] = SelfUITheme.Brush(border);
         InputButton.Resources["ButtonBorderBrushPressed"] = SelfUITheme.Brush(border);
+        InputButton.Resources["ButtonBackgroundDisabled"] = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.SurfaceSoft);
+        InputButton.Resources["ButtonForegroundDisabled"] = SelfUITheme.Brush(colors.Muted);
+        InputButton.Resources["ButtonBorderBrushDisabled"] = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.Line);
 
         var label = new TextBlock
         {

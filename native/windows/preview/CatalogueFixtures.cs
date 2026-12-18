@@ -112,8 +112,9 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(new SelfUITextField { Text = "只读示例", Label = "禁用状态", IsEnabled = false, IsReadOnly = true });
                 break;
             case "switch":
-                var caption = Text("状态：已开启");
-                var toggle = Toggle("自动保存", true);
+                var switchOn = stateId != "off";
+                var caption = Text(switchOn ? "状态：已开启" : "状态：已关闭");
+                var toggle = Toggle("自动保存", switchOn);
                 toggle.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => caption.Text = toggle.IsOn ? "状态：已开启" : "状态：已关闭");
                 panel.Children.Add(toggle);
                 panel.Children.Add(new SelfUISwitch { IsOn = true, Label = "发送使用统计" });
@@ -121,21 +122,22 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(caption);
                 break;
             case "checkbox":
-                var checkbox = new SelfUICheckbox { Checked = true, Label = "启用通知" };
-                var checkedCaption = Text("checked：true");
+                var checkboxOn = stateId != "unchecked";
+                var checkbox = new SelfUICheckbox { Checked = checkboxOn, Label = "启用通知" };
+                var checkedCaption = Text($"checked：{(checkboxOn ? "true" : "false")}");
                 HitArea(() => checkbox, () =>
                 {
                     checkbox.Checked = !checkbox.Checked;
                     checkedCaption.Text = $"checked：{(checkbox.Checked ? "true" : "false")}";
                 });
                 panel.Children.Add(checkbox);
-                panel.Children.Add(new SelfUICheckbox { Checked = true, Label = "全选部分项目", IsEnabledValue = false });
+                panel.Children.Add(new SelfUICheckbox { IsIndeterminate = true, Label = "全选部分项目" });
                 panel.Children.Add(checkedCaption);
                 break;
             case "checkbox-field":
                 var field = new SelfUICheckboxField
                 {
-                    IsChecked = true,
+                    IsChecked = stateId != "unchecked",
                     Label = "启用发布前检查",
                     Description = "在生成正式产物前自动执行版本与依赖校验。",
                 };
@@ -149,6 +151,10 @@ internal sealed partial class PreviewScene
                     new SelfUIBadge { Text = "成功", Tone = SelfUITone.Success },
                     new SelfUIBadge { Text = "警告", Tone = SelfUITone.Warning },
                     new SelfUIBadge { Text = "失败", Tone = SelfUITone.Danger }));
+                panel.Children.Add(RowOf(
+                    new SelfUIBadge { Text = "运行中", Tone = SelfUITone.Info, Dot = true },
+                    new SelfUIBadge { Text = "已完成", Tone = SelfUITone.Success, Dot = true },
+                    new SelfUIBadge { Text = "待处理", Tone = SelfUITone.Warning, Dot = true }));
                 break;
             case "tag":
                 panel.Children.Add(RowOf(
@@ -180,7 +186,7 @@ internal sealed partial class PreviewScene
                         Action = Button(populated ? "清空" : "载入示例", () => Empty(!populated)),
                     };
                 }
-                Empty(false);
+                Empty(stateId == "loaded");
                 panel.Children.Add(container);
                 break;
             case "key-value":
@@ -307,6 +313,7 @@ internal sealed partial class PreviewScene
         body.Children.Add(grid);
         body.Children.Add(RowOf(verify, save));
         body.Children.Add(result);
+        if (stateId == "verified") Report(true, "连接验证成功（合成结果）");
         page.Children.Add(new SelfUIAuthenticationSettings { Body = body });
 
         Root.Child = new ScrollViewer
@@ -365,6 +372,10 @@ internal sealed partial class PreviewScene
         };
         var password = new SelfUIAccountPasswordDialog();
         var oauth = new SelfUIAccountOAuthDialog { Provider = "示例身份源" };
+        if (stateId == "password-dialog")
+        {
+            pendingStateAction = async () => { popupAnchor = null; _ = password.ShowAsync(); await Task.Delay(260); };
+        }
         password.Submitted += (_, values) => feedback.Text = values.NewPassword.Length >= 8
             ? "本地密码流程完成。" : "演示新密码至少需要 8 个字符。";
         async void OpenPassword()

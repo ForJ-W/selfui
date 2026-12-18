@@ -43,7 +43,7 @@ internal sealed partial class PreviewScene
         switch (fixture)
         {
             case "chat-workspace":
-                var artifactOpen = false;
+                var artifactOpen = stateId == "artifact-open";
                 void Workspace()
                 {
                     var artifact = new SelfUIChatArtifactPanel { Title = "发布摘要", Preview = Text("预检通过，等待验收。") };
@@ -121,6 +121,7 @@ internal sealed partial class PreviewScene
                 plan.Approved += (_, _) => Resolve(true);
                 plan.Rejected += (_, _) => Resolve(false);
                 surface.Child = plan;
+                if (stateId == "approved") Resolve(true);
                 TrackButtons(surface, "批准计划", "拒绝");
                 break;
             case "chat-follow-ups":
@@ -136,6 +137,7 @@ internal sealed partial class PreviewScene
                 {
                     Title = "检查发布说明", Description = "任务状态仅由固定样本驱动",
                     Status = done ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Running,
+                    IsExpanded = stateId != "collapsed",
                     Body = Text(done ? "已整理 3 条演示结果。" : "正在整理 3 条演示结果。"),
                 };
                 Task();

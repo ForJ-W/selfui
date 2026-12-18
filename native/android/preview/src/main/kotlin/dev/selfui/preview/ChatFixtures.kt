@@ -35,6 +35,7 @@ import dev.selfui.core.generated.SelfUIChatToolKind
 import dev.selfui.core.generated.SelfUITokens
 import dev.selfui.core.SelfUIChatApproval
 import dev.selfui.core.SelfUIChatApprovalRequest
+import dev.selfui.core.SelfUIChatAttachment
 import dev.selfui.core.SelfUIChatCommandOutput
 import dev.selfui.core.SelfUIChatComposer
 import dev.selfui.core.SelfUIChatComposerPlanButton
@@ -68,11 +69,15 @@ private fun plan(complete: Boolean) = listOf(
 )
 
 @Composable
-internal fun ChatComponentFixture(fixture: PreviewFixture) {
-    var active by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
+internal fun ChatComponentFixture(fixture: PreviewFixture, stateId: String = "default") {
+    var active by remember(fixture, stateId) { mutableStateOf(false) }
+    var text by remember(fixture, stateId) {
+        mutableStateOf(if (fixture == PreviewFixture.ChatComposer && stateId == "draft") "补充回归测试与截图验收。" else "")
+    }
     var sent by remember { mutableStateOf("") }
-    var decision by remember { mutableStateOf("") }
+    var decision by remember(fixture, stateId) {
+        mutableStateOf(if (fixture == PreviewFixture.ChatApproval && stateId == "approved") "allow-once" else "")
+    }
     var queue by remember { mutableStateOf(listOf("对比两个演示项目。", "列出工作区说明。")) }
     val status = if (active) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.RUNNING
     when (fixture) {
@@ -101,7 +106,12 @@ internal fun ChatComponentFixture(fixture: PreviewFixture) {
         PreviewFixture.ChatPlan -> {
             SelfUIChatPlan(plan(active)); SelfUIButton("切换计划状态", { active = !active })
         }
-        PreviewFixture.ChatActivity -> SelfUIChatActivity("生成演示摘要", status = SelfUIActivityStatus.COMPLETE, description = "点按展开执行详情") {
+        PreviewFixture.ChatActivity -> SelfUIChatActivity(
+            "生成演示摘要",
+            status = SelfUIActivityStatus.COMPLETE,
+            description = "点按展开执行详情",
+            initiallyExpanded = (stateId != "collapsed"),
+        ) {
             Text("已读取固定演示数据，没有访问文件系统。")
         }
         PreviewFixture.ChatCommandOutput -> {
@@ -138,18 +148,22 @@ internal fun ChatComponentFixture(fixture: PreviewFixture) {
             if (!plan || references.isEmpty()) SelfUIButton("恢复示例上下文", { references = listOf(sample); plan = true })
             if (sent.isNotEmpty()) Text("刚刚发送：$sent")
         }
-        else -> ChatActivityFixture(fixture)
+        else -> ChatActivityFixture(fixture, stateId)
     }
 }
 
 @Composable
-internal fun ChatFixture() {
-    var draft by remember { mutableStateOf("") }
-    var messages by remember { mutableStateOf(history) }
-    var queued by remember { mutableStateOf(listOf<String>()) }
-    var phase by remember { mutableStateOf(SelfUIActivityStatus.PENDING) }
-    var sequence by remember { mutableIntStateOf(0) }
-    var details by remember { mutableStateOf(false) }
+internal fun ChatFixture(stateId: String = "default") {
+    var draft by remember(stateId) { mutableStateOf("") }
+    var messages by remember(stateId) { mutableStateOf(history) }
+    var queued by remember(stateId) {
+        mutableStateOf(if (stateId == "approval") listOf("补充回归测试并复核 4 端快照。") else listOf<String>())
+    }
+    var phase by remember(stateId) {
+        mutableStateOf(if (stateId == "approval") SelfUIActivityStatus.BLOCKED else SelfUIActivityStatus.PENDING)
+    }
+    var sequence by remember(stateId) { mutableIntStateOf(0) }
+    var details by remember(stateId) { mutableStateOf(stateId == "plan") }
     var findOpen by remember { mutableStateOf(false) }
     var planEnabled by remember { mutableStateOf(true) }
     var project by remember { mutableStateOf(demoProjects.first().value) }
@@ -158,6 +172,11 @@ internal fun ChatFixture() {
         listOf(
             SelfUIChatComposerReference("layout-audit", "layout-audit.png", "PNG · 样图"),
             SelfUIChatComposerReference("composer-spec", "composer-spec.png", "PNG · 样图"),
+        )
+    }
+    val previewAttachments = remember {
+        listOf(
+            SelfUIChatAttachment("layout-audit.png", 4_096, "image/png", image = SampleCover),
         )
     }
     fun submit() {
@@ -203,6 +222,7 @@ internal fun ChatFixture() {
                     ::submit,
                     references = composerReferences,
                     placeholder = "和 SelfUI 一起工作",
+                    attachments = previewAttachments,
                     modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "SelfUI High",
                     tools = {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

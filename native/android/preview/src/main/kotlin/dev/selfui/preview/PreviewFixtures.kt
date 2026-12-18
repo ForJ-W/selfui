@@ -1,6 +1,8 @@
 package dev.selfui.preview
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,17 +11,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -29,6 +33,9 @@ import dev.selfui.core.SelfUIAuthDivider
 import dev.selfui.core.SelfUIAuthError
 import dev.selfui.core.SelfUIAuthLayout
 import dev.selfui.core.SelfUIButton
+import dev.selfui.core.SelfUIConfinedPreview
+import dev.selfui.core.SelfUIPreviewOnly
+import dev.selfui.core.SelfUIPreviewOverlayHost
 import dev.selfui.core.SelfUITextField
 import dev.selfui.core.SelfUITheme
 import dev.selfui.core.SelfUIThemeColors
@@ -128,26 +135,57 @@ internal enum class PreviewFixture(val id: String) {
     }
 }
 
+@OptIn(SelfUIPreviewOnly::class)
+@Composable
+internal fun PreviewConfinedHost(content: @Composable () -> Unit) {
+    var overlayRenderer by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        SelfUIConfinedPreview(
+            host = SelfUIPreviewOverlayHost { _, overlayContent ->
+                SideEffect { overlayRenderer = overlayContent }
+                DisposableEffect(Unit) { onDispose { overlayRenderer = null } }
+            },
+            content = content,
+        )
+        overlayRenderer?.let { overlay ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                overlay()
+            }
+        }
+    }
+}
+
 @Composable
 internal fun PreviewContent(
     fixture: PreviewFixture,
     modifier: Modifier = Modifier,
     darkTheme: Boolean = false,
+    stateId: String = "default",
 ) {
-    SelfUITheme(darkTheme = darkTheme) {
-        Surface(
-            modifier = modifier.fillMaxSize(),
-            color = SelfUIThemeColors.colorCanvas,
-        ) {
-            when (fixture) {
-                PreviewFixture.Button -> ButtonFixture()
-                PreviewFixture.SignIn -> SignInFixture()
-                PreviewFixture.AuthSettings -> AuthSettingsFixture()
-                PreviewFixture.AccountSettings -> AccountSettingsFixture()
-                PreviewFixture.Chat -> ChatFixture()
-                PreviewFixture.AuthLayout -> AuthLayoutFixture()
-                PreviewFixture.AppShell -> AppShellFixture()
-                else -> CoreFixture(fixture)
+    key(fixture, darkTheme, stateId) {
+        SelfUITheme(darkTheme = darkTheme) {
+            PreviewConfinedHost {
+                Surface(
+                    modifier = modifier.fillMaxSize(),
+                    color = SelfUIThemeColors.colorCanvas,
+                ) {
+                    when (fixture) {
+                        PreviewFixture.Button -> ButtonFixture()
+                        PreviewFixture.SignIn -> SignInFixture(stateId)
+                        PreviewFixture.AuthSettings -> AuthSettingsFixture(stateId)
+                        PreviewFixture.AccountSettings -> AccountSettingsFixture(stateId)
+                        PreviewFixture.Chat -> ChatFixture(stateId)
+                        PreviewFixture.AuthLayout -> AuthLayoutFixture()
+                        PreviewFixture.AppShell -> AppShellFixture(stateId)
+                        else -> CoreFixture(fixture, stateId)
+                    }
+                }
             }
         }
     }
@@ -160,6 +198,8 @@ private fun ButtonFixture() {
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        SelfUIButton(text = "保存更改", variant = SelfUIButtonVariant.PRIMARY, onClick = { active = "primary / default" })
+        Text("当前：$active", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SelfUIButton(text = "主操作", variant = SelfUIButtonVariant.PRIMARY, onClick = { active = "primary / default" })
             SelfUIButton(text = "次操作", variant = SelfUIButtonVariant.SECONDARY, onClick = { active = "secondary / default" })
@@ -169,19 +209,18 @@ private fun ButtonFixture() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SelfUIButton(text = "小尺寸", size = SelfUIControlSize.SMALL, onClick = { active = "secondary / small" })
             SelfUIButton(text = "大尺寸", size = SelfUIControlSize.LARGE, onClick = { active = "secondary / large" })
-            SelfUIButton(text = "已禁用", enabled = false, onClick = {})
+            SelfUIButton(text = "＋", variant = SelfUIButtonVariant.SECONDARY, onClick = { active = "secondary / icon" })
         }
-        Text("当前：$active", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
     }
 }
 
 @Composable
-private fun SignInFixture() {
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var signedIn by remember { mutableStateOf(false) }
+private fun SignInFixture(stateId: String = "default") {
+    var username by remember(stateId) { mutableStateOf(if (stateId == "error" || stateId == "signed-in") "demo" else "") }
+    var password by remember(stateId) { mutableStateOf(if (stateId == "error") "wrong" else "") }
+    var showPassword by remember(stateId) { mutableStateOf(false) }
+    var failed by remember(stateId) { mutableStateOf(stateId == "error") }
+    var signedIn by remember(stateId) { mutableStateOf(stateId == "signed-in") }
     SelfUIAuthLayout(
         title = if (signedIn) "已登录演示工作区" else "登录 Example",
         subtitle = "SelfUI · Android 原生认证",
@@ -205,12 +244,12 @@ private fun SignInFixture() {
                 Text("本地演示，不创建真实会话或发起认证请求。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
                 SelfUITextField(
                     value = username, onValueChange = { username = it.take(128) },
-                    label = "用户名", required = true,
+                    label = "用户名", required = true, placeholder = "demo",
                     keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
                 )
                 SelfUITextField(
                     value = password, onValueChange = { password = it.take(128) },
-                    label = "密码", required = true,
+                    label = "密码", required = true, placeholder = "selfui",
                     keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 )
@@ -228,7 +267,10 @@ private fun SignInFixture() {
                     SelfUIButton(
                         text = "使用 OIDC 单点登录",
                         variant = SelfUIButtonVariant.SECONDARY,
-                        onClick = { showPassword = !showPassword },
+                        onClick = {
+                            signedIn = true
+                            failed = false
+                        },
                     )
                     SelfUIButton(
                         text = if (showPassword) "隐藏密码" else "显示密码",

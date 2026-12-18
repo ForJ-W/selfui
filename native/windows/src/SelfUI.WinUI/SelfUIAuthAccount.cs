@@ -184,7 +184,7 @@ public sealed class SelfUIAccountPasswordDialog : SelfUIBaseControl
         var next = new PasswordBox { Header = "新密码", MinHeight = SelfUITokens.SizeControlDefault };
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceMd, Children = { current, next } };
         if (!string.IsNullOrWhiteSpace(Error)) panel.Children.Add(new SelfUIAuthError { Message = Error });
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "更改密码", Content = panel, PrimaryButtonText = "保存", CloseButtonText = "取消", IsPrimaryButtonEnabled = !Busy, DefaultButton = ContentDialogButton.Primary };
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = "更改密码", Content = panel, PrimaryButtonText = "保存", CloseButtonText = "取消", IsPrimaryButtonEnabled = !Busy, DefaultButton = ContentDialogButton.Primary };
         var result = await dialog.ShowAsync();
         if (result != ContentDialogResult.Primary || current.Password.Length == 0 || next.Password.Length == 0) return false;
         Submitted?.Invoke(this, (current.Password, next.Password));
@@ -202,7 +202,7 @@ public sealed class SelfUIAccountOAuthDialog : SelfUIBaseControl
     public async Task<bool> ShowAsync()
     {
         if (XamlRoot is null) throw new InvalidOperationException("SelfUIAccountOAuthDialog must be loaded before ShowAsync.");
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"关联 {Provider}", Content = MakeText("系统浏览器或平台授权界面将接管登录流程。"), PrimaryButtonText = "继续", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary };
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = $"关联 {Provider}", Content = MakeText("系统浏览器或平台授权界面将接管登录流程。"), PrimaryButtonText = "继续", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Primary };
         var result = await dialog.ShowAsync();
         if (result == ContentDialogResult.Primary) ContinueRequested?.Invoke(this, EventArgs.Empty);
         return result == ContentDialogResult.Primary;

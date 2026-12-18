@@ -63,7 +63,7 @@ jobs:
     needs: detect-changes
     if: ${{ needs.detect-changes.outputs.apple_changed == 'true' }}
     runs-on: macos-15-intel
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -182,7 +182,7 @@ jobs:
 
           WAITED=0
           LAST_PROGRESS=""
-          while [ "$WAITED" -lt 600 ]; do
+          while [ "$WAITED" -lt 900 ]; do
             if [ -f "$OUT_DIR/ios/progress.txt" ]; then
               CUR_PROGRESS="$(cat "$OUT_DIR/ios/progress.txt" 2>/dev/null || true)"
               if [ -n "$CUR_PROGRESS" ] && [ "$CUR_PROGRESS" != "$LAST_PROGRESS" ]; then

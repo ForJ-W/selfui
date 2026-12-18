@@ -28,32 +28,7 @@ enum PreviewCapture {
     }
 }
 
-private func hexColor(_ r: Double, _ g: Double, _ b: Double) -> Color {
-    Color(.sRGB, red: r / 255.0, green: g / 255.0, blue: b / 255.0, opacity: 1.0)
-}
-
-private let previewDarkTheme = SelfUITheme(
-    colors: SelfUIColorTokens(
-        canvas: hexColor(0x11, 0x16, 0x1E),
-        surface: hexColor(0x1B, 0x22, 0x2D),
-        surfaceSoft: hexColor(0x23, 0x2D, 0x3B),
-        ink: hexColor(0xED, 0xF1, 0xF7),
-        muted: hexColor(0xAD, 0xB8, 0xC8),
-        line: hexColor(0x34, 0x41, 0x53),
-        lineStrong: hexColor(0x58, 0x69, 0x7F),
-        accent: hexColor(0xC9, 0xD8, 0xEB),
-        accentHover: hexColor(0xE8, 0xF0, 0xFB),
-        accentSoft: hexColor(0x2A, 0x3A, 0x50),
-        accentInk: hexColor(0xD7, 0xE6, 0xFA),
-        onAccent: hexColor(0x15, 0x21, 0x35),
-        success: hexColor(0x79, 0xD4, 0xAC),
-        successSoft: hexColor(0x18, 0x3D, 0x30),
-        danger: hexColor(0xFF, 0x9D, 0xA8),
-        dangerSoft: hexColor(0x48, 0x26, 0x2D),
-        warning: hexColor(0xEC, 0xC4, 0x7E),
-        warningSoft: hexColor(0x42, 0x35, 0x1F)
-    )
-)
+private let previewDarkTheme = SelfUITheme.dark
 
 private let fullHeightFixtures: Set<String> = [
     "sign-in", "auth-settings", "account-settings", "chat",
@@ -151,8 +126,8 @@ private func writePNG(_ image: CGImage, to url: URL) -> Bool {
     return CGImageDestinationFinalize(destination)
 }
 
-private func cropVertical(_ image: CGImage, fixture: String) -> CGImage {
-    if fullHeightFixtures.contains(fixture) { return image }
+private func cropVertical(_ image: CGImage, fixture: String, fullHeight: Bool = false) -> CGImage {
+    if fullHeight || fullHeightFixtures.contains(fixture) { return image }
     let width = image.width
     let height = image.height
     var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -189,7 +164,7 @@ private func cropVertical(_ image: CGImage, fixture: String) -> CGImage {
     return image.cropping(to: CGRect(x: 0, y: 0, width: width, height: cropHeight)) ?? image
 }
 
-private func isCapturedFrameReady(_ image: CGImage, dark: Bool) -> Bool {
+private func isCapturedFrameReady(_ image: CGImage, dark: Bool, isOverlay: Bool = false) -> Bool {
     let width = image.width
     let height = image.height
     guard width > 4, height > 4 else { return false }
@@ -209,13 +184,15 @@ private func isCapturedFrameReady(_ image: CGImage, dark: Bool) -> Bool {
     let cornerB = Int(bytes[cornerIdx])
     let cornerG = Int(bytes[cornerIdx + 1])
     let cornerR = Int(bytes[cornerIdx + 2])
-    let expectedR = dark ? 0x11 : 0xF7
-    let expectedG = dark ? 0x16 : 0xF9
-    let expectedB = dark ? 0x1E : 0xFB
-    guard abs(cornerR - expectedR) <= 16,
-          abs(cornerG - expectedG) <= 16,
-          abs(cornerB - expectedB) <= 16 else {
-        return false
+    if !isOverlay {
+        let expectedR = dark ? 0x11 : 0xF7
+        let expectedG = dark ? 0x16 : 0xF9
+        let expectedB = dark ? 0x1E : 0xFB
+        guard abs(cornerR - expectedR) <= 16,
+              abs(cornerG - expectedG) <= 16,
+              abs(cornerB - expectedB) <= 16 else {
+            return false
+        }
     }
 
     var inkPixels = 0
@@ -246,7 +223,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let env = ProcessInfo.processInfo.environment
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.42"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.43"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             Task { @MainActor in
                 await exportSnapshots(outputDir: exportDir, version: version, filter: filter)
@@ -291,37 +268,49 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
             let captureSize = PreviewCapture.size(for: target)
             let captureRect = CGRect(origin: .zero, size: captureSize)
             window.setFrame(CGRect(origin: NSPoint(x: -5000, y: -5000), size: captureSize), display: false)
+            let states = SnapshotStates.states(for: target.rawValue)
+            let multiState = states.count > 1
             var variants: [[String: Any]] = []
             for dark in [false, true] {
                 let themeName = dark ? "dark" : "light"
-                let state = PreviewState(target)
-                let theme = dark ? previewDarkTheme : SelfUITheme.standard
-                let root = FixtureView(state: state)
-                    .frame(width: captureSize.width, height: captureSize.height, alignment: .topLeading)
-                    .background(theme.colors.canvas)
-                    .environment(\.selfUITheme, theme)
-                    .environment(\.colorScheme, dark ? .dark : .light)
-                let host = NSHostingView(rootView: root)
-                host.sizingOptions = []
-                host.frame = captureRect
-                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                window.contentView = host
-                host.layoutSubtreeIfNeeded()
-                try? await Task.sleep(for: .milliseconds(60))
-                if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
-                    host.cacheDisplay(in: host.bounds, to: rep)
-                    if let cgImage = rep.cgImage {
-                        let cropped = cropVertical(cgImage, fixture: target.rawValue)
-                        let filename = "\(target.rawValue)-\(themeName).png"
-                        writePNG(cropped, to: dirURL.appendingPathComponent(filename))
-                        variants.append([
-                            "id": dark ? "dark-default" : "default",
-                            "label": dark ? "深色默认" : "浅色默认",
-                            "theme": themeName,
-                            "src": "macos/\(filename)",
-                            "width": cropped.width,
-                            "height": cropped.height,
-                        ])
+                for stateSpec in states {
+                    let state = PreviewState(target, stateId: stateSpec.id)
+                    let theme = dark ? previewDarkTheme : SelfUITheme.standard
+                    let root = FixtureView(state: state)
+                        .frame(width: captureSize.width, height: captureSize.height, alignment: .topLeading)
+                        .background(theme.colors.canvas)
+                        .environment(\.selfUITheme, theme)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                    let host = NSHostingView(rootView: root)
+                    host.sizingOptions = []
+                    host.frame = captureRect
+                    window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                    window.contentView = host
+                    host.layoutSubtreeIfNeeded()
+                    try? await Task.sleep(for: .milliseconds(60))
+                    if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                        host.cacheDisplay(in: host.bounds, to: rep)
+                        if let cgImage = rep.cgImage {
+                            let cropped = cropVertical(cgImage, fixture: target.rawValue, fullHeight: stateSpec.fullHeight)
+                            let filename = stateSpec.id == "default"
+                                ? "\(target.rawValue)-\(themeName).png"
+                                : "\(target.rawValue)--\(stateSpec.id)-\(themeName).png"
+                            writePNG(cropped, to: dirURL.appendingPathComponent(filename))
+                            let variantId = stateSpec.id == "default"
+                                ? (dark ? "dark-default" : "default")
+                                : (dark ? "dark-\(stateSpec.id)" : stateSpec.id)
+                            let variantLabel = stateSpec.id == "default"
+                                ? (multiState ? "默认" : (dark ? "深色默认" : "浅色默认"))
+                                : stateSpec.label
+                            variants.append([
+                                "id": variantId,
+                                "label": variantLabel,
+                                "theme": themeName,
+                                "src": "macos/\(filename)",
+                                "width": cropped.width,
+                                "height": cropped.height,
+                            ])
+                        }
                     }
                 }
             }
@@ -393,7 +382,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         if let exportDir = cliOption("--export-snapshots") ?? env["SELFUI_EXPORT_SNAPSHOTS_DIR"] {
-            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.42"
+            let version = cliOption("--version") ?? env["SELFUI_EXPORT_SNAPSHOTS_VERSION"] ?? "1.1.43"
             let filter = cliOption("--fixtures").map { Set($0.split(separator: ",").map(String.init)) }
             let vc = UIViewController()
             window.rootViewController = vc
@@ -432,76 +421,91 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
                 try? Data("ios \(index + 1)/\(targets.count) \(target.rawValue)\n".utf8)
                     .write(to: dirURL.appendingPathComponent("progress.txt"))
             }
+            let states = SnapshotStates.states(for: target.rawValue)
+            let multiState = states.count > 1
             var variants: [[String: Any]] = []
             for dark in [false, true] {
-                totalVariants += 1
                 let themeName = dark ? "dark" : "light"
-                let state = PreviewState(target)
-                let theme = dark ? previewDarkTheme : SelfUITheme.standard
-                let canvasUI = dark
-                    ? UIColor(red: 0x11 / 255.0, green: 0x16 / 255.0, blue: 0x1E / 255.0, alpha: 1.0)
-                    : UIColor(red: 0xF7 / 255.0, green: 0xF9 / 255.0, blue: 0xFB / 255.0, alpha: 1.0)
-                let root = FixtureView(state: state)
-                    .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
-                    .background(theme.colors.canvas)
-                    .environment(\.selfUITheme, theme)
-                    .environment(\.colorScheme, dark ? .dark : .light)
-                let hosting = UIHostingController(rootView: root)
-                if #available(iOS 16.4, *) { hosting.safeAreaRegions = [] }
-                hostVC.view.backgroundColor = canvasUI
-                hosting.view.backgroundColor = canvasUI
-                hosting.view.clipsToBounds = false
-                hostVC.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
-                hosting.overrideUserInterfaceStyle = dark ? .dark : .light
-                hosting.view.frame = PreviewCapture.bounds
-                hostVC.addChild(hosting)
-                hostVC.view.addSubview(hosting.view)
-                hosting.didMove(toParent: hostVC)
+                for stateSpec in states {
+                    totalVariants += 1
+                    let state = PreviewState(target, stateId: stateSpec.id)
+                    let theme = dark ? previewDarkTheme : SelfUITheme.standard
+                    let canvasUI = dark
+                        ? UIColor(red: 0x11 / 255.0, green: 0x16 / 255.0, blue: 0x1E / 255.0, alpha: 1.0)
+                        : UIColor(red: 0xF7 / 255.0, green: 0xF9 / 255.0, blue: 0xFB / 255.0, alpha: 1.0)
+                    let root = FixtureView(state: state)
+                        .frame(width: PreviewCapture.bounds.width, height: PreviewCapture.bounds.height, alignment: .topLeading)
+                        .background(theme.colors.canvas)
+                        .environment(\.selfUITheme, theme)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                    let hosting = UIHostingController(rootView: root)
+                    if #available(iOS 16.4, *) { hosting.safeAreaRegions = [] }
+                    hostVC.view.backgroundColor = canvasUI
+                    hosting.view.backgroundColor = canvasUI
+                    hosting.view.clipsToBounds = false
+                    hostVC.view.window?.overrideUserInterfaceStyle = dark ? .dark : .light
+                    hosting.overrideUserInterfaceStyle = dark ? .dark : .light
+                    hosting.view.frame = PreviewCapture.bounds
+                    hostVC.addChild(hosting)
+                    hostVC.view.addSubview(hosting.view)
+                    hosting.didMove(toParent: hostVC)
 
-                var capturedCG: CGImage?
-                var ready = false
-                for attempt in 0..<24 {
-                    hosting.view.setNeedsLayout()
-                    hosting.view.layoutIfNeeded()
-                    CATransaction.flush()
-                    try? await Task.sleep(for: .milliseconds(50))
-                    let image = renderer.image { ctx in
-                        if attempt < 18 {
-                            if !hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: false) {
+                    var capturedCG: CGImage?
+                    var ready = false
+                    for attempt in 0..<24 {
+                        hosting.view.setNeedsLayout()
+                        hosting.view.layoutIfNeeded()
+                        CATransaction.flush()
+                        try? await Task.sleep(for: .milliseconds(50))
+                        let image = renderer.image { ctx in
+                            if attempt < 18 {
+                                if !hosting.view.drawHierarchy(in: PreviewCapture.bounds, afterScreenUpdates: false) {
+                                    hosting.view.layer.render(in: ctx.cgContext)
+                                }
+                            } else {
                                 hosting.view.layer.render(in: ctx.cgContext)
                             }
-                        } else {
-                            hosting.view.layer.render(in: ctx.cgContext)
+                        }
+                        if let cg = image.cgImage {
+                            capturedCG = cg
+                            if isCapturedFrameReady(cg, dark: dark, isOverlay: stateSpec.isOverlay) {
+                                ready = true
+                                break
+                            }
                         }
                     }
-                    if let cg = image.cgImage {
-                        capturedCG = cg
-                        if isCapturedFrameReady(cg, dark: dark) {
-                            ready = true
-                            break
-                        }
+                    if !ready {
+                        let key = stateSpec.id == "default"
+                            ? "\(target.rawValue)-\(themeName)"
+                            : "\(target.rawValue)--\(stateSpec.id)-\(themeName)"
+                        unready.append(key)
                     }
-                }
-                if !ready {
-                    unready.append("\(target.rawValue)-\(themeName)")
-                }
 
-                if let cgImage = capturedCG {
-                    let cropped = cropVertical(cgImage, fixture: target.rawValue)
-                    let filename = "\(target.rawValue)-\(themeName).png"
-                    writePNG(cropped, to: dirURL.appendingPathComponent(filename))
-                    variants.append([
-                        "id": dark ? "dark-default" : "default",
-                        "label": dark ? "深色默认" : "浅色默认",
-                        "theme": themeName,
-                        "src": "ios/\(filename)",
-                        "width": cropped.width,
-                        "height": cropped.height,
-                    ])
+                    if let cgImage = capturedCG {
+                        let cropped = cropVertical(cgImage, fixture: target.rawValue, fullHeight: stateSpec.fullHeight)
+                        let filename = stateSpec.id == "default"
+                            ? "\(target.rawValue)-\(themeName).png"
+                            : "\(target.rawValue)--\(stateSpec.id)-\(themeName).png"
+                        writePNG(cropped, to: dirURL.appendingPathComponent(filename))
+                        let variantId = stateSpec.id == "default"
+                            ? (dark ? "dark-default" : "default")
+                            : (dark ? "dark-\(stateSpec.id)" : stateSpec.id)
+                        let variantLabel = stateSpec.id == "default"
+                            ? (multiState ? "默认" : (dark ? "深色默认" : "浅色默认"))
+                            : stateSpec.label
+                        variants.append([
+                            "id": variantId,
+                            "label": variantLabel,
+                            "theme": themeName,
+                            "src": "ios/\(filename)",
+                            "width": cropped.width,
+                            "height": cropped.height,
+                        ])
+                    }
+                    hosting.willMove(toParent: nil)
+                    hosting.view.removeFromSuperview()
+                    hosting.removeFromParent()
                 }
-                hosting.willMove(toParent: nil)
-                hosting.view.removeFromSuperview()
-                hosting.removeFromParent()
             }
             if !variants.isEmpty { fragmentFixtures[target.rawValue] = variants }
         }

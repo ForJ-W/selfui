@@ -21,7 +21,19 @@ public final class SelfUIFeedbackState: ObservableObject {
     @Published private(set) var requests: [Request] = []
     @Published private(set) var busy = false
     @Published private(set) var failed = false
-    public init() {}
+    public init(
+        initialNoticeTitle: String? = nil,
+        initialNoticeText: String? = nil,
+        initialConfirmTitle: String? = nil,
+        initialConfirmMessage: String? = nil
+    ) {
+        if let noticeText = initialNoticeText {
+            notices = [Notice(title: initialNoticeTitle, text: noticeText, tone: .info, milliseconds: 0, closable: true)]
+        }
+        if let confirmTitle = initialConfirmTitle, let confirmMessage = initialConfirmMessage {
+            requests = [Request(title: confirmTitle, message: confirmMessage, accept: {}, cancel: {})]
+        }
+    }
     @discardableResult public func message(_ text: String, tone: SelfUITone = .info, durationMs: Int = 3200, closable: Bool = true) -> UUID {
         add(.init(title: nil, text: text, tone: tone, milliseconds: durationMs, closable: closable))
     }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -100,11 +101,13 @@ public fun SelfUIButton(
             )
     }
 
+    val buttonShape = RoundedCornerShape(SelfUITokens.radiusControl)
     when (variant) {
         SelfUIButtonVariant.PRIMARY -> Button(
             onClick = onClick,
             modifier = modifier.then(contentModifier),
             enabled = active,
+            shape = buttonShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = SelfUIThemeColors.colorAccent,
                 contentColor = SelfUIThemeColors.colorOnAccent,
@@ -118,10 +121,13 @@ public fun SelfUIButton(
             onClick = onClick,
             modifier = modifier.then(contentModifier),
             enabled = active,
-            border = BorderStroke(1.dp, SelfUIThemeColors.colorLineStrong),
+            shape = buttonShape,
+            border = BorderStroke(1.dp, if (active) SelfUIThemeColors.colorLineStrong else SelfUIThemeColors.colorLine),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = SelfUIThemeColors.colorSurface,
                 contentColor = SelfUIThemeColors.colorInk,
+                disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
+                disabledContentColor = SelfUIThemeColors.colorMuted.copy(alpha = 0.7f),
             ),
             contentPadding = contentPadding,
             content = content,
@@ -130,6 +136,7 @@ public fun SelfUIButton(
             onClick = onClick,
             modifier = modifier.then(contentModifier),
             enabled = active,
+            shape = buttonShape,
             colors = ButtonDefaults.textButtonColors(
                 contentColor = SelfUIThemeColors.colorMuted,
                 disabledContentColor = SelfUIThemeColors.colorMuted.copy(alpha = 0.55f),
@@ -141,6 +148,8 @@ public fun SelfUIButton(
             onClick = onClick,
             modifier = modifier.then(contentModifier),
             enabled = active,
+            shape = buttonShape,
+            border = BorderStroke(1.dp, SelfUIThemeColors.colorDanger.copy(alpha = 0.28f)),
             colors = ButtonDefaults.buttonColors(
                 containerColor = SelfUIThemeColors.colorDangerSoft,
                 contentColor = SelfUIThemeColors.colorDanger,

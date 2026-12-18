@@ -183,6 +183,14 @@ internal sealed partial class PreviewScene
                 local.Child = choices;
                 break;
             case "password-input":
+                if (stateId == "visible")
+                {
+                    var plain = new SelfUITextField { Label = "演示密码", Text = "selfui-demo" };
+                    HitArea(() => Descendant<TextBox>(plain), () => Focus(Descendant<TextBox>(plain)));
+                    local.Child = plain;
+                    panel.Children.Add(Text("当前显示明文密码"));
+                    break;
+                }
                 var password = new SelfUIPasswordInput { Label = "演示密码" };
                 HitArea(() => Descendant<PasswordBox>(password), () => Focus(Descendant<PasswordBox>(password)));
                 local.Child = password;
@@ -204,7 +212,7 @@ internal sealed partial class PreviewScene
                     state.RetryRequested += (_, _) => Load(SelfUILoadingState.Success);
                     local.Child = state;
                 }
-                Load(SelfUILoadingState.Loading);
+                Load(stateId == "loading" ? SelfUILoadingState.Loading : stateId == "error" ? SelfUILoadingState.Error : SelfUILoadingState.Success);
                 HitArea(() => Descendant<Microsoft.UI.Xaml.Controls.Button>(state), () => Load(SelfUILoadingState.Success), () => state?.State == SelfUILoadingState.Error);
                 panel.Children.Insert(panel.Children.IndexOf(local), RowOf(
                     Button("加载", () => Load(SelfUILoadingState.Loading)), Button("成功", () => Load(SelfUILoadingState.Success)),

@@ -63,7 +63,7 @@ public sealed class SelfUIFeedbackProvider : UserControl
         if (!IsLoaded || XamlRoot is null || active != null || queue.FirstOrDefault() is not { } request) return;
         var error = new TextBlock { Text = "操作未完成，请重试。", Visibility = Visibility.Collapsed };
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Polite);
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = request.Title, PrimaryButtonText = "确定", SecondaryButtonText = "取消",
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = request.Title, PrimaryButtonText = "确定", SecondaryButtonText = "取消",
             Content = new StackPanel { Spacing = SelfUITokens.SpaceSm, Children = { new TextBlock { Text = request.Message, TextWrapping = TextWrapping.Wrap }, error } } };
         active = dialog; showing = request;
         bool Current() => ReferenceEquals(queue.FirstOrDefault(), request) && ReferenceEquals(active, dialog);

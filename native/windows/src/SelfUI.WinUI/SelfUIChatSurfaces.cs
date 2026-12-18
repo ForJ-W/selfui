@@ -260,6 +260,7 @@ public sealed class SelfUIChatProjectDialog : SelfUIBaseControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
             Title = Title,
             Content = list,
             PrimaryButtonText = "选择",

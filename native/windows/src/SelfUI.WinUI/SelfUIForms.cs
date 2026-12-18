@@ -67,6 +67,7 @@ public sealed class SelfUICheckbox : SelfUIBaseControl
     }
     public event EventHandler? CheckedChanged;
     public bool Checked { get => check.IsChecked == true; set => check.IsChecked = value; }
+    public bool IsIndeterminate { get => check.IsChecked is null; set { check.IsThreeState = value; if (value) check.IsChecked = null; } }
     public string Label { get => check.Content?.ToString() ?? string.Empty; set => check.Content = value; }
     public bool IsEnabledValue { get => check.IsEnabled; set => check.IsEnabled = value; }
     protected override void Build() { if (!Root.Children.Contains(check)) Root.Children.Add(check); }

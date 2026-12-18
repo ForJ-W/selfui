@@ -12,6 +12,8 @@ import {
   type NativePreviewPlatform,
 } from "../../docs/preview-platforms";
 
+const stateKeyOf = (id: string) => (id.startsWith("dark-") ? id.slice(5) : id);
+
 export default function NativeSnapshotPreview({
   platform,
   fixture,
@@ -43,13 +45,18 @@ export default function NativeSnapshotPreview({
   );
 
   useEffect(() => {
-    if (!themeVariants.some((variant) => variant.id === selectedId)) {
-      setSelectedId(themeVariants[0]?.id ?? "default");
-    }
+    if (themeVariants.some((variant) => variant.id === selectedId)) return;
+    const targetState = stateKeyOf(selectedId);
+    const matched = themeVariants.find(
+      (variant) => stateKeyOf(variant.id) === targetState,
+    );
+    setSelectedId(matched?.id ?? themeVariants[0]?.id ?? "default");
   }, [themeVariants, selectedId]);
 
+  const targetState = stateKeyOf(selectedId);
   const active =
     themeVariants.find((variant) => variant.id === selectedId) ??
+    themeVariants.find((variant) => stateKeyOf(variant.id) === targetState) ??
     themeVariants[0];
 
   const activeUrl = active ? resolveNativeSnapshotUrl(active.src) : "";

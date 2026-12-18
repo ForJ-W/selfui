@@ -174,6 +174,9 @@ public sealed partial class SelfUITextField : UserControl
         InputBox.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
         InputBox.Background = SelfUITheme.Brush(IsReadOnly ? colors.SurfaceSoft : colors.Surface);
         InputBox.Foreground = SelfUITheme.Brush(colors.Ink);
+        SelfUITheme.SetResourceBrush(InputBox.Resources, "TextControlPlaceholderForeground", colors.Muted);
+        SelfUITheme.SetResourceBrush(InputBox.Resources, "TextControlPlaceholderForegroundFocused", colors.Muted);
+        SelfUITheme.SetResourceBrush(InputBox.Resources, "TextControlPlaceholderForegroundPointerOver", colors.Muted);
         InputBox.BorderThickness = new Thickness(isFocused ? SelfUITokens.BorderFocusWidth : SelfUITokens.BorderWidth);
         InputBox.BorderBrush = SelfUITheme.Brush(
             !string.IsNullOrWhiteSpace(Error)

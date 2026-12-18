@@ -93,6 +93,20 @@
 			isa = "PBXBuildFile";
 			fileRef = 00000000000000000000004C;
 		};
+		0000000000000000000000F4 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "SnapshotStates.swift";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000F5 = {
+			isa = "PBXBuildFile";
+			fileRef = 0000000000000000000000F4;
+		};
+		0000000000000000000000F6 = {
+			isa = "PBXBuildFile";
+			fileRef = 0000000000000000000000F4;
+		};
 		000000000000000000000005 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
@@ -115,6 +129,7 @@
 				000000000000000000000046,
 				000000000000000000000049,
 				00000000000000000000004C,
+				0000000000000000000000F4,
 				000000000000000000000006,
 			);
 			path = "Sources";
@@ -155,6 +170,7 @@
 				000000000000000000000047,
 				00000000000000000000004A,
 				00000000000000000000004D,
+				0000000000000000000000F5,
 			);
 			buildActionMask = 2147483647;
 			runOnlyForDeploymentPostprocessing = 0;
@@ -274,6 +290,7 @@
 				000000000000000000000048,
 				00000000000000000000004B,
 				00000000000000000000004E,
+				0000000000000000000000F6,
 			);
 			buildActionMask = 2147483647;
 			runOnlyForDeploymentPostprocessing = 0;

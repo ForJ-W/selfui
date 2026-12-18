@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -148,8 +150,8 @@ private fun SelfUIActivityStatus.tone(): SelfUITone = when (this) {
 private fun SelfUISurfacePadding.padding(): Dp = when (this) {
     SelfUISurfacePadding.NONE -> 0.dp
     SelfUISurfacePadding.SMALL -> SelfUITokens.spaceSm
-    SelfUISurfacePadding.DEFAULT -> SelfUITokens.spaceLg
-    SelfUISurfacePadding.LARGE -> SelfUITokens.spaceXl
+    SelfUISurfacePadding.DEFAULT -> SelfUITokens.spaceMd
+    SelfUISurfacePadding.LARGE -> 18.dp
 }
 
 @Composable
@@ -160,7 +162,7 @@ private fun SelfUISurfaceTone.background(): Color = when (this) {
     SelfUISurfaceTone.MUTED -> SelfUIThemeColors.colorSurfaceSoft
 }
 
-/** Native circular avatar. Hosts supply an already-decoded native image. */
+/** Native rounded-square avatar matching SelfUI Web dimensions and tokens. */
 @Composable
 public fun SelfUIAvatar(
     name: String,
@@ -169,27 +171,32 @@ public fun SelfUIAvatar(
     size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
 ): Unit {
     val dimension = when (size) {
-        SelfUIControlSize.SMALL -> 28.dp
-        SelfUIControlSize.DEFAULT -> 36.dp
-        SelfUIControlSize.LARGE -> 48.dp
+        SelfUIControlSize.SMALL -> 24.dp
+        SelfUIControlSize.DEFAULT -> 30.dp
+        SelfUIControlSize.LARGE -> 42.dp
+    }
+    val cornerRadius = when (size) {
+        SelfUIControlSize.SMALL -> SelfUITokens.radiusSmall
+        SelfUIControlSize.DEFAULT -> SelfUITokens.radiusControl
+        SelfUIControlSize.LARGE -> SelfUITokens.radiusPanel
     }
     val fontSize = when (size) {
         SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
         SelfUIControlSize.DEFAULT -> SelfUITokens.fontUi
         SelfUIControlSize.LARGE -> SelfUITokens.fontLarge
     }
+    val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
             .size(dimension)
-            .clip(CircleShape)
-            .background(SelfUIThemeColors.colorAccentSoft)
-            .border(1.dp, SelfUIThemeColors.colorLine, CircleShape),
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurfaceSoft),
         contentAlignment = Alignment.Center,
     ) {
         if (image == null) {
             Text(
                 text = name.trim().take(1).uppercase(),
-                color = SelfUIThemeColors.colorAccentInk,
+                color = SelfUIThemeColors.colorMuted,
                 fontSize = fontSize,
                 fontWeight = FontWeight(SelfUITokens.weightStrong),
             )
@@ -210,22 +217,32 @@ public fun SelfUIBadge(
     modifier: Modifier = Modifier,
     tone: SelfUITone = SelfUITone.NEUTRAL,
     size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
+    dot: Boolean = false,
 ): Unit {
     val fontSize = when (size) {
         SelfUIControlSize.SMALL -> SelfUITokens.fontSmall
         SelfUIControlSize.DEFAULT -> SelfUITokens.fontSmall
         SelfUIControlSize.LARGE -> SelfUITokens.fontUi
     }
-    Text(
-        text = text,
+    val fg = if (tone == SelfUITone.NEUTRAL) SelfUIThemeColors.colorMuted else tone.themedForeground()
+    Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(tone.themedContainer())
             .padding(horizontal = 8.dp, vertical = 3.dp),
-        color = tone.themedForeground(),
-        fontSize = fontSize,
-        fontWeight = FontWeight(SelfUITokens.weightLabel),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (dot) {
+            Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(fg))
+        }
+        Text(
+            text = text,
+            color = fg,
+            fontSize = fontSize,
+            fontWeight = FontWeight(SelfUITokens.weightLabel),
+        )
+    }
 }
 
 /** A removable native tag. */
@@ -237,24 +254,49 @@ public fun SelfUITag(
     tone: SelfUITone = SelfUITone.NEUTRAL,
     size: SelfUIControlSize = SelfUIControlSize.DEFAULT,
 ): Unit {
+    val shape = RoundedCornerShape(
+        when (size) {
+            SelfUIControlSize.SMALL -> 6.dp
+            SelfUIControlSize.DEFAULT -> SelfUITokens.radiusSmall
+            SelfUIControlSize.LARGE -> SelfUITokens.radiusControl
+        },
+    )
+    val minHeight = when (size) {
+        SelfUIControlSize.SMALL -> 22.dp
+        SelfUIControlSize.DEFAULT -> 26.dp
+        SelfUIControlSize.LARGE -> 32.dp
+    }
+    val fg = tone.themedForeground()
+    val borderColor = if (tone == SelfUITone.NEUTRAL) {
+        SelfUIThemeColors.colorLine
+    } else {
+        fg.copy(alpha = 0.22f)
+    }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-            .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
-            .background(SelfUIThemeColors.colorSurface)
-            .heightIn(min = SelfUITokens.sizeTouchTarget)
-            .padding(start = 10.dp, end = if (onRemove == null) 10.dp else 4.dp),
+            .clip(shape)
+            .background(tone.themedContainer())
+            .border(1.dp, borderColor, shape)
+            .heightIn(min = minHeight)
+            .padding(horizontal = 9.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(
             text = text,
-            color = tone.themedForeground(),
+            color = fg,
             fontSize = if (size == SelfUIControlSize.SMALL) SelfUITokens.fontSmall else SelfUITokens.fontUi,
+            fontWeight = FontWeight(SelfUITokens.weightUi),
         )
         if (onRemove != null) {
-            TextButton(onClick = onRemove) {
-                Text("×", fontSize = SelfUITokens.fontLarge, color = SelfUIThemeColors.colorMuted)
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(role = Role.Button, onClick = onRemove),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("×", fontSize = SelfUITokens.fontSmall, color = SelfUIThemeColors.colorMuted)
             }
         }
     }
@@ -271,6 +313,7 @@ public fun SelfUISurface(
     val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
     Box(
         modifier = modifier
+            .let { if (tone == SelfUISurfaceTone.RAISED) it.shadow(4.dp, shape, clip = false) else it }
             .clip(shape)
             .background(tone.background())
             .border(1.dp, SelfUIThemeColors.colorLine, shape)
@@ -280,44 +323,74 @@ public fun SelfUISurface(
     }
 }
 
-/** A card with optional title, description and action row. */
+/** A card with header, optional top-right actions, body and optional footer. */
 @Composable
 public fun SelfUICard(
     modifier: Modifier = Modifier,
     title: String? = null,
     description: String? = null,
     actions: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ): Unit {
-    SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED) {
-        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-            if (title != null || description != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-                    if (title != null) {
-                        Text(
-                            text = title,
-                            color = SelfUIThemeColors.colorInk,
-                            fontSize = SelfUITokens.fontLarge,
-                            fontWeight = FontWeight(SelfUITokens.weightStrong),
-                        )
-                    }
-                    if (description != null) {
-                        Text(
-                            text = description,
-                            color = SelfUIThemeColors.colorMuted,
-                            fontSize = SelfUITokens.fontUi,
-                        )
-                    }
-                }
-            }
-            content()
-            if (actions != null) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(4.dp, shape, clip = false)
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            if (title != null || description != null || actions != null) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SelfUITokens.spaceLg, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    actions()
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (title != null) {
+                            Text(
+                                text = title,
+                                color = SelfUIThemeColors.colorInk,
+                                fontSize = SelfUITokens.fontLarge,
+                                fontWeight = FontWeight(SelfUITokens.weightStrong),
+                            )
+                        }
+                        if (description != null) {
+                            Text(
+                                text = description,
+                                color = SelfUIThemeColors.colorMuted,
+                                fontSize = SelfUITokens.fontSmall,
+                            )
+                        }
+                    }
+                    actions?.invoke()
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = SelfUITokens.spaceLg,
+                        end = SelfUITokens.spaceLg,
+                        top = if (title != null || description != null || actions != null) 0.dp else SelfUITokens.spaceLg,
+                        bottom = SelfUITokens.spaceLg,
+                    ),
+            ) {
+                content()
+            }
+            if (footer != null) {
+                HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SelfUITokens.spaceLg, vertical = SelfUITokens.spaceMd),
+                ) {
+                    footer()
                 }
             }
         }
@@ -756,7 +829,7 @@ public fun SelfUIGradientText(
         text = text,
         modifier = modifier,
         style = TextStyle(
-            brush = Brush.linearGradient(listOf(SelfUIThemeColors.colorAccent, SelfUIThemeColors.colorAccentInk)),
+            brush = Brush.linearGradient(listOf(SelfUIThemeColors.colorInk, SelfUIThemeColors.colorSuccess)),
             fontSize = SelfUITokens.fontHeading,
             fontWeight = FontWeight(SelfUITokens.weightHeading),
         ),
@@ -771,19 +844,38 @@ public fun SelfUICodeBlock(
     onCopy: ((String) -> Unit)? = null,
 ): Unit {
     val copy = rememberCopyAction(code, onCopy)
-    SelfUISurface(modifier = modifier, tone = SelfUISurfaceTone.MUTED, padding = SelfUISurfacePadding.SMALL) {
-        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(language ?: "代码", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-                TextButton(onClick = copy) { Text("复制") }
-            }
-            Text(
-                text = code,
-                color = SelfUIThemeColors.colorInk,
-                fontFamily = FontFamily.Monospace,
-                fontSize = SelfUITokens.fontUi,
-            )
+    val shape = RoundedCornerShape(12.dp)
+    val codeSurface = Color(0xFF171B21)
+    val codeHeader = Color(0xFF1D2229)
+    val codeBorder = Color(0xFF2A313D)
+    val codeInk = Color(0xFFEDF1F7)
+    val codeMuted = Color(0xFF9AA5B4)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(codeSurface)
+            .border(1.dp, codeBorder, shape),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(codeHeader)
+                .padding(horizontal = SelfUITokens.spaceMd, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(language ?: "代码", color = codeMuted, fontSize = SelfUITokens.fontSmall)
+            TextButton(onClick = copy) { Text("复制", color = codeInk, fontSize = SelfUITokens.fontSmall) }
         }
+        HorizontalDivider(color = codeBorder)
+        Text(
+            text = code,
+            modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceMd),
+            color = codeInk,
+            fontFamily = FontFamily.Monospace,
+            fontSize = SelfUITokens.fontUi,
+        )
     }
 }
 

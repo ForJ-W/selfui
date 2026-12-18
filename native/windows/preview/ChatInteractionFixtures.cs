@@ -33,6 +33,7 @@ internal sealed partial class PreviewScene
                 foreach (var project in DemoProjects) picker.Projects.Add(project);
                 picker.ProjectSelected += (_, value) => Show($"当前项目：{DemoProjects.First(item => item.Value == value).Label}");
                 surface.Child = picker;
+                if (stateId == "open") pendingStateAction = async () => { popupAnchor = null; _ = picker.ShowAsync(); await Task.Delay(260); };
                 panel.Children.Add(Button("选择演示项目", async () =>
                 {
                     popupAnchor = null;
@@ -124,7 +125,7 @@ internal sealed partial class PreviewScene
                 TrackButtons(surface, "清空", "设置", "快捷键");
                 break;
             case "chat-composer-run-actions":
-                var running = false;
+                var running = stateId == "running";
                 var stopped = false;
                 void RunActions()
                 {
@@ -154,6 +155,7 @@ internal sealed partial class PreviewScene
                     surface.Child = edit;
                 }
                 Edit();
+                if (stateId == "saved") { Focus(null); surface.Child = new SelfUIChatUserMessage { Message = message }; Show("已保存演示消息。"); }
                 HitArea(() => Descendant<TextBox>(surface.Child), () => Focus(Descendant<TextBox>(surface.Child)));
                 TrackButtons(surface, "保存", "取消");
                 panel.Children.Add(Button("重新进入编辑", () => { Show(""); Edit(); }));
@@ -255,7 +257,7 @@ internal sealed partial class PreviewScene
 
     private void VoiceInteractionFixture(StackPanel panel, Border surface, TextBlock report)
     {
-        var recording = fixture == "chat-voice-controls";
+        var recording = fixture == "chat-voice-controls" || (fixture == "chat-voice-session" && stateId == "recording");
         var paused = false;
         var completed = false;
         void Start() { recording = true; paused = completed = false; Render(); }

@@ -44,14 +44,22 @@ struct NativeFixtureButton: View {
 struct InteractiveControlFixture: View {
     let target: PreviewTarget
     let platform: String
+    let stateId: String
 
     @State private var selected: String? = "balanced"
     @State private var date = ISO8601DateFormatter().date(from: "2026-10-15T12:00:00Z") ?? Date()
     @State private var isPinned = false
-    @State private var isOpen = false
+    @State private var isOpen: Bool
     @State private var values: [String: String] = [:]
     @State private var report = ""
     @State private var error: String?
+
+    init(target: PreviewTarget, platform: String, stateId: String = "default") {
+        self.target = target
+        self.platform = platform
+        self.stateId = stateId
+        _isOpen = State(initialValue: stateId == "open")
+    }
 
     private let options: [SelfUISelectOption] = [
         .init("fast", label: "优先速度"),
@@ -83,10 +91,10 @@ struct InteractiveControlFixture: View {
             NativeFixturePage(platform, title) {
                 switch target {
                 case .select:
-                    SelfUISelect(label: "运行策略", options: options, selection: $selected)
+                    SelfUISelect(label: "运行策略", options: options, selection: $selected, initialOpen: stateId == "open")
                     Text("当前值：\(selected ?? "balanced")")
                 case .dateField:
-                    SelfUIDateField(label: "开始日期", value: $date)
+                    SelfUIDateField(label: "开始日期", value: $date, initialOpen: stateId == "open")
                     let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
                     Text("已选择 \(c.year ?? 2026) 年 \(c.month ?? 10) 月 \(c.day ?? 15) 日")
                 case .actionMenu:
@@ -96,7 +104,7 @@ struct InteractiveControlFixture: View {
                         .init(label: "置顶", kind: .checkbox, isChecked: isPinned, checkedChanged: { isPinned = $0 }),
                         .init(label: "分隔", kind: .separator),
                         .init(label: "删除", isDanger: true, isDisabled: true),
-                    ])
+                    ], initialOpen: stateId == "open")
                     Text(isPinned ? "项目已置顶" : "项目未置顶")
                 case .formDialog:
                     Text("填写名称、备注与通知选项，只影响当前会话。")
@@ -143,10 +151,27 @@ struct AccountControlFixture: View {
 
     let target: PreviewTarget
     let platform: String
+    let stateId: String
     @State private var modal: Modal?
     @State private var linked = false
     @State private var report = ""
     @State private var error: String?
+
+    init(target: PreviewTarget, platform: String, stateId: String = "default") {
+        self.target = target
+        self.platform = platform
+        self.stateId = stateId
+        let initialModal: Modal?
+        if (target == .accountPasswordDialog && stateId == "open")
+            || (target == .accountSettings && stateId == "password-dialog") {
+            initialModal = .password
+        } else if target == .accountOAuthDialog && stateId == "open" {
+            initialModal = .oauth
+        } else {
+            initialModal = nil
+        }
+        _modal = State(initialValue: initialModal)
+    }
 
     var body: some View {
         ZStack {

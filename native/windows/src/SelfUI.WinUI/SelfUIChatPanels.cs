@@ -248,7 +248,8 @@ public sealed class SelfUIChatTaskRun : SelfUIBaseControl
     public string? Description { get; set; }
     public SelfUIActivityStatus Status { get; set; } = SelfUIActivityStatus.Running;
     public FrameworkElement? Body { get; set; }
-    protected override void Build() => Root.Children.Add(new SelfUIChatActivity { Title = Title, Description = Description, Status = Status, Body = Body, IsExpanded = true });
+    public bool IsExpanded { get; set; } = true;
+    protected override void Build() => Root.Children.Add(new SelfUIChatActivity { Title = Title, Description = Description, Status = Status, Body = Body, IsExpanded = IsExpanded });
 }
 
 /// <summary>Native group of related execution activities.</summary>

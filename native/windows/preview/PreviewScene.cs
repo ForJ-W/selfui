@@ -34,10 +34,13 @@ internal sealed partial class PreviewScene
     internal int SceneWidth { get; }
     internal int SceneHeight { get; }
     private readonly string fixture;
+    private readonly string stateId;
     private readonly List<Hit> targets = [];
     private Hit? pressed;
     private FrameworkElement? editor;
     private Action? enterAction;
+    private Func<Task>? pendingStateAction;
+    private bool signInInitialized;
     private SelfUITextField? username;
     private SelfUIPasswordInput? password;
     private SelfUITextField? visiblePassword;
@@ -49,9 +52,10 @@ internal sealed partial class PreviewScene
     internal Border Root { get; }
     private sealed record Hit(Func<FrameworkElement?> Area, Action Invoke, Func<bool> Enabled);
 
-    internal PreviewScene(string fixture, bool darkTheme = false)
+    internal PreviewScene(string fixture, bool darkTheme = false, string stateId = "default")
     {
         this.fixture = fixture;
+        this.stateId = stateId;
         (SceneWidth, SceneHeight) = SizeFor(fixture);
         PreviewThemes.Apply(darkTheme);
         Root = new Border
@@ -109,6 +113,11 @@ internal sealed partial class PreviewScene
 
     private void SignInFixture()
     {
+        if (!signInInitialized)
+        {
+            signInInitialized = true;
+            if (stateId == "signed-in") authenticated = true;
+        }
         targets.Clear();
         editor = null;
         feedback = null;
@@ -154,6 +163,10 @@ internal sealed partial class PreviewScene
             Body = body,
             Footer = Text("支持密码登录与统一 OIDC 身份源跳转", 12),
         };
+        if (stateId == "error" && !authenticated && feedback?.Children.Count == 0)
+        {
+            Submit();
+        }
     }
 
     private void TogglePassword()

@@ -199,4 +199,30 @@ internal sealed partial class PreviewScene
             if (ReferenceEquals(current, top?.Child ?? Root)) return true;
         return false;
     }
+
+    internal async Task PrepareSnapshotStateAsync()
+    {
+        if (pendingStateAction is null) return;
+        await pendingStateAction();
+    }
+
+    internal void CloseActiveOverlays()
+    {
+        foreach (var popup in OpenPopups().ToArray())
+        {
+            if (popup.Child is DependencyObject tree)
+            {
+                foreach (var dialog in Descendants<ContentDialog>(tree).ToArray())
+                {
+                    dialog.Hide();
+                }
+            }
+            popup.IsOpen = false;
+        }
+        if (popupAnchor is ComboBox combo) combo.IsDropDownOpen = false;
+        else if (popupAnchor is CalendarDatePicker date) date.IsCalendarOpen = false;
+        else if (popupAnchor is Button { Flyout: { } flyout }) flyout.Hide();
+        else if (popupAnchor is AutoSuggestBox suggest) suggest.IsSuggestionListOpen = false;
+        popupAnchor = null;
+    }
 }

@@ -414,9 +414,9 @@ struct SelfUIPanelModifier: ViewModifier {
     private var inset: CGFloat {
         switch padding {
         case .none: return 0
-        case .small: return SelfUITokens.Spacing.sm
-        case .standard: return SelfUITokens.Spacing.lg
-        case .large: return SelfUITokens.Spacing.xl
+        case .small: return 8
+        case .standard: return 12
+        case .large: return 18
         }
     }
 
@@ -432,11 +432,11 @@ struct SelfUIPanelModifier: ViewModifier {
             .padding(inset)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                RoundedRectangle(cornerRadius: 12)
                     .fill(background)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                RoundedRectangle(cornerRadius: 12)
                     .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
             }
     }
@@ -462,13 +462,47 @@ struct SelfUISectionLabel: View {
     }
 }
 
+struct SelfUICheckboxToggleStyle: ToggleStyle {
+    @Environment(\.selfUITheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    var indeterminate: Bool = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let active = indeterminate || configuration.isOn
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(spacing: SelfUITokens.Spacing.sm) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(active ? theme.colors.accent : theme.colors.surface)
+                        .frame(width: 18, height: 18)
+                    RoundedRectangle(cornerRadius: 5)
+                        .stroke(active ? theme.colors.accent : theme.colors.lineStrong, lineWidth: 1)
+                        .frame(width: 18, height: 18)
+                    if indeterminate {
+                        Image(systemName: "minus")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(theme.colors.onAccent)
+                    } else if configuration.isOn {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(theme.colors.onAccent)
+                    }
+                }
+                configuration.label
+                    .foregroundStyle(isEnabled ? theme.colors.ink : theme.colors.muted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.55)
+    }
+}
+
 extension View {
     @ViewBuilder
-    func selfUISelectionStyle() -> some View {
-        #if os(macOS)
-        self.toggleStyle(.checkbox)
-        #else
-        self.toggleStyle(.switch)
-        #endif
+    func selfUISelectionStyle(indeterminate: Bool = false) -> some View {
+        self.toggleStyle(SelfUICheckboxToggleStyle(indeterminate: indeterminate))
     }
 }

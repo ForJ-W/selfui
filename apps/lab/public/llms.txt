@@ -1,6 +1,6 @@
 # SelfUI
 
-> Product-neutral, accessible, multi-renderer UI design system (v1.1.42) for Web (React DOM) and native platforms (Android Jetpack Compose, Apple SwiftUI, Windows WinUI 3).
+> Product-neutral, accessible, multi-renderer UI design system (v1.1.43) for Web (React DOM) and native platforms (Android Jetpack Compose, Apple SwiftUI, Windows WinUI 3).
 
 - Website: https://selfui.shenmo.club/
 - Full documentation (single file): https://selfui.shenmo.club/llms-full.txt

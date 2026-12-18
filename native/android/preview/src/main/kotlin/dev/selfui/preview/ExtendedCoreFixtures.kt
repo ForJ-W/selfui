@@ -33,8 +33,10 @@ import dev.selfui.core.SelfUISearchField
 import dev.selfui.core.SelfUITable
 import dev.selfui.core.SelfUITableColumn
 import dev.selfui.core.SelfUITableRow
+import dev.selfui.core.SelfUITag
 import dev.selfui.core.SelfUITextField
 import dev.selfui.core.SelfUITextarea
+import dev.selfui.core.SelfUIThemeColors
 import dev.selfui.core.SelfUITimeline
 import dev.selfui.core.SelfUITimelineItem
 import dev.selfui.core.SelfUIToolbar
@@ -54,91 +56,109 @@ internal fun AuthLayoutFixture() {
 }
 
 @Composable
-internal fun ExtendedCoreFixture(fixture: PreviewFixture) {
-    var text by remember {
+internal fun ExtendedCoreFixture(fixture: PreviewFixture, stateId: String = "default") {
+    var text by remember(fixture, stateId) {
         mutableStateOf(
             when (fixture) {
-                PreviewFixture.Textarea -> "本次更新优化了表单尺寸与深浅色主题对比度。"
+                PreviewFixture.Textarea -> "示例内容"
                 PreviewFixture.Field -> "workspace"
+                PreviewFixture.PasswordInput -> "SelfUI-demo"
                 else -> ""
             },
         )
     }
-    var active by remember { mutableStateOf(false) }
+    var active by remember(fixture, stateId) { mutableStateOf(stateId == "visible") }
     var step by remember { mutableIntStateOf(1) }
-    var loading by remember { mutableStateOf(SelfUILoadingState.LOADING) }
+    var loading by remember(fixture, stateId) {
+        mutableStateOf(
+            when (stateId) {
+                "loading" -> SelfUILoadingState.LOADING
+                "error" -> SelfUILoadingState.ERROR
+                else -> SelfUILoadingState.SUCCESS
+            },
+        )
+    }
     val update: (String) -> Unit = { text = it.take(128) }
     when (fixture) {
         PreviewFixture.Textarea -> {
-            SelfUITextarea(text, update, label = "发布说明", placeholder = "输入说明", minLines = 4)
-            Text("${text.length}/128")
+            SelfUITextarea(text, update, label = "多行内容", placeholder = "输入说明", minLines = 3)
         }
         PreviewFixture.Field -> {
-            SelfUIField(label = "工作区名称", hint = "支持英文和中文", required = true) {
-                OutlinedTextField(text, update, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = editorOptions)
-            }
-            SelfUIField(label = "回调地址", error = "请输入独立的 HTTPS 回调路径") {
-                OutlinedTextField("not-a-url", {}, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = editorOptions)
-            }
+            SelfUITextField(text, update, label = "工作区名称", description = "支持英文和中文", keyboardOptions = editorOptions)
+            SelfUITextField("not-a-url", {}, label = "回调地址", error = "请输入独立的 HTTPS 回调路径", keyboardOptions = editorOptions)
         }
         PreviewFixture.SearchField -> {
-            val names = listOf("Alpha", "Beta", "Gamma")
-            SelfUISearchField(text, update, placeholder = "搜索组件或工具")
-            val matches = names.filter { it.contains(text, ignoreCase = true) }
-            Text(if (matches.isEmpty()) "没有匹配结果" else matches.joinToString(" · "))
+            SelfUISearchField(text, update, placeholder = "搜索成员")
+            Text(if (text.isEmpty()) "输入关键词开始搜索" else "搜索：$text", color = SelfUIThemeColors.colorMuted)
         }
-        PreviewFixture.Card -> SelfUICard(title = "演示工作区", description = "展示标题、内容和底部操作。", actions = {
-            SelfUIButton(if (active) "收起详情" else "展开详情", { active = !active })
-        }) { Text(if (active) "环境：预览 · 区域：华东" else "当前有 3 个项目。") }
+        PreviewFixture.Card -> SelfUICard(
+            title = "生产环境",
+            description = "API 服务核心集群",
+            actions = { SelfUIButton(if (active) "收起" else "查看", { active = !active }) },
+            footer = { Text("过去 24 小时可用性 99.99%", color = SelfUIThemeColors.colorMuted) },
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelfUIBadge("运行中", tone = SelfUITone.SUCCESS, dot = true)
+                SelfUITag("API", tone = SelfUITone.NEUTRAL)
+                SelfUITag("v2", tone = SelfUITone.INFO)
+            }
+        }
         PreviewFixture.PageHeader -> SelfUIPageHeader(
-            title = if (active) "工作区概览" else "项目详情", subtitle = "本地样例", onBack = { active = true },
-            actions = { SelfUIButton("查看详情", { active = false }) },
+            title = "工作区成员", subtitle = "WORKSPACE · 管理团队访问权限",
+            actions = { SelfUIButton("邀请成员", { active = !active }, variant = SelfUIButtonVariant.PRIMARY) },
         )
         PreviewFixture.Toolbar -> SelfUIToolbar(
-            content = { Text(if (active) "仅显示已启用" else "显示全部项目") },
-            actions = { SelfUIButton("切换筛选", { active = !active }) },
+            content = { Text(if (active) "已开启筛选" else "筛选与检索") },
+            actions = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SelfUIButton("筛选", { active = !active })
+                    SelfUIButton("＋ 添加", { active = false }, variant = SelfUIButtonVariant.PRIMARY)
+                }
+            },
         )
         PreviewFixture.LoadingRows -> {
-            SelfUIButton(if (active) "显示加载骨架" else "完成加载", { active = !active })
-            if (active) SelfUIBadge("示例数据已加载", tone = SelfUITone.SUCCESS) else SelfUILoadingRows(rows = 3)
+            SelfUILoadingRows(rows = 3)
         }
         PreviewFixture.ErrorNotice -> {
             if (active) {
                 SelfUIBadge("已恢复", tone = SelfUITone.SUCCESS)
                 SelfUIButton("重现错误", { active = false })
-            } else SelfUIErrorNotice(message = "示例请求暂不可用。", onRetry = { active = true })
+            } else SelfUIErrorNotice(message = "示例请求失败，重试不会连接真实服务。", onRetry = { active = true })
         }
         PreviewFixture.Timeline -> SelfUITimeline(listOf(
-            SelfUITimelineItem("校验输入", "已通过", "10:20", SelfUITone.SUCCESS),
-            SelfUITimelineItem("生成报告", "正在处理", "10:24", SelfUITone.INFO),
-            SelfUITimelineItem("人工确认", "等待检查"),
+            SelfUITimelineItem("构建镜像", "通过基础检查", "10:20", SelfUITone.SUCCESS),
+            SelfUITimelineItem("推送镜像", "已同步至制品库", "10:22", SelfUITone.SUCCESS),
+            SelfUITimelineItem("切换生产流量", "正在灰度观察", "10:24", SelfUITone.INFO),
+            SelfUITimelineItem("完成验收", "等待发布确认"),
         ))
         PreviewFixture.CapabilityStatusList -> SelfUICapabilityStatusList(listOf(
-            SelfUICapabilityStatus("本地存储", "就绪", SelfUITone.SUCCESS),
-            SelfUICapabilityStatus("演示队列", "待确认", SelfUITone.WARNING),
-            SelfUICapabilityStatus("外部服务", "不可用", SelfUITone.DANGER),
+            SelfUICapabilityStatus("runtime:docker", "OK", SelfUITone.SUCCESS),
+            SelfUICapabilityStatus("network:bridge", "DEGRADED", SelfUITone.WARNING),
+            SelfUICapabilityStatus("transport:secure-tunnel", "UNAVAILABLE", SelfUITone.DANGER),
         ))
         PreviewFixture.Table -> {
             SelfUITable(
-                columns = listOf(SelfUITableColumn("name", "项目", 124.dp), SelfUITableColumn("status", "状态", 96.dp)),
-                rows = listOf(SelfUITableRow(mapOf("name" to "Alpha", "status" to "就绪")), SelfUITableRow(mapOf("name" to "Beta", "status" to "待确认"))),
+                caption = "资源状态示例",
+                columns = listOf(SelfUITableColumn("name", "名称", 140.dp), SelfUITableColumn("status", "状态", 110.dp)),
+                rows = listOf(SelfUITableRow(mapOf("name" to "主节点", "status" to "正常"))),
             )
         }
         PreviewFixture.AuthDivider -> {
-            SelfUIButton("演示密码登录", { active = false })
+            SelfUIButton("使用密码登录", { active = false }, variant = SelfUIButtonVariant.PRIMARY)
             SelfUIAuthDivider(label = "或")
-            SelfUIButton("演示身份源", { active = true })
-            Text(if (active) "选择：身份源" else "选择：密码")
+            SelfUIButton("使用单点登录", { active = true })
         }
         PreviewFixture.PasswordInput -> {
-            SelfUIPasswordInput(text, update, label = "演示密码", error = if (active && text.length < 8) "至少 8 个字符" else null)
-            Text("仅使用测试数据，不要输入真实密码。")
-            SelfUIButton("本地校验", { active = true })
-            if (active && text.length >= 8) SelfUIBadge("示例格式正确", tone = SelfUITone.SUCCESS)
+            if (active) {
+                SelfUITextField(text, update, label = "密码", description = "点击右侧按钮隐藏输入内容", keyboardOptions = editorOptions)
+            } else {
+                SelfUIPasswordInput(text, update, label = "密码")
+            }
+            SelfUIButton(if (active) "隐藏" else "显示", { active = !active })
         }
         PreviewFixture.AuthProgress -> {
-            SelfUIAuthProgress(step, 3, label = "验证步骤 $step / 3")
-            SelfUIButton(if (step == 3) "重新开始" else "下一步", { step = step % 3 + 1 })
+            SelfUIAuthProgress(step, 3, label = "正在连接身份服务 · 步骤 $step / 3")
+            SelfUIButton("使用本地登录", { step = step % 3 + 1 })
         }
         PreviewFixture.AuthError -> {
             if (active) {
@@ -153,9 +173,9 @@ internal fun ExtendedCoreFixture(fixture: PreviewFixture) {
                 SelfUIButton("失败", { loading = SelfUILoadingState.ERROR })
             }
             SelfUILoadState(loading, error = "演示任务未完成。", onRetry = { loading = SelfUILoadingState.SUCCESS }) {
-                Text("已加载示例项目 Alpha。")
+                Text("查询状态：成功 · 示例数据：3 条记录")
             }
         }
-        else -> NavigationFixture(fixture)
+        else -> NavigationFixture(fixture, stateId)
     }
 }

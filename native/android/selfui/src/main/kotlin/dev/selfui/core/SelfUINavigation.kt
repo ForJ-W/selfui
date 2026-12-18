@@ -10,9 +10,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenu
@@ -36,6 +39,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,14 +48,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUISurfacePadding
+import dev.selfui.core.generated.SelfUISurfaceTone
 import dev.selfui.core.generated.SelfUITokens
 
 /** One interactive breadcrumb. */
@@ -115,7 +124,7 @@ public data class SelfUIActionItem(
     public val onCheckedChange: ((Boolean) -> Unit)? = null,
 )
 
-/** Native tabs with Material 3 keyboard and semantics behavior. */
+/** Native tabs matching Web compact left-aligned underline tabs. */
 @Composable
 public fun SelfUITabs(
     value: String,
@@ -124,23 +133,46 @@ public fun SelfUITabs(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ): Unit {
-    val selected = tabs.indexOfFirst { it.value == value }.coerceAtLeast(0)
     Column(modifier = modifier.fillMaxWidth()) {
-        PrimaryTabRow(selectedTabIndex = selected, containerColor = Color.Transparent, contentColor = SelfUIThemeColors.colorAccentInk) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             tabs.forEach { tab ->
-                Tab(
-                    selected = tab.value == value,
-                    onClick = { onValueChange(tab.value) },
-                    enabled = !tab.disabled,
-                    text = { Text(tab.label, fontSize = SelfUITokens.fontUi) },
-                )
+                val selected = tab.value == value
+                Column(
+                    modifier = Modifier
+                        .width(IntrinsicSize.Max)
+                        .clickable(enabled = !tab.disabled) { onValueChange(tab.value) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = tab.label,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = when {
+                            tab.disabled -> SelfUIThemeColors.colorMuted.copy(alpha = 0.5f)
+                            selected -> SelfUIThemeColors.colorInk
+                            else -> SelfUIThemeColors.colorMuted
+                        },
+                        fontSize = SelfUITokens.fontUi,
+                        fontWeight = FontWeight(if (selected) SelfUITokens.weightStrong else SelfUITokens.weightUi),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(if (selected) SelfUIThemeColors.colorAccent else Color.Transparent),
+                    )
+                }
             }
         }
+        HorizontalDivider(color = SelfUIThemeColors.colorLine)
         Box(modifier = Modifier.padding(top = SelfUITokens.spaceMd)) { content() }
     }
 }
 
-/** A native segmented control implemented as mutually exclusive filter chips. */
+/** A native segmented control rendered as a unified tray with elevated active item. */
 @Composable
 public fun SelfUISegmentedControl(
     value: String,
@@ -150,16 +182,42 @@ public fun SelfUISegmentedControl(
     label: String? = null,
     enabled: Boolean = true,
 ): Unit {
+    val trayShape = RoundedCornerShape(SelfUITokens.radiusPanel)
+    val thumbShape = RoundedCornerShape(SelfUITokens.radiusSmall)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         if (label != null) Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+        Row(
+            modifier = Modifier
+                .clip(trayShape)
+                .background(SelfUIThemeColors.colorSurfaceSoft)
+                .border(1.dp, SelfUIThemeColors.colorLine, trayShape)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             options.forEach { option ->
-                FilterChip(
-                    selected = option.value == value,
-                    onClick = { onValueChange(option.value) },
-                    enabled = enabled && !option.disabled,
-                    label = { Text(option.label, fontSize = SelfUITokens.fontUi) },
-                )
+                val selected = option.value == value
+                val itemEnabled = enabled && !option.disabled
+                Box(
+                    modifier = Modifier
+                        .let { if (selected) it.shadow(1.dp, thumbShape, clip = false) else it }
+                        .clip(thumbShape)
+                        .background(if (selected) SelfUIThemeColors.colorSurface else Color.Transparent)
+                        .clickable(enabled = itemEnabled) { onValueChange(option.value) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = option.label,
+                        color = when {
+                            !itemEnabled -> SelfUIThemeColors.colorMuted.copy(alpha = 0.5f)
+                            selected -> SelfUIThemeColors.colorInk
+                            else -> SelfUIThemeColors.colorMuted
+                        },
+                        fontSize = SelfUITokens.fontSmall,
+                        fontWeight = FontWeight(if (selected) SelfUITokens.weightStrong else SelfUITokens.weightUi),
+                    )
+                }
             }
         }
     }
@@ -300,9 +358,10 @@ public fun SelfUICollapse(
     items: List<SelfUICollapseItem>,
     modifier: Modifier = Modifier,
     multiple: Boolean = false,
+    initialSelected: Set<String> = emptySet(),
     content: @Composable (SelfUICollapseItem) -> Unit,
 ): Unit {
-    var selected by remember(items) { mutableStateOf(setOf<String>()) }
+    var selected by remember(items, initialSelected) { mutableStateOf(initialSelected) }
     Column(modifier = modifier.fillMaxWidth().border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))) {
         items.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
@@ -405,7 +464,7 @@ public fun <T> SelfUIInfiniteList(
     }
 }
 
-/** A native overlay dialog. */
+/** A native overlay dialog matching Web 16px modal proportions. */
 @Composable
 public fun SelfUIDialog(
     open: Boolean,
@@ -417,13 +476,48 @@ public fun SelfUIDialog(
     content: @Composable () -> Unit,
 ): Unit {
     if (!open) return
+    val shape = RoundedCornerShape(SelfUITokens.radiusDialog)
     SelfUIOverlayWindow(onDismiss) {
-        SelfUISurface(modifier = modifier.widthIn(min = 280.dp, max = 560.dp), tone = dev.selfui.core.generated.SelfUISurfaceTone.RAISED) {
-            Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-                Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = androidx.compose.ui.text.font.FontWeight(SelfUITokens.weightHeading))
-                if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
-                content()
-                if (footer != null) Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { footer() }
+        Box(
+            modifier = modifier
+                .widthIn(min = 280.dp, max = 520.dp)
+                .shadow(12.dp, shape, clip = false)
+                .clip(shape)
+                .background(SelfUIThemeColors.colorSurface)
+                .border(1.dp, SelfUIThemeColors.colorLine, shape),
+        ) {
+            Column {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        title,
+                        color = SelfUIThemeColors.colorInk,
+                        fontSize = SelfUITokens.fontLarge,
+                        fontWeight = FontWeight(SelfUITokens.weightHeading),
+                    )
+                    if (description != null) {
+                        Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    }
+                }
+                HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+                ) {
+                    content()
+                }
+                if (footer != null) {
+                    HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm, Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        footer()
+                    }
+                }
             }
         }
     }
@@ -447,21 +541,28 @@ public fun SelfUIConfirmDialog(
     if (!open) return
     val dismiss = { if (!busy) onOpenChange(false) }
     val confirm: @Composable () -> Unit = {
-        TextButton(onClick = { onConfirm(); onOpenChange(false) }, enabled = !busy) {
-            Text(if (busy) "处理中…" else confirmLabel, color = if (danger) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorAccentInk)
-        }
+        SelfUIButton(
+            text = if (busy) "处理中…" else confirmLabel,
+            onClick = { onConfirm(); onOpenChange(false) },
+            variant = if (danger) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.PRIMARY,
+            enabled = !busy,
+        )
     }
-    val cancel: @Composable () -> Unit = { TextButton(onClick = dismiss, enabled = !busy) { Text(cancelLabel) } }
+    val cancel: @Composable () -> Unit = {
+        SelfUIButton(text = cancelLabel, onClick = dismiss, variant = SelfUIButtonVariant.SECONDARY, enabled = !busy)
+    }
     if (LocalSelfUIPreviewOverlay.current != null) {
-        SelfUIOverlayWindow(dismiss) {
-            Surface(modifier.widthIn(min = 280.dp, max = 440.dp), shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation) {
-                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-                    Text(title, style = MaterialTheme.typography.headlineSmall, color = AlertDialogDefaults.titleContentColor)
-                    Text(description, style = MaterialTheme.typography.bodyMedium, color = AlertDialogDefaults.textContentColor)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { cancel(); confirm() }
-                }
-            }
+        SelfUIDialog(
+            open = true,
+            onDismiss = dismiss,
+            title = title,
+            modifier = modifier.widthIn(min = 280.dp, max = 420.dp),
+            footer = {
+                cancel()
+                confirm()
+            },
+        ) {
+            Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
         }
         return
     }
@@ -469,59 +570,139 @@ public fun SelfUIConfirmDialog(
         confirmButton = confirm, dismissButton = cancel, modifier = modifier)
 }
 
-/** A native action menu rendered as a Material 3 dropdown. */
+/** A native action menu rendered as a dropdown or confined preview menu. */
+@OptIn(SelfUIPreviewOnly::class)
 @Composable
 public fun SelfUIActionMenu(
     label: String,
     items: List<SelfUIActionItem>,
     modifier: Modifier = Modifier,
     triggerText: String = "•••",
+    initialOpen: Boolean = false,
 ): Unit {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = label }) { Text(triggerText) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            items.forEach { item ->
-                when (item.kind) {
-                    SelfUIActionKind.SEPARATOR -> HorizontalDivider(color = SelfUIThemeColors.colorLine)
-                    SelfUIActionKind.LABEL -> DropdownMenuItem(text = { Text(item.label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }, onClick = {}, enabled = false)
-                    SelfUIActionKind.CHECKBOX -> DropdownMenuItem(
-                        text = { Text("${if (item.checked) "✓" else "　"} ${item.label}${item.description?.let { " — $it" } ?: ""}") },
-                        onClick = { item.onCheckedChange?.invoke(!item.checked) },
-                        enabled = !item.disabled,
-                    )
-                    SelfUIActionKind.ITEM -> DropdownMenuItem(
-                        text = { Text(item.label, color = if (item.danger) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorInk) },
-                        onClick = { item.onSelect?.invoke(); open = false },
-                        enabled = !item.disabled,
-                        trailingIcon = item.trailing?.let { { Text(it) } },
-                    )
+    var open by remember(initialOpen) { mutableStateOf(initialOpen) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SelfUIButton(
+            text = triggerText,
+            onClick = { open = !open },
+            modifier = Modifier.semantics { contentDescription = label },
+            variant = SelfUIButtonVariant.SECONDARY,
+        )
+        if (LocalSelfUIPreviewOverlay.current == null) {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                items.forEach { item ->
+                    when (item.kind) {
+                        SelfUIActionKind.SEPARATOR -> HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                        SelfUIActionKind.LABEL -> DropdownMenuItem(text = { Text(item.label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }, onClick = {}, enabled = false)
+                        SelfUIActionKind.CHECKBOX -> DropdownMenuItem(
+                            text = { Text("${if (item.checked) "✓" else "　"} ${item.label}${item.description?.let { " — $it" } ?: ""}") },
+                            onClick = { item.onCheckedChange?.invoke(!item.checked) },
+                            enabled = !item.disabled,
+                        )
+                        SelfUIActionKind.ITEM -> DropdownMenuItem(
+                            text = { Text(item.label, color = if (item.danger) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorInk) },
+                            onClick = { item.onSelect?.invoke(); open = false },
+                            enabled = !item.disabled,
+                            trailingIcon = item.trailing?.let { { Text(it) } },
+                        )
+                    }
+                }
+            }
+        } else if (open) {
+            SelfUISurface(modifier = Modifier.widthIn(min = 210.dp, max = 280.dp), tone = SelfUISurfaceTone.RAISED, padding = SelfUISurfacePadding.SMALL) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items.forEach { item ->
+                        when (item.kind) {
+                            SelfUIActionKind.SEPARATOR -> HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                            SelfUIActionKind.LABEL -> Text(
+                                item.label,
+                                color = SelfUIThemeColors.colorMuted,
+                                fontSize = SelfUITokens.fontSmall,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                            SelfUIActionKind.CHECKBOX -> Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(SelfUITokens.radiusSmall))
+                                    .clickable(enabled = !item.disabled) { item.onCheckedChange?.invoke(!item.checked) }
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(if (item.checked) "✓" else "○", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontSmall)
+                                Text(item.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                            }
+                            SelfUIActionKind.ITEM -> Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(SelfUITokens.radiusSmall))
+                                    .clickable(enabled = !item.disabled) { item.onSelect?.invoke(); open = false }
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    item.label,
+                                    color = when {
+                                        item.disabled -> SelfUIThemeColors.colorMuted.copy(alpha = 0.5f)
+                                        item.danger -> SelfUIThemeColors.colorDanger
+                                        else -> SelfUIThemeColors.colorInk
+                                    },
+                                    fontSize = SelfUITokens.fontUi,
+                                )
+                                item.trailing?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/** A native tooltip-like popup with long-press and click activation on touch. */
-@OptIn(ExperimentalFoundationApi::class)
+/** A native tooltip with inverted accent styling and confined preview support. */
+@OptIn(ExperimentalFoundationApi::class, SelfUIPreviewOnly::class)
 @Composable
 public fun SelfUITooltip(
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    initialOpen: Boolean = false,
     tooltip: @Composable () -> Unit,
 ): Unit {
-    var open by remember { mutableStateOf(false) }
-    Box(modifier = modifier.combinedClickable(onClick = { open = !open }, onLongClick = { open = !open })) {
+    var open by remember(initialOpen) { mutableStateOf(initialOpen) }
+    val bubble: @Composable () -> Unit = {
+        val tipShape = RoundedCornerShape(SelfUITokens.radiusSmall)
+        Box(
+            modifier = Modifier
+                .shadow(4.dp, tipShape, clip = false)
+                .clip(tipShape)
+                .background(SelfUIThemeColors.colorAccent)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides SelfUIThemeColors.colorOnAccent) {
+                tooltip()
+            }
+        }
+    }
+    Column(
+        modifier = modifier.combinedClickable(onClick = { open = !open }, onLongClick = { open = !open }),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
         content()
         if (open) {
-            Popup(onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
-                SelfUISurface(tone = dev.selfui.core.generated.SelfUISurfaceTone.RAISED, padding = dev.selfui.core.generated.SelfUISurfacePadding.SMALL) { tooltip() }
+            if (LocalSelfUIPreviewOverlay.current != null) {
+                bubble()
+            } else {
+                Popup(onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
+                    bubble()
+                }
             }
         }
     }
 }
 
-/** A native anchored popover. */
+/** A native anchored popover with confined preview support. */
+@OptIn(SelfUIPreviewOnly::class)
 @Composable
 public fun SelfUIPopover(
     open: Boolean,
@@ -529,8 +710,12 @@ public fun SelfUIPopover(
     content: @Composable () -> Unit,
 ): Unit {
     if (!open) return
-    Popup(onDismissRequest = onDismissRequest, properties = PopupProperties(focusable = true)) {
-        SelfUISurface(tone = dev.selfui.core.generated.SelfUISurfaceTone.RAISED) { content() }
+    if (LocalSelfUIPreviewOverlay.current != null) {
+        SelfUISurface(tone = SelfUISurfaceTone.RAISED) { content() }
+    } else {
+        Popup(onDismissRequest = onDismissRequest, properties = PopupProperties(focusable = true)) {
+            SelfUISurface(tone = SelfUISurfaceTone.RAISED) { content() }
+        }
     }
 }
 

@@ -96,7 +96,7 @@ internal sealed partial class PreviewScene
                 Toggle(SamplePlan, "切换计划状态");
                 break;
             case "chat-activity":
-                var activity = new SelfUIChatActivity { Title = "生成演示摘要", Description = "点按查看执行详情", Status = SelfUIActivityStatus.Complete, Body = Text("已读取固定演示数据，没有访问文件系统。"), IsExpanded = false };
+                var activity = new SelfUIChatActivity { Title = "生成演示摘要", Description = "点按查看执行详情", Status = SelfUIActivityStatus.Complete, Body = Text("已读取固定演示数据，没有访问文件系统。"), IsExpanded = stateId != "collapsed" };
                 HitArea(() => Descendant<ToggleButton>(Descendant<Expander>(activity)), () => { if (Descendant<Expander>(activity) is { } expander) expander.IsExpanded = !expander.IsExpanded; });
                 demo.Child = activity;
                 break;
@@ -130,6 +130,7 @@ internal sealed partial class PreviewScene
                     demo.Child = new SelfUIBadge { Text = approved ? "已批准" : "已拒绝", Tone = approved ? SelfUITone.Success : SelfUITone.Warning };
                 }
                 Reset();
+                if (stateId == "approved") Resolve(true);
                 TrackApproval(() => approval, Resolve);
                 panel.Children.Add(Button("重新演示", Reset));
                 break;
@@ -148,6 +149,7 @@ internal sealed partial class PreviewScene
             case "chat-composer":
                 var feedback = Text("使用本地演示，不发送网络请求。");
                 var draftComposer = ComposerFor(value => feedback.Text = $"刚刚发送：{value}");
+                if (stateId == "draft") draftComposer.Value = "请核对多端组件对齐状态。";
                 var sample = new SelfUIChatComposerReference("notes", "发布清单", "只附加到本次草稿");
                 var references = new SelfUIChatComposerReferences { Items = { sample } };
                 var plan = new SelfUIChatComposerPlanButton { Active = true };
@@ -225,12 +227,13 @@ internal sealed partial class PreviewScene
         };
         var activeSessionId = "narrow-drawer";
         var projectPickerOpen = false;
-        var details = false;
+        var details = stateId == "plan";
         var findOpen = false;
-        var reviewOpen = false;
+        var reviewOpen = stateId == "plan";
         var extraMessages = new List<SelfUIChatMessageData>();
+        if (stateId == "approval") extraMessages.Add(new("prompt-approval", SelfUIChatRole.User, ChatPrompt));
         var queued = new List<SelfUIChatMessageData>();
-        var phase = SelfUIActivityStatus.Complete;
+        var phase = stateId == "approval" ? SelfUIActivityStatus.Blocked : SelfUIActivityStatus.Complete;
         var sequence = 0;
         SelfUIChatApproval? approval = null;
 

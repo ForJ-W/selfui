@@ -63,3 +63,69 @@ it("switches between light and dark real-device snapshots without redundant foot
     screen.queryByText("离线实机渲染快照，无远端设备依赖"),
   ).not.toBeInTheDocument();
 });
+
+it("preserves the selected interactive snapshot state when toggling between light and dark themes", async () => {
+  const user = userEvent.setup();
+  const dialogVariants: NativeSnapshotVariant[] = [
+    {
+      id: "default",
+      label: "默认",
+      theme: "light",
+      src: "windows/dialog-light.png",
+      width: 480,
+      height: 848,
+    },
+    {
+      id: "open",
+      label: "展开弹层",
+      theme: "light",
+      src: "windows/dialog-open-light.png",
+      width: 480,
+      height: 848,
+    },
+    {
+      id: "dark-default",
+      label: "默认",
+      theme: "dark",
+      src: "windows/dialog-dark.png",
+      width: 480,
+      height: 848,
+    },
+    {
+      id: "dark-open",
+      label: "展开弹层",
+      theme: "dark",
+      src: "windows/dialog-open-dark.png",
+      width: 480,
+      height: 848,
+    },
+  ];
+  render(
+    <NativeSnapshotPreview
+      platform="windows"
+      fixture="dialog"
+      variants={dialogVariants}
+    />,
+  );
+
+  await user.click(screen.getByRole("button", { name: "展开弹层" }));
+  expect(
+    screen.getByRole("img", {
+      name: /Windows dialog 原生实机渲染预览（浅色/,
+    }),
+  ).toHaveAttribute("src", "/native-previews/windows/dialog-open-light.png");
+
+  await user.click(screen.getByRole("button", { name: "深色" }));
+  expect(
+    screen.getByRole("img", {
+      name: /Windows dialog 原生实机渲染预览（深色/,
+    }),
+  ).toHaveAttribute("src", "/native-previews/windows/dialog-open-dark.png");
+
+  await user.click(screen.getByRole("button", { name: "浅色" }));
+  expect(
+    screen.getByRole("img", {
+      name: /Windows dialog 原生实机渲染预览（浅色/,
+    }),
+  ).toHaveAttribute("src", "/native-previews/windows/dialog-open-light.png");
+});

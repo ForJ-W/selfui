@@ -35,19 +35,36 @@ internal sealed partial class PreviewScene
         switch (fixture)
         {
             case "affix": box.Child = new SelfUIAffix { Child = new SelfUIBadge { Text = "工作区文档" } }; break;
-            case "autocomplete": box.Child = new SelfUIAutocomplete { Label = "团队", Options = { new("design", "设计"), new("build", "研发") } }; break;
-            case "carousel": box.Child = new SelfUICarousel { Items = { new("notes", "发布清单"), new("guide", "组件指南") }, ActiveId = "notes", ContentFactory = item => Text($"{item.Label} · 文档就绪") }; break;
+            case "autocomplete":
+                var ac = new SelfUIAutocomplete { Label = "团队", Options = { new("design", "设计"), new("build", "研发") } };
+                if (stateId == "filtered")
+                {
+                    ac.Value = "设";
+                    pendingStateAction = async () =>
+                    {
+                        if (Descendant<AutoSuggestBox>(ac) is { } control)
+                        {
+                            popupAnchor = control;
+                            control.IsSuggestionListOpen = true;
+                        }
+                        await Task.Delay(250);
+                    };
+                }
+                box.Child = ac;
+                break;
+            case "carousel": box.Child = new SelfUICarousel { Items = { new("notes", "发布清单"), new("guide", "组件指南") }, ActiveId = stateId == "auth" ? "guide" : "notes", ContentFactory = item => Text($"{item.Label} · 文档就绪") }; break;
             case "code-editor": box.Child = new SelfUICodeEditor { Value = "const ready = true;" }; break;
-            case "collapse": box.Child = new SelfUICollapse { Items = { new("notes", "发布清单"), new("guide", "组件指南") }, Panel = Text("文档就绪") }; break;
-            case "color-swatch-group": box.Child = new SelfUIColorSwatchGroup { SelectedValue = "design", Options = { new("design", "设计", SelfUITokens.Accent), new("build", "研发", SelfUITokens.Warning) } }; break;
+            case "collapse": box.Child = new SelfUICollapse { Items = { new("notes", "发布清单"), new("guide", "组件指南") }, SelectedValue = stateId == "expanded" ? "notes" : null, Panel = Text("文档就绪") }; break;
+            case "color-swatch-group": box.Child = new SelfUIColorSwatchGroup { SelectedValue = stateId == "build" ? "build" : "design", Options = { new("design", "设计", SelfUITokens.Accent), new("build", "研发", SelfUITokens.Warning) } }; break;
             case "data-table": box.Child = new SelfUIDataTable { Columns = { new("name", "文档") }, Rows = { new(new Dictionary<string,string>{{"name", "发布清单"}}), new(new Dictionary<string,string>{{"name", "组件指南"}}) } }; break;
-            case "disclosure": box.Child = new SelfUIDisclosure { Summary = "发布说明", Child = Text("这次更新保留了草稿。") }; break;
+            case "disclosure": box.Child = new SelfUIDisclosure { Summary = "发布说明", IsExpanded = stateId == "expanded", Child = Text("这次更新保留了草稿。") }; break;
             case "file-dropzone": box.Child = new SelfUIFileDropzone { IsEnabled = false, Title = "拖入文档", Description = "远程演示不接收设备文件。" }; break;
             case "file-picker": box.Child = new SelfUIFilePicker { Label = "选择文档", IsEnabled = false }; report.Text = "系统选择器仅在宿主应用内启用。"; break;
             case "gradient-text": box.Child = new SelfUIGradientText { Text = "工作区指南" }; break;
             case "icon": box.Child = new SelfUIIcon { Label = "收藏", Child = new SymbolIcon(Symbol.Favorite) }; break;
             case "image-viewer":
                 var image = new SelfUIImageViewer { Source = SampleCover(), Title = "示例封面" }; box.Child = image;
+                if (stateId == "open") pendingStateAction = async () => { popupAnchor = null; _ = image.ShowAsync(); await Task.Delay(260); };
                 panel.Children.Add(Button("查看封面", async () => await image.ShowAsync())); break;
             case "infinite-list":
                 var total = 8;
@@ -70,8 +87,23 @@ internal sealed partial class PreviewScene
             case "inline-alert": box.Child = new SelfUIInlineAlert { Title = "待核对", Message = "发布前请检查清单。", Tone = SelfUITone.Warning }; break;
             case "number-field": box.Child = new SelfUINumberField { Label = "条数", Minimum = 0, Maximum = 100, PlaceholderText = "0–100" }; break;
             case "page-loading": box.Child = new SelfUIPageLoading { Label = "正在整理工作区…" }; break;
-            case "popover": box.Child = new SelfUIPopover { Label = "查看详情", Child = Text("文档已就绪。") }; break;
-            case "radio-group": box.Child = new SelfUIRadioGroup { Label = "团队", Options = { new("design", "设计"), new("build", "研发") }, SelectedValue = "design" }; break;
+            case "popover":
+                var pop = new SelfUIPopover { Label = "查看详情", Child = Text("文档已就绪。") };
+                if (stateId == "open")
+                {
+                    pendingStateAction = async () =>
+                    {
+                        if (Descendant<Button>(pop) is { Flyout: { } flyout } trigger)
+                        {
+                            flyout.ShouldConstrainToRootBounds = true;
+                            OpenAnchored(trigger, () => flyout.ShowAt(trigger));
+                        }
+                        await Task.Delay(250);
+                    };
+                }
+                box.Child = pop;
+                break;
+            case "radio-group": box.Child = new SelfUIRadioGroup { Label = "团队", Options = { new("design", "设计"), new("build", "研发") }, SelectedValue = stateId == "build" ? "build" : "design" }; break;
             case "result-state": box.Child = new SelfUIResultState { Title = "核对完成", Description = "所有示例记录已就绪。", Tone = SelfUITone.Success }; break;
             case "selected-files":
                 var files = new SelfUISelectedFiles { Files = { new("发布清单.txt", 128) } };
@@ -86,14 +118,21 @@ internal sealed partial class PreviewScene
             case "text-field": box.Child = EditField("文档标题", "", "输入标题"); break;
             case "theme-mode-button":
                 void ThemeExample(bool dark) { var toggle = new SelfUIThemeModeButton { Dark = dark }; toggle.ToggleRequested += (_, _) => ThemeExample(!dark); box.Child = toggle; report.Text = dark ? "深色" : "浅色"; }
-                ThemeExample(false); break;
-            case "toast-provider": var toast = new SelfUIToastProvider { Height = 140 }; toast.Child = Button("显示提示", () => toast.Show("已保存清单")); box.Child = toast; break;
-            case "tooltip": box.Child = new SelfUITooltip { TooltipText = "保存到当前演示", Child = Text("保存说明") }; break;
+                ThemeExample(stateId == "active"); break;
+            case "toast-provider":
+                var toast = new SelfUIToastProvider { Height = 140 };
+                toast.Child = Button("显示提示", () => toast.Show("已保存清单"));
+                if (stateId == "visible") pendingStateAction = async () => { toast.Show("已保存清单"); await Task.Delay(120); };
+                box.Child = toast;
+                break;
+            case "tooltip": box.Child = new SelfUITooltip { TooltipText = "保存到当前演示", IsOpen = stateId == "open", Child = Text("保存说明") }; break;
             case "feedback-provider":
                 var feedback = new SelfUIFeedbackProvider();
                 feedback.Child = new StackPanel { Spacing = 8, Children = {
                     RowOf(Button("添加消息", () => feedback.Message("已保存清单", SelfUITone.Success)), Button("添加通知", () => feedback.Notify("发布清单", "文档已更新。"))),
                     Button("排队两个确认", () => { foreach (var title in new[] { "检查清单？", "完成核对？" }) feedback.Confirm(title, "只影响本次演示。", () => { feedback.Message($"已确认：{title}"); return Task.CompletedTask; }); }) } };
+                if (stateId == "notice") feedback.Notify("发布清单", "文档已更新。");
+                if (stateId == "confirm") pendingStateAction = async () => { feedback.Confirm("检查清单？", "只影响本次演示。", () => Task.CompletedTask); await Task.Delay(260); };
                 box.Child = feedback; break;
             case "app-shell-account-panel": box.Child = new SelfUIAppShellAccountPanel { Account = new("演示访客", "本地工作区") }; break;
             case "data-workspace": box.Child = new SelfUIDataWorkspace { Header = Text("工作区文档"), Body = List() }; break;
@@ -113,7 +152,7 @@ internal sealed partial class PreviewScene
             case "chat-markdown": box.Child = new SelfUIChatMarkdown { OnCopy = _ => report.Text = "已复制到本次预览", Text = SummaryMarkdown }; break;
             case "chat-page-notice": box.Child = new SelfUIChatPageNotice { Message = "只使用本地示例。" }; break;
             case "chat-retry-button": var retry = new SelfUIChatRetryButton(); retry.Click += (_, _) => report.Text = "已重新载入样例"; box.Child = retry; break;
-            case "chat-sidebar-toggle": var nav = new SelfUIChatSidebarToggle(); nav.Click += (_, _) => { nav.IsOpen = !nav.IsOpen; report.Text = nav.IsOpen ? "工作区会话" : ""; }; box.Child = nav; break;
+            case "chat-sidebar-toggle": var nav = new SelfUIChatSidebarToggle { IsOpen = stateId == "open" }; if (nav.IsOpen) report.Text = "工作区会话"; nav.Click += (_, _) => { nav.IsOpen = !nav.IsOpen; report.Text = nav.IsOpen ? "工作区会话" : ""; }; box.Child = nav; break;
             case "chat-turn": box.Child = new SelfUIChatTurn { Label = "演示对话", Content = new SelfUIChatContent { Body = "已收到工作区摘要。" } }; break;
             case "chat-voice-start-icon": box.Child = new SelfUIChatVoiceStartIcon(); break;
             default: return false;

@@ -54,11 +54,11 @@ private val reviewChanges = listOf(
 )
 
 @Composable
-internal fun ChatActivityFixture(fixture: PreviewFixture) {
+internal fun ChatActivityFixture(fixture: PreviewFixture, stateId: String = "default") {
     var report by remember { mutableStateOf("") }
     when (fixture) {
         PreviewFixture.ChatWorkspace -> {
-            var open by remember { mutableStateOf(false) }
+            var open by remember(stateId) { mutableStateOf(stateId == "artifact-open") }
             SelfUIButton(if (open) "关闭产物" else "打开产物", { open = !open })
             SelfUIChatWorkspace(
                 modifier = Modifier.height(328.dp), artifactOpen = open,
@@ -95,7 +95,7 @@ internal fun ChatActivityFixture(fixture: PreviewFixture) {
             "生成封面 · 内置样图", images = listOf(SampleCover), description = "本地生成的色块样图，没有读取用户图片。",
         )
         PreviewFixture.ChatPlanProposal -> {
-            var decision by remember { mutableStateOf<Boolean?>(null) }
+            var decision by remember(stateId) { mutableStateOf<Boolean?>(if (stateId == "approved") true else null) }
             when (decision) {
                 null -> SelfUIChatPlanProposal(
                     listOf(SelfUIChatPlanItem("核对发布说明", "使用固定演示记录"), SelfUIChatPlanItem("确认预览状态", "不触发发布")),
@@ -112,11 +112,15 @@ internal fun ChatActivityFixture(fixture: PreviewFixture) {
         PreviewFixture.ChatTaskRun -> {
             var done by remember { mutableStateOf(false) }
             SelfUIButton("切换样例状态", { done = !done })
-            SelfUIChatTaskRun(title = "检查发布说明", status = if (done) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.RUNNING) {
+            SelfUIChatTaskRun(
+                title = "检查发布说明",
+                status = if (done) SelfUIActivityStatus.COMPLETE else SelfUIActivityStatus.RUNNING,
+                initiallyExpanded = (stateId != "collapsed"),
+            ) {
                 Text(if (done) "已整理 3 条演示结果。" else "正在整理 3 条演示结果。")
             }
         }
-        PreviewFixture.ChatExecutionGroup -> SelfUIChatExecutionGroup("发布预检 · 2 项本地记录") {
+        PreviewFixture.ChatExecutionGroup -> SelfUIChatExecutionGroup("发布预检 · 2 项本地记录", initiallyExpanded = true) {
             SelfUIChatToolCall("核对清单", detail = "3 项通过")
             SelfUIChatToolCall("整理摘要", detail = "等待确认", status = SelfUIActivityStatus.PENDING)
         }
@@ -151,7 +155,7 @@ internal fun ChatActivityFixture(fixture: PreviewFixture) {
                 }
             }
         }
-        else -> ChatInteractionFixture(fixture)
+        else -> ChatInteractionFixture(fixture, stateId)
     }
     if (report.isNotEmpty()) Text(report)
 }

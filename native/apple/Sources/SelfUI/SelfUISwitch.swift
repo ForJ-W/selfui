@@ -34,6 +34,7 @@ public struct SelfUISwitch: View {
                     .foregroundStyle(theme.colors.ink)
             }
             .toggleStyle(.switch)
+            .tint(theme.colors.accent)
             .disabled(!isEnabled)
             .frame(minHeight: SelfUITokens.Size.touchTarget, alignment: .leading)
             .accessibilityHint(accessibilityHint)

@@ -36,18 +36,25 @@ extension FixtureView {
                 Text("状态：\(state.checked ? "已开启" : "已关闭")").font(.caption).foregroundStyle(theme.colors.muted)
             case .checkbox:
                 SelfUICheckbox(isOn: $state.checked, label: "启用通知").modifier(TargetRegion(action: .switchValue))
-                SelfUICheckbox(isOn: .constant(true), label: "全选部分项目", isEnabled: false)
+                SelfUICheckbox(isOn: .constant(false), label: "全选部分项目", isIndeterminate: true)
                 Text("checked：\(state.checked ? "true" : "false")").font(.caption).foregroundStyle(theme.colors.muted)
             case .checkboxField:
                 SelfUICheckboxField(isOn: $state.checked, label: "启用发布前检查", description: "在生成正式产物前自动执行版本与依赖校验。")
                     .modifier(TargetRegion(action: .switchValue))
             case .badge:
-                HStack(spacing: 8) {
-                    SelfUIBadge("默认", tone: .neutral)
-                    SelfUIBadge("信息", tone: .info)
-                    SelfUIBadge("成功", tone: .success)
-                    SelfUIBadge("警告", tone: .warning)
-                    SelfUIBadge("失败", tone: .danger)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        SelfUIBadge("默认", tone: .neutral)
+                        SelfUIBadge("信息", tone: .info)
+                        SelfUIBadge("成功", tone: .success)
+                        SelfUIBadge("警告", tone: .warning)
+                        SelfUIBadge("失败", tone: .danger)
+                    }
+                    HStack(spacing: 8) {
+                        SelfUIBadge("运行中", tone: .info, dot: true)
+                        SelfUIBadge("已完成", tone: .success, dot: true)
+                        SelfUIBadge("待处理", tone: .warning, dot: true)
+                    }
                 }
             case .tag:
                 VStack(alignment: .leading, spacing: 8) {

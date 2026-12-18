@@ -30,6 +30,7 @@ import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.selfui.core.generated.SelfUIActivityStatus
+import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIChatRole
 import dev.selfui.core.generated.SelfUISurfacePadding
 import dev.selfui.core.generated.SelfUISurfaceTone
@@ -722,19 +724,43 @@ public fun SelfUIChatComposer(
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         SelfUIChatComposerReferences(references, onRemove = onRemoveReference)
         if (attachments.isNotEmpty()) SelfUIChatAttachments(attachments)
-        OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), placeholder = { Text(placeholder) }, minLines = 2, maxLines = 8, enabled = !busy)
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(placeholder) },
+            minLines = 2,
+            maxLines = 8,
+            enabled = !busy,
+            shape = RoundedCornerShape(SelfUITokens.radiusControl),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = SelfUIThemeColors.colorInk,
+                unfocusedTextColor = SelfUIThemeColors.colorInk,
+                disabledTextColor = SelfUIThemeColors.colorMuted,
+                focusedPlaceholderColor = SelfUIThemeColors.colorMuted,
+                unfocusedPlaceholderColor = SelfUIThemeColors.colorMuted,
+                focusedBorderColor = SelfUIThemeColors.colorAccent,
+                unfocusedBorderColor = SelfUIThemeColors.colorLineStrong,
+                disabledBorderColor = SelfUIThemeColors.colorLine,
+                focusedContainerColor = SelfUIThemeColors.colorSurface,
+                unfocusedContainerColor = SelfUIThemeColors.colorSurface,
+                disabledContainerColor = SelfUIThemeColors.colorSurfaceSoft,
+                cursorColor = SelfUIThemeColors.colorAccent,
+            ),
+        )
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
             tools?.invoke()
             Spacer(Modifier.weight(1f))
             modelLabel?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
-            Button(onClick = onSend, enabled = !busy && value.isNotBlank()) { Text(if (busy) "发送中" else "发送") }
+            SelfUIButton(text = if (busy) "发送中" else "发送", onClick = onSend, variant = SelfUIButtonVariant.PRIMARY, enabled = !busy && value.isNotBlank())
         }
     }
 }
 
 /** Native composer overflow menu. */
 @Composable
-public fun SelfUIChatComposerMenu(items: List<SelfUIActionItem>, modifier: Modifier = Modifier): Unit = SelfUIActionMenu("更多输入操作", items, modifier)
+public fun SelfUIChatComposerMenu(items: List<SelfUIActionItem>, modifier: Modifier = Modifier, initialOpen: Boolean = false): Unit =
+    SelfUIActionMenu("更多输入操作", items, modifier, initialOpen = initialOpen)
 
 /** Native model picker. */
 @Composable
@@ -743,9 +769,9 @@ public fun SelfUIChatComposerModelPicker(value: String, options: List<SelfUIChat
 /** Native composer run actions. */
 @Composable
 public fun SelfUIChatComposerRunActions(modifier: Modifier = Modifier, running: Boolean = false, onStop: (() -> Unit)? = null, onSend: (() -> Unit)? = null, onQueue: (() -> Unit)? = null): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    if (running && onStop != null) OutlinedButton(onClick = onStop) { Text("停止") }
-    if (onQueue != null) TextButton(onClick = onQueue) { Text("排队") }
-    if (onSend != null) Button(onClick = onSend) { Text("发送") }
+    if (running && onStop != null) SelfUIButton(text = "停止", onClick = onStop, variant = SelfUIButtonVariant.SECONDARY)
+    if (onQueue != null) SelfUIButton(text = "排队", onClick = onQueue, variant = SelfUIButtonVariant.GHOST)
+    if (onSend != null) SelfUIButton(text = "发送", onClick = onSend, variant = SelfUIButtonVariant.PRIMARY)
 }
 
 /** Native queued messages. */
@@ -769,8 +795,27 @@ public fun SelfUIChatInlineMessageEdit(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED) {
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        OutlinedTextField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), minLines = 3, keyboardOptions = keyboardOptions)
-        Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) { TextButton(onClick = onCancel) { Text("取消") }; Button(onClick = onSave) { Text("保存") } }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+            keyboardOptions = keyboardOptions,
+            shape = RoundedCornerShape(SelfUITokens.radiusControl),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = SelfUIThemeColors.colorInk,
+                unfocusedTextColor = SelfUIThemeColors.colorInk,
+                focusedBorderColor = SelfUIThemeColors.colorAccent,
+                unfocusedBorderColor = SelfUIThemeColors.colorLineStrong,
+                focusedContainerColor = SelfUIThemeColors.colorSurface,
+                unfocusedContainerColor = SelfUIThemeColors.colorSurface,
+                cursorColor = SelfUIThemeColors.colorAccent,
+            ),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+            SelfUIButton(text = "取消", onClick = onCancel, variant = SelfUIButtonVariant.GHOST)
+            SelfUIButton(text = "保存", onClick = onSave, variant = SelfUIButtonVariant.PRIMARY)
+        }
     }
 }
 

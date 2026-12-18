@@ -190,14 +190,15 @@ public struct SelfUIChatWorkspace<Content: View>: View {
     public var title: String
     public var activity: AnyView?
     public var content: Content
-    @State private var showsActivity = false
+    @State private var showsActivity: Bool
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(title: String, activity: AnyView? = nil, @ViewBuilder content: () -> Content) {
+    public init(title: String, activity: AnyView? = nil, initiallyOpen: Bool = false, @ViewBuilder content: () -> Content) {
         self.title = title
         self.activity = activity
         self.content = content()
+        _showsActivity = State(initialValue: initiallyOpen)
     }
 
     public var body: some View {
@@ -702,18 +703,20 @@ public struct SelfUIChatTaskRun<Content: View>: View {
     public var detail: String?
     public var status: SelfUIActivityStatus
     public var content: Content
-    @State private var isExpanded = true
+    @State private var isExpanded: Bool
 
     public init(
         title: String,
         detail: String? = nil,
         status: SelfUIActivityStatus = .running,
+        initiallyExpanded: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.detail = detail
         self.status = status
         self.content = content()
+        _isExpanded = State(initialValue: initiallyExpanded)
     }
 
     public var body: some View {

@@ -66,10 +66,22 @@ internal object SnapshotExporter {
 
         val fragmentFixtures = JSONObject()
         var index = 0
-        val tasks = fixtures.flatMap { fixture -> activeThemes.map { theme -> fixture to theme } }
+        data class ExportTask(
+            val fixture: PreviewFixture,
+            val theme: String,
+            val state: SnapshotStateSpec,
+            val multiState: Boolean,
+        )
+        val tasks = fixtures.flatMap { fixture ->
+            val states = SnapshotStates.statesFor(fixture.id)
+            val multiState = states.size > 1
+            activeThemes.flatMap { theme ->
+                states.map { state -> ExportTask(fixture, theme, state, multiState) }
+            }
+        }
         lateinit var step: () -> Unit
 
-        fun captureAndSave(fixture: PreviewFixture, theme: String, attempt: Int) {
+        fun captureAndSave(task: ExportTask, attempt: Int) {
             val widthSpec = View.MeasureSpec.makeMeasureSpec(SnapshotWidth, View.MeasureSpec.EXACTLY)
             val heightSpec = View.MeasureSpec.makeMeasureSpec(SnapshotHeight, View.MeasureSpec.EXACTLY)
             container.measure(widthSpec, heightSpec)
@@ -81,11 +93,11 @@ internal object SnapshotExporter {
 
             if (attempt == 0 && isUniformBitmap(full)) {
                 full.recycle()
-                handler.postDelayed({ captureAndSave(fixture, theme, 1) }, 180)
+                handler.postDelayed({ captureAndSave(task, 1) }, 180)
                 return
             }
 
-            val croppedHeight = if (fullHeightFixtures.contains(fixture.id)) {
+            val croppedHeight = if (fullHeightFixtures.contains(task.fixture.id) || task.state.fullHeight) {
                 SnapshotHeight
             } else {
                 measureContentHeight(full)
@@ -96,20 +108,34 @@ internal object SnapshotExporter {
                 full
             }
 
-            val filename = "${fixture.id}-$theme.png"
+            val filename = if (task.state.id == "default") {
+                "${task.fixture.id}-${task.theme}.png"
+            } else {
+                "${task.fixture.id}--${task.state.id}-${task.theme}.png"
+            }
             FileOutputStream(File(outputDir, filename)).use { stream ->
                 outputBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
             }
             outputBitmap.recycle()
 
-            val dark = theme == "dark"
-            val list = fragmentFixtures.optJSONArray(fixture.id) ?: JSONArray().also {
-                fragmentFixtures.put(fixture.id, it)
+            val dark = task.theme == "dark"
+            val variantId = if (task.state.id == "default") {
+                if (dark) "dark-default" else "default"
+            } else {
+                if (dark) "dark-${task.state.id}" else task.state.id
+            }
+            val variantLabel = if (task.state.id == "default") {
+                if (task.multiState) "默认" else if (dark) "深色默认" else "浅色默认"
+            } else {
+                task.state.label
+            }
+            val list = fragmentFixtures.optJSONArray(task.fixture.id) ?: JSONArray().also {
+                fragmentFixtures.put(task.fixture.id, it)
             }
             list.put(JSONObject().apply {
-                put("id", if (dark) "dark-default" else "default")
-                put("label", if (dark) "深色默认" else "浅色默认")
-                put("theme", theme)
+                put("id", variantId)
+                put("label", variantLabel)
+                put("theme", task.theme)
                 put("src", "android/$filename")
                 put("width", SnapshotLogicalWidth)
                 put("height", (croppedHeight / SnapshotScale).roundToInt())
@@ -138,14 +164,16 @@ internal object SnapshotExporter {
                 Log.i("SelfUISnapshot", "Exported ${tasks.size} snapshots to ${outputDir.absolutePath}")
                 activity.finish()
             } else {
-                val (fixture, theme) = tasks[index++]
-                val dark = theme == "dark"
+                val task = tasks[index++]
+                val dark = task.theme == "dark"
                 container.setContent {
                     CompositionLocalProvider(LocalDensity provides Density(density = SnapshotScale, fontScale = 1f)) {
-                        PreviewContent(fixture = fixture, darkTheme = dark)
+                        androidx.compose.runtime.key(task.fixture, task.theme, task.state.id) {
+                            PreviewContent(fixture = task.fixture, darkTheme = dark, stateId = task.state.id)
+                        }
                     }
                 }
-                handler.postDelayed({ captureAndSave(fixture, theme, 0) }, 120)
+                handler.postDelayed({ captureAndSave(task, 0) }, 200)
             }
         }
 

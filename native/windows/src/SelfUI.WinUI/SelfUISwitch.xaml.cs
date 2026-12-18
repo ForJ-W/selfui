@@ -125,6 +125,19 @@ public sealed partial class SelfUISwitch : UserControl
         LabelText.FontSize = fontSize;
         LabelText.Foreground = SelfUITheme.Brush(colors.Ink);
         InputSwitch.MinHeight = SelfUITokens.SizeTouchTarget;
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOn", colors.Accent);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPointerOver", colors.AccentHover);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPressed", colors.AccentHover);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnDisabled", colors.AccentSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOn", colors.OnAccent);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnPointerOver", colors.OnAccent);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnPressed", colors.OnAccent);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOff", colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOffPointerOver", colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOff", colors.LineStrong);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOffPointerOver", colors.Ink);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOff", colors.Muted);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOffPointerOver", colors.Ink);
 
         var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Description;
         HelperText.Text = helper ?? string.Empty;

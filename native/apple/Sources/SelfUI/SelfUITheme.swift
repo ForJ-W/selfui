@@ -62,6 +62,27 @@ public struct SelfUIColorTokens: @unchecked Sendable {
     }
 
     public static let standard = SelfUIColorTokens()
+
+    public static let dark = SelfUIColorTokens(
+        canvas: Color(.sRGB, red: 0x11 / 255.0, green: 0x16 / 255.0, blue: 0x1E / 255.0, opacity: 1.0),
+        surface: Color(.sRGB, red: 0x1B / 255.0, green: 0x22 / 255.0, blue: 0x2D / 255.0, opacity: 1.0),
+        surfaceSoft: Color(.sRGB, red: 0x23 / 255.0, green: 0x2D / 255.0, blue: 0x3B / 255.0, opacity: 1.0),
+        ink: Color(.sRGB, red: 0xED / 255.0, green: 0xF1 / 255.0, blue: 0xF7 / 255.0, opacity: 1.0),
+        muted: Color(.sRGB, red: 0xAD / 255.0, green: 0xB8 / 255.0, blue: 0xC8 / 255.0, opacity: 1.0),
+        line: Color(.sRGB, red: 0x34 / 255.0, green: 0x41 / 255.0, blue: 0x53 / 255.0, opacity: 1.0),
+        lineStrong: Color(.sRGB, red: 0x58 / 255.0, green: 0x69 / 255.0, blue: 0x7F / 255.0, opacity: 1.0),
+        accent: Color(.sRGB, red: 0xC9 / 255.0, green: 0xD8 / 255.0, blue: 0xEB / 255.0, opacity: 1.0),
+        accentHover: Color(.sRGB, red: 0xE8 / 255.0, green: 0xF0 / 255.0, blue: 0xFB / 255.0, opacity: 1.0),
+        accentSoft: Color(.sRGB, red: 0x2A / 255.0, green: 0x3A / 255.0, blue: 0x50 / 255.0, opacity: 1.0),
+        accentInk: Color(.sRGB, red: 0xD7 / 255.0, green: 0xE6 / 255.0, blue: 0xFA / 255.0, opacity: 1.0),
+        onAccent: Color(.sRGB, red: 0x15 / 255.0, green: 0x21 / 255.0, blue: 0x35 / 255.0, opacity: 1.0),
+        success: Color(.sRGB, red: 0x79 / 255.0, green: 0xD4 / 255.0, blue: 0xAC / 255.0, opacity: 1.0),
+        successSoft: Color(.sRGB, red: 0x18 / 255.0, green: 0x3D / 255.0, blue: 0x30 / 255.0, opacity: 1.0),
+        danger: Color(.sRGB, red: 0xFF / 255.0, green: 0x9D / 255.0, blue: 0xA8 / 255.0, opacity: 1.0),
+        dangerSoft: Color(.sRGB, red: 0x48 / 255.0, green: 0x26 / 255.0, blue: 0x2D / 255.0, opacity: 1.0),
+        warning: Color(.sRGB, red: 0xEC / 255.0, green: 0xC4 / 255.0, blue: 0x7E / 255.0, opacity: 1.0),
+        warningSoft: Color(.sRGB, red: 0x42 / 255.0, green: 0x35 / 255.0, blue: 0x1F / 255.0, opacity: 1.0)
+    )
 }
 
 /// Design values shared by every Apple SelfUI control.
@@ -73,6 +94,7 @@ public struct SelfUITheme: @unchecked Sendable {
     }
 
     public static let standard = SelfUITheme()
+    public static let dark = SelfUITheme(colors: .dark)
 }
 
 private struct SelfUIThemeKey: EnvironmentKey {

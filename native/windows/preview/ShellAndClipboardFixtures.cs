@@ -26,8 +26,9 @@ internal sealed partial class PreviewScene
 
     private void AppShellFixture()
     {
-        var title = Text("项目概览", 24);
-        var detail = Text("当前工作区有 3 条演示记录。");
+        var membersView = stateId == "members";
+        var title = Text(membersView ? "发布记录" : "项目概览", 24);
+        var detail = Text(membersView ? "Ada · 维护者 · 本地演示" : "当前工作区有 3 条演示记录。");
         var body = new StackPanel { Spacing = 12, Children = { title, detail } };
         void ChangePage(string route)
         {
@@ -41,8 +42,8 @@ internal sealed partial class PreviewScene
             Body = body,
             Actions = Button("演示账号", () => detail.Text = "Ada · 维护者 · 本地演示", SelfUIButtonVariant.Ghost),
             Navigation = {
-                new("overview", "项目", Selected: true, OnSelect: () => ChangePage("overview")),
-                new("releases", "发布", OnSelect: () => ChangePage("releases")),
+                new("overview", "项目", Selected: !membersView, OnSelect: () => ChangePage("overview")),
+                new("releases", "发布", Selected: membersView, OnSelect: () => ChangePage("releases")),
                 new("settings", "设置", Disabled: true),
             },
         };

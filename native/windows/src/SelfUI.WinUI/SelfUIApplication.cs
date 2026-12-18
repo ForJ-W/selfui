@@ -167,6 +167,7 @@ public sealed class SelfUIFormDialog : SelfUIBaseControl
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
+            RequestedTheme = ActualTheme,
             Title = Title,
             Content = new ScrollViewer { Content = panel, MaxHeight = 620, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
             PrimaryButtonText = Busy ? "处理中…" : SubmitText,
@@ -225,7 +226,7 @@ public sealed class SelfUISecretDialog : SelfUIBaseControl
         var content = new StackPanel { Spacing = SelfUITokens.SpaceMd };
         if (!string.IsNullOrWhiteSpace(Description)) content.Children.Add(MakeText(Description, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
         content.Children.Add(password);
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = Title, Content = content, PrimaryButtonText = SubmitText, CloseButtonText = CancelText, DefaultButton = ContentDialogButton.Primary };
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Title, Content = content, PrimaryButtonText = SubmitText, CloseButtonText = CancelText, DefaultButton = ContentDialogButton.Primary };
         var result = await dialog.ShowAsync();
         if (result != ContentDialogResult.Primary || string.IsNullOrWhiteSpace(password.Password)) return false;
         SubmittedValue = password.Password;
