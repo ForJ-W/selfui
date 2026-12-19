@@ -862,7 +862,7 @@ public struct SelfUICodeEditor: View {
         }
         .frame(minHeight: 160)
         .padding(SelfUITokens.Spacing.sm)
-        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
         .overlay {
             RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
                 .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)

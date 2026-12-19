@@ -646,7 +646,15 @@ public sealed class SelfUIDataWorkspace : SelfUIBaseControl
             panel.Children.Add(Header);
         }
         panel.Children.Add(Body ?? new Grid());
-        Root.Children.Add(panel);
+        Root.Children.Add(new Border
+        {
+            Background = Theme.Colors.SurfaceBrush,
+            BorderBrush = Theme.Colors.LineBrush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(SelfUITokens.RadiusCard),
+            Padding = new Thickness(SelfUITokens.SpaceLg),
+            Child = panel,
+        });
     }
 }
 

@@ -99,25 +99,59 @@ extension FixtureView {
 
     private var chatSidebarGroups: [SelfUIChatSessionGroup] {
         [
-            .init(title: "已置顶", sessions: [
-                .init(id: "current", title: "多行输入布局示例", meta: "web", isActive: state.activeChatSession == "current"),
-            ]),
-            .init(title: "项目 · web", sessions: [
-                .init(id: "build-pipeline", title: "构建流水线排查示例", meta: "web", isActive: state.activeChatSession == "build-pipeline", unread: 1),
-                .init(id: "focus-order", title: "键盘焦点顺序检查", meta: "web", isActive: state.activeChatSession == "focus-order"),
-                .init(id: "narrow-drawer", title: "窄屏会话抽屉适配", meta: "web", isActive: state.activeChatSession == "narrow-drawer"),
-                .init(id: "release-draft", title: "版本变更说明草稿", meta: "web", isActive: state.activeChatSession == "release-draft"),
-            ]),
-            .init(title: "项目 · docs", sessions: [
-                .init(id: "docs-assets", title: "文档站资源清单核对", meta: "docs", isActive: state.activeChatSession == "docs-assets"),
-                .init(id: "form-validation", title: "表单校验状态演示", meta: "docs", isActive: state.activeChatSession == "form-validation"),
-            ]),
-            .init(title: "星期四", sessions: [
-                .init(id: "thursday-log", title: "日常会话记录示例", isActive: state.activeChatSession == "thursday-log"),
-            ]),
-            .init(title: "已归档", sessions: [
-                .init(id: "archived-sample", title: "已归档会话示例", meta: "docs", isActive: state.activeChatSession == "archived-sample"),
-            ]),
+            .init(
+                title: "已置顶",
+                sessions: [
+                    .init(id: "current", title: "多行输入布局示例", meta: "web", isActive: state.activeChatSession == "current"),
+                ],
+                trailingIcons: [.slidersHorizontal],
+                collapsible: true
+            ),
+            .init(
+                title: "项目",
+                sessions: [],
+                trailingIcons: [.slidersHorizontal, .plus],
+                collapsible: true,
+                subgroups: [
+                    .init(
+                        title: "web",
+                        sessions: [
+                            .init(id: "build-pipeline", title: "构建流水线排查示例", meta: "web", isActive: state.activeChatSession == "build-pipeline", unread: 1),
+                            .init(id: "focus-order", title: "键盘焦点顺序检查", meta: "web", isActive: state.activeChatSession == "focus-order"),
+                            .init(id: "narrow-drawer", title: "窄屏会话抽屉适配", meta: "web", isActive: state.activeChatSession == "narrow-drawer"),
+                            .init(id: "release-draft", title: "版本变更说明草稿", meta: "web", isActive: state.activeChatSession == "release-draft"),
+                        ],
+                        icon: .folder,
+                        trailingIcons: [.slidersHorizontal],
+                        collapsible: true
+                    ),
+                    .init(
+                        title: "docs",
+                        sessions: [
+                            .init(id: "docs-assets", title: "文档站资源清单核对", meta: "docs", isActive: state.activeChatSession == "docs-assets"),
+                            .init(id: "form-validation", title: "表单校验状态演示", meta: "docs", isActive: state.activeChatSession == "form-validation"),
+                        ],
+                        icon: .folder,
+                        trailingIcons: [.slidersHorizontal],
+                        collapsible: true
+                    ),
+                ]
+            ),
+            .init(
+                title: "昨天",
+                sessions: [
+                    .init(id: "thursday-log", title: "日常会话记录示例", isActive: state.activeChatSession == "thursday-log"),
+                ],
+                trailingIcons: [.slidersHorizontal, .squarePen],
+                collapsible: true
+            ),
+            .init(
+                title: "已归档",
+                sessions: [
+                    .init(id: "archived-sample", title: "已归档会话示例", meta: "docs", isActive: state.activeChatSession == "archived-sample"),
+                ],
+                collapsible: true
+            ),
         ]
     }
 
@@ -136,7 +170,7 @@ extension FixtureView {
     }
 
     private var chatAgentTurn: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             SelfUIChatUserMessage(message: previewChatPrompt)
             SelfUIChatTaskRun(title: "用时 23 分钟 15 秒", status: .complete, initiallyExpanded: true) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -197,7 +231,7 @@ extension FixtureView {
                 .init("解释修改差异", description: "按文件说明布局调整"),
                 .init("检查移动端预览", description: "核对窄屏输入框与操作栏"),
             ], title: "继续追问")
-            SelfUIChatReplyActions(onCopy: {}, onRetry: {}, onFeedback: { _ in })
+            SelfUIChatReplyActions(timestamp: "16:31", onCopy: {}, onRetry: {}, onFeedback: { _ in })
         }
     }
 

@@ -593,9 +593,20 @@ public fun SelfUIDataWorkspace(
     modifier: Modifier = Modifier,
     header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
-): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg)) {
-    header?.invoke()
-    content()
+): Unit {
+    val shape = RoundedCornerShape(SelfUITokens.radiusCard)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape)
+            .padding(SelfUITokens.spaceLg),
+        verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd),
+    ) {
+        header?.invoke()
+        content()
+    }
 }
 
 /** Native form grid. */

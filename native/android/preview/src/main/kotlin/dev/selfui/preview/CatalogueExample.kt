@@ -85,7 +85,7 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
                 Text(desc, color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
             }
         }
-        PreviewFixture.CodeEditor -> { var source by remember { mutableStateOf("const ready = true;") }; SelfUICodeEditor(source, { source = it }, label = null, minLines = 4) }
+        PreviewFixture.CodeEditor -> { var source by remember { mutableStateOf("const ready = true;") }; SelfUICodeEditor(source, { source = it }, label = null, minLines = 10) }
         PreviewFixture.Collapse -> SelfUICollapse(
             documents.map { SelfUICollapseItem(it.id, it.title) },
             initialSelected = if (stateId == "expanded") setOf("notes") else emptySet(),

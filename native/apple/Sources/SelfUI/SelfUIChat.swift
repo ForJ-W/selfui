@@ -186,13 +186,14 @@ private struct SelfUIChatPageBody<Content: View>: View {
     let content: Content
 
     @State private var isDrawerOpen = false
+    @State private var isDesktopSidebarOpen = true
     @Environment(\.selfUITheme) private var theme
 
     var body: some View {
         GeometryReader { proxy in
             let isCompact = proxy.size.width < 760
             HStack(spacing: 0) {
-                if !isCompact, let sidebar {
+                if !isCompact && isDesktopSidebarOpen, let sidebar {
                     sidebar
                         .frame(minWidth: 240, idealWidth: 264, maxWidth: 280)
                         .background(theme.colors.sidebarSurface)
@@ -203,9 +204,15 @@ private struct SelfUIChatPageBody<Content: View>: View {
                         title: title,
                         subtitle: subtitle,
                         actions: headerActions,
-                        sidebarOpen: isDrawerOpen,
-                        onSidebarToggle: (isCompact && sidebar != nil) ? {
-                            withAnimation(.easeInOut(duration: 0.2)) { isDrawerOpen.toggle() }
+                        sidebarOpen: isCompact ? isDrawerOpen : isDesktopSidebarOpen,
+                        onSidebarToggle: sidebar != nil ? {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                if isCompact {
+                                    isDrawerOpen.toggle()
+                                } else {
+                                    isDesktopSidebarOpen.toggle()
+                                }
+                            }
                         } : nil
                     )
                     ScrollViewReader { scrollProxy in
@@ -216,7 +223,9 @@ private struct SelfUIChatPageBody<Content: View>: View {
                                 Color.clear.frame(height: 1).id("chat-bottom")
                             }
                             .frame(maxWidth: min(780, max(0, proxy.size.width - pad * 2)), alignment: .leading)
-                            .padding(pad)
+                            .padding(.horizontal, pad)
+                            .padding(.top, SelfUITokens.Spacing.md)
+                            .padding(.bottom, SelfUITokens.Spacing.sm)
                             .frame(maxWidth: .infinity)
                         }
                         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
@@ -235,7 +244,7 @@ private struct SelfUIChatPageBody<Content: View>: View {
                             .frame(maxWidth: 780)
                             .padding(.horizontal, isCompact ? SelfUITokens.Spacing.md : SelfUITokens.Spacing.lg)
                             .padding(.top, SelfUITokens.Spacing.xs)
-                            .padding(.bottom, isCompact ? SelfUITokens.Spacing.lg : SelfUITokens.Spacing.md)
+                            .padding(.bottom, isCompact ? SelfUITokens.Spacing.md : SelfUITokens.Spacing.sm)
                             .frame(maxWidth: .infinity)
                     }
                 }
