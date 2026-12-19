@@ -8,6 +8,7 @@ struct AdditionalChatFixture: View {
     let platform: String
     let stateId: String
 
+    @Environment(\.selfUITheme) private var theme
     @State private var report: String
     @State private var active: Bool
     @State private var editing: Bool
@@ -111,8 +112,8 @@ struct AdditionalChatFixture: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
                 .frame(height: 180)
-                .background(SelfUITheme.standard.colors.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).stroke(SelfUITheme.standard.colors.line, lineWidth: 1) }
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).stroke(theme.colors.line, lineWidth: 1) }
             }
         case .chatHeaderActions:
             SelfUIChatHeader(
@@ -271,7 +272,7 @@ struct AdditionalChatFixture: View {
     }
 
     private var voice: SelfUIChatVoiceState {
-        let elapsed = target == .chatVoiceControls ? 65_200 : (active ? (filtered ? 9_000 : 13_000) : 0)
+        let elapsed: Int64 = target == .chatVoiceControls ? 65_200 : (active ? (filtered ? 9_000 : 13_000) : 0)
         return .init(isRecording: active, isPaused: filtered, durationMs: elapsed,
             levels: active && !filtered ? [0.24, 0.68, 0.42, 0.96, 0.32, 0.16, 0.53, 0.71, 0.26, 0.94] :
                 Array(repeating: 0.05, count: 10))
