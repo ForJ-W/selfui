@@ -571,7 +571,7 @@ struct FixtureView: View {
             HStack(spacing: 10) {
                 button("小尺寸", .count, size: .small)
                 button("大尺寸", .count, size: .large)
-                SelfUIButton("添加", variant: .secondary, iconOnly: true, leadingIcon: .plus) { state.activate(.count) }
+                SelfUIButton("添加", variant: .secondary, leadingIcon: .plus, iconOnly: true) { state.activate(.count) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

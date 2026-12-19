@@ -44,7 +44,7 @@ public struct SelfUIAuthError: View {
         VStack(alignment: .center, spacing: SelfUITokens.Spacing.sm) {
             SelfUIInlineAlert(title: title, message: message, tone: .danger)
             if let onPasswordLogin {
-                SelfUIButton("密码登录", variant: .primary, trailingIcon: .arrowRight, fullWidth: true, action: onPasswordLogin)
+                SelfUIButton("密码登录", variant: .primary, fullWidth: true, trailingIcon: .arrowRight, action: onPasswordLogin)
             }
             if let onRetry {
                 SelfUIButton("重试", variant: onPasswordLogin != nil ? .ghost : .secondary, leadingIcon: .refreshCw, action: onRetry)
@@ -322,8 +322,8 @@ public struct SelfUIPasswordInput: View {
         _localVisibility = State(initialValue: initialVisible)
     }
 
-    @_spi(Preview) public init(text: Binding<String>, label: String, error: String? = nil, visibility: Binding<Bool>) {
-        self.init(text: text, label: label, error: error)
+    @_spi(Preview) public init(text: Binding<String>, label: String, hint: String? = nil, error: String? = nil, visibility: Binding<Bool>) {
+        self.init(text: text, label: label, hint: hint, error: error)
         self.visibility = visibility
     }
 

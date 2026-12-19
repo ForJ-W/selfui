@@ -143,12 +143,14 @@ extension View {
 struct SelfUIConfinedModal<Body: View, Actions: View>: View {
     @Environment(\.selfUITheme) private var theme
     let title: String
+    let description: String?
     let content: Body
     let actions: Actions
     let tracksInput: Bool
 
-    init(title: String, tracksInput: Bool = false, @ViewBuilder content: () -> Body, @ViewBuilder actions: () -> Actions) {
+    init(title: String, description: String? = nil, tracksInput: Bool = false, @ViewBuilder content: () -> Body, @ViewBuilder actions: () -> Actions) {
         self.title = title
+        self.description = description
         self.content = content()
         self.actions = actions()
         self.tracksInput = tracksInput
@@ -163,11 +165,18 @@ struct SelfUIConfinedModal<Body: View, Actions: View>: View {
                     }
                 }
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.title3.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, SelfUITokens.Spacing.xl)
-                    .padding(.vertical, SelfUITokens.Spacing.md)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    if let description, !description.isEmpty {
+                        Text(description)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                }
+                .padding(.horizontal, SelfUITokens.Spacing.xl)
+                .padding(.vertical, SelfUITokens.Spacing.md)
                 Divider().overlay(theme.colors.line)
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
                     content
@@ -411,7 +420,7 @@ struct SelfUIConfinedDatePicker: View {
                             Text(calendar.veryShortStandaloneWeekdaySymbols[(calendar.firstWeekday - 1 + index) % 7])
                                 .font(.caption).foregroundStyle(theme.colors.muted)
                         }
-                        ForEach(0..<(offset + dayCount)) { cell in
+                        ForEach(0..<(offset + dayCount), id: \.self) { cell in
                             if cell < offset {
                                 Color.clear.frame(height: SelfUITokens.Size.touchTarget).accessibilityHidden(true)
                             } else if let day = calendar.date(byAdding: .day, value: cell - offset, to: start) {
