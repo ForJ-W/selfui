@@ -56,12 +56,36 @@ private struct MarkdownStack: View {
             } else {
                 text
             }
-        case let .code(text, language): SelfUICodeBlock(text, language: language, lightSnippet: lightCodeSnippet, onCopy: copy)
+        case let .code(text, language): SelfUICodeBlock(text, language: language, lightSnippet: lightCodeSnippet, snippet: true, onCopy: copy)
         case let .group(label, children):
-            HStack(alignment: .top) { Text(verbatim: label).foregroundStyle(theme.colors.muted); MarkdownStack(blocks: children, lightCodeSnippet: lightCodeSnippet, links: links, copy: copy) }
+            if label == "☑" || label == "☐" {
+                let checked = label == "☑"
+                HStack(alignment: .top, spacing: 6) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(checked ? theme.colors.muted : theme.colors.surface)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 3)
+                                    .stroke(theme.colors.lineStrong, lineWidth: 1)
+                            }
+                        if checked {
+                            SelfUIIcon(kind: .check, label: "", color: theme.colors.surface, size: 9, weight: .bold)
+                        }
+                    }
+                    .frame(width: 13, height: 13)
+                    .padding(.leading, 12)
+                    .padding(.top, 3)
+                    MarkdownStack(blocks: children, lightCodeSnippet: lightCodeSnippet, links: links, copy: copy)
+                }
+            } else {
+                HStack(alignment: .top) {
+                    Text(verbatim: label).foregroundStyle(theme.colors.muted)
+                    MarkdownStack(blocks: children, lightCodeSnippet: lightCodeSnippet, links: links, copy: copy)
+                }
+            }
         case .rule: Divider()
         case let .table(rows):
-            ScrollView(.horizontal) {
+            ScrollView(.horizontal, showsIndicators: false) {
                 Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
                     ForEach(rows.indices, id: \.self) { row in
                         GridRow {
@@ -69,28 +93,22 @@ private struct MarkdownStack: View {
                                 Text(rich(rows[row][col]))
                                     .font(.system(size: SelfUITokens.Typography.small, weight: row == 0 ? .semibold : .regular))
                                     .foregroundStyle(theme.colors.ink)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 7)
-                                    .frame(minWidth: 96, maxWidth: 220, alignment: .leading)
-                                    .background(row == 0 ? theme.colors.surfaceSoft : Color.clear)
-                                    .overlay(alignment: .trailing) {
-                                        if col < rows[row].count - 1 {
-                                            Rectangle().fill(theme.colors.line).frame(width: SelfUITokens.Border.width)
-                                        }
-                                    }
+                                    .padding(.vertical, 6)
+                                    .padding(.trailing, 24)
+                                    .frame(maxWidth: 240, alignment: .leading)
                             }
                         }
-                        if row < rows.count - 1 {
-                            Rectangle().fill(theme.colors.line).frame(height: SelfUITokens.Border.width)
+                        if row == 0 || row < rows.count - 1 {
+                            Rectangle()
+                                .fill(row == 0 ? theme.colors.lineStrong : theme.colors.line)
+                                .frame(height: SelfUITokens.Border.width)
+                                .gridCellUnsizedAxes(.horizontal)
                         }
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
-                .overlay {
-                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
-                }
-            }.accessibilityLabel("回复表格")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("回复表格")
         }
     }
 }

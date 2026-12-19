@@ -133,10 +133,10 @@ extension FixtureView {
                     .padding(10)
                 }
                 .frame(height: 188)
-                .frame(maxWidth: .infinity)
-                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 12))
+                .frame(maxWidth: 460)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 10))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: 10)
                         .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                 }
                 .modifier(TargetRegion(action: .scrollViewport))

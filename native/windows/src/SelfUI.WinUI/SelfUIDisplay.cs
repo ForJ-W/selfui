@@ -383,7 +383,7 @@ public sealed class SelfUIPageTransition : SelfUIBaseControl
     {
         var presenter = Child ?? new Grid();
         var shouldAnimate = lastAnimatedKey is not null && lastAnimatedKey != TransitionKey && IsLoaded;
-        lastAnimatedKey = TransitionKey;
+        if (IsLoaded) lastAnimatedKey = TransitionKey;
         if (!shouldAnimate)
         {
             presenter.Opacity = 1.0;

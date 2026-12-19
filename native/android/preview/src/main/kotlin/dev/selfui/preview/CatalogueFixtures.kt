@@ -180,10 +180,11 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
             PreviewFixture.ConfirmDialog, PreviewFixture.ActionMenu -> OverlayFixture(fixture, stateId)
             PreviewFixture.CopyValue, PreviewFixture.CodeBlock -> ClipboardFixture(fixture)
             PreviewFixture.ScrollArea -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val frameShape = RoundedCornerShape(12.dp)
+                val frameShape = RoundedCornerShape(10.dp)
                 val rowShape = RoundedCornerShape(8.dp)
                 Box(
                     modifier = Modifier
+                        .widthIn(max = 460.dp)
                         .fillMaxWidth()
                         .height(188.dp)
                         .clip(frameShape)

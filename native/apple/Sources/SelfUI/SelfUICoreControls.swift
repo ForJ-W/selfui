@@ -1,6 +1,9 @@
 import SwiftUI
 import Foundation
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 /// Native disclosure section.
 public struct SelfUIDisclosure: View {
@@ -1395,6 +1398,45 @@ public extension SelfUIResultState where ActionContent == EmptyView {
     }
 }
 
+#if os(macOS)
+private struct SelfUIMacScrollIndicatorHider: NSViewRepresentable {
+    final class ScrollerHiderView: NSView {
+        func hideScrollers() {
+            var node: NSView? = enclosingScrollView ?? superview
+            while let current = node {
+                if let scrollView = current as? NSScrollView {
+                    scrollView.hasVerticalScroller = false
+                    scrollView.hasHorizontalScroller = false
+                    scrollView.autohidesScrollers = true
+                    scrollView.verticalScroller?.isHidden = true
+                    scrollView.horizontalScroller?.isHidden = true
+                    break
+                }
+                node = current.superview
+            }
+        }
+
+        override func viewDidMoveToSuperview() {
+            super.viewDidMoveToSuperview()
+            hideScrollers()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            hideScrollers()
+        }
+
+        override func layout() {
+            super.layout()
+            hideScrollers()
+        }
+    }
+
+    func makeNSView(context: Context) -> ScrollerHiderView { ScrollerHiderView() }
+    func updateNSView(_ view: ScrollerHiderView, context: Context) { view.hideScrollers() }
+}
+#endif
+
 /// Native scroll container.
 public struct SelfUIScrollArea<Content: View>: View {
     public var axes: Axis.Set
@@ -1409,7 +1451,15 @@ public struct SelfUIScrollArea<Content: View>: View {
 
     public var body: some View {
         ScrollView(axes, showsIndicators: showsIndicators) {
+            #if os(macOS)
+            if !showsIndicators {
+                content.background(SelfUIMacScrollIndicatorHider().allowsHitTesting(false))
+            } else {
+                content
+            }
+            #else
             content
+            #endif
         }
         .scrollIndicators(showsIndicators ? .automatic : .hidden)
     }

@@ -3011,24 +3011,41 @@ public struct SelfUIChatArtifactPanel<Preview: View>: View {
     }
 
     public var body: some View {
-        SelfUICard(title: title, description: meta) {
-            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
-                preview
-                if onOpen != nil || onDownload != nil {
-                    HStack(spacing: SelfUITokens.Spacing.sm) {
-                        if let onOpen {
-                            Button("打开", action: onOpen)
-                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                                .selfUIPreviewAction("artifact:open") { onOpen() }
-                        }
-                        if let onDownload {
-                            Button("保存副本", action: onDownload)
-                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                                .selfUIPreviewAction("artifact:save") { onDownload() }
-                        }
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+            if !title.isEmpty {
+                Text(title)
+                    .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
+                    .foregroundStyle(theme.colors.ink)
+            }
+            if let meta, !meta.isEmpty {
+                Text(meta)
+                    .font(.system(size: SelfUITokens.Typography.ui))
+                    .foregroundStyle(theme.colors.muted)
+            }
+            preview
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            if onOpen != nil || onDownload != nil {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    if let onOpen {
+                        Button("打开", action: onOpen)
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                            .selfUIPreviewAction("artifact:open") { onOpen() }
+                    }
+                    if let onDownload {
+                        Button("保存副本", action: onDownload)
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                            .selfUIPreviewAction("artifact:save") { onDownload() }
                     }
                 }
             }
+            Spacer(minLength: 0)
+        }
+        .padding(SelfUITokens.Spacing.md)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
         }
     }
 }

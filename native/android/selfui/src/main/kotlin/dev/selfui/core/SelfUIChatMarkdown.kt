@@ -10,9 +10,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.*
@@ -20,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.selfui.core.generated.SelfUITokens
@@ -106,8 +111,8 @@ private fun MarkdownBlocks(parent: Node, lightCodeSnippet: Boolean, link: ((Stri
                     color = inkColor,
                 )
             }
-            is FencedCodeBlock -> SelfUICodeBlock(block.literal.removeSuffix("\n"), language = block.info?.substringBefore(' ')?.take(30), lightSnippet = lightCodeSnippet, onCopy = copy)
-            is IndentedCodeBlock -> SelfUICodeBlock(block.literal.removeSuffix("\n"), lightSnippet = lightCodeSnippet, onCopy = copy)
+            is FencedCodeBlock -> SelfUICodeBlock(block.literal.removeSuffix("\n"), language = block.info?.substringBefore(' ')?.take(30), lightSnippet = lightCodeSnippet, snippet = true, onCopy = copy)
+            is IndentedCodeBlock -> SelfUICodeBlock(block.literal.removeSuffix("\n"), lightSnippet = lightCodeSnippet, snippet = true, onCopy = copy)
             is ThematicBreak -> HorizontalDivider(color = lineColor)
             is BlockQuote -> Row(Modifier.padding(vertical = 2.dp)) {
                 Box(Modifier.width(3.dp).heightIn(min = 20.dp).background(lineColor))
@@ -115,47 +120,100 @@ private fun MarkdownBlocks(parent: Node, lightCodeSnippet: Boolean, link: ((Stri
                 Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) { MarkdownBlocks(block, lightCodeSnippet, link, copy) }
             }
             is ListItem -> Row {
-                val task = block.firstChild as? TaskListItemMarker
-                Text(when { task != null -> if (task.isChecked) "☑  " else "☐  "; parent is OrderedList -> "${(parent.markerStartNumber ?: 1) + index}.  "; else -> "•  " }, color = inkColor)
+                val task = (block.firstChild as? TaskListItemMarker)
+                    ?: (block.firstChild as? org.commonmark.node.Paragraph)?.firstChild as? TaskListItemMarker
+                if (task != null) {
+                    val boxShape = RoundedCornerShape(3.dp)
+                    val lineStrong = SelfUIThemeColors.colorLineStrong
+                    val surfaceColor = SelfUIThemeColors.colorSurface
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 12.dp, top = 4.dp, end = 6.dp)
+                            .size(13.dp)
+                            .clip(boxShape)
+                            .background(if (task.isChecked) mutedColor else surfaceColor)
+                            .border(1.dp, lineStrong, boxShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (task.isChecked) {
+                            SelfUIIcon(kind = SelfUIIconKind.Check, size = 9.dp, tint = surfaceColor)
+                        }
+                    }
+                } else {
+                    Text(
+                        if (parent is OrderedList) "${(parent.markerStartNumber ?: 1) + index}.  " else "•  ",
+                        modifier = Modifier.padding(start = 8.dp),
+                        color = inkColor,
+                    )
+                }
                 Column { MarkdownBlocks(block, lightCodeSnippet, link, copy) }
             }
             is TableBlock -> {
-                val shape = RoundedCornerShape(SelfUITokens.radiusControl)
-                Column(
-                    Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .clip(shape)
-                        .border(1.dp, lineColor, shape),
-                ) {
-                    val sections = block.children()
-                    sections.forEach { section ->
-                        val rows = section.children()
-                        rows.forEachIndexed { rowIdx, row ->
-                            val cells = row.children()
-                            Row(
-                                Modifier
-                                    .background(if (section is TableHead) softBg else Color.Transparent),
-                            ) {
-                                cells.forEachIndexed { cellIdx, cell ->
-                                    Text(
-                                        text = buildAnnotatedString { inline(cell, link, linkColor, softBg) },
-                                        modifier = Modifier
-                                            .width(148.dp)
-                                            .then(
-                                                if (cellIdx < cells.lastIndex) Modifier.padding(0.dp) else Modifier,
-                                            )
-                                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                                        color = inkColor,
-                                        fontSize = SelfUITokens.fontSmall,
-                                        fontWeight = if (section is TableHead) FontWeight.SemiBold else FontWeight.Normal,
-                                    )
-                                    if (cellIdx < cells.lastIndex) {
-                                        Box(Modifier.width(1.dp).height(32.dp).background(lineColor))
+                val allRows = buildList {
+                    block.children().forEach { section ->
+                        val isHead = section is TableHead
+                        section.children().forEach { row -> add(isHead to row.children()) }
+                    }
+                }
+                val colCount = allRows.maxOfOrNull { it.second.size } ?: 0
+                if (colCount > 0) {
+                    val lineStrongColor = SelfUIThemeColors.colorLineStrong
+                    Box(Modifier.horizontalScroll(rememberScrollState())) {
+                        Layout(
+                            content = {
+                                allRows.forEachIndexed { rowIdx, (isHead, cells) ->
+                                    for (c in 0 until colCount) {
+                                        val cell = cells.getOrNull(c)
+                                        Text(
+                                            text = if (cell != null) buildAnnotatedString { inline(cell, link, linkColor, softBg) } else AnnotatedString(""),
+                                            modifier = Modifier.padding(top = 6.dp, bottom = 6.dp, end = 24.dp),
+                                            color = inkColor,
+                                            fontSize = SelfUITokens.fontSmall,
+                                            fontWeight = if (isHead) FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                    }
+                                    if (isHead || rowIdx < allRows.lastIndex) {
+                                        Box(Modifier.height(1.dp).background(if (isHead) lineStrongColor else lineColor))
                                     }
                                 }
+                            },
+                        ) { measurables, constraints ->
+                            val cellConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+                            val rowPlaceables = mutableListOf<List<Placeable>>()
+                            val dividerMeasurables = mutableListOf<Pair<Int, Measurable>>()
+                            val colWidths = IntArray(colCount)
+                            var idx = 0
+                            allRows.forEachIndexed { rowIdx, (isHead, _) ->
+                                val rowCells = List(colCount) { c ->
+                                    val p = measurables[idx++].measure(cellConstraints)
+                                    if (p.width > colWidths[c]) colWidths[c] = p.width
+                                    p
+                                }
+                                rowPlaceables.add(rowCells)
+                                if (isHead || rowIdx < allRows.lastIndex) {
+                                    dividerMeasurables.add(rowIdx to measurables[idx++])
+                                }
                             }
-                            if (section is TableHead || rowIdx < rows.lastIndex) {
-                                HorizontalDivider(color = lineColor)
+                            val totalWidth = colWidths.sum()
+                            val dividerPlaceables = dividerMeasurables.associate { (rowIdx, m) ->
+                                rowIdx to m.measure(Constraints.fixedWidth(totalWidth))
+                            }
+                            val rowHeights = rowPlaceables.map { row -> row.maxOfOrNull { it.height } ?: 0 }
+                            val totalHeight = rowHeights.sum() + dividerPlaceables.values.sumOf { it.height }
+                            layout(totalWidth, totalHeight) {
+                                var y = 0
+                                rowPlaceables.forEachIndexed { rowIdx, rowCells ->
+                                    var x = 0
+                                    rowCells.forEachIndexed { c, p ->
+                                        p.placeRelative(x, y)
+                                        x += colWidths[c]
+                                    }
+                                    y += rowHeights[rowIdx]
+                                    dividerPlaceables[rowIdx]?.let { d ->
+                                        d.placeRelative(0, y)
+                                        y += d.height
+                                    }
+                                }
                             }
                         }
                     }

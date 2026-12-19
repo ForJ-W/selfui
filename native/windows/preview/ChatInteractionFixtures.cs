@@ -185,8 +185,8 @@ internal sealed partial class PreviewScene
                 TrackButtons(surface, "复制", "编辑", "删除");
                 break;
             case "chat-artifact-panel":
-                var content = Text("独立的产物展示，不加载外部资源。");
-                var artifact = new SelfUIChatArtifactPanel { Title = "ChatArtifactPanel", ShowActions = false, Preview = content };
+                var content = Text("独立的产物展示，不加载外部资源。", 14);
+                var artifact = new SelfUIChatArtifactPanel { Title = "ChatArtifactPanel", ShowActions = false, Preview = content, Height = 190 };
                 surface.Child = artifact;
                 break;
             case "chat-session-navigation" or "chat-history-sidebar" or "chat-conversation-sidebar":

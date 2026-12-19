@@ -659,17 +659,19 @@ public struct SelfUICodeBlock: View {
     public var languageLabel: String?
     public var customActionLabel: String?
     public var lightSnippet: Bool
+    public var snippet: Bool
     public var onCopy: ((String) -> Void)?
     @State private var isWrapped: Bool
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(_ code: String, language: String? = nil, filename: String? = nil, customActionLabel: String? = nil, lightSnippet: Bool = false, wrap: Bool = false, onCopy: ((String) -> Void)? = nil) {
+    public init(_ code: String, language: String? = nil, filename: String? = nil, customActionLabel: String? = nil, lightSnippet: Bool = false, wrap: Bool = false, snippet: Bool = false, onCopy: ((String) -> Void)? = nil) {
         self.code = code
         self.languageLabel = language
         self.filename = filename
         self.customActionLabel = customActionLabel
         self.lightSnippet = lightSnippet
+        self.snippet = snippet
         self.onCopy = onCopy
         #if os(iOS)
         _isWrapped = State(initialValue: wrap || lightSnippet)
@@ -709,7 +711,7 @@ public struct SelfUICodeBlock: View {
             }
         }
         let headerTrailing = Group {
-            if lightSnippet {
+            if lightSnippet || snippet {
                 HStack(spacing: 8) {
                     Button { isWrapped.toggle() } label: {
                         SelfUIWrapTextIcon(size: 13, color: isWrapped ? textCol : labelCol)

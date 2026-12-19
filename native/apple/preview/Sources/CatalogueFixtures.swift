@@ -100,8 +100,11 @@ extension FixtureView {
                     .init("更新时间", "刚刚"),
                 ])
             case .statistic:
+                let statColumns = platform == "macOS"
+                    ? Array(repeating: GridItem(.flexible(), spacing: SelfUITokens.Spacing.md, alignment: .top), count: 3)
+                    : [GridItem(.adaptive(minimum: 180), spacing: SelfUITokens.Spacing.md, alignment: .top)]
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 180), spacing: SelfUITokens.Spacing.md, alignment: .top)],
+                    columns: statColumns,
                     spacing: SelfUITokens.Spacing.md
                 ) {
                     SelfUIStatistic(item: .init("活跃成员", "24", detail: "较上周", unit: "人", trend: "+3", trendTone: .success))

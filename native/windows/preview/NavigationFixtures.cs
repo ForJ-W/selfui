@@ -174,9 +174,11 @@ internal sealed partial class PreviewScene
                     };
                     grad.GradientStops.Add(new GradientStop { Color = colors.AccentSoft, Offset = 0 });
                     grad.GradientStops.Add(new GradientStop { Color = colors.Surface, Offset = 1 });
+                    var heading = Text("页面内容已切换", 16);
+                    heading.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
                     var card = new Border
                     {
-                        MaxWidth = 600,
+                        Width = 600,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         MinHeight = 132,
                         Padding = new Thickness(22),
@@ -193,7 +195,7 @@ internal sealed partial class PreviewScene
                             Children =
                             {
                                 new SelfUIBadge { Text = next ? "第 2 次进入" : "第 1 次进入", Tone = SelfUITone.Info },
-                                Text("页面内容已切换", 15),
+                                heading,
                                 Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。"),
                             },
                         },

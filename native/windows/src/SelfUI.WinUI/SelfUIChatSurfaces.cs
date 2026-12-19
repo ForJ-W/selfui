@@ -398,9 +398,14 @@ public sealed class SelfUIChatArtifactPanel : SelfUIBaseControl
     public event EventHandler? DownloadRequested;
     protected override void Build()
     {
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Top };
+        if (!string.IsNullOrWhiteSpace(Title)) panel.Children.Add(MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong));
         if (!string.IsNullOrWhiteSpace(Meta)) panel.Children.Add(MakeText(Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        if (Preview is not null) panel.Children.Add(Preview);
+        if (Preview is not null)
+        {
+            if (Preview.Parent is Panel oldParent) oldParent.Children.Remove(Preview);
+            panel.Children.Add(Preview);
+        }
         if (ShowActions)
         {
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
@@ -414,7 +419,10 @@ public sealed class SelfUIChatArtifactPanel : SelfUIBaseControl
             actions.Children.Add(download);
             panel.Children.Add(actions);
         }
-        Root.Children.Add(new SelfUICard { Title = Title, Body = panel });
+        var card = MakePanel(panel, Theme.Colors.SurfaceBrush, new Thickness(SelfUITokens.SpaceMd), SelfUITokens.RadiusCard);
+        if (!double.IsNaN(Height)) card.Height = Height;
+        if (MinHeight > 0) card.MinHeight = MinHeight;
+        Root.Children.Add(card);
     }
 }
 

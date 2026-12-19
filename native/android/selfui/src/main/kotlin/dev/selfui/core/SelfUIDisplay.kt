@@ -1171,6 +1171,7 @@ public fun SelfUICodeBlock(
     filename: String? = null,
     customActionLabel: String? = null,
     lightSnippet: Boolean = false,
+    snippet: Boolean = false,
     onCopy: ((String) -> Unit)? = null,
 ): Unit {
     val copy = rememberCopyAction(code, onCopy)
@@ -1237,7 +1238,7 @@ public fun SelfUICodeBlock(
                         SelfUIIcon(kind = SelfUIIconKind.Download, size = 13.dp, tint = codeMuted)
                     }
                 }
-            } else if (lightSnippet) {
+            } else if (lightSnippet || snippet) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
                         SelfUIIcon(kind = SelfUIIconKind.TextWrap, size = 13.dp, tint = codeMuted)

@@ -199,17 +199,11 @@ struct AdditionalChatFixture: View {
             SelfUIChatAttachments(files: remaining, isRemovable: true,
                 onRemove: { missingFiles.insert($0.id) })
         case .chatAttachmentPreview:
-            VStack(alignment: .leading, spacing: 12) {
-                NativeFixtureButton("打开图片预览", "image:reset", fullWidth: true) {
-                    removed.toggle()
-                }
+            NativeFixtureButton("打开图片预览", "image:reset", fullWidth: true) {
+                removed.toggle()
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
-            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
-            .overlay {
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
-                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            if removed, let first = files.first {
+                SelfUIChatAttachmentPreview(file: first, onRemove: { removed = false })
             }
         case .chatVoiceSession:
             SelfUIChatVoiceSession(state: voice, onToggle: { toggleVoice() }, onPause: { pauseVoice() },
@@ -331,6 +325,7 @@ struct AdditionalChatFixture: View {
             SelfUIChatArtifactPanel(title: "ChatArtifactPanel") {
                 Text("独立的产物展示，不加载外部资源。")
             }
+            .frame(height: 190)
         case .chatSessionNavigation:
             SelfUIChatSessionNavigation(sessions: [
                 .init(id: "1", title: "ChatSessionNavigation 1", isActive: selected == "1"),

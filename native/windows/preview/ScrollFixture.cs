@@ -32,14 +32,15 @@ internal sealed partial class PreviewScene
                 Child = row,
             });
         }
-        scrollArea = new SelfUIScrollArea { Child = rows, Height = 180 };
+        scrollArea = new SelfUIScrollArea { Child = rows, Height = 168 };
         panel.Children.Add(new Border
         {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Width = 460,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Background = SelfUITheme.Current.Colors.SurfaceBrush,
             BorderBrush = SelfUITheme.Current.Colors.LineBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(10),
             Child = scrollArea,
         });
