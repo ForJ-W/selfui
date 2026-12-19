@@ -427,7 +427,7 @@ public struct SelfUIChatHeaderActions: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 ForEach(menuItems) { item in
                                     Button {
-                                        item.action()
+                                        item.action?()
                                         menuOpen = false
                                     } label: {
                                         Text(item.label)
@@ -450,7 +450,7 @@ public struct SelfUIChatHeaderActions: View {
                 } else {
                     Menu {
                         ForEach(menuItems) { item in
-                            Button(item.label, action: item.action)
+                            Button(item.label) { item.action?() }
                         }
                     } label: {
                         SelfUIIcon(kind: .ellipsis, label: "", color: theme.colors.muted, size: 15)
@@ -461,7 +461,7 @@ public struct SelfUIChatHeaderActions: View {
             }
             if onFind == nil && onReview == nil && menuItems.isEmpty {
                 ForEach(items) { item in
-                    Button(item.label, action: item.action)
+                    Button(item.label) { item.action?() }
                         .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
                         .disabled(item.isDisabled)
                 }
@@ -2222,7 +2222,7 @@ public struct SelfUIChatComposerAttachmentsMenu: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(menuItems) { item in
                             Button {
-                                item.action()
+                                item.action?()
                                 isOpen = false
                             } label: {
                                 Text(item.label)
@@ -2320,7 +2320,7 @@ public struct SelfUIChatComposerMenu: View {
                         VStack(alignment: .leading, spacing: 2) {
                             ForEach(resolvedItems) { item in
                                 Button {
-                                    item.action()
+                                    item.action?()
                                     isOpen = false
                                 } label: {
                                     Text(item.label)
@@ -2343,7 +2343,7 @@ public struct SelfUIChatComposerMenu: View {
             } else {
                 Menu {
                     ForEach(resolvedItems) { item in
-                        Button(item.label, action: item.action)
+                        Button(item.label) { item.action?() }
                     }
                 } label: {
                     HStack(spacing: 6) {
@@ -2361,7 +2361,7 @@ public struct SelfUIChatComposerMenu: View {
         } else {
             Menu {
                 ForEach(resolvedItems) { item in
-                    Button(item.label, action: item.action)
+                    Button(item.label) { item.action?() }
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
