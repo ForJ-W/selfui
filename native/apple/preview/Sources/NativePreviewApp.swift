@@ -278,7 +278,11 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
         window.setFrameOrigin(NSPoint(x: -5000, y: -5000))
         window.orderBack(nil)
 
-        for target in targets {
+        for (index, target) in targets.enumerated() {
+            if index == 0 || index % 20 == 0 || index == targets.count - 1 {
+                fputs("macos \(index + 1)/\(targets.count) \(target.rawValue)\n", stderr)
+                fflush(stderr)
+            }
             let baseSize = PreviewCapture.size(for: target)
             let states = SnapshotStates.states(for: target.rawValue)
             let multiState = states.count > 1

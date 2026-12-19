@@ -97,43 +97,52 @@ public struct SelfUIAuthLayout<Content: View>: View {
 
     public var body: some View {
         GeometryReader { proxy in
+            let size = proxy.size
+            let accent = theme.colors.accent
+            let step: CGFloat = 48
+            let w1 = min(size.width * 0.44, 560)
+            let h1 = min(size.width * 0.32, 320)
+            let w3 = min(size.width * 0.24, 300)
+            let shapes: [(CGRect, Double)] = [
+                (CGRect(x: size.width / 2 - 150 - w1, y: size.height * 0.12, width: w1, height: h1), -12),
+                (CGRect(x: size.width / 2 + 170, y: size.height - size.height * 0.10 - h1, width: w1, height: h1), 14),
+                (CGRect(x: size.width / 2 + 230, y: size.height - size.height * 0.16 - h1, width: w3, height: h1), 28),
+            ]
             ZStack {
-                Canvas { context, size in
-                    let step: CGFloat = 48
-                    let accent = theme.colors.accent
-                    var path = Path()
-                    var x = step
-                    while x < size.width {
-                        path.move(to: CGPoint(x: x, y: 0))
-                        path.addLine(to: CGPoint(x: x, y: size.height))
-                        x += step
-                    }
-                    var y = step
-                    while y < size.height {
-                        path.move(to: CGPoint(x: 0, y: y))
-                        path.addLine(to: CGPoint(x: size.width, y: y))
-                        y += step
-                    }
-                    context.stroke(path, with: .color(accent.opacity(0.05)), lineWidth: 1)
-                    let w1 = min(size.width * 0.44, 560)
-                    let h1 = min(size.width * 0.32, 320)
-                    let w3 = min(size.width * 0.24, 300)
-                    let shapes: [(CGRect, Double)] = [
-                        (CGRect(x: size.width / 2 - 150 - w1, y: size.height * 0.12, width: w1, height: h1), -12),
-                        (CGRect(x: size.width / 2 + 170, y: size.height - size.height * 0.10 - h1, width: w1, height: h1), 14),
-                        (CGRect(x: size.width / 2 + 230, y: size.height - size.height * 0.16 - h1, width: w3, height: h1), 28),
-                    ]
-                    for (rect, deg) in shapes {
-                        context.drawLayer { layer in
-                            layer.translateBy(x: rect.midX, y: rect.midY)
-                            layer.rotate(by: .degrees(deg))
-                            let centered = CGRect(x: -rect.width / 2, y: -rect.height / 2, width: rect.width, height: rect.height)
-                            let shape = Path(roundedRect: centered, cornerRadius: 24)
-                            layer.fill(shape, with: .color(accent.opacity(0.03)))
-                            layer.stroke(shape, with: .color(accent.opacity(0.18)), lineWidth: 1)
+                ZStack(alignment: .topLeading) {
+                    Path { path in
+                        var x = step
+                        while x < size.width {
+                            path.move(to: CGPoint(x: x, y: 0))
+                            path.addLine(to: CGPoint(x: x, y: size.height))
+                            x += step
+                        }
+                        var y = step
+                        while y < size.height {
+                            path.move(to: CGPoint(x: 0, y: y))
+                            path.addLine(to: CGPoint(x: size.width, y: y))
+                            y += step
                         }
                     }
+                    .stroke(accent.opacity(0.05), lineWidth: 1)
+
+                    ForEach(0..<shapes.count, id: \.self) { idx in
+                        let (rect, deg) = shapes[idx]
+                        RoundedRectangle(cornerRadius: 24)
+                            .fill(accent.opacity(0.03))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 24)
+                                    .stroke(accent.opacity(0.18), lineWidth: 1)
+                            )
+                            .frame(width: max(0, rect.width), height: max(0, rect.height))
+                            .rotationEffect(.degrees(deg))
+                            .position(x: rect.midX, y: rect.midY)
+                    }
                 }
+                .frame(width: size.width, height: size.height)
+                .clipped()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
