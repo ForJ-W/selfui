@@ -26,9 +26,9 @@ internal sealed partial class PreviewScene
         var code = new SelfUICodeBlock
         {
             Filename = "src/Example.tsx",
-            LanguageLabel = "TSX",
+            LanguageLabel = "tsx",
             CustomActionLabel = "在编辑器中打开",
-            Code = "export function Example() {\n  return <Button variant=\"primary\">保存</Button>;\n}",
+            Code = "export const message = \"完整原文不会被换行或下载改变\";",
         };
         panel.Children.Add(code);
         NativeClick(() => Descendant<ButtonBase>(code));

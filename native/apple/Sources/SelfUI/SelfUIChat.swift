@@ -177,22 +177,37 @@ private struct SelfUIChatPageBody<Content: View>: View {
                             withAnimation(.easeInOut(duration: 0.2)) { isDrawerOpen.toggle() }
                         } : nil
                     )
-                    ScrollView {
-                        content
+                    ScrollViewReader { scrollProxy in
+                        let baseScroll = ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                content
+                                Color.clear.frame(height: 1).id("chat-bottom")
+                            }
                             .frame(maxWidth: 780, alignment: .leading)
                             .padding(isCompact ? SelfUITokens.Spacing.lg : SelfUITokens.Spacing.xl)
                             .frame(maxWidth: .infinity)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                        .onAppear {
+                            scrollProxy.scrollTo("chat-bottom", anchor: .bottom)
+                        }
+                        if #available(iOS 17.0, macOS 14.0, *) {
+                            baseScroll.defaultScrollAnchor(.bottom)
+                        } else {
+                            baseScroll
+                        }
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     if let composer {
                         composer
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: 780)
                             .padding(.horizontal, isCompact ? SelfUITokens.Spacing.md : SelfUITokens.Spacing.lg)
                             .padding(.top, SelfUITokens.Spacing.xs)
-                            .padding(.bottom, SelfUITokens.Spacing.md)
+                            .padding(.bottom, isCompact ? SelfUITokens.Spacing.lg : SelfUITokens.Spacing.md)
                             .frame(maxWidth: .infinity)
                     }
                 }
+                .frame(maxWidth: .infinity, maxHeight: proxy.size.height)
             }
             .overlay(alignment: .leading) {
                 if isCompact && isDrawerOpen, let sidebar {
@@ -287,15 +302,35 @@ public struct SelfUIChatWorkspace<Content: View>: View {
     public var title: String
     public var activity: AnyView?
     public var content: Content
-    @State private var showsActivity: Bool
+    private var externalOpen: Binding<Bool>?
+    @State private var localShowsActivity: Bool
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(title: String, activity: AnyView? = nil, initiallyOpen: Bool = false, @ViewBuilder content: () -> Content) {
+    public init(
+        title: String,
+        activity: AnyView? = nil,
+        initiallyOpen: Bool = false,
+        isOpen: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.activity = activity
+        self.externalOpen = isOpen
         self.content = content()
-        _showsActivity = State(initialValue: initiallyOpen)
+        _localShowsActivity = State(initialValue: initiallyOpen)
+    }
+
+    private var showsActivity: Bool {
+        externalOpen?.wrappedValue ?? localShowsActivity
+    }
+
+    private func toggleActivity() {
+        if let externalOpen {
+            externalOpen.wrappedValue.toggle()
+        } else {
+            localShowsActivity.toggle()
+        }
     }
 
     public var body: some View {
@@ -303,16 +338,18 @@ public struct SelfUIChatWorkspace<Content: View>: View {
             let isCompact = proxy.size.width < 640
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
-                    HStack {
-                        Text(title)
-                            .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
-                            .lineLimit(1)
-                        Spacer()
-                        if activity != nil {
-                            SelfUIChatActivityViewButton(isOpen: showsActivity) { showsActivity.toggle() }
+                    if !title.isEmpty {
+                        HStack {
+                            Text(title)
+                                .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                                .lineLimit(1)
+                            Spacer()
+                            if activity != nil {
+                                SelfUIChatActivityViewButton(isOpen: showsActivity) { toggleActivity() }
+                            }
                         }
+                        .padding(SelfUITokens.Spacing.md)
                     }
-                    .padding(SelfUITokens.Spacing.md)
                     if isCompact && showsActivity, let activity {
                         ScrollView { activity.padding(SelfUITokens.Spacing.md) }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -334,13 +371,102 @@ public struct SelfUIChatWorkspace<Content: View>: View {
 /// Host-provided native chat header actions.
 public struct SelfUIChatHeaderActions: View {
     public var items: [SelfUIActionItem]
+    public var onFind: (() -> Void)?
+    public var findOpen: Bool
+    public var onReview: (() -> Void)?
+    public var reviewOpen: Bool
+    public var menuItems: [SelfUIActionItem]
+    @Environment(\.selfUITheme) private var theme
+    @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @State private var menuOpen = false
 
-    public init(items: [SelfUIActionItem]) {
+    public init(
+        items: [SelfUIActionItem] = [],
+        onFind: (() -> Void)? = nil,
+        findOpen: Bool = false,
+        onReview: (() -> Void)? = nil,
+        reviewOpen: Bool = false,
+        menuItems: [SelfUIActionItem] = []
+    ) {
         self.items = items
+        self.onFind = onFind
+        self.findOpen = findOpen
+        self.onReview = onReview
+        self.reviewOpen = reviewOpen
+        self.menuItems = menuItems
     }
 
     public var body: some View {
-        SelfUIToolbar(items: items)
+        HStack(spacing: 2) {
+            if let onFind {
+                Button(action: onFind) {
+                    SelfUIIcon(kind: .search, label: "", color: findOpen ? theme.colors.ink : theme.colors.muted, size: 15)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: findOpen ? .secondary : .ghost, compact: true, theme: theme))
+                .accessibilityLabel("查找")
+                .selfUIPreviewAction("header:find") { onFind() }
+            }
+            if let onReview {
+                Button(action: onReview) {
+                    SelfUIIcon(kind: .fileDiff, label: "", color: reviewOpen ? theme.colors.ink : theme.colors.muted, size: 15)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: reviewOpen ? .secondary : .ghost, compact: true, theme: theme))
+                .accessibilityLabel("文件变更")
+                .selfUIPreviewAction("header:review") { onReview() }
+            }
+            if !menuItems.isEmpty {
+                if confinesPreview {
+                    Button { menuOpen.toggle() } label: {
+                        SelfUIIcon(kind: .ellipsis, label: "", color: theme.colors.muted, size: 15)
+                    }
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                    .accessibilityLabel("更多操作")
+                    .selfUIPreviewAction("header:more") { menuOpen.toggle() }
+                    .overlay(alignment: .topTrailing) {
+                        if menuOpen {
+                            VStack(alignment: .leading, spacing: 2) {
+                                ForEach(menuItems) { item in
+                                    Button {
+                                        item.action()
+                                        menuOpen = false
+                                    } label: {
+                                        Text(item.label)
+                                            .font(.system(size: SelfUITokens.Typography.small))
+                                            .foregroundStyle(theme.colors.ink)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .padding(.horizontal, 10)
+                                            .padding(.vertical, 6)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(4)
+                            .frame(minWidth: 120)
+                            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                            .overlay { RoundedRectangle(cornerRadius: SelfUITokens.Radius.control).stroke(theme.colors.line, lineWidth: 1) }
+                            .offset(y: 34)
+                        }
+                    }
+                } else {
+                    Menu {
+                        ForEach(menuItems) { item in
+                            Button(item.label, action: item.action)
+                        }
+                    } label: {
+                        SelfUIIcon(kind: .ellipsis, label: "", color: theme.colors.muted, size: 15)
+                            .padding(6)
+                    }
+                    .accessibilityLabel("更多操作")
+                }
+            }
+            if onFind == nil && onReview == nil && menuItems.isEmpty {
+                ForEach(items) { item in
+                    Button(item.label, action: item.action)
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                        .disabled(item.isDisabled)
+                }
+            }
+        }
     }
 }
 
@@ -349,37 +475,46 @@ public struct SelfUIChatUserMessage: View {
     public var message: String
     public var author: String?
     public var timestamp: String?
+    public var attachments: [SelfUIChatAttachment]
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(message: String, author: String? = nil, timestamp: String? = nil) {
+    public init(message: String, author: String? = nil, timestamp: String? = nil, attachments: [SelfUIChatAttachment] = []) {
         self.message = message
         self.author = author
         self.timestamp = timestamp
+        self.attachments = attachments
     }
 
     public var body: some View {
         VStack(alignment: .trailing, spacing: SelfUITokens.Spacing.xs) {
-            HStack(spacing: SelfUITokens.Spacing.xs) {
-                if let author {
-                    Text(author)
-                        .font(.system(size: SelfUITokens.Typography.small))
-                        .foregroundStyle(theme.colors.muted)
-                }
-                if let timestamp {
-                    Text(timestamp)
-                        .font(.system(size: SelfUITokens.Typography.small))
-                        .foregroundStyle(theme.colors.muted)
+            if author != nil || timestamp != nil {
+                HStack(spacing: SelfUITokens.Spacing.xs) {
+                    if let author {
+                        Text(author)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                    if let timestamp {
+                        Text(timestamp)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                    }
                 }
             }
-            Text(message)
-                .font(.system(size: SelfUITokens.Typography.body))
-                .foregroundStyle(theme.colors.ink)
-                .textSelection(.enabled)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(theme.colors.bubble, in: RoundedRectangle(cornerRadius: 18))
-                .frame(maxWidth: 680, alignment: .trailing)
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                Text(message)
+                    .font(.system(size: SelfUITokens.Typography.body))
+                    .foregroundStyle(theme.colors.ink)
+                    .textSelection(.enabled)
+                if !attachments.isEmpty {
+                    SelfUIChatAttachments(files: attachments)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(theme.colors.bubble, in: RoundedRectangle(cornerRadius: 18))
+            .frame(maxWidth: 680, alignment: .trailing)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -410,12 +545,6 @@ public struct SelfUIChatReplyActions: View {
 
     public var body: some View {
         HStack(spacing: 2) {
-            if let timestamp {
-                Text(timestamp)
-                    .font(.system(size: SelfUITokens.Typography.small))
-                    .foregroundStyle(theme.colors.muted)
-                    .padding(.trailing, 4)
-            }
             if let onCopy {
                 Button(action: onCopy) {
                     SelfUIIcon(kind: .copy, label: "", color: theme.colors.muted, size: 14)
@@ -423,14 +552,6 @@ public struct SelfUIChatReplyActions: View {
                 .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
                 .accessibilityLabel("复制")
                 .selfUIPreviewAction("reply:copy") { onCopy() }
-            }
-            if let onRetry {
-                Button(action: onRetry) {
-                    SelfUIIcon(kind: .rotateCw, label: "", color: theme.colors.muted, size: 14)
-                }
-                .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
-                .accessibilityLabel("重试")
-                .selfUIPreviewAction("reply:retry") { onRetry() }
             }
             if let onFeedback {
                 Button { onFeedback("up") } label: {
@@ -445,6 +566,20 @@ public struct SelfUIChatReplyActions: View {
                 .buttonStyle(SelfUISurfaceButtonStyle(variant: feedback == "down" ? .secondary : .ghost, compact: true, theme: theme))
                 .accessibilityLabel(feedback == "down" ? "已踩" : "踩")
                 .selfUIPreviewAction("reply:down") { onFeedback("down") }
+            }
+            if let onRetry {
+                Button(action: onRetry) {
+                    SelfUIIcon(kind: .rotateCcw, label: "", color: theme.colors.muted, size: 14)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                .accessibilityLabel("重试")
+                .selfUIPreviewAction("reply:retry") { onRetry() }
+            }
+            if let timestamp {
+                Text(timestamp)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.muted)
+                    .padding(.leading, 4)
             }
         }
         .frame(minHeight: 32)
@@ -506,7 +641,7 @@ public struct SelfUIChatMessage: View {
     public var body: some View {
         switch message.role {
         case .user:
-            SelfUIChatUserMessage(message: message.content, author: message.author, timestamp: message.timestamp)
+            SelfUIChatUserMessage(message: message.content, author: message.author, timestamp: message.timestamp, attachments: message.attachments)
         case .system:
             SelfUIChatRunNotice(message: message.content, status: message.status)
         case .assistant:
@@ -587,7 +722,7 @@ public struct SelfUIChatFollowUps: View {
     public var title: String?
     @Environment(\.selfUITheme) private var theme
 
-    public init(items: [SelfUIChatFollowUp], title: String? = nil) {
+    public init(items: [SelfUIChatFollowUp], title: String? = "继续追问") {
         self.items = items
         self.title = title
     }
@@ -919,17 +1054,28 @@ public struct SelfUIChatComposerSelect: View {
     public var label: String?
     public var options: [SelfUIChatChoice]
     @Binding public var selection: String?
+    public var icon: SelfUIIconKind?
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
-    public init(label: String? = nil, options: [SelfUIChatChoice], selection: Binding<String?>) {
+    public init(label: String? = nil, options: [SelfUIChatChoice], selection: Binding<String?>, icon: SelfUIIconKind? = nil) {
         self.label = label
         self.options = options
         _selection = selection
+        self.icon = icon
     }
 
     public var body: some View {
+        let placeholder = options.first?.label ?? "请选择"
         if confinesPreview {
-            SelfUIConfinedSelect(label: label ?? "选项", options: options.map { .init($0.id, label: $0.label) }, selection: $selection, compact: true)
+            SelfUIConfinedSelect(
+                label: label ?? "选项",
+                options: options.map { .init($0.id, label: $0.label) },
+                selection: $selection,
+                placeholder: placeholder,
+                compact: true,
+                icon: icon
+            )
         } else {
             Picker(label ?? "选项", selection: $selection) {
                 ForEach(options) { option in
@@ -1366,13 +1512,13 @@ public struct SelfUIChatFileDiff: View {
 /// Native summary of changed files.
 public struct SelfUIChatChangeSummary: View {
     public var changes: [SelfUIChatFileChange]
-    public var title: String
+    public var title: String?
     public var actionLabel: String?
     public var onAction: (() -> Void)?
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(changes: [SelfUIChatFileChange], title: String = "文件变更", actionLabel: String? = "查看更改", onAction: (() -> Void)? = nil) {
+    public init(changes: [SelfUIChatFileChange], title: String? = nil, actionLabel: String? = "查看更改", onAction: (() -> Void)? = nil) {
         self.changes = changes
         self.title = title
         self.actionLabel = actionLabel
@@ -1380,9 +1526,59 @@ public struct SelfUIChatChangeSummary: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+        let resolvedTitle = title ?? "\(changes.count) 个文件已更改"
+        let rows = VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            ForEach(changes) { change in
+                let parts = change.path.split(separator: "/")
+                let baseName = parts.last.map(String.init) ?? change.path
+                let dirName = parts.dropLast().joined(separator: "/")
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    SelfUIIcon(kind: .fileText, label: "", color: theme.colors.muted, size: 14)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) {
+                            Text(baseName)
+                                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                .foregroundStyle(theme.colors.ink)
+                                .fixedSize(horizontal: true, vertical: false)
+                            if !dirName.isEmpty {
+                                Text(dirName)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(baseName)
+                                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                .foregroundStyle(theme.colors.ink)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            if !dirName.isEmpty {
+                                Text(dirName)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                                    .lineLimit(1)
+                                    .truncationMode(.head)
+                            }
+                        }
+                    }
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    HStack(spacing: 6) {
+                        Text("+\(change.additions)")
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(theme.colors.success)
+                        Text("-\(change.deletions)")
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(theme.colors.danger)
+                    }
+                    .fixedSize()
+                }
+                .frame(minHeight: 28)
+            }
+        }
+        return VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
             HStack {
-                Text(title)
+                Text(resolvedTitle)
                     .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
                     .foregroundStyle(theme.colors.ink)
                 Spacer()
@@ -1395,56 +1591,13 @@ public struct SelfUIChatChangeSummary: View {
                 Text("没有文件变更")
                     .font(.system(size: SelfUITokens.Typography.small))
                     .foregroundStyle(theme.colors.muted)
-            } else {
-                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-                    ForEach(changes) { change in
-                        let parts = change.path.split(separator: "/")
-                        let baseName = parts.last.map(String.init) ?? change.path
-                        let dirName = parts.dropLast().joined(separator: "/")
-                        HStack(spacing: SelfUITokens.Spacing.sm) {
-                            SelfUIIcon(kind: .fileCode, label: "", color: theme.colors.muted, size: 14)
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 6) {
-                                    Text(baseName)
-                                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                                        .foregroundStyle(theme.colors.ink)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                    if !dirName.isEmpty {
-                                        Text(dirName)
-                                            .font(.system(size: SelfUITokens.Typography.small))
-                                            .foregroundStyle(theme.colors.muted)
-                                            .fixedSize(horizontal: true, vertical: false)
-                                    }
-                                }
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(baseName)
-                                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                                        .foregroundStyle(theme.colors.ink)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                    if !dirName.isEmpty {
-                                        Text(dirName)
-                                            .font(.system(size: SelfUITokens.Typography.small))
-                                            .foregroundStyle(theme.colors.muted)
-                                            .lineLimit(1)
-                                            .truncationMode(.head)
-                                    }
-                                }
-                            }
-                            Spacer(minLength: SelfUITokens.Spacing.sm)
-                            HStack(spacing: 6) {
-                                Text("+\(change.additions)")
-                                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                                    .foregroundStyle(theme.colors.success)
-                                Text("-\(change.deletions)")
-                                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                                    .foregroundStyle(theme.colors.danger)
-                            }
-                            .fixedSize()
-                        }
-                        .frame(minHeight: 28)
-                    }
+            } else if changes.count > 6 {
+                ScrollView {
+                    rows
                 }
+                .frame(maxHeight: 256)
+            } else {
+                rows
             }
         }
         .padding(SelfUITokens.Spacing.md)
@@ -1630,41 +1783,91 @@ public struct SelfUIChatAttachments: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            ForEach(files) { file in
-                HStack(spacing: SelfUITokens.Spacing.sm) {
-                    if let image = file.image {
-                        image.resizable().scaledToFill().frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 6))
-                    } else {
-                        Image(systemName: "doc")
-                    }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(file.name)
-                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                            .foregroundStyle(theme.colors.ink)
-                            .lineLimit(1)
-                        Text("\(max(1, file.sizeBytes / 1024)) KB")
-                            .font(.system(size: SelfUITokens.Typography.small))
-                            .foregroundStyle(theme.colors.muted)
-                    }
-                    Spacer(minLength: SelfUITokens.Spacing.sm)
-                    if let onOpen {
-                        Button("打开") { onOpen(file) }
-                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
-                            .selfUIPreviewAction("attachment:open:\(file.id)") { onOpen(file) }
-                    }
-                    if isRemovable, let onRemove {
-                        Button {
-                            onRemove(file)
-                        } label: {
-                            SelfUIIcon(kind: .x, label: "", color: theme.colors.muted, size: 13)
+        let hasVisualOnly = !files.isEmpty && files.allSatisfy { $0.image != nil || $0.sampleCover != nil }
+        if hasVisualOnly {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(files) { file in
+                        ZStack(alignment: .topTrailing) {
+                            Group {
+                                if let cover = file.sampleCover {
+                                    SelfUISampleCover(kind: cover)
+                                } else if let image = file.image {
+                                    image.resizable().scaledToFill()
+                                }
+                            }
+                            .frame(width: 64, height: 64)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                            }
+                            .onTapGesture { onOpen?(file) }
+                            if isRemovable, let onRemove {
+                                Button {
+                                    onRemove(file)
+                                } label: {
+                                    SelfUIIcon(kind: .x, label: "", color: theme.colors.ink, size: 10)
+                                        .frame(width: 18, height: 18)
+                                        .background(theme.colors.surface, in: Circle())
+                                        .overlay { Circle().stroke(theme.colors.line, lineWidth: 1) }
+                                }
+                                .buttonStyle(.plain)
+                                .offset(x: 4, y: -4)
+                                .accessibilityLabel("移除 \(file.name)")
+                                .selfUIPreviewAction("attachment:remove:\(file.id)") { onRemove(file) }
+                            }
                         }
-                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
-                        .accessibilityLabel("移除 \(file.name)")
-                        .selfUIPreviewAction("attachment:remove:\(file.id)") { onRemove(file) }
+                        .padding(.top, isRemovable ? 4 : 0)
+                        .padding(.trailing, isRemovable ? 4 : 0)
                     }
                 }
-                .frame(minHeight: SelfUITokens.Size.touchTarget)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                ForEach(files) { file in
+                    HStack(spacing: SelfUITokens.Spacing.sm) {
+                        if let cover = file.sampleCover {
+                            SelfUISampleCover(kind: cover).frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 6))
+                        } else if let image = file.image {
+                            image.resizable().scaledToFill().frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 6))
+                        } else {
+                            SelfUIIcon(kind: .fileText, label: "", color: theme.colors.muted, size: 15)
+                        }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(file.name)
+                                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                .foregroundStyle(theme.colors.ink)
+                                .lineLimit(1)
+                            if let detail = file.detail, !detail.isEmpty {
+                                Text(detail)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                            } else if file.sizeBytes > 0 {
+                                Text("\(max(1, file.sizeBytes / 1024)) KB")
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                            }
+                        }
+                        Spacer(minLength: SelfUITokens.Spacing.sm)
+                        if let onOpen {
+                            Button("打开") { onOpen(file) }
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                                .selfUIPreviewAction("attachment:open:\(file.id)") { onOpen(file) }
+                        }
+                        if isRemovable, let onRemove {
+                            Button {
+                                onRemove(file)
+                            } label: {
+                                SelfUIIcon(kind: .x, label: "", color: theme.colors.muted, size: 13)
+                            }
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                            .accessibilityLabel("移除 \(file.name)")
+                            .selfUIPreviewAction("attachment:remove:\(file.id)") { onRemove(file) }
+                        }
+                    }
+                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+                }
             }
         }
     }
@@ -1732,33 +1935,37 @@ public struct SelfUIChatVoiceWaveform: View {
 /// Primary native voice recording action.
 public struct SelfUIChatVoiceButton: View {
     public var state: SelfUIChatVoiceState
+    public var isStarting: Bool
     public var onToggle: () -> Void
     @Environment(\.selfUITheme) private var theme
 
-    public init(state: SelfUIChatVoiceState = SelfUIChatVoiceState(), onToggle: @escaping () -> Void) {
+    public init(state: SelfUIChatVoiceState = SelfUIChatVoiceState(), isStarting: Bool = false, onToggle: @escaping () -> Void) {
         self.state = state
+        self.isStarting = isStarting
         self.onToggle = onToggle
     }
 
     private var label: String {
         if !state.isAvailable { return "语音不可用" }
-        if state.isRecording { return state.isPaused ? "继续通话" : "结束通话" }
-        return "语音通话"
+        if isStarting { return "取消" }
+        if state.isRecording { return "结束" }
+        return "语音"
     }
 
     public var body: some View {
         Button(action: onToggle) {
-            HStack(spacing: SelfUITokens.Spacing.xs) {
-                SelfUIIcon(
-                    kind: state.isRecording ? .square : .audioLines,
-                    label: "",
-                    color: state.isRecording ? theme.colors.danger : theme.colors.ink,
-                    size: 14
-                )
+            HStack(spacing: 6) {
+                if state.isRecording {
+                    SelfUIIcon(kind: .square, label: "", color: theme.colors.onAccent, size: 12)
+                } else if isStarting {
+                    SelfUIIcon(kind: .x, label: "", color: theme.colors.ink, size: 14)
+                } else {
+                    SelfUIChatVoiceStartIcon(size: 14, color: theme.colors.ink)
+                }
                 Text(label)
             }
         }
-        .buttonStyle(SelfUISurfaceButtonStyle(variant: state.isRecording ? .danger : .secondary, theme: theme))
+        .buttonStyle(SelfUISurfaceButtonStyle(variant: state.isRecording ? .primary : .ghost, compact: true, theme: theme))
         .disabled(!state.isAvailable)
         .selfUIPreviewAction("voice:toggle", enabled: state.isAvailable) { onToggle() }
     }
@@ -1767,6 +1974,7 @@ public struct SelfUIChatVoiceButton: View {
 /// Native voice session controls and elapsed time.
 public struct SelfUIChatVoiceControls: View {
     public var state: SelfUIChatVoiceState
+    public var speakersMuted: Bool
     public var onPause: (() -> Void)?
     public var onStop: (() -> Void)?
     public var onCancel: (() -> Void)?
@@ -1774,11 +1982,13 @@ public struct SelfUIChatVoiceControls: View {
 
     public init(
         state: SelfUIChatVoiceState,
+        speakersMuted: Bool = false,
         onPause: (() -> Void)? = nil,
         onStop: (() -> Void)? = nil,
         onCancel: (() -> Void)? = nil
     ) {
         self.state = state
+        self.speakersMuted = speakersMuted
         self.onPause = onPause
         self.onStop = onStop
         self.onCancel = onCancel
@@ -1794,15 +2004,22 @@ public struct SelfUIChatVoiceControls: View {
             if state.isRecording {
                 if let onPause {
                     Button(action: onPause) {
-                        SelfUIIcon(kind: state.isPaused ? .volumeX : .mic, label: state.isPaused ? "取消静音" : "静音", color: theme.colors.ink, size: 14)
+                        if state.isPaused {
+                            Image(systemName: "mic.slash")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(theme.colors.ink)
+                                .accessibilityLabel("取消静音")
+                        } else {
+                            SelfUIIcon(kind: .mic, label: "静音", color: theme.colors.ink, size: 14)
+                        }
                     }
-                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
                     .selfUIPreviewAction("voice:pause", enabled: state.isRecording) { onPause() }
                 }
                 Button(action: { onCancel?() }) {
-                    SelfUIIcon(kind: .volume2, label: "扬声器", color: theme.colors.ink, size: 14)
+                    SelfUIIcon(kind: speakersMuted ? .volumeX : .volume2, label: speakersMuted ? "打开扬声器" : "扬声器", color: theme.colors.ink, size: 14)
                 }
-                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
                 Text(durationLabel)
                     .font(.system(size: SelfUITokens.Typography.ui, weight: .medium).monospacedDigit())
                     .foregroundStyle(theme.colors.muted)
@@ -1938,12 +2155,14 @@ public struct SelfUIChatVoiceSession: View {
 public struct SelfUIChatComposerDictationButton: View {
     public var isRecording: Bool
     public var isAvailable: Bool
+    public var showLabel: Bool
     public var onToggle: () -> Void
     @Environment(\.selfUITheme) private var theme
 
-    public init(isRecording: Bool = false, isAvailable: Bool = true, onToggle: @escaping () -> Void) {
+    public init(isRecording: Bool = false, isAvailable: Bool = true, showLabel: Bool = false, onToggle: @escaping () -> Void) {
         self.isRecording = isRecording
         self.isAvailable = isAvailable
+        self.showLabel = showLabel
         self.onToggle = onToggle
     }
 
@@ -1951,11 +2170,16 @@ public struct SelfUIChatComposerDictationButton: View {
         Button {
             onToggle()
         } label: {
-            Image(systemName: isRecording ? "stop.circle.fill" : "mic")
+            HStack(spacing: 6) {
+                SelfUIIcon(kind: isRecording ? .audioLines : .mic, label: "", color: isRecording ? theme.colors.onAccent : theme.colors.ink, size: 14)
+                if showLabel {
+                    Text(isRecording ? "停止听写" : "听写")
+                }
+            }
         }
-        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+        .buttonStyle(SelfUISurfaceButtonStyle(variant: isRecording ? .primary : .ghost, compact: true, theme: theme))
         .disabled(!isAvailable)
-        .accessibilityLabel(isRecording ? "停止听写" : "语音输入")
+        .accessibilityLabel(isRecording ? "停止听写" : "听写")
         .selfUIPreviewAction("dictation:toggle", enabled: isAvailable) { onToggle() }
     }
 }
@@ -1965,7 +2189,9 @@ public struct SelfUIChatComposerAttachmentsMenu: View {
     public var onFiles: (() -> Void)?
     public var onPhotos: (() -> Void)?
     public var onCamera: (() -> Void)?
+    @State private var isOpen = false
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
     public init(onFiles: (() -> Void)? = nil, onPhotos: (() -> Void)? = nil, onCamera: (() -> Void)? = nil) {
         self.onFiles = onFiles
@@ -1973,57 +2199,175 @@ public struct SelfUIChatComposerAttachmentsMenu: View {
         self.onCamera = onCamera
     }
 
+    private var menuItems: [SelfUIActionItem] {
+        [
+            onFiles.map { .init(label: "文件", action: $0) },
+            onPhotos.map { .init(label: "照片", action: $0) },
+            onCamera.map { .init(label: "相机", action: $0) },
+        ].compactMap { $0 }
+    }
+
     public var body: some View {
         if confinesPreview {
-            SelfUIActionMenu(label: "添加附件", systemImage: "paperclip", items: [
-                onFiles.map { .init(label: "文件", action: $0) },
-                onPhotos.map { .init(label: "照片", action: $0) },
-                onCamera.map { .init(label: "相机", action: $0) },
-            ].compactMap { $0 })
+            Button { isOpen.toggle() } label: {
+                SelfUIIcon(kind: .plus, label: "", color: theme.colors.ink, size: 16)
+                    .frame(width: 32, height: 32)
+                    .background(isOpen ? theme.colors.surfaceSoft : Color.clear, in: Circle())
+                    .overlay { Circle().stroke(theme.colors.line, lineWidth: isOpen ? 1 : 0) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("添加上下文和附件")
+            .overlay(alignment: .topLeading) {
+                if isOpen {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(menuItems) { item in
+                            Button {
+                                item.action()
+                                isOpen = false
+                            } label: {
+                                Text(item.label)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.ink)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(4)
+                    .frame(minWidth: 112)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .overlay { RoundedRectangle(cornerRadius: SelfUITokens.Radius.control).stroke(theme.colors.line, lineWidth: 1) }
+                    .offset(y: 36)
+                }
+            }
         } else {
             Menu {
                 if let onFiles { Button("文件", action: onFiles) }
                 if let onPhotos { Button("照片", action: onPhotos) }
                 if let onCamera { Button("相机", action: onCamera) }
             } label: {
-                Image(systemName: "paperclip")
+                SelfUIIcon(kind: .plus, label: "", color: theme.colors.ink, size: 16)
+                    .frame(width: 32, height: 32)
             }
-            .frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
-            .accessibilityLabel("添加附件")
+            .accessibilityLabel("添加上下文和附件")
         }
     }
 }
 
 /// Native composer overflow menu.
 public struct SelfUIChatComposerMenu: View {
+    public var label: String
+    public var summary: String?
+    public var icon: SelfUIIconKind?
+    public var items: [SelfUIActionItem]?
     public var onClear: (() -> Void)?
     public var onSettings: (() -> Void)?
     public var onShortcuts: (() -> Void)?
+    @State private var isOpen = false
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
+    @Environment(\.selfUITheme) private var theme
 
-    public init(onClear: (() -> Void)? = nil, onSettings: (() -> Void)? = nil, onShortcuts: (() -> Void)? = nil) {
+    public init(
+        label: String = "更多",
+        summary: String? = nil,
+        icon: SelfUIIconKind? = nil,
+        items: [SelfUIActionItem]? = nil,
+        onClear: (() -> Void)? = nil,
+        onSettings: (() -> Void)? = nil,
+        onShortcuts: (() -> Void)? = nil
+    ) {
+        self.label = label
+        self.summary = summary
+        self.icon = icon
+        self.items = items
         self.onClear = onClear
         self.onSettings = onSettings
         self.onShortcuts = onShortcuts
     }
 
+    private var resolvedItems: [SelfUIActionItem] {
+        if let items { return items }
+        return [
+            onClear.map { .init(label: "清空", action: $0) },
+            onSettings.map { .init(label: "设置", action: $0) },
+            onShortcuts.map { .init(label: "快捷键", action: $0) },
+        ].compactMap { $0 }
+    }
+
     public var body: some View {
-        if confinesPreview {
-            SelfUIActionMenu(label: "更多", items: [
-                onClear.map { .init(label: "清空", action: $0) },
-                onSettings.map { .init(label: "设置", action: $0) },
-                onShortcuts.map { .init(label: "快捷键", action: $0) },
-            ].compactMap { $0 })
+        if let summary {
+            if confinesPreview {
+                Button { isOpen.toggle() } label: {
+                    HStack(spacing: 6) {
+                        if let icon {
+                            SelfUIIcon(kind: icon, label: "", color: theme.colors.muted, size: 14)
+                        }
+                        Text(summary)
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                        SelfUIIcon(kind: .chevronDown, label: "", color: theme.colors.muted, size: 11)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .background(isOpen ? theme.colors.surfaceSoft : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
+                .overlay(alignment: .topLeading) {
+                    if isOpen {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(resolvedItems) { item in
+                                Button {
+                                    item.action()
+                                    isOpen = false
+                                } label: {
+                                    Text(item.label)
+                                        .font(.system(size: SelfUITokens.Typography.small))
+                                        .foregroundStyle(theme.colors.ink)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(4)
+                        .frame(minWidth: 132)
+                        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                        .overlay { RoundedRectangle(cornerRadius: SelfUITokens.Radius.control).stroke(theme.colors.line, lineWidth: 1) }
+                        .offset(y: 36)
+                    }
+                }
+            } else {
+                Menu {
+                    ForEach(resolvedItems) { item in
+                        Button(item.label, action: item.action)
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        if let icon {
+                            SelfUIIcon(kind: icon, label: "", color: theme.colors.muted, size: 14)
+                        }
+                        Text(summary)
+                        SelfUIIcon(kind: .chevronDown, label: "", color: theme.colors.muted, size: 11)
+                    }
+                }
+                .accessibilityLabel(label)
+            }
+        } else if confinesPreview {
+            SelfUIActionMenu(label: label, items: resolvedItems)
         } else {
             Menu {
-                if let onClear { Button("清空", action: onClear) }
-                if let onSettings { Button("设置", action: onSettings) }
-                if let onShortcuts { Button("快捷键", action: onShortcuts) }
+                ForEach(resolvedItems) { item in
+                    Button(item.label, action: item.action)
+                }
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
             .frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
-            .accessibilityLabel("更多")
+            .accessibilityLabel(label)
         }
     }
 }
@@ -2032,14 +2376,20 @@ public struct SelfUIChatComposerMenu: View {
 public struct SelfUIChatComposerModelPicker: View {
     public var options: [SelfUIChatChoice]
     @Binding public var selection: String?
+    public var effortLabel: String?
+    @Environment(\.selfUITheme) private var theme
 
-    public init(options: [SelfUIChatChoice], selection: Binding<String?>) {
+    public init(options: [SelfUIChatChoice], selection: Binding<String?>, effortLabel: String? = nil) {
         self.options = options
         _selection = selection
+        self.effortLabel = effortLabel
     }
 
     public var body: some View {
-        SelfUIChatComposerSelect(label: "模型", options: options, selection: $selection)
+        let displayOptions = effortLabel.map { effort in
+            options.map { SelfUIChatChoice($0.id, label: "\($0.label) \(effort)") }
+        } ?? options
+        SelfUIChatComposerSelect(label: "模型", options: displayOptions, selection: $selection)
             .frame(minWidth: 120)
     }
 }
@@ -2055,7 +2405,7 @@ public struct SelfUIChatComposerSpeedPicker: View {
     }
 
     public var body: some View {
-        SelfUIChatComposerSelect(label: "速度", options: options, selection: $selection)
+        SelfUIChatComposerSelect(label: "速度", options: options, selection: $selection, icon: .zap)
             .frame(minWidth: 100)
     }
 }
@@ -2064,6 +2414,7 @@ public struct SelfUIChatComposerSpeedPicker: View {
 public struct SelfUIChatComposerRunActions: View {
     public var isRunning: Bool
     public var canRetry: Bool
+    public var canSubmit: Bool
     public var onSend: () -> Void
     public var onStop: () -> Void
     public var onRetry: (() -> Void)?
@@ -2072,12 +2423,14 @@ public struct SelfUIChatComposerRunActions: View {
     public init(
         isRunning: Bool,
         canRetry: Bool = false,
+        canSubmit: Bool = true,
         onSend: @escaping () -> Void,
         onStop: @escaping () -> Void,
         onRetry: (() -> Void)? = nil
     ) {
         self.isRunning = isRunning
         self.canRetry = canRetry
+        self.canSubmit = canSubmit
         self.onSend = onSend
         self.onStop = onStop
         self.onRetry = onRetry
@@ -2086,13 +2439,24 @@ public struct SelfUIChatComposerRunActions: View {
     public var body: some View {
         HStack(spacing: SelfUITokens.Spacing.xs) {
             if isRunning {
-                Button("停止", action: onStop)
-                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                    .selfUIPreviewAction("run:stop") { onStop() }
+                Button(action: onStop) {
+                    SelfUIIcon(kind: .square, label: "", color: theme.colors.onAccent, size: 12)
+                        .frame(width: 32, height: 32)
+                        .background(theme.colors.accent, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("停止")
+                .selfUIPreviewAction("run:stop") { onStop() }
             } else {
-                Button("发送", action: onSend)
-                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, compact: true, theme: theme))
-                    .selfUIPreviewAction("run:send") { onSend() }
+                Button(action: onSend) {
+                    SelfUIIcon(kind: .arrowUp, label: "", color: canSubmit ? theme.colors.onAccent : theme.colors.muted, size: 15)
+                        .frame(width: 32, height: 32)
+                        .background(canSubmit ? theme.colors.accent : theme.colors.surfaceSoft, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSubmit)
+                .accessibilityLabel("发送")
+                .selfUIPreviewAction("run:send", enabled: canSubmit) { onSend() }
             }
             if canRetry, let onRetry {
                 Button("重试", action: onRetry)
@@ -2100,7 +2464,7 @@ public struct SelfUIChatComposerRunActions: View {
                     .selfUIPreviewAction("run:retry") { onRetry() }
             }
         }
-        .frame(minHeight: SelfUITokens.Size.touchTarget)
+        .frame(minHeight: 32)
     }
 }
 /// Native chat composer. Transport, persistence and permissions remain host-owned.
@@ -2374,6 +2738,8 @@ public extension SelfUIChatLanding where Composer == EmptyView {
 /// Native message-level actions.
 public struct SelfUIChatMessageActions: View {
     public var message: SelfUIChatMessageData
+    public var isLiked: Bool
+    public var onLike: ((SelfUIChatMessageData) -> Void)?
     public var onCopy: ((SelfUIChatMessageData) -> Void)?
     public var onEdit: ((SelfUIChatMessageData) -> Void)?
     public var onDelete: ((SelfUIChatMessageData) -> Void)?
@@ -2381,11 +2747,15 @@ public struct SelfUIChatMessageActions: View {
 
     public init(
         message: SelfUIChatMessageData,
+        isLiked: Bool = false,
+        onLike: ((SelfUIChatMessageData) -> Void)? = nil,
         onCopy: ((SelfUIChatMessageData) -> Void)? = nil,
         onEdit: ((SelfUIChatMessageData) -> Void)? = nil,
         onDelete: ((SelfUIChatMessageData) -> Void)? = nil
     ) {
         self.message = message
+        self.isLiked = isLiked
+        self.onLike = onLike
         self.onCopy = onCopy
         self.onEdit = onEdit
         self.onDelete = onDelete
@@ -2393,6 +2763,14 @@ public struct SelfUIChatMessageActions: View {
 
     public var body: some View {
         HStack(spacing: 2) {
+            if let onLike {
+                Button { onLike(message) } label: {
+                    SelfUIIcon(kind: .thumbsUp, label: "", color: isLiked ? theme.colors.ink : theme.colors.muted, size: 14)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: isLiked ? .secondary : .ghost, compact: true, theme: theme))
+                .accessibilityLabel(isLiked ? "已赞" : "赞")
+                .selfUIPreviewAction("message:like:\(message.id)") { onLike(message) }
+            }
             if let onCopy {
                 Button { onCopy(message) } label: {
                     SelfUIIcon(kind: .copy, label: "", color: theme.colors.muted, size: 14)
@@ -2449,16 +2827,18 @@ public struct SelfUIChatArtifactPanel<Preview: View>: View {
         SelfUICard(title: title, description: meta) {
             VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
                 preview
-                HStack(spacing: SelfUITokens.Spacing.sm) {
-                    if let onOpen {
-                        Button("打开", action: onOpen)
-                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                            .selfUIPreviewAction("artifact:open") { onOpen() }
-                    }
-                    if let onDownload {
-                        Button("保存副本", action: onDownload)
-                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                            .selfUIPreviewAction("artifact:save") { onDownload() }
+                if onOpen != nil || onDownload != nil {
+                    HStack(spacing: SelfUITokens.Spacing.sm) {
+                        if let onOpen {
+                            Button("打开", action: onOpen)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                                .selfUIPreviewAction("artifact:open") { onOpen() }
+                        }
+                        if let onDownload {
+                            Button("保存副本", action: onDownload)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                                .selfUIPreviewAction("artifact:save") { onDownload() }
+                        }
                     }
                 }
             }
@@ -2522,17 +2902,37 @@ public struct SelfUISandboxPreview<Preview: View>: View {
 /// Native session navigation list.
 public struct SelfUIChatSessionNavigation: View {
     public var sessions: [SelfUIChatSession]
+    public var createLabel: String
+    public var onCreate: (() -> Void)?
     public var onSelect: (SelfUIChatSession) -> Void
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(sessions: [SelfUIChatSession], onSelect: @escaping (SelfUIChatSession) -> Void) {
+    public init(
+        sessions: [SelfUIChatSession],
+        createLabel: String = "新建会话",
+        onCreate: (() -> Void)? = nil,
+        onSelect: @escaping (SelfUIChatSession) -> Void
+    ) {
         self.sessions = sessions
+        self.createLabel = createLabel
+        self.onCreate = onCreate
         self.onSelect = onSelect
     }
 
     public var body: some View {
         VStack(spacing: 2) {
+            if let onCreate {
+                Button(action: onCreate) {
+                    HStack(spacing: 6) {
+                        SelfUIIcon(kind: .squarePen, label: "", color: theme.colors.sidebarText, size: 14)
+                        Text(createLabel)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, fullWidth: true, theme: theme))
+                .selfUIPreviewAction("session:create") { onCreate() }
+            }
             ForEach(sessions) { session in
                 Button {
                     onSelect(session)
@@ -2547,8 +2947,11 @@ public struct SelfUIChatSessionNavigation: View {
                             }
                         }
                         Spacer(minLength: SelfUITokens.Spacing.sm)
-                        if session.unread > 0 { SelfUIBadge(String(session.unread), tone: .info) }
-                        else if let meta = session.meta {
+                        if session.unread > 0 {
+                            Circle()
+                                .fill(theme.colors.activityBadge)
+                                .frame(width: 7, height: 7)
+                        } else if let meta = session.meta {
                             Text(meta)
                                 .font(.system(size: SelfUITokens.Typography.small))
                                 .foregroundStyle(theme.colors.sidebarLabel)
@@ -2569,6 +2972,9 @@ public struct SelfUIChatSessionNavigation: View {
 /// Grouped native chat history sidebar.
 public struct SelfUIChatHistorySidebar: View {
     public var groups: [SelfUIChatSessionGroup]
+    public var brand: String?
+    public var showBrandChevron: Bool
+    public var headerActions: AnyView?
     public var onSelect: (SelfUIChatSession) -> Void
     public var onNewChat: (() -> Void)?
 
@@ -2576,16 +2982,40 @@ public struct SelfUIChatHistorySidebar: View {
 
     public init(
         groups: [SelfUIChatSessionGroup],
+        brand: String? = nil,
+        showBrandChevron: Bool = false,
+        headerActions: AnyView? = nil,
         onSelect: @escaping (SelfUIChatSession) -> Void,
         onNewChat: (() -> Void)? = nil
     ) {
         self.groups = groups
+        self.brand = brand
+        self.showBrandChevron = showBrandChevron
+        self.headerActions = headerActions
         self.onSelect = onSelect
         self.onNewChat = onNewChat
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+            if brand != nil || headerActions != nil {
+                HStack(spacing: 6) {
+                    if let brand, !brand.isEmpty {
+                        Text(brand)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                            .foregroundStyle(theme.colors.sidebarText)
+                        if showBrandChevron {
+                            SelfUIIcon(kind: .chevronDown, label: "", color: theme.colors.sidebarLabel, size: 12)
+                        }
+                    }
+                    Spacer()
+                    if let headerActions {
+                        headerActions
+                    }
+                }
+                .padding(.horizontal, SelfUITokens.Spacing.xs)
+                .padding(.bottom, 2)
+            }
             if let onNewChat {
                 Button(action: onNewChat) {
                     HStack(spacing: 6) {
@@ -2598,10 +3028,29 @@ public struct SelfUIChatHistorySidebar: View {
                 .selfUIPreviewAction("history:new") { onNewChat() }
             }
             ForEach(groups) { group in
-                Text(group.title)
-                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                    .foregroundStyle(theme.colors.sidebarLabel)
-                SelfUIChatSessionNavigation(sessions: group.sessions, onSelect: onSelect)
+                HStack(spacing: 6) {
+                    if let icon = group.icon {
+                        SelfUIIcon(kind: icon, label: "", color: theme.colors.sidebarLabel, size: 13)
+                    }
+                    Text(group.title)
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                        .foregroundStyle(theme.colors.sidebarLabel)
+                    Spacer()
+                    ForEach(Array(group.trailingIcons.enumerated()), id: \.offset) { _, kind in
+                        SelfUIIcon(kind: kind, label: "", color: theme.colors.sidebarLabel, size: 13)
+                    }
+                }
+                .padding(.horizontal, SelfUITokens.Spacing.xs)
+                .padding(.top, 4)
+                if group.sessions.isEmpty, let emptyLabel = group.emptyLabel, !emptyLabel.isEmpty {
+                    Text(emptyLabel)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.sidebarLabel)
+                        .padding(.horizontal, SelfUITokens.Spacing.sm)
+                        .padding(.vertical, 6)
+                } else {
+                    SelfUIChatSessionNavigation(sessions: group.sessions, onSelect: onSelect)
+                }
             }
         }
         .padding(SelfUITokens.Spacing.sm)
@@ -2647,6 +3096,10 @@ public struct SelfUIChatActivityViewButton: View {
 /// Full-height native conversation sidebar.
 public struct SelfUIChatConversationSidebar: View {
     public var groups: [SelfUIChatSessionGroup]
+    public var brand: String
+    public var showBrandChevron: Bool
+    public var hasUnreadActivity: Bool
+    public var onActivityToggle: (() -> Void)?
     public var onSelect: (SelfUIChatSession) -> Void
     public var onNewChat: (() -> Void)?
     public var onSearch: (() -> Void)?
@@ -2655,11 +3108,19 @@ public struct SelfUIChatConversationSidebar: View {
 
     public init(
         groups: [SelfUIChatSessionGroup],
+        brand: String = "SelfUI",
+        showBrandChevron: Bool = false,
+        hasUnreadActivity: Bool = false,
+        onActivityToggle: (() -> Void)? = nil,
         onSelect: @escaping (SelfUIChatSession) -> Void,
         onNewChat: (() -> Void)? = nil,
         onSearch: (() -> Void)? = nil
     ) {
         self.groups = groups
+        self.brand = brand
+        self.showBrandChevron = showBrandChevron
+        self.hasUnreadActivity = hasUnreadActivity
+        self.onActivityToggle = onActivityToggle
         self.onSelect = onSelect
         self.onNewChat = onNewChat
         self.onSearch = onSearch
@@ -2667,17 +3128,37 @@ public struct SelfUIChatConversationSidebar: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: SelfUITokens.Spacing.xs) {
-                if let onNewChat {
-                    Button(action: onNewChat) {
-                        HStack(spacing: 6) {
-                            SelfUIIcon(kind: .squarePen, label: "", color: theme.colors.sidebarText, size: 14)
-                            Text("新对话")
+            HStack(spacing: 6) {
+                Text(brand)
+                    .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                    .foregroundStyle(theme.colors.sidebarText)
+                if showBrandChevron {
+                    SelfUIIcon(kind: .chevronDown, label: "", color: theme.colors.sidebarLabel, size: 12)
+                }
+                Spacer()
+                if let onActivityToggle {
+                    Button(action: onActivityToggle) {
+                        ZStack(alignment: .topTrailing) {
+                            SelfUIIcon(kind: .bell, label: "", color: theme.colors.sidebarText, size: 14)
+                            if hasUnreadActivity {
+                                Circle()
+                                    .fill(theme.colors.activityBadge)
+                                    .frame(width: 6, height: 6)
+                                    .offset(x: 2, y: -2)
+                            }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, fullWidth: true, theme: theme))
-                    .selfUIPreviewAction("sidebar:new") { onNewChat() }
+                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, theme: theme))
+                    .accessibilityLabel("活动")
+                } else if hasUnreadActivity {
+                    ZStack(alignment: .topTrailing) {
+                        SelfUIIcon(kind: .bell, label: "", color: theme.colors.sidebarText, size: 14)
+                            .padding(6)
+                        Circle()
+                            .fill(theme.colors.activityBadge)
+                            .frame(width: 6, height: 6)
+                            .offset(x: -4, y: 4)
+                    }
                 }
                 if let onSearch {
                     Button(action: onSearch) {
@@ -2688,7 +3169,21 @@ public struct SelfUIChatConversationSidebar: View {
                     .selfUIPreviewAction("sidebar:search") { onSearch() }
                 }
             }
-            .padding(SelfUITokens.Spacing.sm)
+            .padding(.horizontal, SelfUITokens.Spacing.md)
+            .padding(.top, SelfUITokens.Spacing.sm)
+            .padding(.bottom, 4)
+            if let onNewChat {
+                Button(action: onNewChat) {
+                    HStack(spacing: 6) {
+                        SelfUIIcon(kind: .squarePen, label: "", color: theme.colors.sidebarText, size: 14)
+                        Text("新聊天")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .ghost, compact: true, fullWidth: true, theme: theme))
+                .padding(.horizontal, SelfUITokens.Spacing.sm)
+                .selfUIPreviewAction("sidebar:new") { onNewChat() }
+            }
             ScrollView {
                 SelfUIChatHistorySidebar(groups: groups, onSelect: onSelect)
             }
@@ -2750,6 +3245,7 @@ public struct SelfUIChatRunNotice: View {
 public struct SelfUIChatFileList: View {
     public var files: [SelfUIChatAttachment]
     public var onOpen: ((SelfUIChatAttachment) -> Void)?
+    @Environment(\.selfUITheme) private var theme
 
     public init(files: [SelfUIChatAttachment], onOpen: ((SelfUIChatAttachment) -> Void)? = nil) {
         self.files = files
@@ -2757,6 +3253,30 @@ public struct SelfUIChatFileList: View {
     }
 
     public var body: some View {
-        SelfUIChatAttachments(files: files, onOpen: onOpen)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(files) { file in
+                Button {
+                    onOpen?(file)
+                } label: {
+                    HStack(spacing: 8) {
+                        SelfUIIcon(kind: .fileText, label: "", color: theme.colors.muted, size: 14)
+                        Text(file.name)
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                            .lineLimit(1)
+                        if let detail = file.detail, !detail.isEmpty {
+                            Text(detail)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }

@@ -160,7 +160,7 @@ final class PreviewState: ObservableObject {
         case .dialog: demoActive ? [("modal-close", .dismissPreviewOverlay)] : []
         case .confirmDialog: demoActive ? [("modal-cancel", .dismissPreviewOverlay), ("modal-confirm", .confirmPreviewOverlay)] : []
         case .sandboxPreview: [("sandbox-reload", .sandboxReload)]
-        case .chatFollowUps: [("follow-up:查看摘要", .pickPreviewSummary), ("follow-up:补充示例", .pickPreviewExample)]
+        case .chatFollowUps: [("follow-up:补充回归测试", .pickPreviewSummary), ("follow-up:解释修改差异", .pickPreviewExample)]
         case .chatFileReview: [("review-files-accept", .retainPreviewFiles), ("review-files-revert", .revertPreviewFiles)]
         case .chatActivityViewButton: [("activity-view", .toggleDemo)]
         case .passwordInput: [("password-visibility", .togglePassword), ("password-text", .demoEdit)]

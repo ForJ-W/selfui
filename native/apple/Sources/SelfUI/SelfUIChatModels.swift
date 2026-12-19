@@ -9,20 +9,26 @@ public struct SelfUIChatAttachment: Identifiable {
     public var mimeType: String?
     public var url: URL?
     public var image: Image?
+    public var sampleCover: String?
+    public var detail: String?
 
     public init(
         name: String,
         sizeBytes: Int64 = 0,
         mimeType: String? = nil,
         url: URL? = nil,
-        image: Image? = nil
+        image: Image? = nil,
+        sampleCover: String? = nil,
+        detail: String? = nil
     ) {
-        self.id = "\(name)\u{1f}\(sizeBytes)\u{1f}\(url?.absoluteString ?? "")"
+        self.id = "\(name)\u{1f}\(sizeBytes)\u{1f}\(url?.absoluteString ?? "")\u{1f}\(sampleCover ?? "")"
         self.name = name
         self.sizeBytes = sizeBytes
         self.mimeType = mimeType
         self.url = url
         self.image = image
+        self.sampleCover = sampleCover
+        self.detail = detail
     }
 }
 
@@ -84,11 +90,23 @@ public struct SelfUIChatSessionGroup: Identifiable {
     public let id: String
     public var title: String
     public var sessions: [SelfUIChatSession]
+    public var emptyLabel: String?
+    public var icon: SelfUIIconKind?
+    public var trailingIcons: [SelfUIIconKind]
 
-    public init(title: String, sessions: [SelfUIChatSession]) {
+    public init(
+        title: String,
+        sessions: [SelfUIChatSession],
+        emptyLabel: String? = nil,
+        icon: SelfUIIconKind? = nil,
+        trailingIcons: [SelfUIIconKind] = []
+    ) {
         self.id = title
         self.title = title
         self.sessions = sessions
+        self.emptyLabel = emptyLabel
+        self.icon = icon
+        self.trailingIcons = trailingIcons
     }
 }
 

@@ -41,7 +41,7 @@ internal fun ClipboardFixture(fixture: PreviewFixture) {
             SelfUICopyValue("ONE_TIME_TOKEN_DEMO_7J5H3K2M", secret = true)
         }
     } else {
-        SelfUICodeBlock("export function Example() {\n  return <Button variant=\"primary\">保存</Button>;\n}", filename = "src/Example.tsx", language = "TSX", customActionLabel = "在编辑器中打开")
+        SelfUICodeBlock("export const message = \"完整原文不会被换行或下载改变\";", filename = "src/Example.tsx", language = "tsx", customActionLabel = "在编辑器中打开")
     }
 }
 

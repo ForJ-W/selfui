@@ -271,17 +271,17 @@ internal sealed partial class PreviewScene
                     var sidebar = new SelfUIChatConversationSidebar
                     {
                         BorderedCard = true,
+                        ShowNewChat = false,
                         Width = 260,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Groups =
                         {
                             new("已置顶", [new("pinned", "已置顶的聊天", Meta: "项目示例")]),
-                            new("项目 · 项目示例", [new("pending", "待查看的聊天", Meta: "项目示例", Active: true, Unread: 1)]),
-                            new("已归档", [new("empty-archived", "暂无已归档聊天")]),
+                            new("项目 · 项目示例", [new("pending", "待查看的聊天", Meta: "项目示例", Active: true)]),
+                            new("已归档", [], EmptyLabel: "暂无已归档聊天"),
                         },
                     };
                     sidebar.SessionInvoked += (_, session) => Select(session);
-                    sidebar.NewChatRequested += (_, _) => StartNew();
                     surface.Child = sidebar;
                     break;
             }

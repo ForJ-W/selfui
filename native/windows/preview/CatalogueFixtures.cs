@@ -286,7 +286,7 @@ internal sealed partial class PreviewScene
 
     private void AuthSettingsFixture()
     {
-        var page = new StackPanel { Spacing = 18, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
+        var page = new StackPanel { Spacing = 18, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
         var header = new SelfUIPageHeader
         {
             Eyebrow = "AUTH SETTINGS",
@@ -314,22 +314,20 @@ internal sealed partial class PreviewScene
             },
         };
         var redirect = EditField("回调地址", "https://app.example.test/auth/callback", "指向本应用 API，在身份服务登记相同地址；路径可自定义。");
-        var clientAuth = new SelfUIChatComposerSelect { Label = "客户端认证方式", SelectedValue = "post" };
-        clientAuth.Options.Add(new("post", "POST（默认）"));
-        clientAuth.Options.Add(new("basic", "HTTP Basic"));
+        var clientAuth = new SelfUISelect
+        {
+            Label = "客户端认证方式",
+            Options = [new("post", "POST（默认）"), new("basic", "HTTP Basic")],
+            SelectedValue = "post",
+        };
         var timeout = EditField("登录有效期（小时）", "168", "1–720 小时，仅影响新会话。");
         var scopes = EditField("授权范围", "openid profile email", "空格分隔，按所填范围申请，不自动追加。");
-        var pkce = new SelfUIChatComposerSelect { Label = "PKCE", SelectedValue = "s256" };
-        pkce.Options.Add(new("s256", "S256（推荐）"));
-        pkce.Options.Add(new("none", "关闭 PKCE"));
-        var pkceField = new StackPanel
+        var pkceField = new SelfUISelect
         {
-            Spacing = 4,
-            Children =
-            {
-                pkce,
-                Text("推荐 S256；不支持时不会自动降级。", 12),
-            },
+            Label = "PKCE",
+            Description = "推荐 S256；不支持时不会自动降级。",
+            Options = [new("s256", "S256（推荐）"), new("none", "关闭 PKCE")],
+            SelectedValue = "s256",
         };
 
         var fields = new StackPanel { Spacing = 14 };
@@ -448,7 +446,7 @@ internal sealed partial class PreviewScene
             Title = "统一认证",
             IconKind = SelfUIIconKind.Shield,
             Description = "保存后生效，无需重启。",
-            Status = new SelfUIBadge { Text = "已启用", Tone = SelfUITone.Success, Dot = true },
+            Actions = new SelfUIBadge { Text = "已启用", Tone = SelfUITone.Success, Dot = true },
             Body = body,
         });
 

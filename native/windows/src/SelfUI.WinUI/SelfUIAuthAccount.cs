@@ -401,10 +401,10 @@ public sealed class SelfUIAuthenticationSettings : SelfUIBaseControl
             Title = Title,
             IconKind = SelfUIIconKind.Shield,
             Description = Description ?? (IsEnabledValue ? "管理当前账户的登录方式、OIDC 身份源与安全验证。" : "认证设置当前不可用。"),
-            Status = new SelfUIBadge { Text = IsEnabledValue ? "已启用" : "已停用", Tone = IsEnabledValue ? SelfUITone.Success : SelfUITone.Neutral },
+            Actions = new SelfUIBadge { Text = IsEnabledValue ? "已启用" : "已停用", Tone = IsEnabledValue ? SelfUITone.Success : SelfUITone.Neutral },
             Body = inner,
         };
-        Root.Children.Add(new StackPanel { MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, Children = { card } });
+        Root.Children.Add(new StackPanel { MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch, Children = { card } });
     }
 }
 
@@ -473,8 +473,18 @@ public sealed class SelfUIAccountSettings : SelfUIBaseControl
                     MakeText(Identity.Role, 12, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush),
                 },
             };
-            Grid.SetColumn(roleRow, 2);
-            identity.Children.Add(roleRow);
+            var roleBadge = new Border
+            {
+                Background = Theme.Colors.SurfaceSoftBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(8, 3, 8, 3),
+                VerticalAlignment = VerticalAlignment.Top,
+                Child = roleRow,
+            };
+            Grid.SetColumn(roleBadge, 2);
+            identity.Children.Add(roleBadge);
         }
         page.Children.Add(MakePanel(identity, Theme.Colors.SurfaceBrush, new Thickness(0), 16, HorizontalAlignment.Stretch));
         if (Body is not null)

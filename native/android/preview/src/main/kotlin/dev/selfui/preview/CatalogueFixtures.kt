@@ -153,7 +153,7 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
             PreviewFixture.EmptyState -> if (loadedEmpty) {
                 SelfUIEmptyState("已邀请 Example User", description = "已加入本地演示列表。", action = { SelfUIButton("清空", { loadedEmpty = false }) })
             } else {
-                SelfUIEmptyState("还没有成员", description = "邀请第一位成员后，他们会出现在这里。", action = { SelfUIButton("邀请成员", { loadedEmpty = true }, variant = SelfUIButtonVariant.PRIMARY, leadingIcon = { SelfUIIcon(SelfUIIconKind.Plus, size = 15.dp) }) })
+                SelfUIEmptyState("还没有成员", description = "邀请第一位成员后，他们会出现在这里。", action = { SelfUIButton("邀请成员", { loadedEmpty = true }, variant = SelfUIButtonVariant.PRIMARY, leadingIcon = { SelfUIIcon(SelfUIIconKind.Plus, size = 15.dp, tint = SelfUIThemeColors.colorOnAccent) }) })
             }
             PreviewFixture.KeyValue -> SelfUIKeyValue(listOf(
                 SelfUIKeyValueItem("名称", "Example workspace"),

@@ -103,6 +103,7 @@ public data class SelfUIChatSession(
 public data class SelfUIChatSessionGroup(
     public val title: String,
     public val sessions: List<SelfUIChatSession>,
+    public val emptyLabel: String? = null,
 )
 
 /** One suggested follow-up prompt. */
@@ -1729,7 +1730,16 @@ public fun SelfUIChatHistorySidebar(groups: List<SelfUIChatSessionGroup>, onSele
                         SelfUIIcon(SelfUIIconKind.Plus, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
                     }
                 }
-                SelfUIChatSessionNavigation(group.sessions, onSelect)
+                if (group.sessions.isEmpty() && !group.emptyLabel.isNullOrBlank()) {
+                    Text(
+                        group.emptyLabel,
+                        color = SelfUIThemeColors.colorSidebarLabel,
+                        fontSize = SelfUITokens.fontSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                } else {
+                    SelfUIChatSessionNavigation(group.sessions, onSelect)
+                }
             }
         }
     }

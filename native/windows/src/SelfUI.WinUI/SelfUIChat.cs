@@ -17,7 +17,7 @@ public sealed record SelfUIChatMessageData(
     SelfUIActivityStatus Status = SelfUIActivityStatus.Complete,
     IReadOnlyList<SelfUIChatAttachment>? Attachments = null);
 public sealed record SelfUIChatSession(string Id, string Title, string? Subtitle = null, string? Meta = null, bool Active = false, int Unread = 0);
-public sealed record SelfUIChatSessionGroup(string Title, IReadOnlyList<SelfUIChatSession> Sessions);
+public sealed record SelfUIChatSessionGroup(string Title, IReadOnlyList<SelfUIChatSession> Sessions, string? EmptyLabel = null);
 public sealed record SelfUIChatFollowUp(string Label, Action? OnSelect = null, string? Description = null);
 public sealed record SelfUIChatPlanItem(string Title, string? Description = null, SelfUIActivityStatus Status = SelfUIActivityStatus.Pending);
 public sealed record SelfUIChatToolDetail(string Title, string Detail);
@@ -242,9 +242,11 @@ public sealed class SelfUIChatUserMessage : SelfUIBaseControl
             metaText.HorizontalAlignment = HorizontalAlignment.Right;
             Root.Children.Add(metaText);
         }
+        var bubbleContent = new StackPanel { Spacing = 6 };
+        bubbleContent.Children.Add(MakeProseText(Message, SelfUITokens.FontBody, Theme.Colors.InkBrush));
         if (SampleCovers.Count > 0)
         {
-            var covers = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+            var covers = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Left };
             foreach (var kind in SampleCovers)
             {
                 covers.Children.Add(new Border
@@ -257,15 +259,14 @@ public sealed class SelfUIChatUserMessage : SelfUIBaseControl
                     Child = SelfUIIcons.CreateSampleCover(kind, 84, 58),
                 });
             }
-            Root.Children.Add(covers);
+            bubbleContent.Children.Add(covers);
         }
         else if (Attachments.Count > 0)
         {
-            var attList = new SelfUIChatAttachments { HorizontalAlignment = HorizontalAlignment.Right };
+            var attList = new SelfUIChatAttachments { HorizontalAlignment = HorizontalAlignment.Left };
             foreach (var att in Attachments) attList.Files.Add(att);
-            Root.Children.Add(attList);
+            bubbleContent.Children.Add(attList);
         }
-        var msgText = MakeProseText(Message, SelfUITokens.FontBody, Theme.Colors.InkBrush);
         var bubble = new Border
         {
             MaxWidth = 680,
@@ -273,7 +274,7 @@ public sealed class SelfUIChatUserMessage : SelfUIBaseControl
             Background = Theme.Colors.BubbleBrush,
             CornerRadius = new CornerRadius(18),
             Padding = new Thickness(16, 10, 16, 10),
-            Child = msgText,
+            Child = bubbleContent,
         };
         Root.Children.Add(bubble);
         if (Actions is not null) { Actions.HorizontalAlignment = HorizontalAlignment.Right; Root.Children.Add(Actions); }

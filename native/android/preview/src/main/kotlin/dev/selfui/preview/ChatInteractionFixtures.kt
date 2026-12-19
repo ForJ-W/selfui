@@ -166,15 +166,15 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             )
             val convGroups = listOf(
                 SelfUIChatSessionGroup("已置顶", listOf(SelfUIChatSession("pinned", "已置顶的聊天", "项目示例", active = selected == "pinned"))),
-                SelfUIChatSessionGroup("项目 · 项目示例", listOf(SelfUIChatSession("pending", "待查看的聊天", "项目示例", active = true, unread = 1))),
-                SelfUIChatSessionGroup("已归档", listOf(SelfUIChatSession("archived", "暂无已归档聊天"))),
+                SelfUIChatSessionGroup("项目 · 项目示例", listOf(SelfUIChatSession("pending", "待查看的聊天", "项目示例", active = true))),
+                SelfUIChatSessionGroup("已归档", emptyList(), emptyLabel = "暂无已归档聊天"),
             )
             val select: (SelfUIChatSession) -> Unit = { selected = it.id }
             val newChat: () -> Unit = { selected = "" }
             when (fixture) {
                 PreviewFixture.ChatSessionNavigation -> SelfUIChatSessionNavigation(navSessions, select, onNewChat = newChat)
                 PreviewFixture.ChatHistorySidebar -> SelfUIChatHistorySidebar(historyGroups, select, modifier = Modifier.width(260.dp), onNewChat = newChat, brandName = "SelfUI")
-                else -> SelfUIChatConversationSidebar(convGroups, select, Modifier.width(260.dp).height(332.dp), onNewChat = newChat, onSearch = {}, borderedCard = true)
+                else -> SelfUIChatConversationSidebar(convGroups, select, Modifier.width(260.dp).height(332.dp), onNewChat = null, onSearch = {}, borderedCard = true)
             }
         }
         PreviewFixture.ChatActivityViewButton -> {

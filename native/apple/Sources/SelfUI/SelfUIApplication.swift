@@ -448,14 +448,39 @@ public struct SelfUIFormGrid: View {
     }
 
     public var body: some View {
-        let gridColumns: [GridItem] = columns > 1
-            ? [GridItem(.adaptive(minimum: 220), spacing: SelfUITokens.Spacing.md, alignment: .top)]
-            : [GridItem(.flexible(), alignment: .topLeading)]
+        #if os(macOS)
+        let gridColumns: [GridItem] = Array(
+            repeating: GridItem(.flexible(minimum: 0), spacing: SelfUITokens.Spacing.md, alignment: .top),
+            count: columns
+        )
         LazyVGrid(columns: gridColumns, alignment: .leading, spacing: SelfUITokens.Spacing.md) {
             ForEach(fields) { field in
                 SelfUIFormEditor(field: field, values: $values)
             }
         }
+        #else
+        ViewThatFits(in: .horizontal) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: SelfUITokens.Spacing.md, alignment: .top), count: columns),
+                alignment: .leading,
+                spacing: SelfUITokens.Spacing.md
+            ) {
+                ForEach(fields) { field in
+                    SelfUIFormEditor(field: field, values: $values)
+                }
+            }
+            .frame(minWidth: 520)
+            LazyVGrid(
+                columns: [GridItem(.flexible(minimum: 0), alignment: .topLeading)],
+                alignment: .leading,
+                spacing: SelfUITokens.Spacing.md
+            ) {
+                ForEach(fields) { field in
+                    SelfUIFormEditor(field: field, values: $values)
+                }
+            }
+        }
+        #endif
     }
 }
 
@@ -647,33 +672,39 @@ public struct SelfUIResourceBrowserLayout: View {
     }
 
     public var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                ScrollView { sidebar.padding(SelfUITokens.Spacing.md) }
-                    .frame(minWidth: 220, idealWidth: 260, maxWidth: 320)
-                    .background(theme.colors.surfaceSoft)
-                    .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
-                content.frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                if let inspector {
+        if let inspector {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    ScrollView { sidebar.padding(SelfUITokens.Spacing.md) }
+                        .frame(minWidth: 220, idealWidth: 260, maxWidth: 320)
+                        .background(theme.colors.surfaceSoft)
+                        .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
+                    content.frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     ScrollView { inspector.padding(SelfUITokens.Spacing.md) }
                         .frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
                         .background(theme.colors.surfaceSoft)
                         .overlay(alignment: .leading) { Rectangle().fill(theme.colors.line).frame(width: 1) }
                 }
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
-                    sidebar
-                        .padding(SelfUITokens.Spacing.md)
-                        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
-                    content.frame(maxWidth: .infinity, alignment: .topLeading)
-                    if let inspector {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                        sidebar
+                            .padding(SelfUITokens.Spacing.md)
+                            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+                        content.frame(maxWidth: .infinity, alignment: .topLeading)
                         inspector
                             .padding(SelfUITokens.Spacing.md)
                             .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
                     }
+                    .padding(SelfUITokens.Spacing.md)
                 }
-                .padding(SelfUITokens.Spacing.md)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 20) {
+                sidebar
+                    .padding(SelfUITokens.Spacing.md)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+                content.frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
     }
@@ -748,20 +779,27 @@ public struct SelfUIResourcePreview<Content: View>: View {
 
 /// Native resource workspace.
 public struct SelfUIResourceWorkspace<Content: View>: View {
-    public var resource: SelfUIResourceItem
+    public var resource: SelfUIResourceItem?
     public var content: Content
 
-    public init(resource: SelfUIResourceItem, @ViewBuilder content: () -> Content) {
+    public init(resource: SelfUIResourceItem? = nil, @ViewBuilder content: () -> Content) {
         self.resource = resource
         self.content = content()
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-            SelfUIPageHeader(title: resource.title, subtitle: resource.description)
-            content
+        if let resource {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
+                SelfUIPageHeader(title: resource.title, subtitle: resource.description)
+                content
+            }
+            .padding(SelfUITokens.Spacing.xl)
+        } else {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(SelfUITokens.Spacing.xl)
     }
 }
 

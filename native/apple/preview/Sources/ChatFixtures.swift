@@ -35,7 +35,6 @@ extension FixtureView {
     }
 
     private var composer: some View {
-        let blocked = state.target == .chat && state.chatPhase == .blocked
         let standalone = state.target == .chatComposer
         let attachmentBar: AnyView? = state.target == .chat ? AnyView(chatAttachmentBar) : nil
         let leadingView: AnyView? = state.target == .chat
@@ -68,8 +67,7 @@ extension FixtureView {
             attachments: attachmentBar,
             leading: leadingView,
             actions: actionsView,
-            primaryAction: standalone ? nil : AnyView(button(blocked ? "加入队列" : "发送", .sendChat, variant: .primary,
-                enabled: !(blocked && state.queued.count >= 2) && !state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)),
+            primaryAction: nil,
             onSend: { state.activate(.sendChat) },
             onStop: {}
         )
@@ -185,13 +183,13 @@ extension FixtureView {
                 .init(path: "src/chat/useComposerLayout.ts", status: "modified", additions: 1, deletions: 1),
                 .init(path: "src/chat/composer.css", status: "modified", additions: 2, deletions: 1),
                 .init(path: "src/chat/composer.test.tsx", status: "added", additions: 1),
-            ])
+            ], title: "4 个文件已更改")
             SelfUIChatFollowUps(items: [
-                .init("补充回归测试"),
-                .init("解释修改差异"),
-                .init("检查移动端预览"),
-            ])
-            SelfUIChatReplyActions()
+                .init("补充回归测试", description: "覆盖输入法状态与窄屏触控"),
+                .init("解释修改差异", description: "按文件说明布局调整"),
+                .init("检查移动端预览", description: "核对窄屏输入框与操作栏"),
+            ], title: "继续追问")
+            SelfUIChatReplyActions(onCopy: {}, onRetry: {}, onFeedback: { _ in })
         }
     }
 
@@ -199,8 +197,12 @@ extension FixtureView {
         let info = chatActiveHeader
         let sidebarView: AnyView? = AnyView(SelfUIChatConversationSidebar(
             groups: chatSidebarGroups,
+            showBrandChevron: true,
+            hasUnreadActivity: true,
+            onActivityToggle: {},
             onSelect: { state.activeChatSession = $0.id },
-            onNewChat: { state.demoActive = false; state.messages = previewChatHistory }
+            onNewChat: { state.demoActive = false; state.messages = previewChatHistory },
+            onSearch: {}
         ))
         return ZStack {
             SelfUIChatPage(
@@ -208,10 +210,12 @@ extension FixtureView {
                 subtitle: info.subtitle,
                 sidebar: sidebarView,
                 headerActions: AnyView(
-                    SelfUIChatHeaderActions(items: [
-                        .init(label: "查找", action: {}),
-                        .init(label: "审阅", action: { state.demoActive.toggle() }),
-                    ])
+                    SelfUIChatHeaderActions(
+                        onFind: {},
+                        onReview: { state.demoActive.toggle() },
+                        reviewOpen: state.demoActive,
+                        menuItems: [.init(label: "重命名聊天", action: {})]
+                    )
                 ),
                 composer: AnyView(
                     VStack(spacing: 6) {
@@ -254,10 +258,22 @@ extension FixtureView {
                 SelfUIButton("更多", variant: .ghost, size: .small, leadingIcon: .ellipsis, iconOnly: true) {}
             ), onBack: {})
         case .chatUserMessage:
-            SelfUIChatUserMessage(message: "ChatUserMessage")
+            SelfUIChatUserMessage(
+                message: "ChatUserMessage",
+                attachments: [.init(name: "chat-composer-attachment-reference-desktop.png", mimeType: "image/png", sampleCover: "layout")]
+            )
         case .chatThread:
-            SelfUIChatTurn(label: "演示对话") {
-                SelfUIChatThread(messages: previewChatHistory)
+            VStack(alignment: .leading, spacing: 10) {
+                if state.demoActive {
+                    SelfUISearchField(text: $state.demoText, placeholder: "在此聊天中查找")
+                }
+                SelfUIChatTurn(label: "演示对话") {
+                    SelfUIChatThread(messages: state.messages)
+                }
+                HStack(spacing: 8) {
+                    button("在此聊天中查找", .toggleDemo)
+                    button("追加示例消息", .count)
+                }
             }
         case .chatMessage:
             SelfUIChatMessage(message: .init(id: "single", role: state.demoActive ? .assistant : .user, content: "ChatMessage"))
@@ -278,7 +294,9 @@ extension FixtureView {
         case .chatCommandOutput:
             SelfUIChatCommandOutput("检查完成（静态展示，不执行命令）", isError: false, commandText: "ChatCommandOutput", exitCode: 1)
         case .chatRunNotice:
-            SelfUIChatRunNotice(message: "ChatRunNotice", status: .failed)
+            SelfUIChatRunNotice(message: "ChatRunNotice", status: .failed, actionLabel: "重试回调") {
+                state.activate(.toggleDemo)
+            }
         case .chatVoiceWaveform:
             SelfUIChatVoiceWaveform(levels: state.demoActive ? Array(repeating: 0.12, count: 7) : [0.25, 0.55, 0.38, 0.78, 0.44, 0.62, 0.28])
             button("切换音量等级", .toggleDemo)

@@ -23,10 +23,10 @@ enum PreviewCapture {
     ]
 
     static func size(for target: PreviewTarget) -> CGSize {
+        #if os(macOS)
         if target == .authLayout {
             return CGSize(width: width, height: 460)
         }
-        #if os(macOS)
         if desktopWideFixtures.contains(target.rawValue) {
             return CGSize(width: desktopWidth, height: desktopHeight)
         }

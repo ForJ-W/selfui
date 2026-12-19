@@ -100,7 +100,7 @@ public enum SelfUIIconKind: String, CaseIterable, Sendable {
         case .textWrap: return "text.alignleft"
         case .upload: return "arrow.up.circle"
         case .fileText: return "doc.text"
-        case .fileCode: return "chevron.left.forwardslash.chevron.right"
+        case .fileCode: return "doc.text"
         case .fileDiff: return "doc.badge.plus"
         case .folder: return "folder"
         case .archive: return "archivebox"

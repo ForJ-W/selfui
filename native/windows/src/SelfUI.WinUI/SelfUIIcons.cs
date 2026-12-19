@@ -178,15 +178,17 @@ public static class SelfUIIcons
         return false;
     }
 
-    public static FrameworkElement Create(SelfUIIconKind kind, double size = 16, Brush? stroke = null, double strokeWidth = 1.75)
+    public static FrameworkElement Create(SelfUIIconKind kind, double size = 16, Brush? stroke = null, double strokeWidth = 1.75, bool filled = false)
     {
-        var geometry = BuildGeometry(kind);
+        var iconBrush = stroke ?? SelfUITheme.Current.Colors.InkBrush;
+        var geometry = BuildGeometry(kind, filled);
         var path = new Microsoft.UI.Xaml.Shapes.Path
         {
             Width = 24,
             Height = 24,
             Data = geometry,
-            Stroke = stroke ?? SelfUITheme.Current.Colors.InkBrush,
+            Stroke = iconBrush,
+            Fill = filled ? iconBrush : null,
             StrokeThickness = strokeWidth,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
@@ -202,11 +204,11 @@ public static class SelfUIIcons
         };
     }
 
-    private static PathGeometry BuildGeometry(SelfUIIconKind kind)
+    private static PathGeometry BuildGeometry(SelfUIIconKind kind, bool filled = false)
     {
         var geometry = new PathGeometry();
         PathFigure? fig = null;
-        void Move(double x, double y) { fig = new PathFigure { StartPoint = new Point(x, y), IsFilled = false }; geometry.Figures.Add(fig); }
+        void Move(double x, double y) { fig = new PathFigure { StartPoint = new Point(x, y), IsFilled = filled }; geometry.Figures.Add(fig); }
         void Line(double x, double y) { fig?.Segments.Add(new LineSegment { Point = new Point(x, y) }); }
         void Cubic(double x1, double y1, double x2, double y2, double x, double y) { fig?.Segments.Add(new BezierSegment { Point1 = new Point(x1, y1), Point2 = new Point(x2, y2), Point3 = new Point(x, y) }); }
         void Arc(double rx, double ry, double rot, bool largeArc, bool sweep, double x, double y) { fig?.Segments.Add(new ArcSegment { Size = new Size(rx, ry), RotationAngle = rot, IsLargeArc = largeArc, SweepDirection = sweep ? SweepDirection.Clockwise : SweepDirection.Counterclockwise, Point = new Point(x, y) }); }

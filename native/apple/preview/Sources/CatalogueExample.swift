@@ -57,8 +57,17 @@ private struct CatalogueExample: View {
 
     var body: some View {
         switch target {
-        case .affix: SelfUIAffix { SelfUIBadge("工作区文档") }
-        case .autocomplete: SelfUIAutocomplete(label: "团队", options: [.init("design", label: "设计"), .init("build", label: "研发")], initialQuery: stateId == "filtered" ? "设" : "") { text = $0.label }
+        case .affix:
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 8, pinnedViews: [.sectionHeaders]) {
+                    Section(header: SelfUIAffix { SelfUIBadge("工作区") }.frame(maxWidth: .infinity, alignment: .leading)) {
+                        ForEach(1...9, id: \.self) { Text("记录 \($0)") }
+                    }
+                }
+            }
+            .frame(maxHeight: 120)
+        case .autocomplete:
+            SelfUIAutocomplete(label: "团队", options: [.init("design", label: "设计"), .init("build", label: "研发")], initialQuery: stateId == "filtered" ? "设" : "", initialOpen: stateId == "filtered") { text = $0.label }
         case .carousel: SelfUICarousel(items: [
             .init("notes", label: "基础组件") {
                 VStack(alignment: .leading, spacing: 6) {
@@ -99,26 +108,39 @@ private struct CatalogueExample: View {
         case .disclosure: SelfUIDisclosure(title: "发布说明", isExpanded: $active) { Text("这次更新保留了草稿。") }
         case .fileDropzone:
             VStack(alignment: .leading, spacing: 8) {
-                SelfUIFileDropzone(title: "拖入本地文档", description: "") { _ in }.disabled(true).allowsHitTesting(false)
+                SelfUIFileDropzone(title: "拖入本地文档", description: "", actionLabel: "拖入本地文档") { _ in }.allowsHitTesting(false)
                 Text("发布清单.txt").font(.caption).opacity(0.72)
             }
         case .filePicker:
             HStack(spacing: 10) {
-                SelfUIFilePicker(label: "选择文档") { _ in }.disabled(true).allowsHitTesting(false)
+                SelfUIFilePicker(label: "选择文档") { _ in }.allowsHitTesting(false)
                 Text("发布清单.txt")
             }
         case .gradientText: SelfUIGradientText("工作区指南")
         case .icon: SelfUIIcon(systemImage: "star.fill", label: "收藏")
         case .imageViewer:
             if stateId == "open" {
-                SelfUIImageViewer(image: Image(systemName: "photo"), label: "示例封面", initialPresented: true)
-                    .frame(minHeight: 360)
+                SelfUIImageViewer(label: "蓝色圆形封面", initialPresented: true, triggerLabel: "查看封面", modalTitle: "图片预览") {
+                    SelfUISampleCover(kind: "cover")
+                        .frame(width: 160, height: 80)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .frame(minHeight: 360)
             } else {
-                SelfUIImageViewer(image: Image(systemName: "photo"), label: "示例封面")
-                    .frame(height: 200)
+                SelfUIImageViewer(label: "蓝色圆形封面", triggerLabel: "查看封面", modalTitle: "图片预览") {
+                    SelfUISampleCover(kind: "cover")
+                        .frame(width: 160, height: 80)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
             }
         case .infiniteList:
-            ScrollView { SelfUIInfiniteList(items: (1...batch).map { SelfUIRecord(id: String($0), title: "记录 \($0)") }, loadMore: batch < 60 ? { batch += 4 } : nil) { Text($0.title) } }.frame(height: 200)
+            ScrollView {
+                SelfUIInfiniteList(items: (1...batch).map { SelfUIRecord(id: String($0), title: "记录 \($0)") }, loadMore: batch < 60 ? { batch += 4 } : nil) {
+                    Text($0.title).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .frame(height: 150)
+            .clipped()
         case .inlineAlert: SelfUIInlineAlert(title: "待核对", message: "发布前请检查清单。", tone: .warning) { EmptyView() }
         case .numberField: SelfUINumberField(label: nil, value: $number, range: 0...100)
         case .pageLoading: SelfUIPageLoading(label: "正在整理工作区…").frame(height: 180)
@@ -136,11 +158,11 @@ private struct CatalogueExample: View {
         case .slider: SelfUISlider(label: "不透明度", value: $number, range: 0...100)
         case .spinner: SelfUISpinner(label: "正在同步")
         case .surface: SelfUISurface { Text("预览区 · 工作区指南") }
-        case .tagInput: SelfUITagInput(tags: $tags)
+        case .tagInput: SelfUITagInput(tags: $tags, label: "标签")
         case .textField: SelfUITextField(text: $text, label: "文档标题", placeholder: "输入标题")
         case .themeModeButton: SelfUIThemeModeButton(isDark: $active)
         case .toastProvider: SelfUIToastProvider(state: toast) { NativeFixtureButton("显示提示", "example:toast") { toast.show("已保存清单") } }.frame(height: 140)
-        case .tooltip: SelfUITooltip("保存到当前演示", isOpen: stateId == "open") { Label("保存说明", systemImage: "info.circle") }
+        case .tooltip: SelfUITooltip("保存到当前演示", isOpen: stateId == "open") { SelfUIButton("保存说明", variant: .secondary) {} }
         case .feedbackProvider:
             SelfUIFeedbackProvider(state: feedback) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -152,7 +174,7 @@ private struct CatalogueExample: View {
                 }
             }
             .frame(minHeight: stateId == "confirm" ? 260 : nil)
-        case .appShellAccountPanel: SelfUIAppShellAccountPanel(account: .init(name: "演示访客"))
+        case .appShellAccountPanel: SelfUIAppShellAccountPanel(account: .init(name: "演示访客", onSignOut: { text = "未连接真实账户" }))
         case .dataWorkspace:
             SelfUIDataWorkspace(title: "工作区文档") {
                 list
@@ -165,14 +187,17 @@ private struct CatalogueExample: View {
         case .resourceBrowserLayout:
             SelfUIResourceBrowserLayout(sidebar: { list }, content: {
                 SelfUIResourcePreview(title: text.isEmpty ? "选择文档以查看详情" : text) {
-                    Text("从上方列表中选择一条记录以查看详情。").font(.caption).foregroundStyle(.secondary)
+                    EmptyView()
                 }
             })
         case .resourceIcon: SelfUIResourceIcon(systemImage: "doc")
         case .resourcePreview: SelfUIResourcePreview(title: "发布清单 · 版本 2.4") { EmptyView() }
         case .resourceWorkspace:
-            SelfUIResourceWorkspace(resource: .init(id: "guide", title: "组件指南", description: "涵盖表单控件、对话框与多端原语边界。")) {
-                list
+            SelfUIResourceWorkspace {
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                    list
+                    SelfUIResourcePreview(title: text.isEmpty ? "组件指南" : text) { EmptyView() }
+                }
             }
         case .authLoadingScreen: SelfUIAuthLoadingScreen(title: "正在验证演示账户…", compactDots: true).frame(height: 180)
         case .chatActivityIcon: SelfUIChatActivityIcon(active: true)

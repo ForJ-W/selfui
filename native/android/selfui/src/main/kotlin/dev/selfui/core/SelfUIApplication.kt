@@ -931,8 +931,14 @@ public fun SelfUIAccountSettings(
                     }
                 }
                 if (identity.role.isNotBlank()) {
+                    val roleShape = RoundedCornerShape(6.dp)
                     Row(
-                        modifier = Modifier.align(Alignment.Top),
+                        modifier = Modifier
+                            .align(Alignment.Top)
+                            .clip(roleShape)
+                            .background(SelfUIThemeColors.colorSurfaceSoft)
+                            .border(1.dp, SelfUIThemeColors.colorLine, roleShape)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {

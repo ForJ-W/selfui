@@ -178,7 +178,11 @@ public struct SelfUIAuthLayout<Content: View>: View {
                                 .frame(maxWidth: .infinity, alignment: .center)
                         }
                     }
+                    #if os(iOS)
+                    .padding(16)
+                    #else
                     .padding(36)
+                    #endif
                     .frame(maxWidth: 432, alignment: .leading)
                     .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 20))
                     .overlay {
@@ -186,8 +190,13 @@ public struct SelfUIAuthLayout<Content: View>: View {
                             .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                     }
                     .selfUIShadow(.panel, theme: theme)
+                    #if os(iOS)
+                    .frame(maxWidth: .infinity, minHeight: max(0, proxy.size.height - 32), alignment: .center)
+                    .padding(16)
+                    #else
                     .frame(maxWidth: .infinity, minHeight: max(0, proxy.size.height - SelfUITokens.Spacing.xl * 2), alignment: .center)
                     .padding(SelfUITokens.Spacing.xl)
+                    #endif
                 }
             }
         }
@@ -317,24 +326,27 @@ public struct SelfUIAuthenticationSettings<Content: View>: View {
 public struct SelfUIPasswordInput: View {
     @Binding public var text: String
     public var label: String
+    public var placeholder: String
     public var hint: String?
     public var error: String?
 
     @State private var localVisibility: Bool
     private var visibility: Binding<Bool>?
     @Environment(\.selfUITheme) private var theme
+    @Environment(\.selfUITracksPreviewControls) private var confinesPreview
     private var isVisible: Bool { visibility?.wrappedValue ?? localVisibility }
 
-    public init(text: Binding<String>, label: String, hint: String? = nil, error: String? = nil, initialVisible: Bool = false) {
+    public init(text: Binding<String>, label: String, placeholder: String = "", hint: String? = nil, error: String? = nil, initialVisible: Bool = false) {
         _text = text
         self.label = label
+        self.placeholder = placeholder
         self.hint = hint
         self.error = error
         _localVisibility = State(initialValue: initialVisible)
     }
 
-    @_spi(Preview) public init(text: Binding<String>, label: String, hint: String? = nil, error: String? = nil, visibility: Binding<Bool>) {
-        self.init(text: text, label: label, hint: hint, error: error)
+    @_spi(Preview) public init(text: Binding<String>, label: String, placeholder: String = "", hint: String? = nil, error: String? = nil, visibility: Binding<Bool>) {
+        self.init(text: text, label: label, placeholder: placeholder, hint: hint, error: error)
         self.visibility = visibility
     }
 
@@ -343,9 +355,13 @@ public struct SelfUIPasswordInput: View {
             HStack(spacing: SelfUITokens.Spacing.xs) {
                 Group {
                     if isVisible {
-                        TextField(label, text: $text)
+                        TextField(placeholder, text: $text)
+                    } else if confinesPreview {
+                        Text(text.isEmpty ? placeholder : String(repeating: "•", count: text.count))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .foregroundStyle(text.isEmpty ? theme.colors.muted : theme.colors.ink)
                     } else {
-                        SecureField(label, text: $text)
+                        SecureField(placeholder, text: $text)
                     }
                 }
                 .textFieldStyle(.plain)
@@ -666,6 +682,10 @@ public struct SelfUIAccountSettings: View {
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(theme.colors.muted)
                         }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay { RoundedRectangle(cornerRadius: 6).stroke(theme.colors.line, lineWidth: 1) }
                         .fixedSize()
                         .frame(maxHeight: .infinity, alignment: .top)
                     }

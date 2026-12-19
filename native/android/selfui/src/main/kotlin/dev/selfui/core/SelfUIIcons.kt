@@ -103,11 +103,12 @@ public enum class SelfUIIconKind(public val wireName: String) {
 }
 
 public object SelfUIIcons {
-    private val cache: MutableMap<SelfUIIconKind, ImageVector> = mutableMapOf()
+    private val cache: MutableMap<Pair<SelfUIIconKind, Boolean>, ImageVector> = mutableMapOf()
 
-    public fun vector(kind: SelfUIIconKind): ImageVector = cache.getOrPut(kind) { buildVector(kind) }
+    public fun vector(kind: SelfUIIconKind, filled: Boolean = false): ImageVector =
+        cache.getOrPut(kind to filled) { buildVector(kind, filled) }
 
-    private fun buildVector(kind: SelfUIIconKind): ImageVector {
+    private fun buildVector(kind: SelfUIIconKind, filled: Boolean = false): ImageVector {
         val builder = ImageVector.Builder(
             name = kind.wireName,
             defaultWidth = 24.dp,
@@ -116,6 +117,7 @@ public object SelfUIIcons {
             viewportHeight = 24f,
         )
         builder.path(
+            fill = if (filled) SolidColor(Color.Black) else null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,

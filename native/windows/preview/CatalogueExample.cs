@@ -136,7 +136,7 @@ internal sealed partial class PreviewScene
                 box.Child = RowOf(new SelfUIFilePicker { Label = "选择文档" }, Text("发布清单.txt", 13));
                 break;
             case "gradient-text": box.Child = new SelfUIGradientText { Text = "工作区指南" }; break;
-            case "icon": box.Child = new SelfUIIcon { Kind = SelfUIIconKind.Star, Size = 20, Label = "收藏", HorizontalAlignment = HorizontalAlignment.Left }; break;
+            case "icon": box.Child = new SelfUIIcon { Kind = SelfUIIconKind.Star, Size = 20, Label = "收藏", Filled = true, HorizontalAlignment = HorizontalAlignment.Left }; break;
             case "image-viewer":
                 var image = new SelfUIImageViewer { Source = SampleCover(), Title = "蓝色圆形封面" }; box.Child = image;
                 if (stateId == "open") pendingStateAction = async () => { popupAnchor = null; _ = image.ShowAsync(); await Task.Delay(260); };

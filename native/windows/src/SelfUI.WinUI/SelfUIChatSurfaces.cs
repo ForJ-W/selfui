@@ -148,10 +148,19 @@ public sealed class SelfUIChatHistorySidebar : SelfUIBaseControl
                 headerRow.Children.Add(icons);
             }
             panel.Children.Add(headerRow);
-            var navigation = new SelfUIChatSessionNavigation();
-            foreach (var session in group.Sessions) navigation.Sessions.Add(session);
-            navigation.SessionInvoked += (_, session) => SessionInvoked?.Invoke(this, session);
-            panel.Children.Add(navigation);
+            if (group.Sessions.Count == 0 && !string.IsNullOrWhiteSpace(group.EmptyLabel))
+            {
+                var emptyText = MakeText(group.EmptyLabel, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.SidebarLabelBrush);
+                emptyText.Margin = new Thickness(10, 4, 10, 6);
+                panel.Children.Add(emptyText);
+            }
+            else
+            {
+                var navigation = new SelfUIChatSessionNavigation();
+                foreach (var session in group.Sessions) navigation.Sessions.Add(session);
+                navigation.SessionInvoked += (_, session) => SessionInvoked?.Invoke(this, session);
+                panel.Children.Add(navigation);
+            }
         }
         if (!HideNewChatButton && !string.IsNullOrWhiteSpace(BrandName))
         {
@@ -176,6 +185,7 @@ public sealed class SelfUIChatConversationSidebar : SelfUIBaseControl
     public SelfUIChatConversationSidebar() => Refresh();
     public string? BrandName { get; set; } = "SelfUI";
     public bool BorderedCard { get; set; }
+    public bool ShowNewChat { get; set; } = true;
     public IList<SelfUIChatSessionGroup> Groups { get; } = new List<SelfUIChatSessionGroup>();
     public event EventHandler<SelfUIChatSession>? SessionInvoked;
     public event EventHandler? NewChatRequested;
@@ -207,24 +217,27 @@ public sealed class SelfUIChatConversationSidebar : SelfUIBaseControl
         brandBar.Children.Add(brandIcons);
         grid.Children.Add(brandBar);
 
-        var newRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        newRow.Children.Add(SelfUIIcons.Create(SelfUIIconKind.SquarePen, 14, Theme.Colors.SidebarTextBrush));
-        newRow.Children.Add(MakeText("新对话", SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.SidebarTextBrush));
-        var create = new Button
+        if (ShowNewChat)
         {
-            Content = newRow,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Left,
-            MinHeight = 36,
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(10, 6, 10, 6),
-            Margin = new Thickness(8, 2, 8, 4),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
-            BorderThickness = new Thickness(0),
-        };
-        create.Click += (_, _) => NewChatRequested?.Invoke(this, EventArgs.Empty);
-        Grid.SetRow(create, 1);
-        grid.Children.Add(create);
+            var newRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            newRow.Children.Add(SelfUIIcons.Create(SelfUIIconKind.SquarePen, 14, Theme.Colors.SidebarTextBrush));
+            newRow.Children.Add(MakeText("新对话", SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.SidebarTextBrush));
+            var create = new Button
+            {
+                Content = newRow,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                MinHeight = 36,
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(8, 2, 8, 4),
+                Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+                BorderThickness = new Thickness(0),
+            };
+            create.Click += (_, _) => NewChatRequested?.Invoke(this, EventArgs.Empty);
+            Grid.SetRow(create, 1);
+            grid.Children.Add(create);
+        }
 
         var history = new SelfUIChatHistorySidebar { HideNewChatButton = true };
         foreach (var group in Groups) history.Groups.Add(group);

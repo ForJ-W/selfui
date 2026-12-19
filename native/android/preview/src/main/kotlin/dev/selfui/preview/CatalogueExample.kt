@@ -113,7 +113,7 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.FileDropzone -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { SelfUIFileDropzone({}, title = "", actionLabel = "拖入本地文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
         PreviewFixture.FilePicker -> Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { SelfUIFilePicker({}, label = "选择文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
         PreviewFixture.GradientText -> SelfUIGradientText("工作区指南")
-        PreviewFixture.Icon -> SelfUIIcon(dev.selfui.core.SelfUIIconKind.Star, contentDescription = "收藏", size = 20.dp)
+        PreviewFixture.Icon -> SelfUIIcon(dev.selfui.core.SelfUIIconKind.Star, contentDescription = "收藏", size = 20.dp, filled = true)
         PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "蓝色圆形封面", images = listOf(BlueCircleCover)) }
         PreviewFixture.InfiniteList -> SelfUIInfiniteList((1..size).toList(), modifier = Modifier.height(160.dp), onLoadMore = if (size < 60) ({ size += 4 }) else null) { Text("记录 $it") }
         PreviewFixture.InlineAlert -> SelfUIInlineAlert(title = "待核对", message = "发布前请检查清单。", tone = SelfUITone.WARNING)

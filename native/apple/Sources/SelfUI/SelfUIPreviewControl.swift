@@ -256,6 +256,7 @@ struct SelfUIConfinedSelect: View {
     @Binding var selection: String?
     let placeholder: String
     let compact: Bool
+    let icon: SelfUIIconKind?
 
     init(
         label: String,
@@ -263,7 +264,8 @@ struct SelfUIConfinedSelect: View {
         selection: Binding<String?>,
         placeholder: String = "请选择",
         compact: Bool = false,
-        initialOpen: Bool = false
+        initialOpen: Bool = false,
+        icon: SelfUIIconKind? = nil
     ) {
         self.label = label
         self.options = options
@@ -271,6 +273,7 @@ struct SelfUIConfinedSelect: View {
         self.placeholder = placeholder
         self.compact = compact
         _isOpen = State(initialValue: initialOpen)
+        self.icon = icon
     }
 
     var body: some View {
@@ -283,6 +286,9 @@ struct SelfUIConfinedSelect: View {
             }
             Button(action: { isOpen.toggle() }) {
                 HStack(spacing: SelfUITokens.Spacing.sm) {
+                    if let icon {
+                        SelfUIIcon(kind: icon, color: theme.colors.muted, size: 14)
+                    }
                     Text(selectedLabel)
                         .font(.system(size: SelfUITokens.Typography.ui))
                         .foregroundStyle(selection == nil ? theme.colors.muted : theme.colors.ink)

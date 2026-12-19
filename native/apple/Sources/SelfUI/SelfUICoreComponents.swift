@@ -121,14 +121,17 @@ public struct SelfUIAutocomplete: View {
     public var options: [SelfUIAutocompleteOption]
     public var onSelect: (SelfUIAutocompleteOption) -> Void
     @State private var query: String
+    @State private var isOpen: Bool
+    @FocusState private var isFocused: Bool
 
     @Environment(\.selfUITheme) private var theme
 
     public init(
         label: String,
-        placeholder: String = "搜索",
+        placeholder: String = "",
         options: [SelfUIAutocompleteOption],
         initialQuery: String = "",
+        initialOpen: Bool = false,
         onSelect: @escaping (SelfUIAutocompleteOption) -> Void
     ) {
         self.label = label
@@ -136,6 +139,7 @@ public struct SelfUIAutocomplete: View {
         self.options = options
         self.onSelect = onSelect
         _query = State(initialValue: initialQuery)
+        _isOpen = State(initialValue: initialOpen)
     }
 
     private var filtered: [SelfUIAutocompleteOption] {
@@ -155,6 +159,7 @@ public struct SelfUIAutocomplete: View {
             }
             TextField(placeholder, text: $query)
                 .textFieldStyle(.plain)
+                .focused($isFocused)
                 .font(.system(size: SelfUITokens.Typography.ui))
                 .foregroundStyle(theme.colors.ink)
                 .padding(.horizontal, SelfUITokens.Spacing.md)
@@ -165,24 +170,37 @@ public struct SelfUIAutocomplete: View {
                         .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
                 }
                 .accessibilityLabel(label)
-            ForEach(filtered) { option in
-                Button {
-                    query = option.label
-                    onSelect(option)
-                } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(option.label)
-                            .foregroundStyle(theme.colors.ink)
-                        if let description = option.description {
-                            Text(description)
-                                .font(.system(size: SelfUITokens.Typography.small))
-                                .foregroundStyle(theme.colors.muted)
+            if (isOpen || isFocused) && !filtered.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(filtered) { option in
+                        Button {
+                            query = option.label
+                            isOpen = false
+                            isFocused = false
+                            onSelect(option)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(option.label)
+                                    .foregroundStyle(theme.colors.ink)
+                                if let description = option.description {
+                                    Text(description)
+                                        .font(.system(size: SelfUITokens.Typography.small))
+                                        .foregroundStyle(theme.colors.muted)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, SelfUITokens.Spacing.sm)
+                            .padding(.vertical, SelfUITokens.Spacing.xs)
                         }
+                        .buttonStyle(.plain)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, SelfUITokens.Spacing.xs)
                 }
-                .buttonStyle(.plain)
+                .padding(4)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
             }
         }
     }
@@ -595,15 +613,17 @@ public struct SelfUICheckboxGroup: View {
                     .foregroundStyle(theme.colors.muted)
             }
             ForEach(options) { option in
-                Toggle(option.label, isOn: Binding(
-                    get: { selectedValues.contains(option.id) },
-                    set: { selected in
-                        if selected { selectedValues.insert(option.id) } else { selectedValues.remove(option.id) }
-                    }
-                ))
-                .selfUISelectionStyle()
-                .disabled(option.isDisabled)
-                .frame(minHeight: SelfUITokens.Size.touchTarget)
+                SelfUICheckboxField(
+                    isOn: Binding(
+                        get: { selectedValues.contains(option.id) },
+                        set: { selected in
+                            if selected { selectedValues.insert(option.id) } else { selectedValues.remove(option.id) }
+                        }
+                    ),
+                    label: option.label,
+                    description: option.description,
+                    isEnabled: !option.isDisabled
+                )
                 .selfUIPreviewControl("checkbox:\(option.id)")
             }
             if let error {
@@ -643,79 +663,98 @@ public struct SelfUICodeBlock: View {
         let labelCol = lightSnippet ? theme.colors.muted : Color(.sRGB, red: 0x9A / 255.0, green: 0xA6 / 255.0, blue: 0xB8 / 255.0, opacity: 1.0)
         let buttonBg = lightSnippet ? theme.colors.surface : Color(.sRGB, red: 0x23 / 255.0, green: 0x2A / 255.0, blue: 0x34 / 255.0, opacity: 1.0)
 
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                if let filename, !filename.isEmpty {
-                    HStack(spacing: 8) {
-                        Text(filename)
-                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                            .foregroundStyle(textCol)
-                        Text(languageLabel ?? "代码")
-                            .font(.system(size: 11))
-                            .foregroundStyle(labelCol)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(buttonBg, in: RoundedRectangle(cornerRadius: 5))
-                            .overlay { RoundedRectangle(cornerRadius: 5).stroke(border, lineWidth: 1) }
-                    }
-                } else {
-                    Text(languageLabel ?? "代码")
+        let headerLeading = Group {
+            if let filename, !filename.isEmpty {
+                HStack(spacing: 8) {
+                    Text(filename)
                         .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                        .foregroundStyle(textCol)
+                        .lineLimit(1)
+                    Text(languageLabel ?? "代码")
+                        .font(.system(size: 11))
                         .foregroundStyle(labelCol)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(buttonBg, in: RoundedRectangle(cornerRadius: 5))
+                        .overlay { RoundedRectangle(cornerRadius: 5).stroke(border, lineWidth: 1) }
+                        .fixedSize()
                 }
-                Spacer(minLength: SelfUITokens.Spacing.sm)
-                if lightSnippet {
-                    HStack(spacing: 8) {
-                        SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
-                        Button {
-                            if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
-                        } label: {
-                            SelfUIIcon(kind: .copy, label: "复制", color: labelCol, size: 13)
-                        }
-                        .buttonStyle(.plain)
-                        .selfUIPreviewControl("copy-code")
-                    }
-                } else if let filename, !filename.isEmpty {
-                    HStack(spacing: 8) {
-                        if let customActionLabel, !customActionLabel.isEmpty {
-                            Text(customActionLabel)
-                                .font(.system(size: SelfUITokens.Typography.small))
-                                .foregroundStyle(textCol)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 3)
-                                .background(buttonBg, in: RoundedRectangle(cornerRadius: 6))
-                                .overlay { RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1) }
-                        }
-                        SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
-                        Button {
-                            if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
-                        } label: {
-                            SelfUIIcon(kind: .copy, label: "复制", color: labelCol, size: 13)
-                        }
-                        .buttonStyle(.plain)
-                        .selfUIPreviewControl("copy-code")
-                        SelfUIIcon(kind: .download, label: "下载", color: labelCol, size: 13)
-                    }
-                } else {
+            } else {
+                Text(languageLabel ?? "代码")
+                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                    .foregroundStyle(labelCol)
+            }
+        }
+        let headerTrailing = Group {
+            if lightSnippet {
+                HStack(spacing: 8) {
+                    SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
                     Button {
                         if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
                     } label: {
-                        HStack(spacing: 5) {
-                            SelfUIIcon(kind: .copy, label: "复制", color: textCol, size: 12)
-                            Text("复制")
-                        }
-                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                        .foregroundStyle(textCol)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(buttonBg, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(border, lineWidth: 1)
-                        }
+                        SelfUIIcon(kind: .copy, label: "复制", color: labelCol, size: 13)
                     }
                     .buttonStyle(.plain)
                     .selfUIPreviewControl("copy-code")
+                }
+                .fixedSize()
+            } else if let filename, !filename.isEmpty {
+                HStack(spacing: 8) {
+                    if let customActionLabel, !customActionLabel.isEmpty {
+                        Text(customActionLabel)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(textCol)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 3)
+                            .background(buttonBg, in: RoundedRectangle(cornerRadius: 6))
+                            .overlay { RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1) }
+                            .fixedSize()
+                    }
+                    SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
+                    Button {
+                        if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
+                    } label: {
+                        SelfUIIcon(kind: .copy, label: "复制", color: labelCol, size: 13)
+                    }
+                    .buttonStyle(.plain)
+                    .selfUIPreviewControl("copy-code")
+                    SelfUIIcon(kind: .download, label: "下载", color: labelCol, size: 13)
+                }
+                .fixedSize()
+            } else {
+                Button {
+                    if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
+                } label: {
+                    HStack(spacing: 5) {
+                        SelfUIIcon(kind: .copy, label: "复制", color: textCol, size: 12)
+                        Text("复制")
+                    }
+                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                    .foregroundStyle(textCol)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(buttonBg, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(border, lineWidth: 1)
+                    }
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .selfUIPreviewControl("copy-code")
+            }
+        }
+
+        VStack(alignment: .leading, spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    headerLeading
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    headerTrailing
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    headerLeading
+                    headerTrailing
                 }
             }
             .padding(.horizontal, 12)

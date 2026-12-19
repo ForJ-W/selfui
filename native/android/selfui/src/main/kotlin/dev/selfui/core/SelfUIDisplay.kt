@@ -680,21 +680,25 @@ public fun SelfUILoadingRows(
     modifier: Modifier = Modifier,
     rows: Int = 3,
 ): Unit {
-    val rowShape = RoundedCornerShape(SelfUITokens.radiusControl)
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+    Column(modifier = modifier.fillMaxWidth()) {
         repeat(rows.coerceAtLeast(1)) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(rowShape)
-                    .background(SelfUIThemeColors.colorSurface)
-                    .border(1.dp, SelfUIThemeColors.colorLine, rowShape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                SelfUISkeleton(width = 180.dp, height = 12.dp)
-                SelfUISkeleton(height = 10.dp)
+                SelfUISkeleton(width = 34.dp, height = 34.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    SelfUISkeleton(height = 11.dp)
+                    SelfUISkeleton(modifier = Modifier.fillMaxWidth(0.55f), height = 11.dp)
+                }
             }
+            HorizontalDivider(color = SelfUIThemeColors.colorLine)
         }
     }
 }
@@ -1115,9 +1119,10 @@ public fun SelfUIIcon(
     modifier: Modifier = Modifier,
     size: Dp = 16.dp,
     tint: Color = LocalContentColor.current,
+    filled: Boolean = false,
 ): Unit {
     androidx.compose.material3.Icon(
-        imageVector = SelfUIIcons.vector(kind),
+        imageVector = SelfUIIcons.vector(kind, filled = filled),
         contentDescription = contentDescription,
         modifier = modifier.size(size),
         tint = tint,

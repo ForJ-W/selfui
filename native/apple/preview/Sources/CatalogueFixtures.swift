@@ -61,8 +61,8 @@ extension FixtureView {
             case .tag:
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
-                        SelfUITag("设计系统", tone: .info, leadingIcon: .tag)
-                        SelfUITag("前端", tone: .neutral)
+                        SelfUITag("设计系统", tone: .info, leadingIcon: .tag, onRemove: {})
+                        SelfUITag("前端", tone: .neutral, onRemove: {})
                         SelfUITag("可用", tone: .success)
                     }
                     HStack(spacing: 8) {
@@ -86,7 +86,9 @@ extension FixtureView {
                 SelfUIEmptyState(
                     title: state.checked ? "已邀请 Example User" : "还没有成员",
                     message: state.checked ? "已加入本地演示列表。" : "邀请第一位成员后，他们会出现在这里。",
-                    actionLabel: state.checked ? "清空" : "邀请成员"
+                    actionLabel: state.checked ? "清空" : "邀请成员",
+                    actionVariant: state.checked ? .secondary : .primary,
+                    actionIcon: state.checked ? nil : .plus
                 ) {
                     state.activate(.toggleEmpty)
                 }
@@ -138,13 +140,22 @@ extension FixtureView {
                     eyebrow: "AUTH SETTINGS"
                 )
 
-                SelfUICard(
-                    title: "统一认证",
-                    description: "保存后生效，无需重启。",
-                    status: state.policy ? "已启用" : "未启用",
-                    statusTone: state.policy ? .success : .neutral
-                ) {
+                SelfUICard {
                     VStack(alignment: .leading, spacing: 16) {
+                        HStack(alignment: .top, spacing: 12) {
+                            SelfUIIcon(kind: .shieldCheck, color: theme.colors.ink, size: 16)
+                                .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("统一认证")
+                                    .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                                    .foregroundStyle(theme.colors.ink)
+                                Text("保存后生效，无需重启。")
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                            }
+                            Spacer(minLength: 8)
+                            SelfUIBadge(state.policy ? "已启用" : "未启用", tone: state.policy ? .success : .neutral)
+                        }
                         SelfUIInlineAlert(message: "当前使用内存存储，重启会丢失配置。生产环境请使用持久化存储。", tone: .warning)
                         SelfUICheckbox(isOn: $state.policy, label: "启用统一认证")
                             .selfUIPreviewControl("auth-policy")
@@ -153,43 +164,69 @@ extension FixtureView {
                         Group {
                             field(.issuer, text: $state.issuer, label: "发现地址", enabled: state.policy)
                             HStack(alignment: .top, spacing: 20) {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
-                                    SelfUIChatComposerSelect(
-                                        label: "客户端认证方式",
-                                        options: [
-                                            .init("post", label: "POST（默认）"),
-                                            .init("basic", label: "HTTP Basic"),
-                                        ],
-                                        selection: $state.authClientMethod
-                                    )
-                                    SelfUITextField(text: $state.authScopes, label: "授权范围", description: "空格分隔，按所填范围申请，不自动追加。", isEnabled: state.policy)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-
-                                VStack(alignment: .leading, spacing: 14) {
-                                    SelfUIPasswordInput(text: $state.demoText, label: "客户端密钥", hint: "已保存；留空保留原密钥。")
-                                    SelfUITextField(text: .constant("168"), label: "登录有效期（小时）", description: "1–720 小时，仅影响新会话。", isEnabled: state.policy)
-                                    SelfUIChatComposerSelect(
-                                        label: "PKCE",
-                                        options: [
-                                            .init("s256", label: "S256（推荐）"),
-                                            .init("none", label: "关闭 PKCE"),
-                                        ],
-                                        selection: $state.pkceMethod
-                                    )
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                SelfUIPasswordInput(text: $state.demoText, label: "客户端密钥", placeholder: "输入以替换密钥", hint: "已保存；留空保留原密钥。")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             SelfUITextField(text: .constant("https://app.example.test/auth/callback"), label: "回调地址", description: "指向本应用 API，在身份服务登记相同地址；路径可自定义。", isEnabled: state.policy)
+                            HStack(alignment: .top, spacing: 20) {
+                                SelfUISelect(
+                                    label: "客户端认证方式",
+                                    options: [
+                                        .init("post", label: "POST（默认）"),
+                                        .init("basic", label: "HTTP Basic"),
+                                    ],
+                                    selection: $state.authClientMethod,
+                                    isEnabled: state.policy
+                                )
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                SelfUITextField(text: .constant("168"), label: "登录有效期（小时）", description: "1–720 小时，仅影响新会话。", isEnabled: state.policy)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            HStack(alignment: .top, spacing: 20) {
+                                SelfUITextField(text: $state.authScopes, label: "授权范围", description: "空格分隔，按所填范围申请，不自动追加。", isEnabled: state.policy)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                SelfUISelect(
+                                    label: "PKCE",
+                                    options: [
+                                        .init("s256", label: "S256（推荐）"),
+                                        .init("none", label: "关闭 PKCE"),
+                                    ],
+                                    selection: $state.pkceMethod,
+                                    description: "推荐 S256；不支持时不会自动降级。",
+                                    isEnabled: state.policy
+                                )
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
                         }
                         #else
                         VStack(alignment: .leading, spacing: 12) {
                             field(.issuer, text: $state.issuer, label: "发现地址", enabled: state.policy)
                             field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
-                            SelfUIPasswordInput(text: $state.demoText, label: "客户端密钥", hint: "已保存；留空保留原密钥。")
-                            SelfUITextField(text: .constant("https://app.example.test/auth/callback"), label: "回调地址", isEnabled: state.policy)
-                            SelfUITextField(text: $state.authScopes, label: "授权范围", isEnabled: state.policy)
+                            SelfUIPasswordInput(text: $state.demoText, label: "客户端密钥", placeholder: "输入以替换密钥", hint: "已保存；留空保留原密钥。")
+                            SelfUITextField(text: .constant("https://app.example.test/auth/callback"), label: "回调地址", description: "指向本应用 API，在身份服务登记相同地址；路径可自定义。", isEnabled: state.policy)
+                            SelfUISelect(
+                                label: "客户端认证方式",
+                                options: [
+                                    .init("post", label: "POST（默认）"),
+                                    .init("basic", label: "HTTP Basic"),
+                                ],
+                                selection: $state.authClientMethod,
+                                isEnabled: state.policy
+                            )
+                            SelfUITextField(text: .constant("168"), label: "登录有效期（小时）", description: "1–720 小时，仅影响新会话。", isEnabled: state.policy)
+                            SelfUITextField(text: $state.authScopes, label: "授权范围", description: "空格分隔，按所填范围申请，不自动追加。", isEnabled: state.policy)
+                            SelfUISelect(
+                                label: "PKCE",
+                                options: [
+                                    .init("s256", label: "S256（推荐）"),
+                                    .init("none", label: "关闭 PKCE"),
+                                ],
+                                selection: $state.pkceMethod,
+                                description: "推荐 S256；不支持时不会自动降级。",
+                                isEnabled: state.policy
+                            )
                         }
                         #endif
 
@@ -354,7 +391,7 @@ extension FixtureView {
             SelfUITimeline(items: [
                 .init("构建镜像", description: "commit 82ad37c · linux/amd64", meta: "10:20", tone: .success),
                 .init("推送镜像", description: "镜像已推送到私有注册表。", meta: "10:22", tone: .success),
-                .init("切换生产流量", description: "正在验证健康检查和真实请求。", meta: "10:24", tone: .info),
+                .init("切换生产流量", description: "正在验证健康检查和真实请求。", meta: "10:24", tone: .info, actionLabel: "查看日志", onAction: {}),
                 .init("完成验收"),
             ])
         case .capabilityStatusList:
@@ -379,7 +416,7 @@ extension FixtureView {
             }
             .frame(maxWidth: 320, alignment: .leading)
         case .passwordInput:
-            SelfUIPasswordInput(text: $state.demoText, label: "密码", hint: "点击右侧按钮显示或隐藏输入内容", visibility: $state.demoPasswordVisible)
+            SelfUIPasswordInput(text: $state.demoText, label: "密码", placeholder: "输入密码", hint: "点击右侧按钮显示或隐藏输入内容", visibility: $state.demoPasswordVisible)
                 .frame(maxWidth: 320, alignment: .leading)
         case .authProgress:
             VStack(spacing: 12) {
@@ -428,10 +465,9 @@ extension FixtureView {
                 .font(.caption)
                 .foregroundStyle(theme.colors.muted)
         case .pagination:
-            SelfUIPagination(page: state.demoPage, pageCount: 12, summary: "共 118 条 · 第 \(state.demoPage) / 12 页", onPrevious: { state.activate(.previousPage) }, onNext: { state.activate(.nextPage) })
+            SelfUIPagination(page: state.demoPage, pageCount: 12, pageSize: 10, totalItems: 118, onPrevious: { state.activate(.previousPage) }, onNext: { state.activate(.nextPage) })
         case .navGroup:
-            SelfUINavGroup(title: "基础组件", meta: "@selfui/core", count: 3, items: [
-                .init(id: "overview", label: "查看全部分类", isSelected: state.demoChoice == "overview"),
+            SelfUINavGroup(title: "基础组件", meta: "@selfui/core", count: 3, overviewLabel: "查看全部分类", items: [
                 .init(id: "sum", label: "概览", isSelected: state.demoChoice == "sum"),
                 .init(id: "members", label: "成员", isSelected: state.demoChoice == "members"),
                 .init(id: "settings", label: "设置", isSelected: state.demoChoice == "settings"),

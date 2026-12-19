@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -121,28 +123,30 @@ public fun SelfUIButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (busy) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(SelfUITokens.sizeIcon),
-                color = contentColor,
-                strokeWidth = 2.dp,
-            )
-            if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
-        } else if (leadingIcon != null) {
-            leadingIcon()
-            if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
-        }
-        if ((!iconOnly || (leadingIcon == null && !busy)) && text.isNotEmpty()) {
-            Text(
-                text = text,
-                color = contentColor,
-                fontSize = metrics.fontSize,
-                fontWeight = FontWeight(SelfUITokens.weightUi),
-            )
-        }
-        if (!iconOnly && trailingIcon != null) {
-            if (text.isNotEmpty() || leadingIcon != null || busy) Spacer(Modifier.width(8.dp))
-            trailingIcon()
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            if (busy) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(SelfUITokens.sizeIcon),
+                    color = contentColor,
+                    strokeWidth = 2.dp,
+                )
+                if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+            } else if (leadingIcon != null) {
+                leadingIcon()
+                if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
+            }
+            if ((!iconOnly || (leadingIcon == null && !busy)) && text.isNotEmpty()) {
+                Text(
+                    text = text,
+                    color = contentColor,
+                    fontSize = metrics.fontSize,
+                    fontWeight = FontWeight(SelfUITokens.weightUi),
+                )
+            }
+            if (!iconOnly && trailingIcon != null) {
+                if (text.isNotEmpty() || leadingIcon != null || busy) Spacer(Modifier.width(8.dp))
+                trailingIcon()
+            }
         }
     }
 }

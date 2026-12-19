@@ -50,6 +50,8 @@ public struct SelfUIEmptyState: View {
     public var message: String?
     public var systemImage: String
     public var actionLabel: String?
+    public var actionVariant: SelfUIButtonVariant
+    public var actionIcon: SelfUIIconKind?
     public var action: (() -> Void)?
 
     @Environment(\.selfUITheme) private var theme
@@ -59,12 +61,16 @@ public struct SelfUIEmptyState: View {
         message: String? = nil,
         systemImage: String = "tray",
         actionLabel: String? = nil,
+        actionVariant: SelfUIButtonVariant = .secondary,
+        actionIcon: SelfUIIconKind? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = title
         self.message = message
         self.systemImage = systemImage
         self.actionLabel = actionLabel
+        self.actionVariant = actionVariant
+        self.actionIcon = actionIcon
         self.action = action
     }
 
@@ -90,7 +96,7 @@ public struct SelfUIEmptyState: View {
                     .multilineTextAlignment(.center)
             }
             if let actionLabel, let action {
-                SelfUIButton(actionLabel, variant: .secondary, size: .small, action: action)
+                SelfUIButton(actionLabel, variant: actionVariant, leadingIcon: actionIcon, action: action)
             }
         }
         .frame(maxWidth: .infinity)
@@ -196,10 +202,11 @@ public struct SelfUIFileDropzone: View {
             isImporterPresented = true
         } label: {
             VStack(spacing: SelfUITokens.Spacing.sm) {
-                if let actionLabel {
+                if actionLabel != nil || description.isEmpty {
+                    let buttonTitle = actionLabel ?? title
                     HStack(spacing: 6) {
-                        SelfUIIcon(kind: .upload, label: actionLabel, color: theme.colors.ink, size: 14)
-                        Text(actionLabel)
+                        SelfUIIcon(kind: .upload, label: buttonTitle, color: theme.colors.ink, size: 14)
+                        Text(buttonTitle)
                             .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
                             .foregroundStyle(theme.colors.ink)
                     }
@@ -275,8 +282,7 @@ public struct SelfUIFilePicker: View {
     }
 
     public var body: some View {
-        Button(label) { isPresented = true }
-            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+        SelfUIButton(label, variant: .secondary, leadingIcon: .upload) { isPresented = true }
             .fileImporter(
                 isPresented: $isPresented,
                 allowedContentTypes: allowedContentTypes,
@@ -359,35 +365,79 @@ public struct SelfUIIcon: View {
 public struct SelfUIImageViewer: View {
     public var image: Image
     public var label: String
+    public var triggerLabel: String?
+    public var modalTitle: String?
+    private var customContent: AnyView?
 
     @State private var isPresented: Bool
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
-    public init(image: Image, label: String = "图像", initialPresented: Bool = false) {
+    public init(
+        image: Image,
+        label: String = "图像",
+        initialPresented: Bool = false,
+        triggerLabel: String? = nil,
+        modalTitle: String? = nil
+    ) {
         self.image = image
         self.label = label
+        self.triggerLabel = triggerLabel
+        self.modalTitle = modalTitle
+        self.customContent = nil
+        _isPresented = State(initialValue: initialPresented)
+    }
+
+    public init<Content: View>(
+        label: String = "图像",
+        initialPresented: Bool = false,
+        triggerLabel: String? = nil,
+        modalTitle: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.image = Image(systemName: "photo")
+        self.label = label
+        self.triggerLabel = triggerLabel
+        self.modalTitle = modalTitle
+        self.customContent = AnyView(content())
         _isPresented = State(initialValue: initialPresented)
     }
 
     public var body: some View {
+        let resolvedTitle = modalTitle ?? label
         ZStack {
-            Button {
-                isPresented = true
-            } label: {
-                image
-                    .resizable()
-                    .scaledToFit()
+            if let triggerLabel, !triggerLabel.isEmpty {
+                SelfUIButton(triggerLabel, variant: .secondary) {
+                    isPresented = true
+                }
+            } else {
+                Button {
+                    isPresented = true
+                } label: {
+                    Group {
+                        if let customContent {
+                            customContent
+                        } else {
+                            image
+                                .resizable()
+                                .scaledToFit()
+                        }
+                    }
                     .frame(maxWidth: .infinity, maxHeight: 360)
                     .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(label)
             if confinesPreview && isPresented {
-                SelfUIConfinedModal(title: label) {
-                    image
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: 240)
+                SelfUIConfinedModal(title: resolvedTitle) {
+                    if let customContent {
+                        customContent
+                    } else {
+                        image
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity, maxHeight: 240)
+                    }
                 } actions: {
                     SelfUIButton("关闭", variant: .secondary) { isPresented = false }
                 }
@@ -396,9 +446,16 @@ public struct SelfUIImageViewer: View {
         .sheet(isPresented: Binding(get: { !confinesPreview && isPresented }, set: { isPresented = $0 })) {
             NavigationStack {
                 ScrollView([.horizontal, .vertical]) {
-                    image.resizable().scaledToFit().padding(SelfUITokens.Spacing.xl)
+                    Group {
+                        if let customContent {
+                            customContent
+                        } else {
+                            image.resizable().scaledToFit()
+                        }
+                    }
+                    .padding(SelfUITokens.Spacing.xl)
                 }
-                .navigationTitle(label)
+                .navigationTitle(resolvedTitle)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("关闭") { isPresented = false }
@@ -429,9 +486,10 @@ public struct SelfUIInfiniteList<Item: Identifiable, Row: View>: View {
     }
 
     public var body: some View {
-        LazyVStack(spacing: SelfUITokens.Spacing.sm) {
+        LazyVStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
             ForEach(items) { item in
                 row(item)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .onAppear {
                         if item.id == items.last?.id { loadMore?() }
                     }
@@ -576,26 +634,32 @@ public struct SelfUILoadingRows: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(0..<max(1, rows), id: \.self) { _ in
-                VStack(alignment: .leading, spacing: 8) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(theme.colors.line.opacity(0.65))
-                        .frame(width: 180, height: 12)
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(theme.colors.line.opacity(0.45))
-                        .frame(height: 10)
+                HStack(alignment: .center, spacing: 14) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(theme.colors.line.opacity(0.6))
+                        .frame(width: 34, height: 34)
+                    VStack(alignment: .leading, spacing: 9) {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(theme.colors.line.opacity(0.65))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 11)
+                        GeometryReader { proxy in
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(theme.colors.line.opacity(0.45))
+                                .frame(width: proxy.size.width * 0.55, height: 11)
+                        }
+                        .frame(height: 11)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.vertical, 18)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
-                .overlay {
-                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
-                }
+                Divider().overlay(theme.colors.line)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityLabel("正在加载")
     }
 }
@@ -1636,16 +1700,12 @@ public struct SelfUISpinner: View {
     }
 
     public var body: some View {
-        HStack(spacing: SelfUITokens.Spacing.sm) {
-            ProgressView()
-                .tint(theme.colors.accent)
-            if let label {
-                Text(label)
-                    .font(.system(size: SelfUITokens.Typography.ui))
-                    .foregroundStyle(theme.colors.muted)
-            }
-        }
-        .accessibilityLabel(label ?? "正在加载")
+        Circle()
+            .trim(from: 0, to: 0.75)
+            .stroke(theme.colors.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .frame(width: 20, height: 20)
+            .rotationEffect(.degrees(-90))
+            .accessibilityLabel(label ?? "正在加载")
     }
 }
 
@@ -1799,14 +1859,16 @@ public struct SelfUITag: View {
     public var tone: SelfUITone
     public var variant: SelfUITagVariant
     public var leadingIcon: SelfUIIconKind?
+    public var onRemove: (() -> Void)?
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(_ text: String, tone: SelfUITone = .neutral, variant: SelfUITagVariant = .soft, leadingIcon: SelfUIIconKind? = nil) {
+    public init(_ text: String, tone: SelfUITone = .neutral, variant: SelfUITagVariant = .soft, leadingIcon: SelfUIIconKind? = nil, onRemove: (() -> Void)? = nil) {
         self.text = text
         self.tone = tone
         self.variant = variant
         self.leadingIcon = leadingIcon
+        self.onRemove = onRemove
     }
 
     public var body: some View {
@@ -1817,6 +1879,12 @@ public struct SelfUITag: View {
             Text(text)
                 .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
                 .foregroundStyle(selfUIToneColor(tone, theme: theme))
+            if let onRemove {
+                Button(action: onRemove) {
+                    SelfUIIcon(kind: .x, label: "移除 \(text)", color: selfUIToneColor(tone, theme: theme), size: 11)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -1835,12 +1903,14 @@ public struct SelfUITag: View {
 /// Native token/tag editor.
 public struct SelfUITagInput: View {
     @Binding public var tags: [String]
+    public var label: String?
     public var placeholder: String
     @State private var draft = ""
     @Environment(\.selfUITheme) private var theme
 
-    public init(tags: Binding<[String]>, placeholder: String = "添加标签") {
+    public init(tags: Binding<[String]>, label: String? = nil, placeholder: String = "") {
         _tags = tags
+        self.label = label
         self.placeholder = placeholder
     }
 
@@ -1853,6 +1923,9 @@ public struct SelfUITagInput: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if let label, !label.isEmpty {
+                SelfUISectionLabel(text: label)
+            }
             HStack(spacing: SelfUITokens.Spacing.xs) {
                 TextField(placeholder, text: $draft)
                     .textFieldStyle(.plain)
@@ -1965,14 +2038,15 @@ public struct SelfUITimeline: View {
                 HStack(alignment: .top, spacing: SelfUITokens.Spacing.md) {
                     VStack(spacing: 0) {
                         ZStack {
+                            let isNeutral = item.tone == .neutral
                             Circle()
-                                .fill(theme.colors.surface)
+                                .fill(isNeutral ? theme.colors.surface : selfUIToneSurface(item.tone, theme: theme))
                                 .frame(width: 16, height: 16)
                                 .overlay {
-                                    Circle().stroke(selfUIToneColor(item.tone, theme: theme), lineWidth: 1.5)
+                                    Circle().stroke(isNeutral ? theme.colors.lineStrong : selfUIToneColor(item.tone, theme: theme), lineWidth: isNeutral ? 1 : 1.5)
                                 }
                             Circle()
-                                .fill(selfUIToneColor(item.tone, theme: theme))
+                                .fill(isNeutral ? theme.colors.lineStrong : selfUIToneColor(item.tone, theme: theme))
                                 .frame(width: 6, height: 6)
                         }
                         .padding(.top, 2)

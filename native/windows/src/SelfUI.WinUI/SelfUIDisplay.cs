@@ -556,34 +556,52 @@ public sealed class SelfUILoadingRows : SelfUIBaseControl
     public int Rows { get; set; } = 3;
     protected override void Build()
     {
-        Root.Spacing = SelfUITokens.SpaceSm;
+        Root.Spacing = 0;
         for (var index = 0; index < Math.Max(1, Rows); index++)
         {
-            var row = new StackPanel { Spacing = 8 };
-            row.Children.Add(new Border
+            var grid = new Grid { ColumnSpacing = 14 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var iconBlock = new Border
             {
-                Width = 180,
-                Height = 12,
-                HorizontalAlignment = HorizontalAlignment.Left,
+                Width = 34,
+                Height = 34,
+                CornerRadius = new CornerRadius(4),
                 Background = Theme.Colors.SurfaceSoftBrush,
-                CornerRadius = new CornerRadius(6),
-            });
-            row.Children.Add(new Border
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            grid.Children.Add(iconBlock);
+
+            var secondRow = new Grid();
+            secondRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(55, GridUnitType.Star) });
+            secondRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(45, GridUnitType.Star) });
+            secondRow.Children.Add(new Border
             {
-                Height = 10,
+                Height = 11,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 Background = Theme.Colors.SurfaceSoftBrush,
-                CornerRadius = new CornerRadius(5),
-                Opacity = 0.75,
+                CornerRadius = new CornerRadius(4),
+                Opacity = 0.8,
             });
+
+            var lines = new StackPanel { Spacing = 9, VerticalAlignment = VerticalAlignment.Center };
+            lines.Children.Add(new Border
+            {
+                Height = 11,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Background = Theme.Colors.SurfaceSoftBrush,
+                CornerRadius = new CornerRadius(4),
+            });
+            lines.Children.Add(secondRow);
+            Grid.SetColumn(lines, 1);
+            grid.Children.Add(lines);
+
             Root.Children.Add(new Border
             {
-                Background = Theme.Colors.SurfaceBrush,
                 BorderBrush = Theme.Colors.LineBrush,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
-                Padding = new Thickness(14, 12, 14, 12),
-                Child = row,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(22),
+                Child = grid,
             });
         }
     }
@@ -1029,13 +1047,14 @@ public sealed class SelfUIIcon : SelfUIBaseControl
     public double Size { get; set; } = 20;
     public Brush? IconBrush { get; set; }
     public double StrokeWidth { get; set; } = 1.75;
+    public bool Filled { get; set; }
     protected override void Build()
     {
         var content = Child;
         if (content is null && Kind is { } kind)
-            content = SelfUIIcons.Create(kind, Size, IconBrush ?? Theme.Colors.InkBrush, StrokeWidth);
+            content = SelfUIIcons.Create(kind, Size, IconBrush ?? Theme.Colors.InkBrush, StrokeWidth, Filled);
         else if (content is null && !string.IsNullOrWhiteSpace(IconName) && SelfUIIcons.TryParse(IconName, out var parsed))
-            content = SelfUIIcons.Create(parsed, Size, IconBrush ?? Theme.Colors.InkBrush, StrokeWidth);
+            content = SelfUIIcons.Create(parsed, Size, IconBrush ?? Theme.Colors.InkBrush, StrokeWidth, Filled);
         var border = new Border { Width = Size, Height = Size, Child = content ?? new Grid() };
         AutomationProperties.SetName(border, Label);
         Root.Children.Add(border);

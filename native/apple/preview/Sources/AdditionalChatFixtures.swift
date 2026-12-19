@@ -15,11 +15,11 @@ struct AdditionalChatFixture: View {
     @State private var filtered = false
     @State private var attempts = 0
     @State private var feedback: String?
-    @State private var selected: String? = "alpha"
+    @State private var selected: String?
     @State private var project: String? = previewChatProjects.first?.id
     @State private var draftProject: String?
-    @State private var editingText = previewChatPrompt
-    @State private var committedText = previewChatPrompt
+    @State private var editingText = "等待编辑的示例消息。"
+    @State private var committedText = "等待编辑的示例消息。"
     @State private var missingFiles: Set<String> = []
 
     init(target: PreviewTarget, platform: String, stateId: String = "default") {
@@ -28,9 +28,22 @@ struct AdditionalChatFixture: View {
         self.stateId = stateId
         let initialActive = (target == .chatPlanProposal && stateId == "approved")
             || (target == .chatVoiceSession && stateId == "recording")
+            || (target == .chatVoiceControls)
+            || (target == .chatWorkspace && stateId == "artifact-open")
             || (target == .chatComposerRunActions && stateId == "running")
             || (target == .chatProjectDialog && stateId == "open")
         _active = State(initialValue: initialActive)
+        let initialSelected: String?
+        switch target {
+        case .chatComposerSelect: initialSelected = "local"
+        case .chatComposerSpeedPicker: initialSelected = "Standard"
+        case .chatComposerModelPicker: initialSelected = "standard"
+        case .chatSessionNavigation: initialSelected = "1"
+        case .chatHistorySidebar: initialSelected = "build"
+        case .chatConversationSidebar: initialSelected = "pending"
+        default: initialSelected = "alpha"
+        }
+        _selected = State(initialValue: initialSelected)
         _editing = State(initialValue: target == .chatInlineMessageEdit ? stateId != "saved" : false)
         if target == .chatPlanProposal && stateId == "approved" {
             _report = State(initialValue: "已在预览中批准计划。")
@@ -51,10 +64,9 @@ struct AdditionalChatFixture: View {
         .init("搜索", detail: "ChatExploration"),
         .init("读取", detail: "src/example.ts"),
     ]
-    private let image = Image(systemName: "mountain.2.fill")
     private var files: [SelfUIChatAttachment] {
-        [.init(name: "checklist.txt", sizeBytes: 2048, mimeType: "text/plain"),
-         .init(name: "preview.png", sizeBytes: 14_336, mimeType: "image/png", image: image)]
+        [.init(name: "chat-composer-attachment-reference-desktop.png", mimeType: "image/png", sampleCover: "layout"),
+         .init(name: "chat-composer-attachment-changes-desktop.png", mimeType: "image/png", sampleCover: "changes")]
     }
 
     var body: some View {
@@ -85,24 +97,41 @@ struct AdditionalChatFixture: View {
     @ViewBuilder private var activityFixture: some View {
         switch target {
         case .chatWorkspace:
-            SelfUIChatWorkspace(title: "演示工作区", activity: AnyView(SelfUIChatToolDetails(items: toolSteps)), initiallyOpen: stateId == "artifact-open") {
-                VStack(alignment: .leading, spacing: 12) {
-                    SelfUIChatHeader(title: "发布说明评审", subtitle: "docs · main")
-                    SelfUIChatContent(previewChatAnswer).padding(10)
+            VStack(alignment: .leading, spacing: 10) {
+                SelfUIButton(active ? "关闭产物面板" : "打开产物面板", variant: .secondary) {
+                    active.toggle()
                 }
+                SelfUIChatWorkspace(
+                    title: "",
+                    activity: AnyView(SelfUIChatArtifactPanel(title: "") { Text("产物内容") }),
+                    isOpen: $active
+                ) {
+                    Text("ChatWorkspace")
+                        .padding(12)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                }
+                .frame(height: 180)
+                .background(SelfUITheme.standard.colors.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay { RoundedRectangle(cornerRadius: 10).stroke(SelfUITheme.standard.colors.line, lineWidth: 1) }
             }
-            .frame(height: 290)
         case .chatHeaderActions:
-            SelfUIChatHeaderActions(items: [
-                .init(label: "新对话", action: { report = "已打开新的演示对话。" }),
-                .init(label: "会话信息", action: { report = "演示对话 · 2 条消息" }),
-                .init(label: "归档", isDisabled: true),
-            ])
+            SelfUIChatHeader(
+                title: "ChatHeaderActions",
+                actions: AnyView(
+                    SelfUIChatHeaderActions(
+                        onFind: { report = "已打开查找。" },
+                        onReview: { report = "已打开变更审阅。" },
+                        menuItems: [.init(label: "重命名聊天", action: { report = "已重命名演示对话。" })]
+                    )
+                )
+            )
         case .chatReplyActions:
-            SelfUIChatContent(previewChatAnswer)
-            SelfUIChatReplyActions(timestamp: "10:42", feedback: feedback,
-                onCopy: { report = "已标记复制，只保留在当前演示。" }, onRetry: { report = "已返回相同的本地样本。" },
-                onFeedback: { value in feedback = value; report = value == "up" ? "已标记有帮助。" : "已标记需改进。" })
+            SelfUIChatReplyActions(
+                feedback: feedback,
+                onCopy: { report = "已标记复制，只保留在当前演示。" },
+                onRetry: { report = "已返回相同的本地样本。" },
+                onFeedback: { value in feedback = value; report = value == "up" ? "已标记有帮助。" : "已标记需改进。" }
+            )
         case .chatCommandActivity:
             SelfUIChatCommandActivity(command: .init("test --example", output: "检查完成（静态输出）",
                 exitCode: 0, status: .complete), initiallyExpanded: false)
@@ -159,12 +188,12 @@ struct AdditionalChatFixture: View {
     @ViewBuilder private var composerFixture: some View {
         switch target {
         case .chatComposerSelect:
-            SelfUIChatComposerSelect(label: "选择工作环境", options: choices, selection: $selected)
+            SelfUIChatComposerSelect(label: "选择工作环境", options: choices, selection: $selected, icon: selected == "worktree" ? .gitFork : .laptop)
         case .chatAttachments:
             let remaining = files.filter { !missingFiles.contains($0.id) }
+            NativeFixtureButton("添加示例图片", "attachments:reset") { missingFiles.removeAll() }
             SelfUIChatAttachments(files: remaining, isRemovable: true,
                 onRemove: { missingFiles.insert($0.id) })
-            NativeFixtureButton("添加示例图片", "attachments:reset") { missingFiles.removeAll() }
         case .chatAttachmentPreview:
             if removed {
                 NativeFixtureButton("打开图片预览", "image:reset") { removed = false }
@@ -175,14 +204,22 @@ struct AdditionalChatFixture: View {
             SelfUIChatVoiceSession(state: voice, onToggle: { toggleVoice() }, onPause: { pauseVoice() },
                 onStop: { finishVoice("已完成语音演示。") }, onCancel: { finishVoice("已取消语音演示。") })
         case .chatVoiceButton:
-            SelfUIChatVoiceButton(state: voice, onToggle: { toggleVoice() })
+            HStack(spacing: 10) {
+                SelfUIChatVoiceButton(state: voice, isStarting: filtered && !active, onToggle: { toggleVoice() })
+                SelfUIButton("切换启动阶段", variant: .secondary) { filtered.toggle() }
+            }
         case .chatVoiceControls:
             SelfUIChatVoiceControls(state: voice, onPause: { pauseVoice() },
                 onStop: { finishVoice("已完成语音演示。") }, onCancel: { finishVoice("已取消语音演示。") })
         case .chatComposerDictationButton:
-            SelfUIChatComposerDictationButton(isRecording: active) {
-                active.toggle()
-                report = active ? "示例转写：整理工作区摘要。" : "idle · 示例转写：尚未开始"
+            VStack(alignment: .leading, spacing: 8) {
+                SelfUIChatComposerDictationButton(isRecording: active, showLabel: true) {
+                    active.toggle()
+                    report = active ? "listening · 示例转写：整理工作区摘要。" : "idle · 示例转写：尚未开始"
+                }
+                Text(active ? "listening · 示例转写：整理工作区摘要。" : "idle · 示例转写：尚未开始")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         case .chatComposerAttachmentsMenu:
             SelfUIChatComposerAttachmentsMenu(onFiles: { report = "已选择文件" },
@@ -195,16 +232,35 @@ struct AdditionalChatFixture: View {
             ]
             SelfUIChatComposerSpeedPicker(options: speeds, selection: $selected)
         case .chatComposerMenu:
-            SelfUIChatComposerMenu(onClear: { report = "已选：本机" },
-                onSettings: { report = "已选：示例工作树" }, onShortcuts: { report = "快捷键：Enter" })
+            SelfUIChatComposerMenu(
+                label: "选择工作环境",
+                summary: active ? "示例工作树" : "本机",
+                icon: .folder,
+                items: [
+                    .init(label: "本机", action: { active = false; report = "已选：本机" }),
+                    .init(label: "示例工作树", action: { active = true; report = "已选：示例工作树" }),
+                ]
+            )
         case .chatComposerModelPicker:
-            let models: [SelfUIChatChoice] = [.init("SelfUI", label: "SelfUI"), .init("Assistant", label: "Assistant")]
-            SelfUIChatComposerModelPicker(options: models, selection: $selected)
+            let models: [SelfUIChatChoice] = [.init("standard", label: "标准模型"), .init("fast", label: "快速模型")]
+            SelfUIChatComposerModelPicker(options: models, selection: $selected, effortLabel: "均衡")
         case .chatComposerRunActions:
-            SelfUIChatComposerRunActions(isRunning: active, canRetry: !active && attempts > 0,
+            SelfUIChatComposer(
+                text: $editingText,
+                placeholder: "消息",
+                singleRowPill: true,
+                primaryAction: AnyView(
+                    SelfUIChatComposerRunActions(
+                        isRunning: active,
+                        canRetry: !active && attempts > 0,
+                        onSend: { active = true; report = "已启动。" },
+                        onStop: { active = false; attempts += 1; report = "已停止。" },
+                        onRetry: { active = true; report = "已重启。" }
+                    )
+                ),
                 onSend: { active = true; report = "已启动。" },
-                onStop: { active = false; attempts += 1; report = "已停止。" },
-                onRetry: { active = true; report = "已重启。" })
+                onStop: { active = false; attempts += 1; report = "已停止。" }
+            )
         default:
             EmptyView()
         }
@@ -215,7 +271,8 @@ struct AdditionalChatFixture: View {
     }
 
     private var voice: SelfUIChatVoiceState {
-        .init(isRecording: active, isPaused: filtered, durationMs: active ? (filtered ? 9_000 : 13_000) : 0,
+        let elapsed = target == .chatVoiceControls ? 65_200 : (active ? (filtered ? 9_000 : 13_000) : 0)
+        return .init(isRecording: active, isPaused: filtered, durationMs: elapsed,
             levels: active && !filtered ? [0.24, 0.68, 0.42, 0.96, 0.32, 0.16, 0.53, 0.71, 0.26, 0.94] :
                 Array(repeating: 0.05, count: 10))
     }
@@ -244,42 +301,53 @@ struct AdditionalChatFixture: View {
                 SelfUIChatInlineMessageEdit(text: $editingText, onSave: { newText in
                     committedText = newText; editing = false; report = "已保存当前演示消息。"
                 }, onCancel: { editing = false })
-                .frame(height: 180)
+                .frame(minHeight: 110)
             } else {
                 SelfUIChatUserMessage(message: committedText)
             }
         case .chatLanding:
-            SelfUIChatLanding(title: "ChatLanding", description: "聊天记录在第一条消息之后创建。", prompts: [
-                .init("开始聊天") { report = "已开始聊天" },
-            ])
-            .frame(height: 190)
+            SelfUIChatLanding(title: "ChatLanding", description: "聊天记录在第一条消息之后创建。") {
+                SelfUIButton("开始聊天", variant: .secondary, fullWidth: true) { report = "已开始聊天" }
+            }
         case .chatMessageActions:
             Text("ChatMessageActions")
-            SelfUIChatMessageActions(message: .init(id: "demo", role: .user, content: "ChatMessageActions"),
-                onCopy: { _ in report = "已复制" },
-                onEdit: { _ in report = "已编辑" },
-                onDelete: { _ in removed = true })
+            SelfUIChatMessageActions(
+                message: .init(id: "demo", role: .user, content: "ChatMessageActions"),
+                isLiked: active,
+                onLike: { _ in active.toggle() },
+                onCopy: { _ in report = "已复制" }
+            )
         case .chatArtifactPanel:
-            SelfUIChatArtifactPanel(title: "ChatArtifactPanel",
-                onOpen: { active.toggle() },
-                onDownload: {}) {
-                    Text("独立的产物展示，不加载外部资源。")
-                }
+            SelfUIChatArtifactPanel(title: "ChatArtifactPanel") {
+                Text("独立的产物展示，不加载外部资源。")
+            }
         case .chatSessionNavigation:
             SelfUIChatSessionNavigation(sessions: [
                 .init(id: "1", title: "ChatSessionNavigation 1", isActive: selected == "1"),
                 .init(id: "2", title: "ChatSessionNavigation 2", isActive: selected == "2"),
-            ], onSelect: { selectSession($0) })
+            ], onCreate: { attempts += 1; report = "已创建演示会话 \(attempts)。" }, onSelect: { selectSession($0) })
         case .chatHistorySidebar:
-            SelfUIChatHistorySidebar(groups: historyGroups, onSelect: { selectSession($0) }, onNewChat: { newSession() })
-                .frame(width: 280, alignment: .leading)
+            SelfUIChatHistorySidebar(
+                groups: historyGroups,
+                brand: "SelfUI",
+                showBrandChevron: true,
+                headerActions: AnyView(
+                    HStack(spacing: 4) {
+                        SelfUIIcon(kind: .bell, label: "", size: 14)
+                        SelfUIIcon(kind: .search, label: "", size: 14)
+                    }
+                ),
+                onSelect: { selectSession($0) },
+                onNewChat: { newSession() }
+            )
+            .frame(width: 280, alignment: .leading)
         case .chatConversationSidebar:
-            SelfUIChatConversationSidebar(groups: sessionGroups, onSelect: { selectSession($0) }, onNewChat: { newSession() }, onSearch: {})
-                .frame(width: 280, height: 290, alignment: .leading)
+            SelfUIChatConversationSidebar(groups: sessionGroups, hasUnreadActivity: true, onSelect: { selectSession($0) }, onNewChat: { newSession() }, onSearch: {})
+                .frame(width: 280, height: 320, alignment: .leading)
         case .chatFileList:
             SelfUIChatFileList(files: [
-                .init(name: "ChatFileList.tsx", sizeBytes: 2048, mimeType: "text/tsx"),
-                .init(name: "example.test.tsx", sizeBytes: 1024, mimeType: "text/tsx"),
+                .init(name: "ChatFileList.tsx", mimeType: "text/tsx", detail: "已检查"),
+                .init(name: "example.test.tsx", mimeType: "text/tsx"),
             ]) { report = "已选择：\($0.name)" }
         default:
             EmptyView()
@@ -289,17 +357,17 @@ struct AdditionalChatFixture: View {
     private var historyGroups: [SelfUIChatSessionGroup] {
         [
             .init(title: "优先事项", sessions: [
-                .init(id: "build", title: "构建流水线排查示例", subtitle: "web", isActive: selected == "build"),
-                .init(id: "current", title: "多行输入布局示例", subtitle: "web", isActive: selected == "current"),
-            ]),
+                .init(id: "build", title: "构建流水线排查示例", subtitle: "演示如何排查构建环境与依赖校验失败的日志输出。", meta: "web", isActive: selected == "build"),
+                .init(id: "current", title: "多行输入布局示例", subtitle: "说明输入框在换行后的自适应布局与草稿保留。", meta: "main", isActive: selected == "current"),
+            ], trailingIcons: [.slidersHorizontal, .eraser]),
             .init(title: "web", sessions: [
                 .init(id: "focus", title: "键盘焦点顺序检查", isActive: selected == "focus", unread: 1),
                 .init(id: "drawer", title: "窄屏会话抽屉适配", isActive: selected == "drawer"),
                 .init(id: "release", title: "版本变更说明草稿", isActive: selected == "release"),
-            ]),
+            ], icon: .folder),
             .init(title: "docs", sessions: [
                 .init(id: "docs-assets", title: "文档站资源清单核对", isActive: selected == "docs-assets"),
-            ]),
+            ], icon: .folder),
         ]
     }
 
@@ -307,6 +375,7 @@ struct AdditionalChatFixture: View {
         [
             .init(title: "已置顶", sessions: [.init(id: "pinned", title: "已置顶的聊天", subtitle: "项目示例", isActive: selected == "pinned")]),
             .init(title: "项目 · 项目示例", sessions: [.init(id: "pending", title: "待查看的聊天", subtitle: "项目示例", isActive: selected == "pending", unread: 1)]),
+            .init(title: "已归档", sessions: [], emptyLabel: "暂无已归档聊天"),
         ]
     }
 
