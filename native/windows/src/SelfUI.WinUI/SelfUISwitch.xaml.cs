@@ -152,7 +152,7 @@ public sealed partial class SelfUISwitch : UserControl
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOffDisabled", colors.LineStrong);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOff", colors.Muted);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOffPointerOver", colors.Ink);
-        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOffDisabled", colors.Muted);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOffDisabled", colors.Surface);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchOuterBorderStrokeDisabled", colors.LineStrong);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchContainerBackground", Microsoft.UI.Colors.Transparent);
 
@@ -192,6 +192,12 @@ public sealed partial class SelfUISwitch : UserControl
                 border.Background = SelfUITheme.Brush(IsOn ? colors.AccentSoft : colors.SurfaceSoft);
                 border.BorderBrush = SelfUITheme.Brush(IsOn ? colors.AccentSoft : colors.LineStrong);
                 border.BorderThickness = new Thickness(1);
+            }
+            else if (child is Microsoft.UI.Xaml.Shapes.Ellipse ellipse)
+            {
+                ellipse.Fill = SelfUITheme.Brush(colors.Surface);
+                ellipse.Stroke = SelfUITheme.Brush(colors.LineStrong);
+                ellipse.StrokeThickness = 1;
             }
             ApplyDisabledTrackRecursive(child);
         }

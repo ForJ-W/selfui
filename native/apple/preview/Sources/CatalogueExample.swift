@@ -154,7 +154,7 @@ private struct CatalogueExample: View {
             SelfUISkeleton(width: 180, height: 18)
         case .slider: SelfUISlider(label: "不透明度", value: $number, range: 0...100)
         case .spinner: SelfUISpinner(label: "正在同步")
-        case .surface: SelfUISurface { Text("预览区 · 工作区指南") }
+        case .surface: SelfUISurface(tone: .muted) { Text("预览区 · 工作区指南") }
         case .tagInput: SelfUITagInput(tags: $tags, label: "标签")
         case .textField: SelfUITextField(text: $text, label: "文档标题", placeholder: "输入标题")
         case .themeModeButton:

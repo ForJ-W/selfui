@@ -489,12 +489,7 @@ public fun SelfUIToolbar(
     actions: (@Composable () -> Unit)? = null,
 ): Unit {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(SelfUITokens.radiusControl))
-            .background(SelfUIThemeColors.colorSurface)
-            .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))
-            .padding(horizontal = SelfUITokens.spaceSm, vertical = SelfUITokens.spaceXs),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {

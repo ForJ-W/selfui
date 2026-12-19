@@ -975,17 +975,25 @@ public fun SelfUIChatCommandOutput(
             Text("Shell", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
             Text("$ $commandText", color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
         }
-        if (output.isNotEmpty()) {
-            Text(output, color = SelfUIThemeColors.colorMuted, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
-        }
-        if (exitCode != null) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Text(
-                    text = if (exitCode == 0) "✓ 成功" else "退出码 $exitCode",
-                    color = if (exitCode == 0) SelfUIThemeColors.colorSuccess else SelfUIThemeColors.colorDanger,
-                    fontSize = SelfUITokens.fontSmall,
-                    fontWeight = FontWeight(SelfUITokens.weightLabel),
-                )
+        if (output.isNotEmpty() || exitCode != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (output.isNotEmpty()) {
+                    Text(output, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorMuted, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                if (exitCode != null) {
+                    Text(
+                        text = if (exitCode == 0) "✓ 成功" else "退出码 $exitCode",
+                        color = if (exitCode == 0) SelfUIThemeColors.colorSuccess else SelfUIThemeColors.colorMuted,
+                        fontSize = SelfUITokens.fontSmall,
+                        fontWeight = FontWeight(SelfUITokens.weightLabel),
+                    )
+                }
             }
         }
     }
@@ -1200,11 +1208,11 @@ public fun SelfUIChatAttachments(attachments: List<SelfUIChatAttachment>, modifi
                                     .align(Alignment.TopEnd)
                                     .size(20.dp)
                                     .clip(CircleShape)
-                                    .background(SelfUIThemeColors.colorInk)
+                                    .background(Color(0xFF111827))
                                     .clickable { remove(index) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("×", color = SelfUIThemeColors.colorSurface, fontSize = 12.sp)
+                                Text("×", color = Color.White, fontSize = 12.sp)
                             }
                         }
                     }
@@ -1564,8 +1572,8 @@ public fun SelfUIChatComposer(
             horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
         ) {
             leading?.invoke()
-            tools?.invoke()
             Spacer(Modifier.weight(1f))
+            tools?.invoke()
             modelLabel?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
             Box(
                 modifier = Modifier
@@ -1949,7 +1957,7 @@ public fun SelfUIChatConversationSidebar(groups: List<SelfUIChatSessionGroup>, o
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SelfUIButton("新对话", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText) })
+            SelfUIButton("新聊天", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText) })
         }
     }
     Box(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) { SelfUIChatHistorySidebar(groups, onSelect) }

@@ -1575,19 +1575,23 @@ public struct SelfUIChatCommandOutput: View {
                     .foregroundStyle(theme.colors.ink)
                     .textSelection(.enabled)
             }
-            if !text.isEmpty {
-                Text(text)
-                    .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
-                    .foregroundStyle(isError ? theme.colors.danger : theme.colors.muted)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if let exitCode {
-                HStack {
-                    Spacer()
-                    Text(exitCode == 0 ? "✓ 成功" : "退出码 \(exitCode)")
-                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                        .foregroundStyle(exitCode == 0 ? theme.colors.success : theme.colors.danger)
+            if !text.isEmpty || exitCode != nil {
+                HStack(alignment: .bottom, spacing: 12) {
+                    if !text.isEmpty {
+                        Text(text)
+                            .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
+                            .foregroundStyle(isError ? theme.colors.danger : theme.colors.muted)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
+                    if let exitCode {
+                        Text(exitCode == 0 ? "✓ 成功" : "退出码 \(exitCode)")
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(exitCode == 0 ? theme.colors.success : theme.colors.muted)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
             }
         }

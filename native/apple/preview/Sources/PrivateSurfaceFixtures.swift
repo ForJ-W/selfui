@@ -121,7 +121,7 @@ extension FixtureView {
                                     .foregroundStyle(theme.colors.muted)
                             }
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 9)
+                            .padding(.vertical, 10)
                             .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 8)

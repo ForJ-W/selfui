@@ -570,25 +570,33 @@ public sealed class SelfUIChatCommandOutput : SelfUIBaseControl
                 IsTextSelectionEnabled = true,
             });
         }
-        if (!string.IsNullOrWhiteSpace(Text))
+        if (!string.IsNullOrWhiteSpace(Text) || ExitCode is not null)
         {
-            box.Children.Add(new TextBlock
+            var footerRow = new Grid { ColumnSpacing = 12 };
+            footerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            footerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            if (!string.IsNullOrWhiteSpace(Text))
             {
-                Text = Text,
-                FontFamily = MonoFontFamily,
-                FontSize = SelfUITokens.FontSmall,
-                Foreground = IsError ? Theme.Colors.DangerBrush : Theme.Colors.MutedBrush,
-                TextWrapping = TextWrapping.Wrap,
-                IsTextSelectionEnabled = true,
-            });
-        }
-        if (ExitCode is int code)
-        {
-            var statusLabel = code == 0 ? "✓ 成功" : $"退出码 {code}";
-            var statusBrush = code == 0 ? Theme.Colors.SuccessBrush : Theme.Colors.DangerBrush;
-            var st = MakeText(statusLabel, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, statusBrush);
-            st.HorizontalAlignment = HorizontalAlignment.Right;
-            box.Children.Add(st);
+                footerRow.Children.Add(new TextBlock
+                {
+                    Text = Text,
+                    FontFamily = MonoFontFamily,
+                    FontSize = SelfUITokens.FontSmall,
+                    Foreground = IsError ? Theme.Colors.DangerBrush : Theme.Colors.MutedBrush,
+                    TextWrapping = TextWrapping.Wrap,
+                    IsTextSelectionEnabled = true,
+                });
+            }
+            if (ExitCode is int code)
+            {
+                var statusLabel = code == 0 ? "✓ 成功" : $"退出码 {code}";
+                var statusBrush = code == 0 ? Theme.Colors.SuccessBrush : Theme.Colors.MutedBrush;
+                var st = MakeText(statusLabel, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, statusBrush);
+                st.VerticalAlignment = VerticalAlignment.Bottom;
+                Grid.SetColumn(st, 1);
+                footerRow.Children.Add(st);
+            }
+            box.Children.Add(footerRow);
         }
         Root.Children.Add(new Border
         {

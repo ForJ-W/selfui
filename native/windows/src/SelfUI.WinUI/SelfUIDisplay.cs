@@ -342,13 +342,13 @@ public sealed class SelfUIToolbar : SelfUIBaseControl
 
     protected override void Build()
     {
-        var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, Padding = new Thickness(SelfUITokens.SpaceSm, SelfUITokens.SpaceXs, SelfUITokens.SpaceSm, SelfUITokens.SpaceXs) };
+        var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (PrimaryContent is not null) row.Children.Add(PrimaryContent);
         if (Actions is not null) { Grid.SetColumn(Actions, 1); row.Children.Add(Actions); }
-        Root.Children.Add(MakePanel(row, Theme.Colors.SurfaceBrush, new Thickness(0), SelfUITokens.RadiusControl));
+        Root.Children.Add(row);
     }
 }
 

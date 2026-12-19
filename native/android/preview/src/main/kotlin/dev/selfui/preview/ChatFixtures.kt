@@ -222,26 +222,39 @@ internal fun ChatFixture(stateId: String = "default") {
             SelfUIChatSessionGroup(
                 "已置顶",
                 listOf(SelfUIChatSession("current", "多行输入布局示例", meta = "web", active = activeSessionId == "current")),
+                trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal),
             ),
             SelfUIChatSessionGroup(
-                "项目 · web",
-                listOf(
-                    SelfUIChatSession("pipeline-check", "构建流水线排查示例", meta = "web", active = activeSessionId == "pipeline-check", unread = 1),
-                    SelfUIChatSession("focus-order", "键盘焦点顺序检查", meta = "web", active = activeSessionId == "focus-order"),
-                    SelfUIChatSession("drawer-adapt", "窄屏会话抽屉适配", meta = "web", active = activeSessionId == "drawer-adapt"),
-                    SelfUIChatSession("release-draft", "版本变更说明草稿", meta = "web", active = activeSessionId == "release-draft"),
+                "项目",
+                emptyList(),
+                trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal, SelfUIIconKind.Plus),
+                subgroups = listOf(
+                    SelfUIChatSessionGroup(
+                        "web",
+                        listOf(
+                            SelfUIChatSession("pipeline-check", "构建流水线排查示例", meta = "web", active = activeSessionId == "pipeline-check", unread = 1),
+                            SelfUIChatSession("focus-order", "键盘焦点顺序检查", meta = "web", active = activeSessionId == "focus-order"),
+                            SelfUIChatSession("drawer-adapt", "窄屏会话抽屉适配", meta = "web", active = activeSessionId == "drawer-adapt"),
+                            SelfUIChatSession("release-draft", "版本变更说明草稿", meta = "web", active = activeSessionId == "release-draft"),
+                        ),
+                        icon = SelfUIIconKind.Folder,
+                        trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal),
+                    ),
+                    SelfUIChatSessionGroup(
+                        "docs",
+                        listOf(
+                            SelfUIChatSession("docs-audit", "文档站资源清单核对", meta = "docs", active = activeSessionId == "docs-audit"),
+                            SelfUIChatSession("form-validation", "表单校验状态演示", meta = "docs", active = activeSessionId == "form-validation"),
+                        ),
+                        icon = SelfUIIconKind.Folder,
+                        trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal),
+                    ),
                 ),
             ),
             SelfUIChatSessionGroup(
-                "项目 · docs",
-                listOf(
-                    SelfUIChatSession("docs-audit", "文档站资源清单核对", meta = "docs", active = activeSessionId == "docs-audit"),
-                    SelfUIChatSession("form-validation", "表单校验状态演示", meta = "docs", active = activeSessionId == "form-validation"),
-                ),
-            ),
-            SelfUIChatSessionGroup(
-                "星期四",
+                "昨天",
                 listOf(SelfUIChatSession("thursday-log", "日常会话记录示例", active = activeSessionId == "thursday-log")),
+                trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal, SelfUIIconKind.SquarePen),
             ),
             SelfUIChatSessionGroup(
                 "已归档",
@@ -308,7 +321,7 @@ internal fun ChatFixture(stateId: String = "default") {
                     placeholder = "和 SelfUI 一起工作",
                     attachments = previewAttachments,
                     onRemoveAttachment = { index -> previewAttachments = previewAttachments.filterIndexed { i, _ -> i != index } },
-                    modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "SelfUI High",
+                    modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else null,
                     leading = {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             SelfUIButton("添加", {}, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Plus, size = 15.dp) }, iconOnly = true)
@@ -317,8 +330,13 @@ internal fun ChatFixture(stateId: String = "default") {
                         }
                     },
                     tools = {
-                        if (phase != SelfUIActivityStatus.BLOCKED && queued.isNotEmpty()) {
-                            SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() }, size = dev.selfui.core.generated.SelfUIControlSize.SMALL)
+                        if (phase != SelfUIActivityStatus.BLOCKED) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (queued.isNotEmpty()) {
+                                    SelfUIButton("运行下一条", { draft = queued.first(); queued = queued.drop(1); submit() }, size = dev.selfui.core.generated.SelfUIControlSize.SMALL)
+                                }
+                                SelfUIChatComposerModelPicker("selfui-high", listOf(SelfUIChatChoice("selfui-high", "SelfUI High"), SelfUIChatChoice("assistant", "Assistant")), {})
+                            }
                         }
                     },
                 )
@@ -353,11 +371,11 @@ internal fun ChatFixture(stateId: String = "default") {
                     listOf(
                         SelfUIChatFollowUp("补充回归测试", {}, description = "覆盖输入法状态与窄屏触控"),
                         SelfUIChatFollowUp("解释修改差异", {}, description = "按文件说明布局和生命周期调整"),
-                        SelfUIChatFollowUp("检查移动端预览", {}, description = "只把设置放入菜单，不自动发送"),
+                        SelfUIChatFollowUp("检查移动端预览", {}, description = "只把设置放入输入框，不自动发送"),
                     ),
                     title = "继续追问",
                 )
-                SelfUIChatReplyActions(timestamp = "20:17", onCopy = {}, onFeedback = {}, onRetry = {})
+                SelfUIChatReplyActions(timestamp = "16:31", onCopy = {}, onFeedback = {}, onRetry = {})
                 if (sequence > 0 || phase != SelfUIActivityStatus.PENDING) {
                     SelfUIChatThread(messages)
                 }
