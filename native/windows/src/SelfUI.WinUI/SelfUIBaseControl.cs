@@ -21,7 +21,22 @@ public abstract class SelfUIBaseControl : UserControl
 
     protected StackPanel Root { get; }
 
-    protected SelfUITheme Theme => SelfUITheme.Current;
+    protected virtual bool UsesAgentTheme => false;
+
+    internal bool IsAgentThemeActive => UsesAgentTheme || FindAgentAncestor(this);
+
+    protected SelfUITheme Theme => IsAgentThemeActive ? SelfUITheme.CurrentAgent : SelfUITheme.Current;
+
+    internal static bool FindAgentAncestor(DependencyObject start)
+    {
+        DependencyObject? node = start;
+        while (node is not null)
+        {
+            if (node is SelfUIBaseControl ctrl && ctrl.UsesAgentTheme) return true;
+            node = VisualTreeHelper.GetParent(node);
+        }
+        return false;
+    }
 
     protected void Refresh()
     {
@@ -31,7 +46,9 @@ public abstract class SelfUIBaseControl : UserControl
 
     protected abstract void Build();
 
-    protected static TextBlock MakeText(
+    protected static readonly FontFamily MonoFontFamily = new("Cascadia Mono, Consolas, Courier New");
+
+    protected TextBlock MakeText(
         string? value,
         double size = SelfUITokens.FontUi,
         int weight = SelfUITokens.WeightUi,
@@ -41,14 +58,36 @@ public abstract class SelfUIBaseControl : UserControl
         {
             Text = value ?? string.Empty,
             FontSize = size,
-            FontWeight = weight >= 650 ? Microsoft.UI.Text.FontWeights.Bold : weight >= 580 ? Microsoft.UI.Text.FontWeights.SemiBold : weight >= 500 ? Microsoft.UI.Text.FontWeights.Medium : Microsoft.UI.Text.FontWeights.Normal,
-            Foreground = foreground ?? SelfUITheme.Current.Colors.InkBrush,
+            FontWeight = weight >= 650
+                ? Microsoft.UI.Text.FontWeights.Bold
+                : weight >= 580
+                    ? Microsoft.UI.Text.FontWeights.SemiBold
+                    : weight >= 500
+                        ? Microsoft.UI.Text.FontWeights.Medium
+                        : Microsoft.UI.Text.FontWeights.Normal,
+            Foreground = foreground ?? Theme.Colors.InkBrush,
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = false,
         };
     }
 
-    protected static Border MakePanel(
+    protected TextBlock MakeProseText(
+        string? value,
+        double size = SelfUITokens.FontBody,
+        Brush? foreground = null)
+    {
+        var block = MakeText(value, size, SelfUITokens.WeightRegular, foreground);
+        block.LineHeight = System.Math.Round(size * 1.55);
+        return block;
+    }
+
+    protected static void ApplyShadow(UIElement element, bool elevatedDialog = false)
+    {
+        element.Shadow = new ThemeShadow();
+        element.Translation = new System.Numerics.Vector3(0, 0, elevatedDialog ? 24 : 8);
+    }
+
+    protected Border MakePanel(
         FrameworkElement child,
         Brush? background = null,
         Thickness? padding = null,
@@ -58,8 +97,8 @@ public abstract class SelfUIBaseControl : UserControl
         return new Border
         {
             Child = child,
-            Background = background ?? SelfUITheme.Current.Colors.SurfaceBrush,
-            BorderBrush = SelfUITheme.Current.Colors.LineBrush,
+            Background = background ?? Theme.Colors.SurfaceBrush,
+            BorderBrush = Theme.Colors.LineBrush,
             BorderThickness = new Thickness(SelfUITokens.BorderWidth),
             CornerRadius = new CornerRadius(radius < 0 ? SelfUITokens.RadiusPanel : radius),
             Padding = padding ?? new Thickness(SelfUITokens.SpaceLg),
@@ -85,19 +124,32 @@ public abstract class SelfUIBaseControl : UserControl
     protected static string ToneLabel(SelfUITone tone) => tone.ToContractValue();
 }
 
-public sealed record SelfUIKeyValueItem(string Label, string Value);
+public sealed record SelfUIKeyValueItem(
+    string Label,
+    string Value,
+    SelfUITone? BadgeTone = null,
+    bool BadgeDot = false);
 public sealed record SelfUIStatisticItem(string Label, string Value, string? Detail = null);
 public sealed record SelfUITimelineItem(
     string Title,
     string? Description = null,
     string? Meta = null,
-    SelfUITone Tone = SelfUITone.Neutral);
+    SelfUITone Tone = SelfUITone.Neutral,
+    string? ActionLabel = null,
+    Action? Action = null);
 public sealed record SelfUIResourceItem(
     string Id,
     string Title,
     string? Description = null,
     string? Meta = null,
-    ImageSource? Image = null);
+    ImageSource? Image = null,
+    string? CoverKind = null,
+    SelfUITone BadgeTone = SelfUITone.Neutral,
+    string? TagText = null,
+    SelfUITone TagTone = SelfUITone.Neutral,
+    bool StatusDot = false,
+    string? ActionLabel = null,
+    bool HideAvatar = false);
 public sealed record SelfUICapabilityStatus(string Label, string Status, SelfUITone Tone = SelfUITone.Neutral, string? Detail = null);
 public sealed record SelfUIRadioOption(string Value, string Label, string? Description = null, bool Disabled = false);
 public sealed record SelfUICheckboxOption(string Value, string Label, string? Description = null, bool Disabled = false);
@@ -106,9 +158,17 @@ public sealed record SelfUIColorOption(string Value, string Label, Windows.UI.Co
 public sealed record SelfUIBreadcrumbItem(string Label, Action? OnSelect = null);
 public sealed record SelfUITabItem(string Value, string Label, bool Disabled = false);
 public sealed record SelfUICarouselItem(string Id, string Label, bool Disabled = false);
-public sealed record SelfUICollapseItem(string Value, string Title, string? Meta = null, bool Disabled = false);
+public sealed record SelfUICollapseItem(
+    string Value,
+    string Title,
+    string? Meta = null,
+    bool Disabled = false,
+    FrameworkElement? Content = null,
+    string? Body = null);
 public sealed record SelfUITableColumn(string Key, string Label, double? Width = null);
-public sealed record SelfUITableRow(IReadOnlyDictionary<string, string> Values);
+public sealed record SelfUITableRow(
+    IReadOnlyDictionary<string, string> Values,
+    IReadOnlyDictionary<string, SelfUITone>? Badges = null);
 public sealed record SelfUISelectedFile(string Name, long SizeBytes = 0, string? MimeType = null, object? NativeFile = null);
 
 public enum SelfUIActionKind { Item, Label, Separator, Checkbox }

@@ -4,8 +4,8 @@
     xmlns:local="using:SelfUI.WinUI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     IsEnabledChanged="OnIsEnabledChanged">
-    <StackPanel x:Name="Root" Spacing="4">
-        <TextBlock x:Name="LabelText" FontWeight="SemiBold" />
+    <StackPanel x:Name="Root" Spacing="7">
+        <TextBlock x:Name="LabelText" FontWeight="Medium" />
         <local:SelfUIOptionComboBox
             x:Name="InputSelect"
             HorizontalAlignment="Stretch"

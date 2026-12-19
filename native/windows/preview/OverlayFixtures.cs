@@ -13,7 +13,7 @@ internal sealed partial class PreviewScene
         {
             case "select":
                 var options = new List<SelfUISelectOption> { new("fast", "优先速度"), new("balanced", "均衡"), new("safe", "优先安全") };
-                var select = new SelfUISelect { Label = "运行策略", SelectedValue = "balanced", Options = options };
+                var select = new SelfUISelect { Label = "运行策略", SelectedValue = "balanced", Options = options, Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
                 status.Text = "当前值：balanced";
                 select.ValueChanged += (_, _) => status.Text = $"当前值：{select.SelectedValue ?? "balanced"}";
                 HitArea(() => Descendant<ComboBox>(select), () => { if (Descendant<ComboBox>(select) is { } control) OpenAnchored(control, () => control.IsDropDownOpen = true); });
@@ -25,10 +25,10 @@ internal sealed partial class PreviewScene
                         await Task.Delay(250);
                     };
                 }
-                panel.Children.Add(select);
+                panel.Children.Add(new Border { Width = 260, HorizontalAlignment = HorizontalAlignment.Left, Child = select });
                 break;
             case "date-field":
-                var date = new SelfUIDateField { Label = "开始日期", Value = new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero) };
+                var date = new SelfUIDateField { Label = "开始日期", Description = "点日历图标或直接键入", Value = new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero), Width = 260, HorizontalAlignment = HorizontalAlignment.Left };
                 void UpdateDate()
                 {
                     var picked = date.Value;
@@ -45,7 +45,7 @@ internal sealed partial class PreviewScene
                         await Task.Delay(280);
                     };
                 }
-                panel.Children.Add(date);
+                panel.Children.Add(new Border { Width = 260, HorizontalAlignment = HorizontalAlignment.Left, Child = date });
                 break;
             case "dialog":
                 var details = new SelfUIDialog { Title = "编辑成员", Description = "焦点会进入弹层，关闭后返回触发按钮。", CloseButtonText = "取消", PrimaryButtonText = "保存", Child = Text("Dialog 负责焦点陷阱、Escape、遮罩和 aria 标题，内容与行为由宿主提供。", 14) };
@@ -57,33 +57,24 @@ internal sealed partial class PreviewScene
                 }
                 break;
             case "confirm-dialog":
-                var confirm = new SelfUIConfirmDialog { Title = "移除这条记录？", Description = "仅影响当前预览，不会删除任何真实数据。", ConfirmText = "移除", Danger = true };
+                var confirm = new SelfUIConfirmDialog { Title = "删除示例成员？", Description = "这个动作只会修改实验台中的本地状态。", ConfirmText = "确认删除", Danger = true };
                 panel.Children.Add(confirm);
-                var reset = Button("重置示例", () => status.Text = "记录仍保留", enabled: false);
-                panel.Children.Add(Button("移除示例", async () => {
+                panel.Children.Add(Button("打开危险确认", async () => {
                     popupAnchor = null;
                     var accepted = await confirm.ShowAsync();
-                    status.Text = accepted ? "已移除示例" : "操作已取消";
-                    reset.IsEnabled = accepted;
+                    status.Text = accepted ? "示例成员已删除" : "";
+                    status.Visibility = string.IsNullOrEmpty(status.Text) ? Visibility.Collapsed : Visibility.Visible;
                 }, SelfUIButtonVariant.Danger));
                 if (stateId == "open")
                 {
                     pendingStateAction = async () => { popupAnchor = null; _ = confirm.ShowAsync(); await Task.Delay(260); };
                 }
-                panel.Children.Add(reset);
                 break;
             case "action-menu":
                 var menu = new SelfUIActionMenu { Label = "更多操作", TriggerText = "•••" };
-                var pinStatus = Text("记录未固定");
-                void Pin(bool next)
-                {
-                    pinStatus.Text = next ? "记录已固定" : "记录未固定";
-                }
-                menu.Items.Add(new SelfUIActionItem("刷新", OnSelect: () => status.Text = "已刷新"));
+                menu.Items.Add(new SelfUIActionItem("刷新", OnSelect: () => { }));
                 menu.Items.Add(new SelfUIActionItem("停用", Disabled: true));
-                menu.Items.Add(new SelfUIActionItem("", Kind: SelfUIActionKind.Separator));
-                menu.Items.Add(new SelfUIActionItem("固定记录", Kind: SelfUIActionKind.Checkbox, OnCheckedChange: Pin));
-                menu.Items.Add(new SelfUIActionItem("删除", Danger: true, OnSelect: () => status.Text = "已触发删除"));
+                menu.Items.Add(new SelfUIActionItem("删除", Danger: true, OnSelect: () => { }));
                 var menuRow = new Grid { ColumnSpacing = 12 };
                 menuRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 menuRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -92,8 +83,17 @@ internal sealed partial class PreviewScene
                 menuRow.Children.Add(rowLabel);
                 Grid.SetColumn(menu, 1);
                 menuRow.Children.Add(menu);
-                panel.Children.Add(menuRow);
-                panel.Children.Add(pinStatus);
+                panel.Children.Add(new Border
+                {
+                    Width = 360,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Background = SelfUITheme.Current.Colors.SurfaceBrush,
+                    BorderBrush = SelfUITheme.Current.Colors.LineBrush,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(SelfUITokens.RadiusCard),
+                    Padding = new Thickness(16, 14, 16, 14),
+                    Child = menuRow,
+                });
                 HitArea(() => Descendant<Microsoft.UI.Xaml.Controls.Button>(menu), () => {
                     if (Descendant<Microsoft.UI.Xaml.Controls.Button>(menu) is { Flyout: { } flyout } trigger)
                     {
@@ -113,8 +113,8 @@ internal sealed partial class PreviewScene
                         await Task.Delay(250);
                     };
                 }
-                break;
+                return;
         }
-        panel.Children.Add(status);
+        if (!string.IsNullOrEmpty(status.Text)) panel.Children.Add(status);
     }
 }

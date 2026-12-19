@@ -15,46 +15,59 @@ internal static class SelfUIControlStyles
         Button button,
         SelfUITheme theme,
         SelfUIButtonVariant variant = SelfUIButtonVariant.Secondary,
-        SelfUIControlSize size = SelfUIControlSize.Default)
+        SelfUIControlSize size = SelfUIControlSize.Default,
+        bool iconOnly = false)
     {
         var colors = theme.Colors;
         var (height, hp, vp, fontSize) = size switch
         {
-            SelfUIControlSize.Small => (SelfUITokens.SizeControlSmall, 10d, 5d, SelfUITokens.FontSmall),
-            SelfUIControlSize.Large => (SelfUITokens.SizeControlLarge, 18d, 11d, SelfUITokens.FontLarge),
-            _ => (SelfUITokens.SizeControlDefault, 14d, 9d, SelfUITokens.FontUi),
+            SelfUIControlSize.Small => (SelfUITokens.SizeControlSmall, iconOnly ? 0d : 10d, iconOnly ? 0d : 5d, SelfUITokens.FontSmall),
+            SelfUIControlSize.Large => (SelfUITokens.SizeControlLarge, iconOnly ? 0d : 18d, iconOnly ? 0d : 11d, SelfUITokens.FontLarge),
+            _ => (SelfUITokens.SizeControlDefault, iconOnly ? 0d : 14d, iconOnly ? 0d : 9d, SelfUITokens.FontUi),
         };
 
         var softDangerBorder = Color.FromArgb(0x48, colors.Danger.R, colors.Danger.G, colors.Danger.B);
+        var dangerHover = Color.FromArgb(0x28, colors.Danger.R, colors.Danger.G, colors.Danger.B);
         var (background, foreground, border, hover) = variant switch
         {
             SelfUIButtonVariant.Primary => (colors.Accent, colors.OnAccent, colors.Accent, colors.AccentHover),
             SelfUIButtonVariant.Ghost => (Colors.Transparent, colors.Muted, Colors.Transparent, colors.SurfaceSoft),
-            SelfUIButtonVariant.Danger => (colors.DangerSoft, colors.Danger, softDangerBorder, colors.DangerSoft),
+            SelfUIButtonVariant.Danger => (colors.DangerSoft, colors.Danger, softDangerBorder, dangerHover),
             _ => (colors.Surface, colors.Ink, colors.LineStrong, colors.SurfaceSoft),
         };
 
         button.MinHeight = height;
+        if (iconOnly)
+        {
+            button.Width = height;
+            button.Height = height;
+        }
+        else
+        {
+            button.Width = double.NaN;
+            button.Height = double.NaN;
+        }
         button.Padding = new Thickness(hp, vp, hp, vp);
         button.FontSize = fontSize;
         button.FontWeight = FontWeights.Medium;
-        button.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
-        button.BorderThickness = new Thickness(SelfUITokens.BorderWidth);
+        button.CornerRadius = new CornerRadius(iconOnly ? SelfUITokens.RadiusPill : SelfUITokens.RadiusControl);
+        button.BorderThickness = new Thickness(variant == SelfUIButtonVariant.Ghost ? 0 : SelfUITokens.BorderWidth);
         button.Background = SelfUITheme.Brush(background);
         button.Foreground = SelfUITheme.Brush(foreground);
         button.BorderBrush = SelfUITheme.Brush(border);
 
+        var pointerForeground = variant == SelfUIButtonVariant.Ghost ? colors.Ink : foreground;
         SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackground", background);
         SelfUITheme.SetResourceBrush(button.Resources, "ButtonForeground", foreground);
         SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrush", border);
         SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundPointerOver", hover);
         SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundPressed", hover);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPointerOver", variant == SelfUIButtonVariant.Ghost ? colors.Ink : foreground);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPressed", variant == SelfUIButtonVariant.Ghost ? colors.Ink : foreground);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPointerOver", border);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPressed", border);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundDisabled", variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundDisabled", colors.Muted);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPointerOver", pointerForeground);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPressed", pointerForeground);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPointerOver", variant == SelfUIButtonVariant.Secondary ? colors.LineStrong : border);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPressed", variant == SelfUIButtonVariant.Secondary ? colors.LineStrong : border);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundDisabled", variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : variant == SelfUIButtonVariant.Primary ? colors.Accent : colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundDisabled", variant == SelfUIButtonVariant.Primary ? colors.OnAccent : colors.Muted);
         SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushDisabled", variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.Line);
     }
 
@@ -169,6 +182,7 @@ internal static class SelfUIControlStyles
         var border = invalid ? colors.Danger : (combo.IsEnabled ? colors.LineStrong : colors.Line);
         var focusBorder = invalid ? colors.Danger : colors.Accent;
 
+        combo.HorizontalAlignment = HorizontalAlignment.Stretch;
         combo.MinHeight = height;
         combo.FontSize = fontSize;
         combo.Padding = new Thickness(hp, vp, hp, vp);
@@ -457,6 +471,44 @@ internal static class SelfUIControlStyles
         dialog.PrimaryButtonStyle = primaryStyle;
         dialog.SecondaryButtonStyle = MakeDialogButtonStyle(theme, SelfUIButtonVariant.Secondary);
         dialog.CloseButtonStyle = MakeDialogButtonStyle(theme, SelfUIButtonVariant.Secondary);
+        dialog.Loaded += (_, _) => ArrangeDialogCommandBar(dialog);
+    }
+
+    private static void ArrangeDialogCommandBar(ContentDialog dialog)
+    {
+        var commandSpace = FindVisualChild<Grid>(dialog, "CommandSpace");
+        if (commandSpace is null) return;
+        var closeBtn = FindVisualChild<Button>(commandSpace, "CloseButton");
+        var secondaryBtn = FindVisualChild<Button>(commandSpace, "SecondaryButton");
+        var primaryBtn = FindVisualChild<Button>(commandSpace, "PrimaryButton");
+
+        var ordered = new List<FrameworkElement>();
+        if (closeBtn is { Visibility: Visibility.Visible } && !string.IsNullOrEmpty(dialog.CloseButtonText)) ordered.Add(closeBtn);
+        if (secondaryBtn is { Visibility: Visibility.Visible } && !string.IsNullOrEmpty(dialog.SecondaryButtonText)) ordered.Add(secondaryBtn);
+        if (primaryBtn is { Visibility: Visibility.Visible } && !string.IsNullOrEmpty(dialog.PrimaryButtonText)) ordered.Add(primaryBtn);
+        if (ordered.Count == 0) return;
+
+        commandSpace.HorizontalAlignment = HorizontalAlignment.Right;
+        commandSpace.ColumnSpacing = 8;
+        commandSpace.ColumnDefinitions.Clear();
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            commandSpace.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            ordered[i].HorizontalAlignment = HorizontalAlignment.Left;
+            ordered[i].MinWidth = 0;
+            Grid.SetColumn(ordered[i], i);
+        }
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match && match.Name == name) return match;
+            if (FindVisualChild<T>(child, name) is { } nested) return nested;
+        }
+        return null;
     }
 
     private static Style MakeDialogButtonStyle(SelfUITheme theme, SelfUIButtonVariant variant)

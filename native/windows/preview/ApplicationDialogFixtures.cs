@@ -32,7 +32,7 @@ internal sealed partial class PreviewScene
                     var result = form.SubmittedValues;
                     status.Text = accepted && result is not null
                         ? string.IsNullOrWhiteSpace(result["name"]) ? "名称为空，未保存。" :
-                            $"已创建 {result["name"]} · 策略 {result["strategy"]} · 副本 {result["replicas"]}"
+                            $"已创建 {result["name"]}"
                         : "已取消，未保存任何更改。";
                 }, SelfUIButtonVariant.Primary));
                 status.Text = "包含必填、选择、数值和确认字段。";
@@ -49,23 +49,21 @@ internal sealed partial class PreviewScene
                 break;
             case "account-password-dialog":
                 var password = new SelfUIAccountPasswordDialog();
-                panel.Children.Add(Text("这是本地演示，请勿输入真实密码。"));
                 panel.Children.Add(password);
                 if (stateId == "open") pendingStateAction = async () => { popupAnchor = null; _ = password.ShowAsync(); await Task.Delay(260); };
                 password.Submitted += (_, values) => status.Text = values.NewPassword.Length >= 8
-                    ? "本地密码流程完成，未修改账户。" : "演示新密码至少需要 8 个字符。";
-                panel.Children.Add(Button("修改密码", async () => {
-                    if (!await password.ShowAsync()) status.Text = "已关闭，未提交。";
+                    ? "示例密码已更新" : "密码至少需要 8 位字符";
+                panel.Children.Add(Button("打开修改密码", async () => {
+                    if (!await password.ShowAsync()) status.Text = "";
                     EndDialogInput();
                 }, SelfUIButtonVariant.Primary));
                 break;
             case "account-oauth-dialog":
-                var oauth = new SelfUIAccountOAuthDialog { Provider = "示例身份源" };
-                panel.Children.Add(Text("不会打开浏览器，也不会请求授权。"));
+                var oauth = new SelfUIAccountOAuthDialog { Provider = "Enterprise OIDC" };
                 panel.Children.Add(oauth);
                 if (stateId == "open") pendingStateAction = async () => { popupAnchor = null; _ = oauth.ShowAsync(); await Task.Delay(260); };
-                panel.Children.Add(Button("关联演示账号", async () => {
-                    status.Text = await oauth.ShowAsync() ? "本地关联流程完成，未发起 OAuth 请求。" : "已取消，未保存任何更改。";
+                panel.Children.Add(Button("打开绑定 OAuth", async () => {
+                    status.Text = await oauth.ShowAsync() ? "示例绑定完成" : "";
                     EndDialogInput();
                 }, SelfUIButtonVariant.Primary));
                 break;

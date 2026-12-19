@@ -108,14 +108,14 @@ final class PreviewState: ObservableObject {
     @Published fileprivate var signedIn = false
     @Published fileprivate var failure = false
     @Published var selected: Action?
-    @Published var input = "name@example.com"
+    @Published var input = ""
     @Published var checked = false
     @Published var demoText = ""
     @Published var demoActive = false
     @Published var demoStep = 1
-    @Published var demoPage = 1
-    @Published var demoChoice = "alpha"
-    @Published var demoChecks: Set<String> = ["alpha"]
+    @Published var demoPage = 2
+    @Published var demoChoice = "details"
+    @Published var demoChecks: Set<String> = ["email"]
     @Published var demoNavExpanded = true
     @Published var demoPasswordVisible = false
     @Published var demoLoad = SelfUILoadingState.loading
@@ -137,12 +137,13 @@ final class PreviewState: ObservableObject {
     @Published var queued: [SelfUIChatMessageData] = []
     @Published var chatPhase = SelfUIActivityStatus.pending
     @Published var sentText = ""
-    @Published var composerPlan = true
+    @Published var composerPlan = false
     @Published var composerReference = true
     @Published var chatModel = "selfui-high"
-    @Published var activeChatSession = "narrow-drawer"
+    @Published var activeChatSession = "current"
     @Published var ssoEnabled = true
     @Published var authScopes = "openid profile email"
+    @Published var authClientMethod: String? = "post"
     @Published var pkceMethod: String? = "s256"
     private var messageSequence = 0
     fileprivate var regions: [Action: CGRect] = [:]
@@ -188,37 +189,41 @@ final class PreviewState: ObservableObject {
     init(_ target: PreviewTarget, stateId: String = "default") {
         self.target = target
         self.stateId = stateId
-        if target == .textarea { demoText = "本次更新优化了表单尺寸与深浅色主题对比度。" }
+        if target == .textarea { demoText = "示例内容" }
         if target == .field { demoText = "workspace" }
         if target == .toggle { checked = stateId != "off" }
         if target == .checkbox || target == .checkboxField { checked = stateId != "unchecked" }
-        if target == .checkboxGroup && stateId == "multi" { demoChecks = ["alpha", "beta"] }
+        if target == .checkboxGroup && stateId == "multi" { demoChecks = ["email", "webhook"] }
         if target == .emptyState && stateId == "loaded" { checked = true }
-        if target == .tabs { demoChoice = stateId == "access" ? "beta" : "alpha" }
-        if target == .segmentedControl { demoChoice = stateId == "active" ? "beta" : "alpha" }
+        if target == .tabs { demoChoice = stateId == "access" ? "access" : "details" }
+        if target == .segmentedControl { demoChoice = stateId == "active" ? "active" : "details" }
         if target == .appShell { demoChoice = stateId == "members" ? "beta" : "alpha" }
-        if target == .pagination { demoPage = stateId == "page-3" ? 3 : 1 }
+        if target == .pagination { demoPage = stateId == "page-3" ? 3 : 2 }
         if target == .pageTransition && stateId == "step-2" { demoActive = true }
         if target == .navGroup { demoNavExpanded = stateId != "collapsed" }
         if target == .errorBoundary && stateId == "failed" { demoActive = true }
         if target == .loadState {
             demoLoad = stateId == "loading" ? .loading : stateId == "error" ? .error : .success
         }
-        if target == .passwordInput && stateId == "visible" {
-            demoPasswordVisible = true
-            demoText = "selfui-demo"
+        if target == .passwordInput {
+            demoText = "SelfUI-demo"
+            if stateId == "visible" { demoPasswordVisible = true }
         }
         if target == .signIn {
             if stateId == "signed-in" {
                 signedIn = true
             } else if stateId == "error" {
-                username = "demo"
                 failure = true
             }
         }
-        if target == .authSettings && stateId == "verified" {
-            report = "本地格式验证通过。"
-            invalidReport = false
+        if target == .authSettings {
+            demoNavExpanded = false
+            issuer = "https://identity.example.test/.well-known/openid-configuration"
+            client = "selfui-lab"
+            if stateId == "verified" {
+                report = "连接验证成功（合成结果）"
+                invalidReport = false
+            }
         }
         if target == .dialog || target == .confirmDialog {
             demoActive = stateId == "open"
@@ -552,7 +557,11 @@ struct FixtureView: View {
     }
 
     private var buttons: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
+            button("保存更改", .count, variant: .primary)
+            Text("当前：\(state.selected == .danger ? "danger" : state.selected == .ghost ? "ghost" : "primary") / default")
+                .font(.caption)
+                .foregroundStyle(theme.colors.muted)
             HStack(spacing: 10) {
                 button("主操作", .count, variant: .primary)
                 button("次操作", .reset)
@@ -562,50 +571,41 @@ struct FixtureView: View {
             HStack(spacing: 10) {
                 button("小尺寸", .count, size: .small)
                 button("大尺寸", .count, size: .large)
-                SelfUIButton("已禁用", isEnabled: false) {}
+                SelfUIButton("添加", variant: .secondary, iconOnly: true, leadingIcon: .plus) { state.activate(.count) }
             }
-            Text("当前：\(state.selected == .danger ? "danger" : state.selected == .ghost ? "ghost" : "primary")")
-                .font(.caption)
-                .foregroundStyle(theme.colors.muted)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(theme.colors.ink)
-        .padding(24)
+        .padding(28)
     }
 
     private var signIn: some View {
         SelfUIAuthLayout(
             title: state.signedIn ? "已登录演示工作区" : "登录 Example",
-            subtitle: "SelfUI · \(platform) 原生认证",
+            subtitle: "本地演示，不创建真实会话或发起认证请求。",
+            brandName: "Example",
             content: {
                 VStack(alignment: .leading, spacing: 12) {
                     if state.signedIn {
                         SelfUIBadge("登录已在本地完成，没有建立真实会话。", tone: .success)
                         button("返回登录", .back)
                     } else {
-                        Text("本地演示，不创建真实会话或发起认证请求。")
-                            .font(.caption)
-                            .foregroundStyle(theme.colors.muted)
                         field(.username, text: $state.username, label: "用户名")
-                        field(.password, text: $state.password, label: "密码", secure: !state.visible)
+                        SelfUIPasswordInput(text: $state.password, label: "密码")
                         button("登录", .submit, variant: .primary)
                             .frame(maxWidth: .infinity)
                         SelfUIAuthDivider(label: "或")
-                        HStack(spacing: 10) {
-                            button("使用 OIDC 单点登录", .visibility)
-                            button(state.visible ? "隐藏密码" : "显示密码", .visibility, variant: .ghost)
-                        }
+                        button("切换错误状态", .visibility, variant: .ghost)
+                            .frame(maxWidth: .infinity)
                         if state.failure {
-                            SelfUIAuthDivider(label: "本地反馈")
-                            SelfUIAuthError(message: "请检查演示用户名和密码。")
-                            button("重试", .retry)
+                            SelfUIAuthError(
+                                message: "身份服务暂不可用，可重试或使用本地密码。",
+                                onRetry: { state.activate(.retry) },
+                                onPasswordLogin: { state.activate(.retry) }
+                            )
                         }
                     }
                 }
-            },
-            footer: {
-                Text("支持密码登录与统一 OIDC 身份源跳转")
-                    .font(.caption)
-                    .foregroundStyle(theme.colors.muted)
             }
         )
     }
@@ -617,8 +617,8 @@ struct FixtureView: View {
             }
     }
 
-    func field(_ action: Action, text: Binding<String>, label: String, description: String? = nil, secure: Bool = false, enabled: Bool = true) -> some View {
-        SelfUITextField(text: text, label: label, description: description, isEnabled: enabled, isRequired: true, isSecure: secure)
+    func field(_ action: Action, text: Binding<String>, label: String, placeholder: String? = nil, description: String? = nil, secure: Bool = false, enabled: Bool = true, required: Bool = false) -> some View {
+        SelfUITextField(text: text, label: label, placeholder: placeholder, description: description, isEnabled: enabled, isRequired: required, isSecure: secure)
             // The selection marker is local to the preview. No OS-global synthetic
             // event or private UIKit touch API is used by the remote input bridge.
             .overlay {

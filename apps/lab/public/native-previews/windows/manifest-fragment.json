@@ -2,37 +2,37 @@
   "platform": "windows",
   "version": "1.1.45",
   "toolkit": "WinUI 3",
-  "capturedAt": "2026-12-18T06:27:21Z",
+  "capturedAt": "2026-12-19T03:07:03Z",
   "status": "verified",
   "download": {
     "label": "SelfUI WinUI Showcase",
     "format": "WinUI 3 (win-x64)",
-    "requirements": "Windows 10 1809+ (x64)",
-    "note": "包含全部 161 个可交互 WinUI 3 原生场景与深浅主题切换"
+    "requirements": "Windows 10 1809\u002B (x64)",
+    "note": "\u5305\u542B\u5168\u90E8 161 \u4E2A\u53EF\u4EA4\u4E92 WinUI 3 \u539F\u751F\u573A\u666F\u4E0E\u6DF1\u6D45\u4E3B\u9898\u5207\u6362"
   },
   "fixtures": {
     "button": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/button-light.png",
-        "width": 640,
-        "height": 179
+        "width": 840,
+        "height": 239
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/button-dark.png",
-        "width": 640,
-        "height": 179
+        "width": 840,
+        "height": 239
       }
     ],
     "sign-in": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/sign-in-light.png",
         "width": 1160,
@@ -40,7 +40,7 @@
       },
       {
         "id": "error",
-        "label": "校验失败",
+        "label": "\u6821\u9A8C\u5931\u8D25",
         "theme": "light",
         "src": "windows/sign-in--error-light.png",
         "width": 1160,
@@ -48,7 +48,7 @@
       },
       {
         "id": "signed-in",
-        "label": "已登录",
+        "label": "\u5DF2\u767B\u5F55",
         "theme": "light",
         "src": "windows/sign-in--signed-in-light.png",
         "width": 1160,
@@ -56,7 +56,7 @@
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/sign-in-dark.png",
         "width": 1160,
@@ -64,7 +64,7 @@
       },
       {
         "id": "dark-error",
-        "label": "校验失败",
+        "label": "\u6821\u9A8C\u5931\u8D25",
         "theme": "dark",
         "src": "windows/sign-in--error-dark.png",
         "width": 1160,
@@ -72,7 +72,7 @@
       },
       {
         "id": "dark-signed-in",
-        "label": "已登录",
+        "label": "\u5DF2\u767B\u5F55",
         "theme": "dark",
         "src": "windows/sign-in--signed-in-dark.png",
         "width": 1160,
@@ -82,287 +82,287 @@
     "input": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/input-light.png",
-        "width": 640,
-        "height": 209
+        "width": 840,
+        "height": 222
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/input-dark.png",
-        "width": 640,
-        "height": 209
+        "width": 840,
+        "height": 222
       }
     ],
     "switch": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/switch-light.png",
-        "width": 640,
-        "height": 229
+        "width": 840,
+        "height": 219
       },
       {
         "id": "off",
-        "label": "已关闭",
+        "label": "\u5DF2\u5173\u95ED",
         "theme": "light",
         "src": "windows/switch--off-light.png",
-        "width": 640,
-        "height": 229
+        "width": 840,
+        "height": 219
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/switch-dark.png",
-        "width": 640,
-        "height": 229
+        "width": 840,
+        "height": 219
       },
       {
         "id": "dark-off",
-        "label": "已关闭",
+        "label": "\u5DF2\u5173\u95ED",
         "theme": "dark",
         "src": "windows/switch--off-dark.png",
-        "width": 640,
-        "height": 229
+        "width": 840,
+        "height": 219
       }
     ],
     "checkbox": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/checkbox-light.png",
-        "width": 640,
-        "height": 158
+        "width": 840,
+        "height": 162
       },
       {
         "id": "unchecked",
-        "label": "未勾选",
+        "label": "\u672A\u52FE\u9009",
         "theme": "light",
         "src": "windows/checkbox--unchecked-light.png",
-        "width": 640,
-        "height": 158
+        "width": 840,
+        "height": 162
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/checkbox-dark.png",
-        "width": 640,
-        "height": 158
+        "width": 840,
+        "height": 162
       },
       {
         "id": "dark-unchecked",
-        "label": "未勾选",
+        "label": "\u672A\u52FE\u9009",
         "theme": "dark",
         "src": "windows/checkbox--unchecked-dark.png",
-        "width": 640,
-        "height": 158
+        "width": 840,
+        "height": 162
       }
     ],
     "checkbox-field": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/checkbox-field-light.png",
-        "width": 640,
-        "height": 90
+        "width": 840,
+        "height": 94
       },
       {
         "id": "unchecked",
-        "label": "未勾选",
+        "label": "\u672A\u52FE\u9009",
         "theme": "light",
         "src": "windows/checkbox-field--unchecked-light.png",
-        "width": 640,
-        "height": 90
+        "width": 840,
+        "height": 94
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/checkbox-field-dark.png",
-        "width": 640,
-        "height": 90
+        "width": 840,
+        "height": 94
       },
       {
         "id": "dark-unchecked",
-        "label": "未勾选",
+        "label": "\u672A\u52FE\u9009",
         "theme": "dark",
         "src": "windows/checkbox-field--unchecked-dark.png",
-        "width": 640,
-        "height": 90
+        "width": 840,
+        "height": 94
       }
     ],
     "badge": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/badge-light.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/badge-dark.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       }
     ],
     "tag": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/tag-light.png",
-        "width": 640,
-        "height": 114
+        "width": 840,
+        "height": 147
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/tag-dark.png",
-        "width": 640,
-        "height": 114
+        "width": 840,
+        "height": 147
       }
     ],
     "avatar": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/avatar-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/avatar-dark.png",
-        "width": 640,
-        "height": 93
+        "width": 840,
+        "height": 88
       }
     ],
     "empty-state": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/empty-state-light.png",
-        "width": 640,
-        "height": 208
+        "width": 840,
+        "height": 214
       },
       {
         "id": "loaded",
-        "label": "已载入",
+        "label": "\u5DF2\u8F7D\u5165",
         "theme": "light",
         "src": "windows/empty-state--loaded-light.png",
-        "width": 640,
-        "height": 208
+        "width": 840,
+        "height": 214
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/empty-state-dark.png",
-        "width": 640,
-        "height": 208
+        "width": 840,
+        "height": 214
       },
       {
         "id": "dark-loaded",
-        "label": "已载入",
+        "label": "\u5DF2\u8F7D\u5165",
         "theme": "dark",
         "src": "windows/empty-state--loaded-dark.png",
-        "width": 640,
-        "height": 208
+        "width": 840,
+        "height": 214
       }
     ],
     "key-value": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/key-value-light.png",
-        "width": 640,
-        "height": 235
+        "width": 840,
+        "height": 225
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/key-value-dark.png",
-        "width": 640,
-        "height": 235
+        "width": 840,
+        "height": 225
       }
     ],
     "statistic": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/statistic-light.png",
-        "width": 640,
-        "height": 153
+        "width": 840,
+        "height": 157
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/statistic-dark.png",
-        "width": 640,
-        "height": 153
+        "width": 840,
+        "height": 157
       }
     ],
     "progress": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/progress-light.png",
-        "width": 640,
-        "height": 181
+        "width": 840,
+        "height": 185
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/progress-dark.png",
-        "width": 640,
-        "height": 181
+        "width": 840,
+        "height": 185
       }
     ],
     "meter": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/meter-light.png",
-        "width": 640,
-        "height": 175
+        "width": 840,
+        "height": 179
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/meter-dark.png",
-        "width": 640,
-        "height": 175
+        "width": 840,
+        "height": 179
       }
     ],
     "auth-settings": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/auth-settings-light.png",
         "width": 1160,
@@ -370,7 +370,7 @@
       },
       {
         "id": "verified",
-        "label": "验证成功",
+        "label": "\u9A8C\u8BC1\u6210\u529F",
         "theme": "light",
         "src": "windows/auth-settings--verified-light.png",
         "width": 1160,
@@ -378,7 +378,7 @@
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/auth-settings-dark.png",
         "width": 1160,
@@ -386,7 +386,7 @@
       },
       {
         "id": "dark-verified",
-        "label": "验证成功",
+        "label": "\u9A8C\u8BC1\u6210\u529F",
         "theme": "dark",
         "src": "windows/auth-settings--verified-dark.png",
         "width": 1160,
@@ -396,7 +396,7 @@
     "account-settings": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/account-settings-light.png",
         "width": 1160,
@@ -404,7 +404,7 @@
       },
       {
         "id": "password-dialog",
-        "label": "修改密码",
+        "label": "\u4FEE\u6539\u5BC6\u7801",
         "theme": "light",
         "src": "windows/account-settings--password-dialog-light.png",
         "width": 1160,
@@ -412,7 +412,7 @@
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/account-settings-dark.png",
         "width": 1160,
@@ -420,7 +420,7 @@
       },
       {
         "id": "dark-password-dialog",
-        "label": "修改密码",
+        "label": "\u4FEE\u6539\u5BC6\u7801",
         "theme": "dark",
         "src": "windows/account-settings--password-dialog-dark.png",
         "width": 1160,
@@ -430,7 +430,7 @@
     "chat": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-light.png",
         "width": 1160,
@@ -438,7 +438,7 @@
       },
       {
         "id": "approval",
-        "label": "审批队列",
+        "label": "\u5BA1\u6279\u961F\u5217",
         "theme": "light",
         "src": "windows/chat--approval-light.png",
         "width": 1160,
@@ -446,7 +446,7 @@
       },
       {
         "id": "plan",
-        "label": "执行计划",
+        "label": "\u6267\u884C\u8BA1\u5212",
         "theme": "light",
         "src": "windows/chat--plan-light.png",
         "width": 1160,
@@ -454,7 +454,7 @@
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-dark.png",
         "width": 1160,
@@ -462,7 +462,7 @@
       },
       {
         "id": "dark-approval",
-        "label": "审批队列",
+        "label": "\u5BA1\u6279\u961F\u5217",
         "theme": "dark",
         "src": "windows/chat--approval-dark.png",
         "width": 1160,
@@ -470,7 +470,7 @@
       },
       {
         "id": "dark-plan",
-        "label": "执行计划",
+        "label": "\u6267\u884C\u8BA1\u5212",
         "theme": "dark",
         "src": "windows/chat--plan-dark.png",
         "width": 1160,
@@ -480,1313 +480,1313 @@
     "textarea": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/textarea-light.png",
-        "width": 640,
-        "height": 212
+        "width": 840,
+        "height": 159
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/textarea-dark.png",
-        "width": 640,
-        "height": 212
+        "width": 840,
+        "height": 159
       }
     ],
     "field": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/field-light.png",
-        "width": 640,
-        "height": 242
+        "width": 840,
+        "height": 320
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/field-dark.png",
-        "width": 640,
-        "height": 242
+        "width": 840,
+        "height": 320
       }
     ],
     "search-field": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/search-field-light.png",
-        "width": 640,
+        "width": 840,
         "height": 123
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/search-field-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 123
       }
     ],
     "card": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/card-light.png",
-        "width": 640,
-        "height": 233
+        "width": 840,
+        "height": 240
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/card-dark.png",
-        "width": 640,
-        "height": 233
+        "width": 840,
+        "height": 238
       }
     ],
     "page-header": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/page-header-light.png",
-        "width": 640,
-        "height": 114
+        "width": 840,
+        "height": 119
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/page-header-dark.png",
-        "width": 640,
-        "height": 114
+        "width": 840,
+        "height": 119
       }
     ],
     "loading-rows": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/loading-rows-light.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 331
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/loading-rows-dark.png",
-        "width": 640,
-        "height": 205
+        "width": 840,
+        "height": 331
       }
     ],
     "error-notice": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/error-notice-light.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 171
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/error-notice-dark.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 171
       }
     ],
     "timeline": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/timeline-light.png",
-        "width": 640,
-        "height": 230
+        "width": 840,
+        "height": 287
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/timeline-dark.png",
-        "width": 640,
-        "height": 230
+        "width": 840,
+        "height": 287
       }
     ],
     "capability-status-list": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/capability-status-list-light.png",
-        "width": 640,
-        "height": 211
+        "width": 840,
+        "height": 199
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/capability-status-list-dark.png",
-        "width": 640,
-        "height": 211
+        "width": 840,
+        "height": 199
       }
     ],
     "table": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/table-light.png",
-        "width": 640,
-        "height": 191
+        "width": 840,
+        "height": 156
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/table-dark.png",
-        "width": 640,
-        "height": 191
+        "width": 840,
+        "height": 156
       }
     ],
     "auth-layout": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/auth-layout-light.png",
-        "width": 640,
-        "height": 429
+        "width": 840,
+        "height": 460
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/auth-layout-dark.png",
-        "width": 640,
-        "height": 429
+        "width": 840,
+        "height": 460
       }
     ],
     "auth-divider": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/auth-divider-light.png",
-        "width": 640,
-        "height": 187
+        "width": 840,
+        "height": 171
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/auth-divider-dark.png",
-        "width": 640,
-        "height": 187
+        "width": 840,
+        "height": 171
       }
     ],
     "password-input": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/password-input-light.png",
-        "width": 640,
-        "height": 201
+        "width": 840,
+        "height": 142
       },
       {
         "id": "visible",
-        "label": "显示明文",
+        "label": "\u663E\u793A\u660E\u6587",
         "theme": "light",
         "src": "windows/password-input--visible-light.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 142
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/password-input-dark.png",
-        "width": 640,
-        "height": 201
+        "width": 840,
+        "height": 142
       },
       {
         "id": "dark-visible",
-        "label": "显示明文",
+        "label": "\u663E\u793A\u660E\u6587",
         "theme": "dark",
         "src": "windows/password-input--visible-dark.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 142
       }
     ],
     "auth-progress": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/auth-progress-light.png",
-        "width": 640,
-        "height": 139
+        "width": 840,
+        "height": 157
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/auth-progress-dark.png",
-        "width": 640,
-        "height": 139
+        "width": 840,
+        "height": 157
       }
     ],
     "auth-error": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/auth-error-light.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 267
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/auth-error-dark.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 267
       }
     ],
     "load-state": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/load-state-light.png",
-        "width": 640,
-        "height": 129
+        "width": 840,
+        "height": 127
       },
       {
         "id": "loading",
-        "label": "加载中",
+        "label": "\u52A0\u8F7D\u4E2D",
         "theme": "light",
         "src": "windows/load-state--loading-light.png",
-        "width": 640,
-        "height": 148
+        "width": 840,
+        "height": 239
       },
       {
         "id": "error",
-        "label": "加载失败",
+        "label": "\u52A0\u8F7D\u5931\u8D25",
         "theme": "light",
         "src": "windows/load-state--error-light.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 117
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/load-state-dark.png",
-        "width": 640,
-        "height": 129
+        "width": 840,
+        "height": 127
       },
       {
         "id": "dark-loading",
-        "label": "加载中",
+        "label": "\u52A0\u8F7D\u4E2D",
         "theme": "dark",
         "src": "windows/load-state--loading-dark.png",
-        "width": 640,
-        "height": 151
+        "width": 840,
+        "height": 239
       },
       {
         "id": "dark-error",
-        "label": "加载失败",
+        "label": "\u52A0\u8F7D\u5931\u8D25",
         "theme": "dark",
         "src": "windows/load-state--error-dark.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 117
       }
     ],
     "toolbar": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/toolbar-light.png",
-        "width": 640,
-        "height": 131
+        "width": 840,
+        "height": 105
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/toolbar-dark.png",
-        "width": 640,
-        "height": 131
+        "width": 840,
+        "height": 105
       }
     ],
     "checkbox-group": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/checkbox-group-light.png",
-        "width": 640,
-        "height": 243
+        "width": 840,
+        "height": 245
       },
       {
         "id": "multi",
-        "label": "多选态",
+        "label": "\u591A\u9009\u6001",
         "theme": "light",
         "src": "windows/checkbox-group--multi-light.png",
-        "width": 640,
-        "height": 243
+        "width": 840,
+        "height": 245
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/checkbox-group-dark.png",
-        "width": 640,
-        "height": 243
+        "width": 840,
+        "height": 245
       },
       {
         "id": "dark-multi",
-        "label": "多选态",
+        "label": "\u591A\u9009\u6001",
         "theme": "dark",
         "src": "windows/checkbox-group--multi-dark.png",
-        "width": 640,
-        "height": 243
+        "width": 840,
+        "height": 245
       }
     ],
     "breadcrumbs": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/breadcrumbs-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 113
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/breadcrumbs-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 113
       }
     ],
     "pagination": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/pagination-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 109
       },
       {
         "id": "page-3",
-        "label": "第 3 页",
+        "label": "\u7B2C 3 \u9875",
         "theme": "light",
         "src": "windows/pagination--page-3-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/pagination-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-page-3",
-        "label": "第 3 页",
+        "label": "\u7B2C 3 \u9875",
         "theme": "dark",
         "src": "windows/pagination--page-3-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 109
       }
     ],
     "nav-group": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/nav-group-light.png",
-        "width": 640,
-        "height": 202
+        "width": 840,
+        "height": 280
       },
       {
         "id": "collapsed",
-        "label": "已收起",
+        "label": "\u5DF2\u6536\u8D77",
         "theme": "light",
         "src": "windows/nav-group--collapsed-light.png",
-        "width": 640,
-        "height": 129
+        "width": 840,
+        "height": 143
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/nav-group-dark.png",
-        "width": 640,
-        "height": 202
+        "width": 840,
+        "height": 280
       },
       {
         "id": "dark-collapsed",
-        "label": "已收起",
+        "label": "\u5DF2\u6536\u8D77",
         "theme": "dark",
         "src": "windows/nav-group--collapsed-dark.png",
-        "width": 640,
-        "height": 129
+        "width": 840,
+        "height": 143
       }
     ],
     "segmented-control": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/segmented-control-light.png",
-        "width": 640,
-        "height": 145
+        "width": 840,
+        "height": 95
       },
       {
         "id": "active",
-        "label": "切换有效",
+        "label": "\u5207\u6362\u6709\u6548",
         "theme": "light",
         "src": "windows/segmented-control--active-light.png",
-        "width": 640,
-        "height": 145
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/segmented-control-dark.png",
-        "width": 640,
-        "height": 145
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-active",
-        "label": "切换有效",
+        "label": "\u5207\u6362\u6709\u6548",
         "theme": "dark",
         "src": "windows/segmented-control--active-dark.png",
-        "width": 640,
-        "height": 145
+        "width": 840,
+        "height": 95
       }
     ],
     "tabs": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/tabs-light.png",
-        "width": 640,
-        "height": 174
+        "width": 840,
+        "height": 175
       },
       {
         "id": "access",
-        "label": "访问页签",
+        "label": "\u8BBF\u95EE\u9875\u7B7E",
         "theme": "light",
         "src": "windows/tabs--access-light.png",
-        "width": 640,
-        "height": 140
+        "width": 840,
+        "height": 144
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/tabs-dark.png",
-        "width": 640,
-        "height": 174
+        "width": 840,
+        "height": 175
       },
       {
         "id": "dark-access",
-        "label": "访问页签",
+        "label": "\u8BBF\u95EE\u9875\u7B7E",
         "theme": "dark",
         "src": "windows/tabs--access-dark.png",
-        "width": 640,
-        "height": 140
+        "width": 840,
+        "height": 144
       }
     ],
     "resource-list": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/resource-list-light.png",
-        "width": 640,
-        "height": 204
+        "width": 840,
+        "height": 153
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/resource-list-dark.png",
-        "width": 640,
-        "height": 204
+        "width": 840,
+        "height": 151
       }
     ],
     "page-transition": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/page-transition-light.png",
-        "width": 640,
-        "height": 201
+        "width": 840,
+        "height": 205
       },
       {
         "id": "step-2",
-        "label": "切换后",
+        "label": "\u5207\u6362\u540E",
         "theme": "light",
         "src": "windows/page-transition--step-2-light.png",
-        "width": 640,
-        "height": 201
+        "width": 840,
+        "height": 205
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/page-transition-dark.png",
-        "width": 640,
-        "height": 201
+        "width": 840,
+        "height": 205
       },
       {
         "id": "dark-step-2",
-        "label": "切换后",
+        "label": "\u5207\u6362\u540E",
         "theme": "dark",
         "src": "windows/page-transition--step-2-dark.png",
-        "width": 640,
-        "height": 201
+        "width": 840,
+        "height": 205
       }
     ],
     "error-boundary": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/error-boundary-light.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 206
       },
       {
         "id": "failed",
-        "label": "错误回退",
+        "label": "\u9519\u8BEF\u56DE\u9000",
         "theme": "light",
         "src": "windows/error-boundary--failed-light.png",
-        "width": 640,
-        "height": 200
+        "width": 840,
+        "height": 238
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/error-boundary-dark.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 206
       },
       {
         "id": "dark-failed",
-        "label": "错误回退",
+        "label": "\u9519\u8BEF\u56DE\u9000",
         "theme": "dark",
         "src": "windows/error-boundary--failed-dark.png",
-        "width": 640,
-        "height": 200
+        "width": 840,
+        "height": 238
       }
     ],
     "chat-header": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-header-light.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 108
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-header-dark.png",
-        "width": 640,
-        "height": 167
+        "width": 840,
+        "height": 108
       }
     ],
     "chat-user-message": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-user-message-light.png",
-        "width": 640,
-        "height": 118
+        "width": 840,
+        "height": 171
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-user-message-dark.png",
-        "width": 640,
-        "height": 118
+        "width": 840,
+        "height": 171
       }
     ],
     "chat-thread": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-thread-light.png",
-        "width": 640,
-        "height": 175
+        "width": 840,
+        "height": 236
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-thread-dark.png",
-        "width": 640,
-        "height": 175
+        "width": 840,
+        "height": 236
       }
     ],
     "chat-message": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-message-light.png",
-        "width": 640,
-        "height": 124
+        "width": 840,
+        "height": 151
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-message-dark.png",
-        "width": 640,
-        "height": 124
+        "width": 840,
+        "height": 151
       }
     ],
     "chat-content": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-content-light.png",
-        "width": 640,
-        "height": 104
+        "width": 840,
+        "height": 167
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-content-dark.png",
-        "width": 640,
-        "height": 104
+        "width": 840,
+        "height": 167
       }
     ],
     "chat-response": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-response-light.png",
-        "width": 640,
-        "height": 152
+        "width": 840,
+        "height": 158
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-response-dark.png",
-        "width": 640,
-        "height": 152
+        "width": 840,
+        "height": 158
       }
     ],
     "chat-thinking": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-thinking-light.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-thinking-dark.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-plan": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-plan-light.png",
-        "width": 640,
-        "height": 244
+        "width": 840,
+        "height": 273
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-plan-dark.png",
-        "width": 640,
-        "height": 244
+        "width": 840,
+        "height": 273
       }
     ],
     "chat-activity": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-activity-light.png",
-        "width": 640,
-        "height": 122
+        "width": 840,
+        "height": 126
       },
       {
         "id": "collapsed",
-        "label": "已收起",
+        "label": "\u5DF2\u6536\u8D77",
         "theme": "light",
         "src": "windows/chat-activity--collapsed-light.png",
-        "width": 640,
-        "height": 94
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-activity-dark.png",
-        "width": 640,
-        "height": 122
+        "width": 840,
+        "height": 126
       },
       {
         "id": "dark-collapsed",
-        "label": "已收起",
+        "label": "\u5DF2\u6536\u8D77",
         "theme": "dark",
         "src": "windows/chat-activity--collapsed-dark.png",
-        "width": 640,
-        "height": 94
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-command-output": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-command-output-light.png",
-        "width": 640,
-        "height": 183
+        "width": 840,
+        "height": 155
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-command-output-dark.png",
-        "width": 640,
-        "height": 183
+        "width": 840,
+        "height": 155
       }
     ],
     "chat-run-notice": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-run-notice-light.png",
-        "width": 640,
-        "height": 246
+        "width": 840,
+        "height": 115
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-run-notice-dark.png",
-        "width": 640,
-        "height": 246
+        "width": 840,
+        "height": 115
       }
     ],
     "chat-voice-waveform": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-voice-waveform-light.png",
-        "width": 640,
-        "height": 181
+        "width": 840,
+        "height": 133
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-voice-waveform-dark.png",
-        "width": 640,
-        "height": 181
+        "width": 840,
+        "height": 133
       }
     ],
     "chat-approval": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-approval-light.png",
-        "width": 640,
-        "height": 265
+        "width": 840,
+        "height": 206
       },
       {
         "id": "approved",
-        "label": "已批准",
+        "label": "\u5DF2\u6279\u51C6",
         "theme": "light",
         "src": "windows/chat-approval--approved-light.png",
-        "width": 640,
-        "height": 125
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-approval-dark.png",
-        "width": 640,
-        "height": 265
+        "width": 840,
+        "height": 206
       },
       {
         "id": "dark-approved",
-        "label": "已批准",
+        "label": "\u5DF2\u6279\u51C6",
         "theme": "dark",
         "src": "windows/chat-approval--approved-dark.png",
-        "width": 640,
-        "height": 125
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-message-queue": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-message-queue-light.png",
-        "width": 640,
-        "height": 181
+        "width": 840,
+        "height": 195
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-message-queue-dark.png",
-        "width": 640,
-        "height": 181
+        "width": 840,
+        "height": 195
       }
     ],
     "chat-composer": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-light.png",
-        "width": 640,
-        "height": 247
+        "width": 840,
+        "height": 123
       },
       {
         "id": "draft",
-        "label": "已输入草稿",
+        "label": "\u5DF2\u8F93\u5165\u8349\u7A3F",
         "theme": "light",
         "src": "windows/chat-composer--draft-light.png",
-        "width": 640,
-        "height": 247
+        "width": 840,
+        "height": 123
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-dark.png",
-        "width": 640,
-        "height": 247
+        "width": 840,
+        "height": 123
       },
       {
         "id": "dark-draft",
-        "label": "已输入草稿",
+        "label": "\u5DF2\u8F93\u5165\u8349\u7A3F",
         "theme": "dark",
         "src": "windows/chat-composer--draft-dark.png",
-        "width": 640,
-        "height": 247
+        "width": 840,
+        "height": 123
       }
     ],
     "select": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/select-light.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 150
       },
       {
         "id": "open",
-        "label": "展开下拉",
+        "label": "\u5C55\u5F00\u4E0B\u62C9",
         "theme": "light",
         "src": "windows/select--open-light.png",
-        "width": 640,
-        "height": 164
+        "width": 840,
+        "height": 520
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/select-dark.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 150
       },
       {
         "id": "dark-open",
-        "label": "展开下拉",
+        "label": "\u5C55\u5F00\u4E0B\u62C9",
         "theme": "dark",
         "src": "windows/select--open-dark.png",
-        "width": 640,
-        "height": 152
+        "width": 840,
+        "height": 520
       }
     ],
     "date-field": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/date-field-light.png",
-        "width": 640,
-        "height": 147
+        "width": 840,
+        "height": 175
       },
       {
         "id": "open",
-        "label": "展开日历",
+        "label": "\u5C55\u5F00\u65E5\u5386",
         "theme": "light",
         "src": "windows/date-field--open-light.png",
-        "width": 640,
-        "height": 469
+        "width": 840,
+        "height": 660
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/date-field-dark.png",
-        "width": 640,
-        "height": 147
+        "width": 840,
+        "height": 175
       },
       {
         "id": "dark-open",
-        "label": "展开日历",
+        "label": "\u5C55\u5F00\u65E5\u5386",
         "theme": "dark",
         "src": "windows/date-field--open-dark.png",
-        "width": 640,
-        "height": 469
+        "width": 840,
+        "height": 660
       }
     ],
     "dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/dialog-light.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       },
       {
         "id": "open",
-        "label": "展开弹层",
+        "label": "\u5C55\u5F00\u5F39\u5C42",
         "theme": "light",
         "src": "windows/dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/dialog-dark.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-open",
-        "label": "展开弹层",
+        "label": "\u5C55\u5F00\u5F39\u5C42",
         "theme": "dark",
         "src": "windows/dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "confirm-dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/confirm-dialog-light.png",
-        "width": 640,
-        "height": 159
+        "width": 840,
+        "height": 109
       },
       {
         "id": "open",
-        "label": "危险确认",
+        "label": "\u5371\u9669\u786E\u8BA4",
         "theme": "light",
         "src": "windows/confirm-dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/confirm-dialog-dark.png",
-        "width": 640,
-        "height": 159
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-open",
-        "label": "危险确认",
+        "label": "\u5371\u9669\u786E\u8BA4",
         "theme": "dark",
         "src": "windows/confirm-dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "action-menu": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/action-menu-light.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 125
       },
       {
         "id": "open",
-        "label": "展开菜单",
+        "label": "\u5C55\u5F00\u83DC\u5355",
         "theme": "light",
         "src": "windows/action-menu--open-light.png",
-        "width": 640,
-        "height": 268
+        "width": 840,
+        "height": 520
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/action-menu-dark.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 125
       },
       {
         "id": "dark-open",
-        "label": "展开菜单",
+        "label": "\u5C55\u5F00\u83DC\u5355",
         "theme": "dark",
         "src": "windows/action-menu--open-dark.png",
-        "width": 640,
-        "height": 268
+        "width": 840,
+        "height": 520
       }
     ],
     "scroll-area": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/scroll-area-light.png",
-        "width": 640,
-        "height": 319
+        "width": 840,
+        "height": 285
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/scroll-area-dark.png",
-        "width": 640,
-        "height": 319
+        "width": 840,
+        "height": 285
       }
     ],
     "form-dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/form-dialog-light.png",
-        "width": 640,
-        "height": 136
+        "width": 840,
+        "height": 140
       },
       {
         "id": "open",
-        "label": "展开表单",
+        "label": "\u5C55\u5F00\u8868\u5355",
         "theme": "light",
         "src": "windows/form-dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/form-dialog-dark.png",
-        "width": 640,
-        "height": 136
+        "width": 840,
+        "height": 140
       },
       {
         "id": "dark-open",
-        "label": "展开表单",
+        "label": "\u5C55\u5F00\u8868\u5355",
         "theme": "dark",
         "src": "windows/form-dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "secret-dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/secret-dialog-light.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       },
       {
         "id": "open",
-        "label": "查看密钥",
+        "label": "\u67E5\u770B\u5BC6\u94A5",
         "theme": "light",
         "src": "windows/secret-dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/secret-dialog-dark.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-open",
-        "label": "查看密钥",
+        "label": "\u67E5\u770B\u5BC6\u94A5",
         "theme": "dark",
         "src": "windows/secret-dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "account-password-dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/account-password-dialog-light.png",
-        "width": 640,
-        "height": 137
+        "width": 840,
+        "height": 109
       },
       {
         "id": "open",
-        "label": "修改密码",
+        "label": "\u4FEE\u6539\u5BC6\u7801",
         "theme": "light",
         "src": "windows/account-password-dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/account-password-dialog-dark.png",
-        "width": 640,
-        "height": 137
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-open",
-        "label": "修改密码",
+        "label": "\u4FEE\u6539\u5BC6\u7801",
         "theme": "dark",
         "src": "windows/account-password-dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "account-oauth-dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/account-oauth-dialog-light.png",
-        "width": 640,
-        "height": 137
+        "width": 840,
+        "height": 109
       },
       {
         "id": "open",
-        "label": "关联弹窗",
+        "label": "\u5173\u8054\u5F39\u7A97",
         "theme": "light",
         "src": "windows/account-oauth-dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/account-oauth-dialog-dark.png",
-        "width": 640,
-        "height": 137
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-open",
-        "label": "关联弹窗",
+        "label": "\u5173\u8054\u5F39\u7A97",
         "theme": "dark",
         "src": "windows/account-oauth-dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "copy-value": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/copy-value-light.png",
-        "width": 640,
-        "height": 183
+        "width": 840,
+        "height": 155
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/copy-value-dark.png",
-        "width": 640,
-        "height": 183
+        "width": 840,
+        "height": 155
       }
     ],
     "code-block": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/code-block-light.png",
-        "width": 640,
-        "height": 198
+        "width": 840,
+        "height": 170
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/code-block-dark.png",
-        "width": 640,
-        "height": 198
+        "width": 840,
+        "height": 170
       }
     ],
     "app-shell": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/app-shell-light.png",
         "width": 1160,
@@ -1794,7 +1794,7 @@
       },
       {
         "id": "members",
-        "label": "成员视图",
+        "label": "\u6210\u5458\u89C6\u56FE",
         "theme": "light",
         "src": "windows/app-shell--members-light.png",
         "width": 1160,
@@ -1802,7 +1802,7 @@
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/app-shell-dark.png",
         "width": 1160,
@@ -1810,7 +1810,7 @@
       },
       {
         "id": "dark-members",
-        "label": "成员视图",
+        "label": "\u6210\u5458\u89C6\u56FE",
         "theme": "dark",
         "src": "windows/app-shell--members-dark.png",
         "width": 1160,
@@ -1820,1956 +1820,1956 @@
     "chat-workspace": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-workspace-light.png",
-        "width": 1160,
-        "height": 218
+        "width": 840,
+        "height": 520
       },
       {
         "id": "artifact-open",
-        "label": "展开产物",
+        "label": "\u5C55\u5F00\u4EA7\u7269",
         "theme": "light",
         "src": "windows/chat-workspace--artifact-open-light.png",
-        "width": 1160,
-        "height": 228
+        "width": 840,
+        "height": 520
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-workspace-dark.png",
-        "width": 1160,
-        "height": 218
+        "width": 840,
+        "height": 520
       },
       {
         "id": "dark-artifact-open",
-        "label": "展开产物",
+        "label": "\u5C55\u5F00\u4EA7\u7269",
         "theme": "dark",
         "src": "windows/chat-workspace--artifact-open-dark.png",
-        "width": 1160,
-        "height": 228
+        "width": 840,
+        "height": 520
       }
     ],
     "chat-header-actions": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-header-actions-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 108
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-header-actions-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 108
       }
     ],
     "chat-reply-actions": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-reply-actions-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-reply-actions-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-command-activity": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-command-activity-light.png",
-        "width": 640,
-        "height": 89
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-command-activity-dark.png",
-        "width": 640,
-        "height": 89
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-image-activity": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-image-activity-light.png",
-        "width": 640,
-        "height": 169
+        "width": 840,
+        "height": 163
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-image-activity-dark.png",
-        "width": 640,
-        "height": 169
+        "width": 840,
+        "height": 163
       }
     ],
     "chat-plan-proposal": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-plan-proposal-light.png",
-        "width": 640,
-        "height": 260
+        "width": 840,
+        "height": 216
       },
       {
         "id": "approved",
-        "label": "已批准",
+        "label": "\u5DF2\u6279\u51C6",
         "theme": "light",
         "src": "windows/chat-plan-proposal--approved-light.png",
-        "width": 640,
-        "height": 178
+        "width": 840,
+        "height": 172
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-plan-proposal-dark.png",
-        "width": 640,
-        "height": 260
+        "width": 840,
+        "height": 216
       },
       {
         "id": "dark-approved",
-        "label": "已批准",
+        "label": "\u5DF2\u6279\u51C6",
         "theme": "dark",
         "src": "windows/chat-plan-proposal--approved-dark.png",
-        "width": 640,
-        "height": 178
+        "width": 840,
+        "height": 172
       }
     ],
     "chat-follow-ups": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-follow-ups-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 142
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-follow-ups-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 142
       }
     ],
     "chat-task-run": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-task-run-light.png",
-        "width": 640,
-        "height": 176
+        "width": 840,
+        "height": 357
       },
       {
         "id": "collapsed",
-        "label": "已收起",
+        "label": "\u5DF2\u6536\u8D77",
         "theme": "light",
         "src": "windows/chat-task-run--collapsed-light.png",
-        "width": 640,
-        "height": 148
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-task-run-dark.png",
-        "width": 640,
-        "height": 176
+        "width": 840,
+        "height": 357
       },
       {
         "id": "dark-collapsed",
-        "label": "已收起",
+        "label": "\u5DF2\u6536\u8D77",
         "theme": "dark",
         "src": "windows/chat-task-run--collapsed-dark.png",
-        "width": 640,
-        "height": 148
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-execution-group": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-execution-group-light.png",
-        "width": 640,
-        "height": 194
+        "width": 840,
+        "height": 231
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-execution-group-dark.png",
-        "width": 640,
-        "height": 194
+        "width": 840,
+        "height": 231
       }
     ],
     "chat-tool-call": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-tool-call-light.png",
-        "width": 640,
-        "height": 94
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-tool-call-dark.png",
-        "width": 640,
-        "height": 94
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-exploration": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-exploration-light.png",
-        "width": 640,
-        "height": 89
+        "width": 840,
+        "height": 93
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-exploration-dark.png",
-        "width": 640,
-        "height": 89
+        "width": 840,
+        "height": 93
       }
     ],
     "chat-tool-details": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-tool-details-light.png",
-        "width": 640,
-        "height": 239
+        "width": 840,
+        "height": 251
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-tool-details-dark.png",
-        "width": 640,
-        "height": 239
+        "width": 840,
+        "height": 251
       }
     ],
     "chat-file-diff": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-file-diff-light.png",
-        "width": 640,
-        "height": 213
+        "width": 840,
+        "height": 151
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-file-diff-dark.png",
-        "width": 640,
-        "height": 213
+        "width": 840,
+        "height": 151
       }
     ],
     "chat-change-summary": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-change-summary-light.png",
-        "width": 640,
-        "height": 238
+        "width": 840,
+        "height": 320
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-change-summary-dark.png",
-        "width": 640,
-        "height": 238
+        "width": 840,
+        "height": 320
       }
     ],
     "chat-file-review": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-file-review-light.png",
-        "width": 640,
-        "height": 306
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-file-review-dark.png",
-        "width": 640,
-        "height": 306
+        "width": 840,
+        "height": 95
       }
     ],
     "sandbox-preview": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/sandbox-preview-light.png",
-        "width": 640,
-        "height": 244
+        "width": 840,
+        "height": 100
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/sandbox-preview-dark.png",
-        "width": 640,
-        "height": 244
+        "width": 840,
+        "height": 100
       }
     ],
     "chat-project-dialog": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-project-dialog-light.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 95
       },
       {
         "id": "open",
-        "label": "新建项目",
+        "label": "\u65B0\u5EFA\u9879\u76EE",
         "theme": "light",
         "src": "windows/chat-project-dialog--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-project-dialog-dark.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-open",
-        "label": "新建项目",
+        "label": "\u65B0\u5EFA\u9879\u76EE",
         "theme": "dark",
         "src": "windows/chat-project-dialog--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "chat-composer-select": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-select-light.png",
-        "width": 640,
-        "height": 139
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-select-dark.png",
-        "width": 640,
-        "height": 139
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-attachments": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-attachments-light.png",
-        "width": 640,
-        "height": 215
+        "width": 840,
+        "height": 173
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-attachments-dark.png",
-        "width": 640,
-        "height": 215
+        "width": 840,
+        "height": 173
       }
     ],
     "chat-attachment-preview": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-attachment-preview-light.png",
-        "width": 640,
-        "height": 461
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-attachment-preview-dark.png",
-        "width": 640,
-        "height": 461
+        "width": 840,
+        "height": 95
       }
     ],
     "chat-voice-session": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-voice-session-light.png",
-        "width": 640,
-        "height": 382
+        "width": 840,
+        "height": 408
       },
       {
         "id": "recording",
-        "label": "录音中",
+        "label": "\u5F55\u97F3\u4E2D",
         "theme": "light",
         "src": "windows/chat-voice-session--recording-light.png",
-        "width": 640,
-        "height": 382
+        "width": 840,
+        "height": 448
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-voice-session-dark.png",
-        "width": 640,
-        "height": 382
+        "width": 840,
+        "height": 408
       },
       {
         "id": "dark-recording",
-        "label": "录音中",
+        "label": "\u5F55\u97F3\u4E2D",
         "theme": "dark",
         "src": "windows/chat-voice-session--recording-dark.png",
-        "width": 640,
-        "height": 382
+        "width": 840,
+        "height": 448
       }
     ],
     "chat-voice-button": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-voice-button-light.png",
-        "width": 640,
-        "height": 153
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-voice-button-dark.png",
-        "width": 640,
-        "height": 153
+        "width": 840,
+        "height": 95
       }
     ],
     "chat-voice-controls": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-voice-controls-light.png",
-        "width": 640,
-        "height": 304
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-voice-controls-dark.png",
-        "width": 640,
-        "height": 304
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-composer-dictation-button": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-dictation-button-light.png",
-        "width": 640,
-        "height": 145
+        "width": 840,
+        "height": 117
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-dictation-button-dark.png",
-        "width": 640,
-        "height": 145
+        "width": 840,
+        "height": 117
       }
     ],
     "chat-composer-attachments-menu": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-attachments-menu-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-attachments-menu-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-composer-speed-picker": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-speed-picker-light.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-speed-picker-dark.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-composer-menu": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-menu-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-menu-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-composer-model-picker": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-model-picker-light.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-model-picker-dark.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 88
       }
     ],
     "chat-composer-run-actions": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-run-actions-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 103
       },
       {
         "id": "running",
-        "label": "运行中",
+        "label": "\u8FD0\u884C\u4E2D",
         "theme": "light",
         "src": "windows/chat-composer-run-actions--running-light.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 103
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-run-actions-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 103
       },
       {
         "id": "dark-running",
-        "label": "运行中",
+        "label": "\u8FD0\u884C\u4E2D",
         "theme": "dark",
         "src": "windows/chat-composer-run-actions--running-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 103
       }
     ],
     "chat-inline-message-edit": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-inline-message-edit-light.png",
-        "width": 640,
-        "height": 251
+        "width": 840,
+        "height": 173
       },
       {
         "id": "saved",
-        "label": "已保存",
+        "label": "\u5DF2\u4FDD\u5B58",
         "theme": "light",
         "src": "windows/chat-inline-message-edit--saved-light.png",
-        "width": 640,
-        "height": 178
+        "width": 840,
+        "height": 127
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-inline-message-edit-dark.png",
-        "width": 640,
-        "height": 251
+        "width": 840,
+        "height": 173
       },
       {
         "id": "dark-saved",
-        "label": "已保存",
+        "label": "\u5DF2\u4FDD\u5B58",
         "theme": "dark",
         "src": "windows/chat-inline-message-edit--saved-dark.png",
-        "width": 640,
-        "height": 178
+        "width": 840,
+        "height": 127
       }
     ],
     "chat-landing": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-landing-light.png",
-        "width": 640,
-        "height": 152
+        "width": 840,
+        "height": 164
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-landing-dark.png",
-        "width": 640,
-        "height": 152
+        "width": 840,
+        "height": 164
       }
     ],
     "chat-message-actions": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-message-actions-light.png",
-        "width": 640,
-        "height": 188
+        "width": 840,
+        "height": 104
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-message-actions-dark.png",
-        "width": 640,
-        "height": 188
+        "width": 840,
+        "height": 104
       }
     ],
     "chat-artifact-panel": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-artifact-panel-light.png",
-        "width": 640,
-        "height": 198
+        "width": 840,
+        "height": 140
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-artifact-panel-dark.png",
-        "width": 640,
-        "height": 198
+        "width": 840,
+        "height": 138
       }
     ],
     "chat-session-navigation": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-session-navigation-light.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 157
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-session-navigation-dark.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 157
       }
     ],
     "chat-history-sidebar": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-history-sidebar-light.png",
-        "width": 640,
-        "height": 213
+        "width": 840,
+        "height": 523
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-history-sidebar-dark.png",
-        "width": 640,
-        "height": 213
+        "width": 840,
+        "height": 523
       }
     ],
     "chat-activity-view-button": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-activity-view-button-light.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 107
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-activity-view-button-dark.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 107
       }
     ],
     "chat-conversation-sidebar": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-conversation-sidebar-light.png",
-        "width": 640,
-        "height": 223
+        "width": 840,
+        "height": 387
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-conversation-sidebar-dark.png",
-        "width": 640,
-        "height": 243
+        "width": 840,
+        "height": 387
       }
     ],
     "chat-file-list": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-file-list-light.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 118
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-file-list-dark.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 118
       }
     ],
     "affix": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/affix-light.png",
-        "width": 640,
-        "height": 239
+        "width": 840,
+        "height": 234
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/affix-dark.png",
-        "width": 640,
-        "height": 239
+        "width": 840,
+        "height": 234
       }
     ],
     "autocomplete": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/autocomplete-light.png",
-        "width": 640,
-        "height": 117
+        "width": 840,
+        "height": 121
       },
       {
         "id": "filtered",
-        "label": "候选列表",
+        "label": "\u5019\u9009\u5217\u8868",
         "theme": "light",
         "src": "windows/autocomplete--filtered-light.png",
-        "width": 640,
-        "height": 162
+        "width": 840,
+        "height": 520
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/autocomplete-dark.png",
-        "width": 640,
-        "height": 117
+        "width": 840,
+        "height": 121
       },
       {
         "id": "dark-filtered",
-        "label": "候选列表",
+        "label": "\u5019\u9009\u5217\u8868",
         "theme": "dark",
         "src": "windows/autocomplete--filtered-dark.png",
-        "width": 640,
-        "height": 162
+        "width": 840,
+        "height": 520
       }
     ],
     "carousel": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/carousel-light.png",
-        "width": 640,
-        "height": 202
+        "width": 840,
+        "height": 206
       },
       {
         "id": "auth",
-        "label": "第二张卡片",
+        "label": "\u7B2C\u4E8C\u5F20\u5361\u7247",
         "theme": "light",
         "src": "windows/carousel--auth-light.png",
-        "width": 640,
-        "height": 202
+        "width": 840,
+        "height": 206
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/carousel-dark.png",
-        "width": 640,
-        "height": 202
+        "width": 840,
+        "height": 206
       },
       {
         "id": "dark-auth",
-        "label": "第二张卡片",
+        "label": "\u7B2C\u4E8C\u5F20\u5361\u7247",
         "theme": "dark",
         "src": "windows/carousel--auth-dark.png",
-        "width": 640,
-        "height": 202
+        "width": 840,
+        "height": 206
       }
     ],
     "code-editor": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/code-editor-light.png",
-        "width": 640,
-        "height": 251
+        "width": 840,
+        "height": 255
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/code-editor-dark.png",
-        "width": 640,
-        "height": 251
+        "width": 840,
+        "height": 255
       }
     ],
     "collapse": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/collapse-light.png",
-        "width": 640,
-        "height": 155
+        "width": 840,
+        "height": 133
       },
       {
         "id": "expanded",
-        "label": "展开条目",
+        "label": "\u5C55\u5F00\u6761\u76EE",
         "theme": "light",
         "src": "windows/collapse--expanded-light.png",
-        "width": 640,
-        "height": 207
+        "width": 840,
+        "height": 165
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/collapse-dark.png",
-        "width": 640,
-        "height": 155
+        "width": 840,
+        "height": 133
       },
       {
         "id": "dark-expanded",
-        "label": "展开条目",
+        "label": "\u5C55\u5F00\u6761\u76EE",
         "theme": "dark",
         "src": "windows/collapse--expanded-dark.png",
-        "width": 640,
-        "height": 207
+        "width": 840,
+        "height": 165
       }
     ],
     "color-swatch-group": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/color-swatch-group-light.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 103
       },
       {
         "id": "build",
-        "label": "选择研发色",
+        "label": "\u9009\u62E9\u7814\u53D1\u8272",
         "theme": "light",
         "src": "windows/color-swatch-group--build-light.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 103
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/color-swatch-group-dark.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 103
       },
       {
         "id": "dark-build",
-        "label": "选择研发色",
+        "label": "\u9009\u62E9\u7814\u53D1\u8272",
         "theme": "dark",
         "src": "windows/color-swatch-group--build-dark.png",
-        "width": 640,
-        "height": 135
+        "width": 840,
+        "height": 103
       }
     ],
     "data-table": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/data-table-light.png",
-        "width": 640,
-        "height": 191
+        "width": 840,
+        "height": 193
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/data-table-dark.png",
-        "width": 640,
-        "height": 191
+        "width": 840,
+        "height": 193
       }
     ],
     "disclosure": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/disclosure-light.png",
-        "width": 640,
-        "height": 99
+        "width": 840,
+        "height": 103
       },
       {
         "id": "expanded",
-        "label": "展开详情",
+        "label": "\u5C55\u5F00\u8BE6\u60C5",
         "theme": "light",
         "src": "windows/disclosure--expanded-light.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 146
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/disclosure-dark.png",
-        "width": 640,
-        "height": 99
+        "width": 840,
+        "height": 103
       },
       {
         "id": "dark-expanded",
-        "label": "展开详情",
+        "label": "\u5C55\u5F00\u8BE6\u60C5",
         "theme": "dark",
         "src": "windows/disclosure--expanded-dark.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 146
       }
     ],
     "feedback-provider": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/feedback-provider-light.png",
-        "width": 640,
-        "height": 139
+        "width": 840,
+        "height": 191
       },
       {
         "id": "notice",
-        "label": "消息通知",
+        "label": "\u6D88\u606F\u901A\u77E5",
         "theme": "light",
         "src": "windows/feedback-provider--notice-light.png",
-        "width": 640,
-        "height": 209
+        "width": 840,
+        "height": 261
       },
       {
         "id": "confirm",
-        "label": "确认弹窗",
+        "label": "\u786E\u8BA4\u5F39\u7A97",
         "theme": "light",
         "src": "windows/feedback-provider--confirm-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/feedback-provider-dark.png",
-        "width": 640,
-        "height": 139
+        "width": 840,
+        "height": 191
       },
       {
         "id": "dark-notice",
-        "label": "消息通知",
+        "label": "\u6D88\u606F\u901A\u77E5",
         "theme": "dark",
         "src": "windows/feedback-provider--notice-dark.png",
-        "width": 640,
-        "height": 209
+        "width": 840,
+        "height": 261
       },
       {
         "id": "dark-confirm",
-        "label": "确认弹窗",
+        "label": "\u786E\u8BA4\u5F39\u7A97",
         "theme": "dark",
         "src": "windows/feedback-provider--confirm-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "file-dropzone": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/file-dropzone-light.png",
-        "width": 640,
-        "height": 183
+        "width": 840,
+        "height": 163
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/file-dropzone-dark.png",
-        "width": 640,
-        "height": 183
+        "width": 840,
+        "height": 163
       }
     ],
     "file-picker": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/file-picker-light.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/file-picker-dark.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 95
       }
     ],
     "gradient-text": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/gradient-text-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/gradient-text-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "icon": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/icon-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/icon-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "image-viewer": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/image-viewer-light.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "open",
-        "label": "全屏预览",
+        "label": "\u5168\u5C4F\u9884\u89C8",
         "theme": "light",
         "src": "windows/image-viewer--open-light.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/image-viewer-dark.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-open",
-        "label": "全屏预览",
+        "label": "\u5168\u5C4F\u9884\u89C8",
         "theme": "dark",
         "src": "windows/image-viewer--open-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 580
       }
     ],
     "infinite-list": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/infinite-list-light.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 201
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/infinite-list-dark.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 201
       }
     ],
     "inline-alert": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/inline-alert-light.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 117
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/inline-alert-dark.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 117
       }
     ],
     "number-field": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/number-field-light.png",
-        "width": 640,
-        "height": 117
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/number-field-dark.png",
-        "width": 640,
-        "height": 117
+        "width": 840,
+        "height": 95
       }
     ],
     "page-loading": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/page-loading-light.png",
-        "width": 640,
-        "height": 109
+        "width": 840,
+        "height": 113
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/page-loading-dark.png",
-        "width": 640,
-        "height": 109
+        "width": 840,
+        "height": 113
       }
     ],
     "popover": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/popover-light.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "open",
-        "label": "展开浮层",
+        "label": "\u5C55\u5F00\u6D6E\u5C42",
         "theme": "light",
         "src": "windows/popover--open-light.png",
-        "width": 640,
-        "height": 150
+        "width": 840,
+        "height": 154
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/popover-dark.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-open",
-        "label": "展开浮层",
+        "label": "\u5C55\u5F00\u6D6E\u5C42",
         "theme": "dark",
         "src": "windows/popover--open-dark.png",
-        "width": 640,
-        "height": 150
+        "width": 840,
+        "height": 154
       }
     ],
     "radio-group": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/radio-group-light.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 147
       },
       {
         "id": "build",
-        "label": "选择研发",
+        "label": "\u9009\u62E9\u7814\u53D1",
         "theme": "light",
         "src": "windows/radio-group--build-light.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 147
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/radio-group-dark.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 147
       },
       {
         "id": "dark-build",
-        "label": "选择研发",
+        "label": "\u9009\u62E9\u7814\u53D1",
         "theme": "dark",
         "src": "windows/radio-group--build-dark.png",
-        "width": 640,
-        "height": 143
+        "width": 840,
+        "height": 147
       }
     ],
     "result-state": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/result-state-light.png",
-        "width": 640,
-        "height": 158
+        "width": 840,
+        "height": 140
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/result-state-dark.png",
-        "width": 640,
-        "height": 158
+        "width": 840,
+        "height": 140
       }
     ],
     "selected-files": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/selected-files-light.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/selected-files-dark.png",
-        "width": 640,
-        "height": 105
+        "width": 840,
+        "height": 109
       }
     ],
     "skeleton": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/skeleton-light.png",
-        "width": 640,
+        "width": 840,
         "height": 148
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/skeleton-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "slider": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/slider-light.png",
-        "width": 640,
-        "height": 102
+        "width": 840,
+        "height": 106
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/slider-dark.png",
-        "width": 640,
-        "height": 102
+        "width": 840,
+        "height": 106
       }
     ],
     "spinner": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/spinner-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/spinner-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "surface": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/surface-light.png",
-        "width": 640,
-        "height": 96
+        "width": 840,
+        "height": 100
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/surface-dark.png",
-        "width": 640,
-        "height": 96
+        "width": 840,
+        "height": 100
       }
     ],
     "tag-input": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/tag-input-light.png",
-        "width": 640,
-        "height": 151
+        "width": 840,
+        "height": 148
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/tag-input-dark.png",
-        "width": 640,
-        "height": 151
+        "width": 840,
+        "height": 154
       }
     ],
     "text-field": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/text-field-light.png",
-        "width": 640,
-        "height": 131
+        "width": 840,
+        "height": 120
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/text-field-dark.png",
-        "width": 640,
-        "height": 131
+        "width": 840,
+        "height": 120
       }
     ],
     "theme-mode-button": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/theme-mode-button-light.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 88
       },
       {
         "id": "active",
-        "label": "已切换",
+        "label": "\u5DF2\u5207\u6362",
         "theme": "light",
         "src": "windows/theme-mode-button--active-light.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/theme-mode-button-dark.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-active",
-        "label": "已切换",
+        "label": "\u5DF2\u5207\u6362",
         "theme": "dark",
         "src": "windows/theme-mode-button--active-dark.png",
-        "width": 640,
-        "height": 121
+        "width": 840,
+        "height": 88
       }
     ],
     "toast-provider": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/toast-provider-light.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "visible",
-        "label": "显示提示",
+        "label": "\u663E\u793A\u63D0\u793A",
         "theme": "light",
         "src": "windows/toast-provider--visible-light.png",
-        "width": 640,
-        "height": 159
+        "width": 840,
+        "height": 163
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/toast-provider-dark.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-visible",
-        "label": "显示提示",
+        "label": "\u663E\u793A\u63D0\u793A",
         "theme": "dark",
         "src": "windows/toast-provider--visible-dark.png",
-        "width": 640,
-        "height": 159
+        "width": 840,
+        "height": 163
       }
     ],
     "tooltip": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/tooltip-light.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "open",
-        "label": "显示提示",
+        "label": "\u663E\u793A\u63D0\u793A",
         "theme": "light",
         "src": "windows/tooltip--open-light.png",
-        "width": 640,
-        "height": 123
+        "width": 840,
+        "height": 127
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/tooltip-dark.png",
-        "width": 640,
-        "height": 91
+        "width": 840,
+        "height": 95
       },
       {
         "id": "dark-open",
-        "label": "显示提示",
+        "label": "\u663E\u793A\u63D0\u793A",
         "theme": "dark",
         "src": "windows/tooltip--open-dark.png",
-        "width": 640,
-        "height": 123
+        "width": 840,
+        "height": 127
       }
     ],
     "app-shell-account-panel": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/app-shell-account-panel-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/app-shell-account-panel-dark.png",
-        "width": 640,
-        "height": 88
+        "width": 840,
+        "height": 89
       }
     ],
     "data-workspace": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/data-workspace-light.png",
-        "width": 1160,
-        "height": 244
+        "width": 840,
+        "height": 221
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/data-workspace-dark.png",
-        "width": 1160,
-        "height": 244
+        "width": 840,
+        "height": 221
       }
     ],
     "form-grid": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/form-grid-light.png",
-        "width": 640,
-        "height": 175
+        "width": 840,
+        "height": 120
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/form-grid-dark.png",
-        "width": 640,
-        "height": 175
+        "width": 840,
+        "height": 120
       }
     ],
     "inline-note": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/inline-note-light.png",
-        "width": 640,
-        "height": 93
+        "width": 840,
+        "height": 89
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/inline-note-dark.png",
-        "width": 640,
-        "height": 93
+        "width": 840,
+        "height": 89
       }
     ],
     "metadata-summary": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/metadata-summary-light.png",
-        "width": 640,
-        "height": 174
+        "width": 840,
+        "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/metadata-summary-dark.png",
-        "width": 640,
-        "height": 174
+        "width": 840,
+        "height": 88
       }
     ],
     "record-list": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/record-list-light.png",
-        "width": 640,
-        "height": 185
+        "width": 840,
+        "height": 189
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/record-list-dark.png",
-        "width": 640,
-        "height": 185
+        "width": 840,
+        "height": 189
       }
     ],
     "record-row": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/record-row-light.png",
-        "width": 640,
-        "height": 116
+        "width": 840,
+        "height": 120
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/record-row-dark.png",
-        "width": 640,
-        "height": 116
+        "width": 840,
+        "height": 120
       }
     ],
     "resource-browser-layout": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/resource-browser-layout-light.png",
-        "width": 1160,
-        "height": 320
+        "width": 840,
+        "height": 361
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/resource-browser-layout-dark.png",
-        "width": 1160,
-        "height": 320
+        "width": 840,
+        "height": 361
       }
     ],
     "resource-icon": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/resource-icon-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/resource-icon-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "resource-preview": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/resource-preview-light.png",
-        "width": 640,
-        "height": 134
+        "width": 840,
+        "height": 215
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/resource-preview-dark.png",
-        "width": 640,
-        "height": 134
+        "width": 840,
+        "height": 215
       }
     ],
     "resource-workspace": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/resource-workspace-light.png",
-        "width": 1160,
-        "height": 267
+        "width": 840,
+        "height": 361
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/resource-workspace-dark.png",
-        "width": 1160,
-        "height": 267
+        "width": 840,
+        "height": 361
       }
     ],
     "auth-loading-screen": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/auth-loading-screen-light.png",
-        "width": 640,
-        "height": 159
+        "width": 840,
+        "height": 139
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/auth-loading-screen-dark.png",
-        "width": 640,
-        "height": 159
+        "width": 840,
+        "height": 139
       }
     ],
     "chat-activity-icon": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-activity-icon-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-activity-icon-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-composer-plan-button": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-plan-button-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-plan-button-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-composer-references": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-composer-references-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-composer-references-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-markdown": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-markdown-light.png",
-        "width": 640,
-        "height": 336
+        "width": 840,
+        "height": 330
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-markdown-dark.png",
-        "width": 640,
-        "height": 336
+        "width": 840,
+        "height": 330
       }
     ],
     "chat-page-notice": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-page-notice-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-page-notice-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-retry-button": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-retry-button-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-retry-button-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-sidebar-toggle": [
       {
         "id": "default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-sidebar-toggle-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "open",
-        "label": "已展开",
+        "label": "\u5DF2\u5C55\u5F00",
         "theme": "light",
         "src": "windows/chat-sidebar-toggle--open-light.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 117
       },
       {
         "id": "dark-default",
-        "label": "默认",
+        "label": "\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-sidebar-toggle-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-open",
-        "label": "已展开",
+        "label": "\u5DF2\u5C55\u5F00",
         "theme": "dark",
         "src": "windows/chat-sidebar-toggle--open-dark.png",
-        "width": 640,
-        "height": 113
+        "width": 840,
+        "height": 117
       }
     ],
     "chat-turn": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-turn-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-turn-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ],
     "chat-voice-start-icon": [
       {
         "id": "default",
-        "label": "浅色默认",
+        "label": "\u6D45\u8272\u9ED8\u8BA4",
         "theme": "light",
         "src": "windows/chat-voice-start-icon-light.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       },
       {
         "id": "dark-default",
-        "label": "深色默认",
+        "label": "\u6DF1\u8272\u9ED8\u8BA4",
         "theme": "dark",
         "src": "windows/chat-voice-start-icon-dark.png",
-        "width": 640,
+        "width": 840,
         "height": 88
       }
     ]

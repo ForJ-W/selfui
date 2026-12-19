@@ -63,13 +63,13 @@ public fun SelfUISwitch(
         SelfUIControlSize.LARGE -> 10.dp
     }
     val trackColor = if (checked) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorLineStrong
-    val thumbColor = if (checked) SelfUIThemeColors.colorOnAccent else Color.White
+    val thumbColor = if (checked) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorSurface
 
     Column(modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 32.dp)
+                .heightIn(min = SelfUITokens.sizeTouchTarget)
                 .toggleable(
                     value = checked,
                     enabled = enabled,

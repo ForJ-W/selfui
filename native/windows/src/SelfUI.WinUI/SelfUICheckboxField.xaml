@@ -5,7 +5,7 @@
     IsEnabledChanged="OnIsEnabledChanged">
     <CheckBox
         x:Name="InputCheck"
-        MinHeight="32"
+        MinHeight="40"
         HorizontalAlignment="Stretch"
         HorizontalContentAlignment="Left"
         VerticalContentAlignment="Center"

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,6 +39,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,10 +51,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.selfui.core.generated.SelfUIActivityStatus
 import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIChatRole
@@ -102,6 +109,7 @@ public data class SelfUIChatSessionGroup(
 public data class SelfUIChatFollowUp(
     public val label: String,
     public val onSelect: () -> Unit = {},
+    public val description: String? = null,
 )
 
 /** One plan item and its platform-owned execution status. */
@@ -170,7 +178,7 @@ public fun SelfUIChatPage(
     headerActions: (@Composable () -> Unit)? = null,
     composer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
-): Unit {
+): Unit = SelfUIAgentTheme {
     val drawerState = rememberDrawerState(if (sidebarOpen) DrawerValue.Open else DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     LaunchedEffect(sidebarOpen) {
@@ -180,8 +188,8 @@ public fun SelfUIChatPage(
     BoxWithConstraints(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas)) {
         if (sidebar != null && maxWidth >= 920.dp) {
             Row(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.width(260.dp).fillMaxHeight().background(SelfUIThemeColors.colorSurfaceSoft)) { sidebar() }
-                Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorLine))
+                Box(modifier = Modifier.width(260.dp).fillMaxHeight().background(SelfUIThemeColors.colorSidebarSurface)) { sidebar() }
+                Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorSidebarBorder))
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     SelfUIChatHeader(title, subtitle = subtitle, leading = null, actions = headerActions)
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = SelfUITokens.spaceXl)) { content() }
@@ -196,7 +204,7 @@ public fun SelfUIChatPage(
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 drawerContent = {
-                    ModalDrawerSheet(drawerContainerColor = SelfUIThemeColors.colorSurfaceSoft) {
+                    ModalDrawerSheet(drawerContainerColor = SelfUIThemeColors.colorSidebarSurface) {
                         if (sidebar != null) Box(Modifier.width(280.dp).fillMaxHeight()) { sidebar() }
                     }
                 },
@@ -224,7 +232,8 @@ public fun SelfUIChatHeader(
     status: String? = null,
     leading: (() -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
-): Unit = SelfUIChatHeader(title, false, modifier, subtitle, status, leading, actions)
+    onBack: (() -> Unit)? = null,
+): Unit = SelfUIChatHeader(title, false, modifier, subtitle, status, leading, actions, onBack)
 
 @Composable
 public fun SelfUIChatHeader(
@@ -235,6 +244,7 @@ public fun SelfUIChatHeader(
     status: String? = null,
     leading: (() -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
 ): Unit {
     Column(modifier = modifier.fillMaxWidth().background(SelfUIThemeColors.colorSurface)) {
         Row(
@@ -242,13 +252,26 @@ public fun SelfUIChatHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
         ) {
-            if (leading != null) SelfUIChatSidebarToggle(sidebarOpen, leading)
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-                    Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-                    if (status != null) SelfUIBadge(status)
-                }
+            if (onBack != null) {
+                SelfUIButton(
+                    text = "返回",
+                    onClick = onBack,
+                    variant = SelfUIButtonVariant.GHOST,
+                    size = SelfUIControlSize.SMALL,
+                    leadingIcon = { SelfUIIcon(SelfUIIconKind.ArrowLeft, size = 15.dp, tint = SelfUIThemeColors.colorInk) },
+                    iconOnly = true,
+                )
+            } else if (leading != null) {
+                SelfUIChatSidebarToggle(sidebarOpen, leading)
+            }
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+            ) {
+                Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
                 if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                if (status != null) SelfUIBadge(status)
             }
             actions?.invoke()
         }
@@ -285,11 +308,39 @@ public fun SelfUIChatHeaderActions(
     reviewOpen: Boolean = false,
     onReview: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
+    iconOnly: Boolean = true,
 ): Unit {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs), verticalAlignment = Alignment.CenterVertically) {
-        if (onFind != null) SelfUIButton(if (findOpen) "关闭查找" else "查找", onFind, variant = if (findOpen) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
-        if (onReview != null) SelfUIButton(if (reviewOpen) "关闭审阅" else "审阅", onReview, variant = if (reviewOpen) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
-        if (onMore != null) SelfUIButton("•••", onMore, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+        if (onFind != null) {
+            SelfUIButton(
+                text = if (findOpen) "关闭查找" else "查找",
+                onClick = onFind,
+                variant = if (findOpen) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST,
+                size = SelfUIControlSize.SMALL,
+                leadingIcon = { SelfUIIcon(SelfUIIconKind.Search, size = 14.dp, tint = SelfUIThemeColors.colorInk) },
+                iconOnly = iconOnly,
+            )
+        }
+        if (onReview != null) {
+            SelfUIButton(
+                text = if (reviewOpen) "关闭审阅" else "审阅",
+                onClick = onReview,
+                variant = if (reviewOpen) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST,
+                size = SelfUIControlSize.SMALL,
+                leadingIcon = { SelfUIIcon(SelfUIIconKind.FileDiff, size = 14.dp, tint = SelfUIThemeColors.colorInk) },
+                iconOnly = iconOnly,
+            )
+        }
+        if (onMore != null) {
+            SelfUIButton(
+                text = "更多",
+                onClick = onMore,
+                variant = SelfUIButtonVariant.GHOST,
+                size = SelfUIControlSize.SMALL,
+                leadingIcon = { SelfUIIcon(SelfUIIconKind.Ellipsis, size = 14.dp, tint = SelfUIThemeColors.colorInk) },
+                iconOnly = true,
+            )
+        }
     }
 }
 
@@ -305,8 +356,21 @@ public fun SelfUIChatUserMessage(
 ): Unit {
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
         if (author != null || timestamp != null) Text(listOfNotNull(author, timestamp).joinToString(" · "), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-        Text(content, modifier = Modifier.widthIn(max = 680.dp).clip(RoundedCornerShape(SelfUITokens.radiusPanel)).background(SelfUIThemeColors.colorAccentSoft).padding(SelfUITokens.spaceMd), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontBody)
-        if (attachments.isNotEmpty()) SelfUIChatAttachments(attachments)
+        Text(
+            text = content,
+            modifier = Modifier
+                .widthIn(max = 680.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(SelfUIThemeColors.colorBubble)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            color = SelfUIThemeColors.colorInk,
+            fontSize = SelfUITokens.fontBody,
+        )
+        if (attachments.isNotEmpty()) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                SelfUIChatAttachments(attachments, modifier = Modifier)
+            }
+        }
         actions?.invoke()
     }
 }
@@ -321,18 +385,18 @@ public fun SelfUIChatReplyActions(
     onRetry: (() -> Unit)? = null,
     onFeedback: ((String) -> Unit)? = null,
 ): Unit {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        if (timestamp != null) Text(timestamp, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-        if (onCopy != null) SelfUIButton("复制", onCopy, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
-        if (onRetry != null) SelfUIButton("重试", onRetry, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (timestamp != null) Text(timestamp, modifier = Modifier.padding(end = 6.dp), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+        if (onCopy != null) SelfUIButton("复制", onCopy, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Copy, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true)
         if (onFeedback != null) {
-            SelfUIButton(if (feedback == "up") "已赞" else "赞", { onFeedback("up") }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
-            SelfUIButton(if (feedback == "down") "已踩" else "踩", { onFeedback("down") }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+            SelfUIButton(if (feedback == "up") "已赞" else "赞", { onFeedback("up") }, variant = if (feedback == "up") SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.ThumbsUp, size = 14.dp, tint = if (feedback == "up") SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted) }, iconOnly = true)
+            SelfUIButton(if (feedback == "down") "已踩" else "踩", { onFeedback("down") }, variant = if (feedback == "down") SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.ThumbsDown, size = 14.dp, tint = if (feedback == "down") SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted) }, iconOnly = true)
         }
+        if (onRetry != null) SelfUIButton("重试", onRetry, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.RotateCw, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true)
     }
 }
 
-/** Native project selection dialog. */
+/** Native project selection and creation dialog. */
 @Composable
 public fun SelfUIChatProjectDialog(
     open: Boolean,
@@ -341,36 +405,72 @@ public fun SelfUIChatProjectDialog(
     modifier: Modifier = Modifier,
     projects: List<SelfUIChatChoice> = emptyList(),
     selectedValue: String? = null,
+    createMode: Boolean = false,
+    onCreateProject: ((String, String) -> Unit)? = null,
 ): Unit {
     var selected by remember(open, selectedValue, projects) {
         mutableStateOf(projects.firstOrNull { it.value == selectedValue }?.value ?: projects.firstOrNull()?.value.orEmpty())
     }
+    var isCreate by remember(open, createMode, projects) {
+        mutableStateOf(createMode || projects.isEmpty())
+    }
+    var projectName by remember(open) { mutableStateOf("") }
+    var projectPath by remember(open) { mutableStateOf("") }
     SelfUIDialog(
         open = open,
         onDismiss = { onOpenChange(false) },
-        title = "选择项目",
+        title = if (isCreate) "添加项目" else "选择项目",
         modifier = modifier,
         footer = {
             SelfUIButton("取消", { onOpenChange(false) }, variant = SelfUIButtonVariant.SECONDARY)
-            SelfUIButton("打开", { onSubmit(selected) }, variant = SelfUIButtonVariant.PRIMARY, enabled = selected.isNotBlank())
+            if (isCreate) {
+                SelfUIButton(
+                    text = "创建",
+                    onClick = {
+                        val trimmed = projectName.trim()
+                        onCreateProject?.invoke(trimmed, projectPath.trim())
+                        onSubmit(trimmed)
+                    },
+                    variant = SelfUIButtonVariant.PRIMARY,
+                    enabled = projectName.isNotBlank(),
+                )
+            } else {
+                SelfUIButton("打开", { onSubmit(selected) }, variant = SelfUIButtonVariant.PRIMARY, enabled = selected.isNotBlank())
+            }
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-            projects.forEach { project ->
-                val isSelected = selected == project.value
-                val rowShape = RoundedCornerShape(SelfUITokens.radiusControl)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(rowShape)
-                        .background(if (isSelected) SelfUIThemeColors.colorAccentSoft else Color.Transparent)
-                        .clickable { selected = project.value }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(if (isSelected) "◉" else "○", modifier = Modifier.padding(end = SelfUITokens.spaceSm), color = if (isSelected) SelfUIThemeColors.colorAccentInk else SelfUIThemeColors.colorMuted)
-                    Text(project.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            if (isCreate) {
+                SelfUITextField(value = projectName, onValueChange = { projectName = it }, label = "项目名称", placeholder = "例如：selfui-web")
+                SelfUITextField(value = projectPath, onValueChange = { projectPath = it }, label = "工作目录", placeholder = "例如：/workspace/selfui")
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+                    projects.forEach { project ->
+                        val isSelected = selected == project.value
+                        val rowShape = RoundedCornerShape(SelfUITokens.radiusControl)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(rowShape)
+                                .background(if (isSelected) SelfUIThemeColors.colorAccentSoft else Color.Transparent)
+                                .clickable { selected = project.value }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(if (isSelected) "◉" else "○", modifier = Modifier.padding(end = SelfUITokens.spaceSm), color = if (isSelected) SelfUIThemeColors.colorAccentInk else SelfUIThemeColors.colorMuted)
+                            Text(project.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                        }
+                    }
                 }
+            }
+            if (projects.isNotEmpty()) {
+                SelfUIButton(
+                    text = if (isCreate) "选择已有项目" else "添加项目",
+                    onClick = { isCreate = !isCreate },
+                    variant = SelfUIButtonVariant.GHOST,
+                    size = SelfUIControlSize.SMALL,
+                    leadingIcon = { SelfUIIcon(if (isCreate) SelfUIIconKind.Folder else SelfUIIconKind.Plus, size = 14.dp, tint = SelfUIThemeColors.colorMuted) },
+                )
             }
         }
     }
@@ -398,14 +498,15 @@ public fun SelfUIChatCommandActivity(
     command: SelfUIChatCommand,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
-): Unit = SelfUIChatToolCall(
+): Unit = SelfUIChatActivity(
     title = command.command,
-    detail = command.output.orEmpty(),
-    status = command.status,
     modifier = modifier,
-    meta = command.exitCode?.let { "退出码 $it" },
+    status = command.status,
     initiallyExpanded = initiallyExpanded,
-)
+    iconKind = SelfUIIconKind.SquareTerminal,
+) {
+    SelfUIChatCommandOutput(output = command.output.orEmpty(), commandText = command.command, exitCode = command.exitCode)
+}
 
 /** Native image activity. */
 @Composable
@@ -414,9 +515,18 @@ public fun SelfUIChatImageActivity(
     modifier: Modifier = Modifier,
     images: List<Painter> = emptyList(),
     description: String? = null,
-): Unit = SelfUIChatActivity(title = title, modifier = modifier, status = SelfUIActivityStatus.COMPLETE, description = description, initiallyExpanded = images.isNotEmpty()) {
+    sampleCovers: List<String> = emptyList(),
+): Unit = SelfUIChatActivity(
+    title = title,
+    modifier = modifier,
+    status = SelfUIActivityStatus.COMPLETE,
+    description = description,
+    initiallyExpanded = images.isNotEmpty() || sampleCovers.isNotEmpty(),
+    iconKind = SelfUIIconKind.Image,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        images.forEach { image -> androidx.compose.foundation.Image(image, title, modifier = Modifier.width(92.dp).height(62.dp).clip(RoundedCornerShape(SelfUITokens.radiusControl))) }
+        images.forEach { image -> androidx.compose.foundation.Image(image, title, modifier = Modifier.width(92.dp).height(64.dp).clip(RoundedCornerShape(SelfUITokens.radiusControl))) }
+        sampleCovers.forEach { kind -> SelfUISampleCover(kind, modifier = Modifier.width(92.dp).height(64.dp).clip(RoundedCornerShape(SelfUITokens.radiusControl))) }
     }
 }
 
@@ -428,15 +538,27 @@ public fun SelfUIChatComposerSelect(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     label: String = "选择",
+    leadingIcon: SelfUIIconKind = SelfUIIconKind.LayoutDashboard,
 ): Unit {
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        SelfUIButton(
-            text = (options.firstOrNull { it.value == value }?.label ?: label) + " ▾",
-            onClick = { open = true },
-            variant = SelfUIButtonVariant.SECONDARY,
-            size = SelfUIControlSize.SMALL,
-        )
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(7.dp))
+                .clickable { open = true }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            SelfUIIcon(kind = leadingIcon, size = 13.dp, tint = SelfUIThemeColors.colorMuted)
+            Text(
+                text = options.firstOrNull { it.value == value }?.label ?: label,
+                color = SelfUIThemeColors.colorInk,
+                fontSize = SelfUITokens.fontSmall,
+                fontWeight = FontWeight(SelfUITokens.weightLabel),
+            )
+            SelfUIIcon(kind = SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorMuted)
+        }
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
@@ -459,15 +581,15 @@ public fun SelfUIChatComposerSelect(
 public fun SelfUIChatPlanProposal(
     items: List<SelfUIChatPlanItem>,
     modifier: Modifier = Modifier,
-    title: String = "计划提案",
+    title: String = "建议计划",
     approved: Boolean = false,
     onApprove: (() -> Unit)? = null,
     onReject: (() -> Unit)? = null,
 ): Unit = SelfUIChatPlan(items, modifier, title = title, footer = if (!approved && (onApprove != null || onReject != null)) {
     {
         Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            if (onApprove != null) SelfUIButton("实施此计划", onApprove, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL)
             if (onReject != null) SelfUIButton("拒绝", onReject, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL)
-            if (onApprove != null) SelfUIButton("批准并继续", onApprove, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL)
         }
     }
 } else null)
@@ -499,7 +621,7 @@ public fun SelfUIChatMessage(message: SelfUIChatMessageData, modifier: Modifier 
 
 /** Native rich text content boundary. */
 @Composable
-public fun SelfUIChatContent(content: String, modifier: Modifier = Modifier): Unit = Text(content, modifier = modifier.fillMaxWidth(), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontBody)
+public fun SelfUIChatContent(content: String, modifier: Modifier = Modifier): Unit = SelfUIChatMarkdown(content, modifier = modifier.fillMaxWidth(), lightCodeSnippet = true)
 
 /** Native assistant response. */
 @Composable
@@ -510,23 +632,75 @@ public fun SelfUIChatResponse(
     timestamp: String? = null,
 ): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
     SelfUIChatContent(content)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        SelfUIBadge(status.uiLabel(), tone = status.uiTone())
-        timestamp?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
+    if (status == SelfUIActivityStatus.FAILED || status == SelfUIActivityStatus.BLOCKED || timestamp != null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            if (status == SelfUIActivityStatus.FAILED || status == SelfUIActivityStatus.BLOCKED) {
+                SelfUIBadge(status.uiLabel(), tone = status.uiTone())
+            }
+            timestamp?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
+        }
     }
 }
 
 /** Native suggested follow-up prompts. */
 @Composable
-public fun SelfUIChatFollowUps(items: List<SelfUIChatFollowUp>, modifier: Modifier = Modifier): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    items.forEach { item -> SelfUIButton(item.label, item.onSelect, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) }
+public fun SelfUIChatFollowUps(
+    items: List<SelfUIChatFollowUp>,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+): Unit {
+    val hasCards = title != null || items.any { !it.description.isNullOrBlank() }
+    if (!hasCards) {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+            items.forEach { item -> SelfUIButton(item.label, item.onSelect, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) }
+        }
+        return
+    }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+        if (!title.isNullOrBlank()) {
+            Text(title, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            items.forEach { item ->
+                val shape = RoundedCornerShape(SelfUITokens.radiusControl)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(shape)
+                        .background(SelfUIThemeColors.colorSurface)
+                        .border(1.dp, SelfUIThemeColors.colorLine, shape)
+                        .clickable { item.onSelect() }
+                        .padding(SelfUITokens.spaceMd),
+                    horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(item.label, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                        if (!item.description.isNullOrBlank()) {
+                            Text(item.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        }
+                    }
+                    SelfUIIcon(kind = SelfUIIconKind.ArrowUpRight, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+                }
+            }
+        }
+    }
 }
 
-/** Native thinking indicator. */
+/** Bare Codex thinking indicator. */
 @Composable
-public fun SelfUIChatThinking(modifier: Modifier = Modifier, label: String = "正在思考", content: String? = null): Unit = SelfUIChatActivity(title = label, modifier = modifier, status = SelfUIActivityStatus.RUNNING, description = content) {}
+public fun SelfUIChatThinking(modifier: Modifier = Modifier, label: String = "正在思考", content: String? = null): Unit = Row(
+    modifier = modifier,
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+) {
+    Text(label, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
+    if (!content.isNullOrBlank()) {
+        Text(content, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+    }
+}
 
-/** Native activity disclosure. */
+/** Native borderless Codex activity disclosure with vertical guide rail. */
 @Composable
 public fun SelfUIChatActivity(
     title: String,
@@ -534,32 +708,49 @@ public fun SelfUIChatActivity(
     status: SelfUIActivityStatus = SelfUIActivityStatus.PENDING,
     description: String? = null,
     initiallyExpanded: Boolean = status == SelfUIActivityStatus.RUNNING,
+    iconKind: SelfUIIconKind? = null,
     content: @Composable () -> Unit,
 ): Unit {
     var open by remember { mutableStateOf(initiallyExpanded) }
-    val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
     val tone = status.uiTone()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(SelfUIThemeColors.colorSurface)
-            .border(1.dp, SelfUIThemeColors.colorLine, shape),
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable { open = !open }
+                .heightIn(min = 28.dp)
+                .padding(horizontal = 4.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(if (open) "▾" else "▸", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-            Box(Modifier.size(7.dp).clip(CircleShape).background(tone.themedForeground()))
-            Text(title, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
-            SelfUIBadge(status.uiLabel(), tone = tone)
+            if (iconKind != null) {
+                SelfUIIcon(kind = iconKind, contentDescription = null, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+            } else if (status == SelfUIActivityStatus.RUNNING) {
+                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.6.dp, color = SelfUIThemeColors.colorMuted)
+            }
+            Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            if (!description.isNullOrBlank()) {
+                Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            }
+            if (status == SelfUIActivityStatus.FAILED || status == SelfUIActivityStatus.BLOCKED) {
+                SelfUIBadge(status.uiLabel(), tone = tone)
+            }
+            SelfUIIcon(
+                kind = if (open) SelfUIIconKind.ChevronDown else SelfUIIconKind.ChevronRight,
+                contentDescription = null,
+                size = 13.dp,
+                tint = SelfUIThemeColors.colorMuted,
+            )
         }
         if (open) {
-            Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-                if (description != null) Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-                content()
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 7.dp, top = 2.dp, bottom = 4.dp)) {
+                Box(Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorLine))
+                Column(
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
+                ) {
+                    content()
+                }
             }
         }
     }
@@ -592,17 +783,48 @@ public fun SelfUIChatPlan(
     modifier: Modifier = Modifier,
     title: String = "执行计划",
     footer: (@Composable () -> Unit)? = null,
-): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.MUTED, padding = SelfUISurfacePadding.DEFAULT) {
+): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.NEUTRAL, padding = SelfUISurfacePadding.DEFAULT) {
+    val doneCount = items.count { it.status == SelfUIActivityStatus.COMPLETE }
+    val total = items.size.coerceAtLeast(1)
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-        items.forEachIndexed { index, item ->
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-                Text("${index + 1}.", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            SelfUIIcon(kind = SelfUIIconKind.ListChecks, size = 15.dp, tint = SelfUIThemeColors.colorMuted)
+            Text(title, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+            Text("$doneCount/${items.size}", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Box(
+                modifier = Modifier
+                    .width(56.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SelfUIThemeColors.colorLine),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(doneCount.toFloat() / total.toFloat())
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(SelfUIThemeColors.colorAccent),
+                )
+            }
+            SelfUIIcon(kind = SelfUIIconKind.ChevronDown, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+        }
+        HorizontalDivider(color = SelfUIThemeColors.colorLine)
+        items.forEach { item ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+                when (item.status) {
+                    SelfUIActivityStatus.COMPLETE -> SelfUIIcon(kind = SelfUIIconKind.Check, size = 14.dp, tint = SelfUIThemeColors.colorSuccess)
+                    SelfUIActivityStatus.RUNNING -> Box(Modifier.padding(horizontal = 1.dp).size(12.dp).border(1.75.dp, SelfUIThemeColors.colorAccent, CircleShape))
+                    else -> Box(Modifier.padding(horizontal = 1.dp).size(12.dp).border(1.5.dp, SelfUIThemeColors.colorLineStrong, CircleShape))
+                }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(item.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+                    Text(
+                        item.title,
+                        color = if (item.status == SelfUIActivityStatus.COMPLETE) SelfUIThemeColors.colorMuted else SelfUIThemeColors.colorInk,
+                        fontSize = SelfUITokens.fontUi,
+                        fontWeight = FontWeight(if (item.status == SelfUIActivityStatus.RUNNING) SelfUITokens.weightLabel else SelfUITokens.weightUi),
+                    )
                     if (item.description != null) Text(item.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                 }
-                SelfUIBadge(item.status.uiLabel(), tone = item.status.uiTone())
             }
         }
         footer?.invoke()
@@ -618,8 +840,18 @@ public fun SelfUIChatToolCall(
     status: SelfUIActivityStatus = SelfUIActivityStatus.COMPLETE,
     meta: String? = null,
     initiallyExpanded: Boolean = status == SelfUIActivityStatus.RUNNING,
-): Unit = SelfUIChatActivity(title = title, modifier = modifier, status = status, description = meta, initiallyExpanded = initiallyExpanded) {
-    if (!detail.isNullOrBlank()) SelfUIChatCommandOutput(detail)
+): Unit {
+    if (!initiallyExpanded) {
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SelfUIIcon(kind = SelfUIIconKind.SquareTerminal, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+            Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            if (!meta.isNullOrBlank()) Text(meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+        }
+        return
+    }
+    SelfUIChatActivity(title = title, modifier = modifier, status = status, description = meta, initiallyExpanded = true, iconKind = SelfUIIconKind.SquareTerminal) {
+        if (!detail.isNullOrBlank()) SelfUIChatCommandOutput(detail)
+    }
 }
 
 /** Native exploration steps. */
@@ -628,30 +860,64 @@ public fun SelfUIChatExploration(
     steps: List<String>,
     modifier: Modifier = Modifier,
     title: String = "探索",
-): Unit = SelfUIChatActivity(title = title, modifier = modifier, status = SelfUIActivityStatus.COMPLETE) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { steps.forEach { Text("· $it", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) } }
+): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    steps.forEachIndexed { idx, step ->
+        val isRead = idx > 0 || step.endsWith(".ts") || step.endsWith(".tsx")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelfUIIcon(kind = if (isRead) SelfUIIconKind.FileText else SelfUIIconKind.Search, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+            Text(if (isRead) "Read" else "Searched for", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Text(
+                step,
+                color = SelfUIThemeColors.colorInk,
+                fontSize = SelfUITokens.fontSmall,
+                fontWeight = FontWeight(SelfUITokens.weightLabel),
+                textDecoration = if (isRead) androidx.compose.ui.text.style.TextDecoration.Underline else null,
+            )
+        }
+    }
 }
 
 /** Native lazily expanded tool details. */
 @Composable
-public fun SelfUIChatToolDetails(details: List<SelfUIChatToolDetail>, modifier: Modifier = Modifier): Unit = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    details.forEach { SelfUIDisclosure(summary = it.title) { SelfUIChatCommandOutput(it.detail) } }
+public fun SelfUIChatToolDetails(details: List<SelfUIChatToolDetail>, modifier: Modifier = Modifier, initiallyExpanded: Boolean = true): Unit = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+    details.forEach { SelfUIDisclosure(summary = it.title, initiallyExpanded = initiallyExpanded) { SelfUIChatCommandOutput(it.detail) } }
 }
 
 /** Native command output block. */
 @Composable
-public fun SelfUIChatCommandOutput(output: String, modifier: Modifier = Modifier, exitCode: Int? = null): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.MUTED, padding = SelfUISurfacePadding.SMALL) {
-    Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        if (exitCode != null) Text("退出码 $exitCode", color = if (exitCode == 0) SelfUIThemeColors.colorSuccess else SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall)
-        Text(output, color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+public fun SelfUIChatCommandOutput(
+    output: String,
+    modifier: Modifier = Modifier,
+    exitCode: Int? = null,
+    commandText: String? = null,
+): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.MUTED, padding = SelfUISurfacePadding.SMALL) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (!commandText.isNullOrBlank()) {
+            Text("Shell", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            Text("$ $commandText", color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+        }
+        if (output.isNotEmpty()) {
+            Text(output, color = SelfUIThemeColors.colorMuted, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+        }
+        if (exitCode != null) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Text(
+                    text = if (exitCode == 0) "✓ 成功" else "退出码 $exitCode",
+                    color = if (exitCode == 0) SelfUIThemeColors.colorSuccess else SelfUIThemeColors.colorDanger,
+                    fontSize = SelfUITokens.fontSmall,
+                    fontWeight = FontWeight(SelfUITokens.weightLabel),
+                )
+            }
+        }
     }
 }
 /** Native file diff. */
 @Composable
 public fun SelfUIChatFileDiff(file: SelfUIChatFileChange, modifier: Modifier = Modifier): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), padding = SelfUISurfacePadding.SMALL) {
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(file.path, color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            SelfUIIcon(kind = SelfUIIconKind.FileDiff, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+            Text(file.path, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("+${file.additions}", color = SelfUIThemeColors.colorSuccess, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
                 Text("−${file.deletions}", color = SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
@@ -659,9 +925,10 @@ public fun SelfUIChatFileDiff(file: SelfUIChatFileChange, modifier: Modifier = M
         }
         file.patch?.let { patch ->
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                var lineNo = 1
                 patch.split("\n").forEach { rawLine ->
                     val isAdd = rawLine.startsWith("+") && !rawLine.startsWith("+++")
-                    val isDel = rawLine.startsWith("-") && !rawLine.startsWith("---")
+                    val isDel = (rawLine.startsWith("-") || rawLine.startsWith("\u2212")) && !rawLine.startsWith("---")
                     val bg = when {
                         isAdd -> SelfUIThemeColors.colorSuccessSoft
                         isDel -> SelfUIThemeColors.colorDangerSoft
@@ -672,17 +939,24 @@ public fun SelfUIChatFileDiff(file: SelfUIChatFileChange, modifier: Modifier = M
                         isDel -> SelfUIThemeColors.colorDanger
                         else -> SelfUIThemeColors.colorInk
                     }
-                    Text(
-                        text = rawLine.ifEmpty { " " },
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(4.dp))
                             .background(bg)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = SelfUITokens.fontSmall,
-                        color = fg,
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(lineNo.toString(), modifier = Modifier.width(20.dp), color = SelfUIThemeColors.colorMuted, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+                        Text(
+                            text = rawLine.ifEmpty { " " },
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = SelfUITokens.fontSmall,
+                            color = fg,
+                        )
+                    }
+                    if (!rawLine.startsWith("@@")) lineNo++
                 }
             }
         }
@@ -691,12 +965,31 @@ public fun SelfUIChatFileDiff(file: SelfUIChatFileChange, modifier: Modifier = M
 
 /** Native summary of changed files. */
 @Composable
-public fun SelfUIChatChangeSummary(files: List<SelfUIChatFileChange>, modifier: Modifier = Modifier, title: String = "更改摘要"): Unit = SelfUISurface(modifier = modifier.fillMaxWidth()) {
+public fun SelfUIChatChangeSummary(
+    files: List<SelfUIChatFileChange>,
+    modifier: Modifier = Modifier,
+    title: String = "更改摘要",
+    actionLabel: String? = "查看更改",
+    onAction: (() -> Unit)? = null,
+): Unit = SelfUISurface(modifier = modifier.fillMaxWidth()) {
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+            if (!actionLabel.isNullOrBlank()) {
+                SelfUIButton(actionLabel, { onAction?.invoke() }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+            }
+        }
+        HorizontalDivider(color = SelfUIThemeColors.colorLine)
         files.forEach { file ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(file.path, color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+            val slash = file.path.lastIndexOf('/')
+            val baseName = if (slash >= 0) file.path.substring(slash + 1) else file.path
+            val dirName = if (slash > 0) file.path.substring(0, slash) else ""
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+                SelfUIIcon(kind = SelfUIIconKind.FileCode, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+                Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(baseName, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    if (dirName.isNotEmpty()) Text(dirName, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("+${file.additions}", color = SelfUIThemeColors.colorSuccess, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
                     Text("−${file.deletions}", color = SelfUIThemeColors.colorDanger, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
@@ -706,7 +999,7 @@ public fun SelfUIChatChangeSummary(files: List<SelfUIChatFileChange>, modifier: 
     }
 }
 
-/** Native file review sheet content. */
+/** Native file review sheet content with file switcher and diff/file mode tabs. */
 @Composable
 public fun SelfUIChatFileReview(
     files: List<SelfUIChatFileChange>,
@@ -714,16 +1007,51 @@ public fun SelfUIChatFileReview(
     onClose: (() -> Unit)? = null,
     onAccept: (() -> Unit)? = null,
     onRevert: (() -> Unit)? = null,
-): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("文件审阅", modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-        onClose?.let { SelfUIButton("关闭", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
-    }
-    files.forEach { SelfUIChatFileDiff(it) }
-    if (onAccept != null || onRevert != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-            onAccept?.let { SelfUIButton("保留变更", it, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL) }
-            onRevert?.let { SelfUIButton("撤销变更", it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) }
+): Unit {
+    var selectedIndex by remember(files) { mutableIntStateOf(0) }
+    var showFileView by remember { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+            Text("文件审阅", modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+            SelfUIButton("差异", { showFileView = false }, variant = if (!showFileView) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+            SelfUIButton("文件", { showFileView = true }, variant = if (showFileView) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+            onClose?.let { SelfUIButton("关闭", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
+        }
+        if (files.isNotEmpty()) {
+            val safeIndex = selectedIndex.coerceIn(0, files.lastIndex)
+            if (files.size > 1) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+                    files.forEachIndexed { index, file ->
+                        val shortName = file.path.substringAfterLast('/')
+                        SelfUIButton(
+                            text = shortName.ifBlank { file.path },
+                            onClick = { selectedIndex = index },
+                            variant = if (index == safeIndex) SelfUIButtonVariant.SECONDARY else SelfUIButtonVariant.GHOST,
+                            size = SelfUIControlSize.SMALL,
+                        )
+                    }
+                }
+            }
+            val current = files[safeIndex]
+            if (showFileView) {
+                val fileBody = current.patch.orEmpty()
+                    .split("\n")
+                    .filter { line ->
+                        !line.startsWith("@@") && !line.startsWith("---") && !line.startsWith("+++") && !line.startsWith("-") && !line.startsWith("\u2212")
+                    }
+                    .joinToString("\n") { line ->
+                        if (line.startsWith("+") || line.startsWith(" ")) line.drop(1) else line
+                    }
+                SelfUIChatCommandOutput(fileBody)
+            } else {
+                SelfUIChatFileDiff(current)
+            }
+        }
+        if (onAccept != null || onRevert != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+                onAccept?.let { SelfUIButton("保留变更", it, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL) }
+                onRevert?.let { SelfUIButton("撤销变更", it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) }
+            }
         }
     }
 }
@@ -737,7 +1065,10 @@ public fun SelfUIChatApproval(
     busy: Boolean = false,
 ): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.MUTED) {
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        Text(request.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelfUIIcon(kind = SelfUIIconKind.ShieldCheck, size = 16.dp, tint = SelfUIThemeColors.colorInk)
+            Text(request.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+        }
         Text(request.description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
         request.command?.takeIf { it.isNotBlank() }?.let { cmd ->
             val cmdShape = RoundedCornerShape(SelfUITokens.radiusControl)
@@ -754,10 +1085,10 @@ public fun SelfUIChatApproval(
                 fontSize = SelfUITokens.fontSmall,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-            SelfUIButton("拒绝", { onDecision("deny") }, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL, enabled = !busy)
-            SelfUIButton("本会话允许", { onDecision("allow-session") }, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL, enabled = !busy)
-            SelfUIButton("允许一次", { onDecision("allow-once") }, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL, enabled = !busy)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            SelfUIButton("允许一次", { onDecision("allow-once") }, modifier = Modifier.weight(1f), variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL, enabled = !busy)
+            SelfUIButton("本次会话允许", { onDecision("allow-session") }, modifier = Modifier.weight(1f), variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL, enabled = !busy)
+            SelfUIButton("拒绝", { onDecision("deny") }, modifier = Modifier.weight(1f), variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, enabled = !busy)
         }
     }
 }
@@ -766,27 +1097,56 @@ public fun SelfUIChatApproval(
 @Composable
 public fun SelfUIChatAttachments(attachments: List<SelfUIChatAttachment>, modifier: Modifier = Modifier, onRemove: ((Int) -> Unit)? = null): Unit {
     if (attachments.any { it.image != null }) {
-        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
             attachments.forEachIndexed { index, attachment ->
                 val cardShape = RoundedCornerShape(SelfUITokens.radiusPanel)
-                Row(
-                    modifier = Modifier
-                        .clip(cardShape)
-                        .background(SelfUIThemeColors.colorSurfaceSoft)
-                        .border(1.dp, SelfUIThemeColors.colorLine, cardShape)
-                        .padding(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    attachment.image?.let {
-                        androidx.compose.foundation.Image(it, attachment.name, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(SelfUITokens.radiusSmall)))
+                if (attachment.image != null && attachment.name.isEmpty()) {
+                    Box(modifier = Modifier.size(width = 88.dp, height = 64.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(SelfUIThemeColors.colorSurfaceSoft)
+                                .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(10.dp))
+                                .padding(3.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.foundation.Image(attachment.image, "附件图片", modifier = Modifier.size(width = 80.dp, height = 56.dp))
+                        }
+                        onRemove?.let { remove ->
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(20.dp)
+                                    .clip(CircleShape)
+                                    .background(SelfUIThemeColors.colorInk)
+                                    .clickable { remove(index) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("×", color = SelfUIThemeColors.colorSurface, fontSize = 12.sp)
+                            }
+                        }
                     }
-                    Column {
-                        Text(attachment.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
-                        Text(attachment.mimeType ?: "${(attachment.sizeBytes / 1024L).coerceAtLeast(1L)} KB", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-                    }
-                    onRemove?.let {
-                        SelfUIButton("移除", { it(index) }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .clip(cardShape)
+                            .background(SelfUIThemeColors.colorSurfaceSoft)
+                            .border(1.dp, SelfUIThemeColors.colorLine, cardShape)
+                            .padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        attachment.image?.let {
+                            androidx.compose.foundation.Image(it, attachment.name, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(SelfUITokens.radiusSmall)))
+                        }
+                        Column {
+                            Text(attachment.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                            Text(attachment.mimeType ?: "${(attachment.sizeBytes / 1024L).coerceAtLeast(1L)} KB", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        }
+                        onRemove?.let {
+                            SelfUIButton("移除", { it(index) }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+                        }
                     }
                 }
             }
@@ -813,55 +1173,169 @@ public fun SelfUIChatAttachmentPreview(attachment: SelfUIChatAttachment, modifie
 
 /** Native voice session shell with host-owned microphone transport. */
 @Composable
-public fun SelfUIChatVoiceSession(state: SelfUIChatVoiceState, modifier: Modifier = Modifier, title: String = "语音会话", onStart: (() -> Unit)? = null, onPause: (() -> Unit)? = null, onStop: (() -> Unit)? = null): Unit = SelfUISurface(modifier = modifier, tone = SelfUISurfaceTone.RAISED) {
-    Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-        SelfUIChatVoiceWaveform(state.levels, Modifier.fillMaxWidth())
-        Text("%02d:%02d".format(state.durationMs / 1000 / 60, state.durationMs / 1000 % 60), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-        SelfUIChatVoiceControls(state, onStart = onStart, onPause = onPause, onStop = onStop)
+public fun SelfUIChatVoiceSession(
+    state: SelfUIChatVoiceState,
+    modifier: Modifier = Modifier,
+    title: String = "独立语音预览",
+    onStart: (() -> Unit)? = null,
+    onPause: (() -> Unit)? = null,
+    onStop: (() -> Unit)? = null,
+): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.NEUTRAL) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(SelfUIThemeColors.colorSurfaceSoft)
+                        .border(1.dp, SelfUIThemeColors.colorLine, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SelfUIIcon(SelfUIIconKind.AudioLines, size = 16.dp, tint = SelfUIThemeColors.colorInk)
+                }
+                Column {
+                    Text("VOICE", color = SelfUIThemeColors.colorMuted, fontSize = 10.sp, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightStrong))
+                }
+            }
+            if (onStop != null) {
+                SelfUIButton("关闭", onStop, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.X, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true)
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(100.dp)
+                .clip(CircleShape)
+                .background(SelfUIThemeColors.colorAccentSoft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(CircleShape)
+                    .background(SelfUIThemeColors.colorSurface)
+                    .border(1.dp, SelfUIThemeColors.colorLine, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                SelfUIChatVoiceWaveform(state.levels, barWidth = 3f)
+            }
+        }
+        Text("开始说话吧", color = SelfUIThemeColors.colorInk, fontSize = 20.sp, fontWeight = FontWeight(SelfUITokens.weightStrong))
+        Text(
+            if (state.recording) "语音对话进行中；实时音频仅在当前会话使用。" else "你的语音会实时转写到这里；需要时也可以改用文字。",
+            color = SelfUIThemeColors.colorMuted,
+            fontSize = SelfUITokens.fontSmall,
+        )
+        if (state.recording) {
+            SelfUIChatVoiceControls(state, onStart = onStart, onPause = onPause, onStop = onStop)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(SelfUIThemeColors.colorSurface)
+                .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(14.dp))
+                .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text("在语音聊天中发送文字…", modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            Box(
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(SelfUIThemeColors.colorAccent),
+                contentAlignment = Alignment.Center,
+            ) {
+                SelfUIIcon(SelfUIIconKind.ArrowUp, size = 14.dp, tint = SelfUIThemeColors.colorOnAccent)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SelfUIIcon(kind = SelfUIIconKind.Check, size = 13.dp, tint = SelfUIThemeColors.colorSuccess)
+            Text("语音内容仅作为当前会话的输入；传输与保存由宿主管理。", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+        }
     }
 }
 
 /** Native voice action button. */
 @Composable
 public fun SelfUIChatVoiceButton(recording: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true): Unit = SelfUIButton(
-    text = if (recording) "停止" else "语音",
+    text = if (recording) "结束通话" else "语音通话",
     onClick = onClick,
     modifier = modifier,
-    variant = if (recording) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.PRIMARY,
+    variant = if (recording) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.SECONDARY,
     size = SelfUIControlSize.SMALL,
     enabled = enabled,
-    leadingIcon = if (!recording) ({ SelfUIChatVoiceStartIcon() }) else null,
+    leadingIcon = {
+        SelfUIIcon(
+            kind = if (recording) SelfUIIconKind.Square else SelfUIIconKind.AudioLines,
+            size = 14.dp,
+            tint = if (recording) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorInk,
+        )
+    },
 )
 
 /** Native voice controls. */
 @Composable
-public fun SelfUIChatVoiceControls(state: SelfUIChatVoiceState, modifier: Modifier = Modifier, onStart: (() -> Unit)? = null, onPause: (() -> Unit)? = null, onStop: (() -> Unit)? = null): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    if (!state.recording) SelfUIButton("开始", { onStart?.invoke() }, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL, enabled = state.available)
-    if (state.recording) {
-        SelfUIButton(if (state.paused) "继续" else "暂停", { onPause?.invoke() }, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL)
-        SelfUIButton("结束", { onStop?.invoke() }, variant = SelfUIButtonVariant.DANGER, size = SelfUIControlSize.SMALL)
+public fun SelfUIChatVoiceControls(
+    state: SelfUIChatVoiceState,
+    modifier: Modifier = Modifier,
+    onStart: (() -> Unit)? = null,
+    onPause: (() -> Unit)? = null,
+    onStop: (() -> Unit)? = null,
+): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm), verticalAlignment = Alignment.CenterVertically) {
+    if (!state.recording) {
+        SelfUIButton("开始通话", { onStart?.invoke() }, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL, enabled = state.available, leadingIcon = { SelfUIIcon(SelfUIIconKind.Mic, size = 14.dp, tint = SelfUIThemeColors.colorOnAccent) })
+    } else {
+        SelfUIButton(if (state.paused) "取消静音" else "静音", { onPause?.invoke() }, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(if (state.paused) SelfUIIconKind.VolumeX else SelfUIIconKind.Mic, size = 14.dp, tint = SelfUIThemeColors.colorInk) }, iconOnly = true)
+        SelfUIButton("扬声器", {}, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Volume2, size = 14.dp, tint = SelfUIThemeColors.colorInk) }, iconOnly = true)
+        val minutes = state.durationMs / 1000 / 60
+        val seconds = state.durationMs / 1000 % 60
+        Text("%d:%02d".format(minutes, seconds), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(SelfUIThemeColors.colorAccent)
+                .clickable { onStop?.invoke() }
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("结束", color = SelfUIThemeColors.colorOnAccent, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            Row(modifier = Modifier.height(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                state.levels.take(5).forEach { level ->
+                    Box(Modifier.width(2.dp).height((4 + level.coerceIn(0f, 1f) * 10).dp).clip(RoundedCornerShape(999.dp)).background(SelfUIThemeColors.colorOnAccent))
+                }
+            }
+        }
     }
 }
 
 /** Native amplitude waveform. */
 @Composable
-public fun SelfUIChatVoiceWaveform(levels: List<Float>, modifier: Modifier = Modifier): Unit = Row(modifier = modifier.height(36.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-    levels.take(32).forEach { level -> Box(Modifier.width(3.dp).height((6 + level.coerceIn(0f, 1f) * 30).dp).clip(RoundedCornerShape(999.dp)).background(SelfUIThemeColors.colorAccent)) }
+public fun SelfUIChatVoiceWaveform(levels: List<Float>, modifier: Modifier = Modifier, barWidth: Float = 3f): Unit = Row(modifier = modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    val active = if (levels.isNotEmpty()) levels.take(32) else listOf(0.35f, 0.65f, 0.45f, 0.85f, 0.55f, 0.9f, 0.4f, 0.7f, 0.5f, 0.3f)
+    active.forEach { level -> Box(Modifier.width(barWidth.dp).height((4 + level.coerceIn(0f, 1f) * 18).dp).clip(RoundedCornerShape(999.dp)).background(SelfUIThemeColors.colorInk)) }
 }
 
 /** Native composer dictation action. */
 @Composable
 public fun SelfUIChatComposerDictationButton(recording: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true): Unit =
-    SelfUIButton(if (recording) "结束听写" else "听写", onClick, modifier = modifier, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, enabled = enabled)
+    SelfUIButton(if (recording) "结束听写" else "听写", onClick, modifier = modifier, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, enabled = enabled, leadingIcon = { SelfUIIcon(if (recording) SelfUIIconKind.Square else SelfUIIconKind.Mic, size = 14.dp, tint = if (recording) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted) })
 
 /** Native attachment menu. */
 @Composable
-public fun SelfUIChatComposerAttachmentsMenu(onPickFiles: () -> Unit, modifier: Modifier = Modifier, onPickImages: (() -> Unit)? = null): Unit = SelfUIActionMenu(label = "添加附件", items = listOf(SelfUIActionItem(label = "选择文件", onSelect = onPickFiles), SelfUIActionItem(label = "选择图片", onSelect = onPickImages)), modifier = modifier)
+public fun SelfUIChatComposerAttachmentsMenu(onPickFiles: () -> Unit, modifier: Modifier = Modifier, onPickImages: (() -> Unit)? = null): Unit = SelfUIButton(
+    text = "添加附件",
+    onClick = onPickFiles,
+    modifier = modifier,
+    variant = SelfUIButtonVariant.GHOST,
+    size = SelfUIControlSize.SMALL,
+    leadingIcon = { SelfUIIcon(SelfUIIconKind.Plus, size = 16.dp, tint = SelfUIThemeColors.colorInk) },
+    iconOnly = true,
+)
 
 /** Native composer speed picker. */
 @Composable
-public fun SelfUIChatComposerSpeedPicker(value: String, options: List<SelfUIChatChoice>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier): Unit = SelfUIChatComposerSelect(value, options, onValueChange, modifier, "速度")
+public fun SelfUIChatComposerSpeedPicker(value: String, options: List<SelfUIChatChoice>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier): Unit = SelfUIChatComposerSelect(value, options, onValueChange, modifier, "速度", leadingIcon = SelfUIIconKind.Zap)
 
 /** Native composer surface. */
 @Composable
@@ -875,8 +1349,11 @@ public fun SelfUIChatComposer(
     busy: Boolean = false,
     modelLabel: String? = null,
     tools: (@Composable () -> Unit)? = null,
+    onStop: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    singleRowPill: Boolean = false,
 ): Unit = SelfUIChatComposer(value, onValueChange, onSend, emptyList(), modifier = modifier, placeholder = placeholder,
-    attachments = attachments, busy = busy, modelLabel = modelLabel, tools = tools)
+    attachments = attachments, busy = busy, modelLabel = modelLabel, tools = tools, onStop = onStop, leading = leading, singleRowPill = singleRowPill)
 
 @Composable
 public fun SelfUIChatComposer(
@@ -891,16 +1368,74 @@ public fun SelfUIChatComposer(
     busy: Boolean = false,
     modelLabel: String? = null,
     tools: (@Composable () -> Unit)? = null,
+    onStop: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    singleRowPill: Boolean = false,
 ): Unit {
-    val shellShape = RoundedCornerShape(18.dp)
+    val canAct = busy || value.isNotBlank()
+    if (singleRowPill) {
+        val pillShape = RoundedCornerShape(24.dp)
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .shadow(2.dp, pillShape, clip = false)
+                .clip(pillShape)
+                .background(SelfUIThemeColors.colorComposerSurface)
+                .border(1.dp, SelfUIThemeColors.colorLine, pillShape)
+                .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+        ) {
+            leading?.invoke()
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 6.dp),
+                enabled = !busy,
+                singleLine = true,
+                textStyle = TextStyle(color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontBody),
+                cursorBrush = SolidColor(SelfUIThemeColors.colorAccent),
+                decorationBox = { innerTextField ->
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (value.isEmpty()) {
+                            Text(placeholder, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontBody)
+                        }
+                        innerTextField()
+                    }
+                },
+            )
+            tools?.invoke()
+            modelLabel?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(if (canAct) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorSurfaceSoft)
+                    .clickable(enabled = canAct, role = Role.Button) {
+                        if (busy) onStop?.invoke() else onSend()
+                    }
+                    .semantics { contentDescription = if (busy) "停止" else "发送" },
+                contentAlignment = Alignment.Center,
+            ) {
+                SelfUIIcon(
+                    kind = if (busy) SelfUIIconKind.Square else SelfUIIconKind.ArrowUp,
+                    contentDescription = null,
+                    size = 14.dp,
+                    tint = if (canAct) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorMuted,
+                )
+            }
+        }
+        return
+    }
+    val shellShape = RoundedCornerShape(SelfUITokens.radiusComposer)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .shadow(2.dp, shellShape, clip = false)
             .clip(shellShape)
-            .background(SelfUIThemeColors.colorSurface)
+            .background(SelfUIThemeColors.colorComposerSurface)
             .border(1.dp, SelfUIThemeColors.colorLine, shellShape)
-            .padding(12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
         SelfUIChatComposerReferences(references, onRemove = onRemoveReference)
@@ -928,46 +1463,118 @@ public fun SelfUIChatComposer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
         ) {
+            leading?.invoke()
             tools?.invoke()
             Spacer(Modifier.weight(1f))
             modelLabel?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
-            SelfUIButton(
-                text = if (busy) "发送中" else "发送",
-                onClick = onSend,
-                variant = SelfUIButtonVariant.PRIMARY,
-                size = SelfUIControlSize.SMALL,
-                enabled = !busy && value.isNotBlank(),
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(if (canAct) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorSurfaceSoft)
+                    .clickable(enabled = canAct, role = Role.Button) {
+                        if (busy) onStop?.invoke() else onSend()
+                    }
+                    .semantics { contentDescription = if (busy) "停止" else "发送" },
+                contentAlignment = Alignment.Center,
+            ) {
+                SelfUIIcon(
+                    kind = if (busy) SelfUIIconKind.Square else SelfUIIconKind.ArrowUp,
+                    contentDescription = null,
+                    size = 15.dp,
+                    tint = if (canAct) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorMuted,
+                )
+            }
         }
     }
 }
 
 /** Native composer overflow menu. */
 @Composable
-public fun SelfUIChatComposerMenu(items: List<SelfUIActionItem>, modifier: Modifier = Modifier, initialOpen: Boolean = false): Unit =
-    SelfUIActionMenu("更多输入操作", items, modifier, initialOpen = initialOpen)
+public fun SelfUIChatComposerMenu(items: List<SelfUIActionItem>, modifier: Modifier = Modifier, initialOpen: Boolean = false): Unit = Row(
+    modifier = modifier.clip(RoundedCornerShape(7.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(5.dp),
+) {
+    SelfUIIcon(SelfUIIconKind.Folder, size = 13.dp, tint = SelfUIThemeColors.colorMuted)
+    Text(items.firstOrNull()?.label ?: "本机", color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+    SelfUIIcon(SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorMuted)
+}
 
 /** Native model picker. */
 @Composable
-public fun SelfUIChatComposerModelPicker(value: String, options: List<SelfUIChatChoice>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier): Unit = SelfUIChatComposerSelect(value, options, onValueChange, modifier, "模型")
+public fun SelfUIChatComposerModelPicker(value: String, options: List<SelfUIChatChoice>, onValueChange: (String) -> Unit, modifier: Modifier = Modifier): Unit {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier.clip(RoundedCornerShape(7.dp)).clickable { open = true }.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(options.firstOrNull { it.value == value }?.label ?: "模型", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            SelfUIIcon(SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorMuted)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option -> DropdownMenuItem(text = { Text(option.label) }, onClick = { onValueChange(option.value); open = false }) }
+        }
+    }
+}
 
 /** Native composer run actions. */
 @Composable
-public fun SelfUIChatComposerRunActions(modifier: Modifier = Modifier, running: Boolean = false, onStop: (() -> Unit)? = null, onSend: (() -> Unit)? = null, onQueue: (() -> Unit)? = null): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    if (running && onStop != null) SelfUIButton(text = "停止", onClick = onStop, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL)
-    if (onQueue != null) SelfUIButton(text = "排队", onClick = onQueue, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
-    if (onSend != null) SelfUIButton(text = "发送", onClick = onSend, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL)
+public fun SelfUIChatComposerRunActions(modifier: Modifier = Modifier, running: Boolean = false, onStop: (() -> Unit)? = null, onSend: (() -> Unit)? = null, onQueue: (() -> Unit)? = null): Unit = Row(
+    modifier = modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(24.dp))
+        .background(SelfUIThemeColors.colorComposerSurface)
+        .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(24.dp))
+        .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+    horizontalArrangement = Arrangement.End,
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    if (onQueue != null) {
+        SelfUIButton(text = "排队", onClick = onQueue, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+        Spacer(Modifier.width(6.dp))
+    }
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .background(if (running) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorAccent)
+            .clickable { if (running) onStop?.invoke() else onSend?.invoke() },
+        contentAlignment = Alignment.Center,
+    ) {
+        SelfUIIcon(if (running) SelfUIIconKind.Square else SelfUIIconKind.ArrowUp, size = 14.dp, tint = SelfUIThemeColors.colorOnAccent)
+    }
 }
 
 /** Native queued messages. */
 @Composable
-public fun SelfUIChatMessageQueue(messages: List<String>, modifier: Modifier = Modifier, onRemove: ((Int) -> Unit)? = null): Unit {
+public fun SelfUIChatMessageQueue(messages: List<String>, modifier: Modifier = Modifier, paused: Boolean = true, onRemove: ((Int) -> Unit)? = null): Unit {
     if (messages.isNotEmpty()) {
-        Column(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusPanel)).background(SelfUIThemeColors.colorSurfaceSoft).border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusPanel)).padding(SelfUITokens.spaceSm), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
+        Column(modifier = modifier.fillMaxWidth().clip(shape).background(SelfUIThemeColors.colorSurface).border(1.dp, SelfUIThemeColors.colorLine, shape)) {
+            if (paused) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("队列因回复中断而暂停", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    Text("继续发送", color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                }
+                HorizontalDivider(color = SelfUIThemeColors.colorLine)
+            }
             messages.forEachIndexed { index, message ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(message, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
-                    onRemove?.let { SelfUIButton("移除", { it(index) }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
+                if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SelfUIIcon(SelfUIIconKind.ListEnd, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+                    Text(message, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
+                    onRemove?.let { SelfUIButton("移除", { it(index) }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Ellipsis, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true) }
                 }
             }
         }
@@ -983,37 +1590,52 @@ public fun SelfUIChatInlineMessageEdit(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-): Unit = SelfUISurface(modifier = modifier.fillMaxWidth(), tone = SelfUISurfaceTone.RAISED) {
-    Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        SelfUIRawTextInput(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = false,
-            minLines = 3,
-            keyboardOptions = keyboardOptions,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-            SelfUIButton(text = "取消", onClick = onCancel, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
-            SelfUIButton(text = "保存", onClick = onSave, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL)
-        }
+): Unit = Column(
+    modifier = modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(18.dp))
+        .background(SelfUIThemeColors.colorSurfaceSoft)
+        .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(18.dp))
+        .padding(horizontal = 14.dp, vertical = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        minLines = 2,
+        textStyle = TextStyle(color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontBody),
+        cursorBrush = SolidColor(SelfUIThemeColors.colorAccent),
+        keyboardOptions = keyboardOptions,
+    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        SelfUIButton(text = "取消", onClick = onCancel, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL)
+        Spacer(Modifier.width(SelfUITokens.spaceSm))
+        SelfUIButton(text = "发送", onClick = onSave, variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL)
     }
 }
 
 /** Native chat landing state. */
 @Composable
 public fun SelfUIChatLanding(modifier: Modifier = Modifier, title: String = "开始新的对话", subtitle: String? = null, prompts: List<SelfUIChatFollowUp> = emptyList()): Unit = Column(modifier = modifier.fillMaxWidth().padding(SelfUITokens.spaceXl), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-    Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+    Text(title, color = SelfUIThemeColors.colorInk, fontSize = 24.sp, fontWeight = FontWeight.Bold)
     if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontBody)
-    SelfUIChatFollowUps(prompts)
+    prompts.forEach { item ->
+        SelfUIButton(item.label, item.onSelect, modifier = Modifier.fillMaxWidth(), variant = SelfUIButtonVariant.SECONDARY)
+    }
 }
 
 /** Native message actions. */
 @Composable
-public fun SelfUIChatMessageActions(modifier: Modifier = Modifier, onCopy: (() -> Unit)? = null, onRetry: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    onCopy?.let { SelfUIButton("复制", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
-    onRetry?.let { SelfUIButton("重试", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
-    onEdit?.let { SelfUIButton("编辑", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
-    onDelete?.let { SelfUIButton("删除", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) }
+public fun SelfUIChatMessageActions(modifier: Modifier = Modifier, compactFeedbackOnly: Boolean = false, onCopy: (() -> Unit)? = null, onRetry: (() -> Unit)? = null, onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null): Unit = Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    if (compactFeedbackOnly) {
+        SelfUIButton("赞", { onCopy?.invoke() }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.ThumbsUp, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true)
+        return@Row
+    }
+    onCopy?.let { SelfUIButton("复制", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Copy, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true) }
+    onRetry?.let { SelfUIButton("重试", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.RotateCw, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true) }
+    onEdit?.let { SelfUIButton("编辑", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Pencil, size = 14.dp, tint = SelfUIThemeColors.colorMuted) }, iconOnly = true) }
+    onDelete?.let { SelfUIButton("删除", it, variant = SelfUIButtonVariant.DANGER, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Trash, size = 14.dp, tint = SelfUIThemeColors.colorDanger) }, iconOnly = true) }
 }
 /** Native artifact panel. */
 @Composable
@@ -1026,26 +1648,96 @@ public fun SelfUIChatArtifactPanel(modifier: Modifier = Modifier, title: String 
 
 /** Native sandbox preview. */
 @Composable
-public fun SelfUISandboxPreview(modifier: Modifier = Modifier, status: String = "预览", onReload: (() -> Unit)? = null, content: @Composable () -> Unit): Unit = SelfUISurface(modifier = modifier.fillMaxSize()) {
-    Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { SelfUIBadge(status, tone = SelfUITone.SUCCESS); Spacer(Modifier.weight(1f)); onReload?.let { SelfUIButton("重新加载", it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) } }
-        Box(modifier = Modifier.weight(1f)) { content() }
+public fun SelfUISandboxPreview(
+    modifier: Modifier = Modifier,
+    status: String = "预览",
+    onReload: (() -> Unit)? = null,
+    minimal: Boolean = true,
+    content: @Composable () -> Unit,
+): Unit = SelfUISurface(modifier = modifier.fillMaxWidth()) {
+    if (minimal && onReload == null) {
+        content()
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { SelfUIBadge(status, tone = SelfUITone.SUCCESS); Spacer(Modifier.weight(1f)); onReload?.let { SelfUIButton("重新加载", it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.RotateCw, size = 14.dp, tint = SelfUIThemeColors.colorInk) }) } }
+            Box(modifier = Modifier.fillMaxWidth()) { content() }
+        }
     }
 }
 
 /** Native session navigation list. */
 @Composable
-public fun SelfUIChatSessionNavigation(sessions: List<SelfUIChatSession>, onSelect: (SelfUIChatSession) -> Unit, modifier: Modifier = Modifier): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+public fun SelfUIChatSessionNavigation(sessions: List<SelfUIChatSession>, onSelect: (SelfUIChatSession) -> Unit, modifier: Modifier = Modifier, onNewChat: (() -> Unit)? = null): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    onNewChat?.let {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+                .clickable { it() }
+                .heightIn(min = 38.dp)
+                .padding(horizontal = SelfUITokens.spaceSm, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText)
+            Text("新建会话", color = SelfUIThemeColors.colorSidebarText, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+        }
+    }
     sessions.forEach { session -> SelfUIChatConversationSidebarItem(session, onSelect) }
 }
 
 /** Native grouped chat history sidebar. */
 @Composable
-public fun SelfUIChatHistorySidebar(groups: List<SelfUIChatSessionGroup>, onSelect: (SelfUIChatSession) -> Unit, modifier: Modifier = Modifier, onNewChat: (() -> Unit)? = null): Unit = Column(modifier = modifier.fillMaxWidth().padding(SelfUITokens.spaceSm), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-    onNewChat?.let { SelfUIButton("新对话", it, modifier = Modifier.fillMaxWidth(), variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL) }
-    groups.forEach { group ->
-        Text(group.title, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
-        SelfUIChatSessionNavigation(group.sessions, onSelect)
+public fun SelfUIChatHistorySidebar(groups: List<SelfUIChatSessionGroup>, onSelect: (SelfUIChatSession) -> Unit, modifier: Modifier = Modifier, onNewChat: (() -> Unit)? = null, brandName: String? = null): Unit {
+    val body: @Composable () -> Unit = {
+        Column(modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceSm), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            if (!brandName.isNullOrBlank()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(brandName, color = SelfUIThemeColors.colorSidebarText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        SelfUIIcon(SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                    }
+                    SelfUIIcon(SelfUIIconKind.Bell, size = 14.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                    Spacer(Modifier.width(8.dp))
+                    SelfUIIcon(SelfUIIconKind.Search, size = 14.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                }
+            }
+            onNewChat?.let {
+                SelfUIButton(
+                    text = "新对话",
+                    onClick = it,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = SelfUIButtonVariant.GHOST,
+                    size = SelfUIControlSize.SMALL,
+                    leadingIcon = { SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText) },
+                )
+            }
+            groups.forEach { group ->
+                val isProject = group.title.contains("项目") || group.title == "web" || group.title == "docs"
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    if (isProject) SelfUIIcon(SelfUIIconKind.Folder, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                    Text(group.title, color = SelfUIThemeColors.colorSidebarLabel, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    SelfUIIcon(SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                    Spacer(Modifier.weight(1f))
+                    if (group.title == "优先事项") {
+                        SelfUIIcon(SelfUIIconKind.SlidersHorizontal, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                        Spacer(Modifier.width(4.dp))
+                        SelfUIIcon(SelfUIIconKind.Plus, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                    }
+                }
+                SelfUIChatSessionNavigation(group.sessions, onSelect)
+            }
+        }
+    }
+    if (!brandName.isNullOrBlank()) {
+        val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
+        Box(modifier = modifier.clip(shape).background(SelfUIThemeColors.colorSidebarSurface).border(1.dp, SelfUIThemeColors.colorLine, shape)) { body() }
+    } else {
+        Box(modifier = modifier.fillMaxWidth()) { body() }
     }
 }
 
@@ -1056,16 +1748,15 @@ private fun SelfUIChatConversationSidebarItem(session: SelfUIChatSession, onSele
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (session.active) SelfUIThemeColors.colorSurface else Color.Transparent)
-            .let { if (session.active) it.border(1.dp, SelfUIThemeColors.colorLine, shape) else it }
+            .background(if (session.active) SelfUIThemeColors.colorSurfaceSoft else Color.Transparent)
             .clickable { onSelect(session) }
             .heightIn(min = 38.dp)
             .padding(horizontal = SelfUITokens.spaceSm, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(session.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(if (session.active) SelfUITokens.weightLabel else SelfUITokens.weightUi))
-            session.subtitle?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
+            Text(session.title, color = SelfUIThemeColors.colorSidebarText, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(if (session.active) SelfUITokens.weightLabel else SelfUITokens.weightUi))
+            session.subtitle?.let { Text(it, color = SelfUIThemeColors.colorSidebarLabel, fontSize = SelfUITokens.fontSmall) }
         }
         if (session.unread > 0) SelfUIBadge(session.unread.toString(), tone = SelfUITone.INFO)
     }
@@ -1073,37 +1764,98 @@ private fun SelfUIChatConversationSidebarItem(session: SelfUIChatSession, onSele
 
 /** Native activity view toggle. */
 @Composable
-public fun SelfUIChatActivityViewButton(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier): Unit =
-    SelfUIButton(if (open) "对话" else "活动", onToggle, modifier = modifier, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+public fun SelfUIChatActivityViewButton(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, hasUnread: Boolean = false): Unit = SelfUIButton(
+    text = if (open) "返回对话" else "查看活动",
+    onClick = onToggle,
+    modifier = modifier,
+    variant = SelfUIButtonVariant.GHOST,
+    size = SelfUIControlSize.SMALL,
+    iconOnly = !open,
+    leadingIcon = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            SelfUIIcon(SelfUIIconKind.Bell, size = 16.dp, tint = SelfUIThemeColors.colorInk)
+            if (hasUnread && !open) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(SelfUIThemeColors.colorActivityBadge))
+            }
+        }
+    },
+)
 
 /** Native conversation sidebar. */
 @Composable
-public fun SelfUIChatConversationSidebar(groups: List<SelfUIChatSessionGroup>, onSelect: (SelfUIChatSession) -> Unit, modifier: Modifier = Modifier, onNewChat: (() -> Unit)? = null, onSearch: (() -> Unit)? = null): Unit = Column(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorSurfaceSoft)) {
-    Row(modifier = Modifier.fillMaxWidth().padding(SelfUITokens.spaceSm), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        onNewChat?.let { SelfUIButton("新对话", it, modifier = Modifier.weight(1f), variant = SelfUIButtonVariant.PRIMARY, size = SelfUIControlSize.SMALL) }
-        onSearch?.let { SelfUIButton("搜索", it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) }
+public fun SelfUIChatConversationSidebar(groups: List<SelfUIChatSessionGroup>, onSelect: (SelfUIChatSession) -> Unit, modifier: Modifier = Modifier, onNewChat: (() -> Unit)? = null, onSearch: (() -> Unit)? = null, brandName: String = "SelfUI", borderedCard: Boolean = false): Unit {
+    val cardMod = if (borderedCard) modifier.clip(RoundedCornerShape(SelfUITokens.radiusPanel)).background(SelfUIThemeColors.colorSidebarSurface).border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusPanel)) else modifier.fillMaxSize().background(SelfUIThemeColors.colorSidebarSurface)
+    Column(modifier = cardMod) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(brandName, color = SelfUIThemeColors.colorSidebarText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            SelfUIIcon(SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+        }
+        SelfUIButton("活动", {}, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Bell, size = 14.dp, tint = SelfUIThemeColors.colorSidebarLabel) }, iconOnly = true)
+        onSearch?.let { SelfUIButton("搜索", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Search, size = 14.dp, tint = SelfUIThemeColors.colorSidebarLabel) }, iconOnly = true) }
+    }
+    onNewChat?.let {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SelfUIButton("新对话", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText) })
+        }
     }
     Box(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) { SelfUIChatHistorySidebar(groups, onSelect) }
+    }
 }
 
 /** Native run notice. */
 @Composable
-public fun SelfUIChatRunNotice(message: String, modifier: Modifier = Modifier, status: SelfUIActivityStatus = SelfUIActivityStatus.RUNNING, onAction: (() -> Unit)? = null): Unit = SelfUIInlineAlert(
-    modifier = modifier,
-    title = when (status) {
-        SelfUIActivityStatus.RUNNING -> "正在运行"
-        SelfUIActivityStatus.FAILED -> "运行失败"
-        SelfUIActivityStatus.BLOCKED -> "等待处理"
-        SelfUIActivityStatus.COMPLETE -> "运行完成"
-        SelfUIActivityStatus.PENDING -> "等待运行"
-    },
-    message = message,
-    tone = status.uiTone(),
-    action = onAction?.let { { SelfUIButton("查看", it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) } },
-)
+public fun SelfUIChatRunNotice(
+    message: String,
+    modifier: Modifier = Modifier,
+    status: SelfUIActivityStatus = SelfUIActivityStatus.RUNNING,
+    onAction: (() -> Unit)? = null,
+    actionLabel: String = "重试回调",
+    showHeader: Boolean = false,
+): Unit {
+    if (showHeader) {
+        SelfUIInlineAlert(
+            modifier = modifier,
+            title = when (status) {
+                SelfUIActivityStatus.RUNNING -> "正在运行"
+                SelfUIActivityStatus.FAILED -> "运行失败"
+                SelfUIActivityStatus.BLOCKED -> "等待处理"
+                SelfUIActivityStatus.COMPLETE -> "运行完成"
+                SelfUIActivityStatus.PENDING -> "等待运行"
+            },
+            message = message,
+            tone = status.uiTone(),
+            action = onAction?.let { { SelfUIButton(actionLabel, it, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL) } },
+        )
+        return
+    }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+        Text(message, color = if (status == SelfUIActivityStatus.FAILED) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+        onAction?.let { SelfUIButton(actionLabel, it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) }
+    }
+}
 
 /** Native chat file list. */
 @Composable
-public fun SelfUIChatFileList(files: List<SelfUIChatAttachment>, modifier: Modifier = Modifier, onOpen: ((SelfUIChatAttachment) -> Unit)? = null): Unit = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    files.forEach { file -> Row(modifier = Modifier.fillMaxWidth().clickable(enabled = onOpen != null) { onOpen?.invoke(file) }.heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) { Text(file.name, modifier = Modifier.weight(1f), fontSize = SelfUITokens.fontSmall); Text("${(file.sizeBytes / 1024L).coerceAtLeast(1L)} KB", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) } }
+public fun SelfUIChatFileList(files: List<SelfUIChatAttachment>, modifier: Modifier = Modifier, subtexts: List<String> = emptyList(), onOpen: ((SelfUIChatAttachment) -> Unit)? = null): Unit = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    files.forEachIndexed { idx, file ->
+        val sub = subtexts.getOrNull(idx)
+        Row(
+            modifier = Modifier.clickable(enabled = onOpen != null) { onOpen?.invoke(file) }.padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SelfUIIcon(SelfUIIconKind.FileText, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+            Column {
+                Text(file.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+                if (!sub.isNullOrBlank()) Text(sub, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            }
+        }
+    }
 }

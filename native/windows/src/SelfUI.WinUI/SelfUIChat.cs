@@ -18,7 +18,7 @@ public sealed record SelfUIChatMessageData(
     IReadOnlyList<SelfUIChatAttachment>? Attachments = null);
 public sealed record SelfUIChatSession(string Id, string Title, string? Subtitle = null, string? Meta = null, bool Active = false, int Unread = 0);
 public sealed record SelfUIChatSessionGroup(string Title, IReadOnlyList<SelfUIChatSession> Sessions);
-public sealed record SelfUIChatFollowUp(string Label, Action? OnSelect = null);
+public sealed record SelfUIChatFollowUp(string Label, Action? OnSelect = null, string? Description = null);
 public sealed record SelfUIChatPlanItem(string Title, string? Description = null, SelfUIActivityStatus Status = SelfUIActivityStatus.Pending);
 public sealed record SelfUIChatToolDetail(string Title, string Detail);
 public sealed record SelfUIChatCommand(string Command, string? Output = null, int? ExitCode = null, SelfUIActivityStatus Status = SelfUIActivityStatus.Pending);
@@ -30,6 +30,7 @@ public sealed record SelfUIChatVoiceState(bool Available = true, bool Recording 
 /// <summary>Native chat layout. The host owns transport, persistence and permissions.</summary>
 public sealed class SelfUIChatPage : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatPage() => Refresh();
     public string Title { get; set; } = string.Empty;
     public string? Subtitle { get; set; }
@@ -47,8 +48,8 @@ public sealed class SelfUIChatPage : SelfUIBaseControl
         {
             grid.Children.Add(new Border
             {
-                Background = Theme.Colors.SurfaceSoftBrush,
-                BorderBrush = Theme.Colors.LineBrush,
+                Background = Theme.Colors.SidebarSurfaceBrush,
+                BorderBrush = Theme.Colors.SidebarBorderBrush,
                 BorderThickness = new Thickness(0, 0, 1, 0),
                 Child = Sidebar,
             });
@@ -100,6 +101,7 @@ public sealed class SelfUIChatPage : SelfUIBaseControl
 /// <summary>Native chat header.</summary>
 public sealed class SelfUIChatHeader : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatHeader() => Refresh();
     public string Title { get; set; } = string.Empty;
     public string? Subtitle { get; set; }
@@ -107,26 +109,38 @@ public sealed class SelfUIChatHeader : SelfUIBaseControl
     public FrameworkElement? Actions { get; set; }
     public bool SidebarOpen { get; set; }
     public event EventHandler? SidebarToggleRequested;
+    public event EventHandler? BackRequested;
     protected override void Build()
     {
-        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 56, Padding = new Thickness(SelfUITokens.SpaceMd), Background = Theme.Colors.SurfaceBrush };
+        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 52, Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceSm, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm), Background = Theme.Colors.SurfaceBrush };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        if (SidebarToggleRequested is not null)
+        if (BackRequested is not null)
+        {
+            var back = new SelfUIButton { Text = "返回", LeadingIcon = SelfUIIconKind.ArrowLeft, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, VerticalAlignment = VerticalAlignment.Center };
+            back.Clicked += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
+            grid.Children.Add(back);
+        }
+        else if (SidebarToggleRequested is not null)
         {
             var menu = new SelfUIChatSidebarToggle { IsOpen = SidebarOpen };
             menu.Click += (_, _) => SidebarToggleRequested?.Invoke(this, EventArgs.Empty);
             grid.Children.Add(menu);
         }
-        var copy = new StackPanel { Spacing = 1 };
-        var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm };
-        heading.Children.Add(MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong));
+        var heading = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center };
+        var titleBlock = MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong);
+        titleBlock.VerticalAlignment = VerticalAlignment.Center;
+        heading.Children.Add(titleBlock);
+        if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            var subBlock = MakeText(Subtitle, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            subBlock.VerticalAlignment = VerticalAlignment.Center;
+            heading.Children.Add(subBlock);
+        }
         if (!string.IsNullOrWhiteSpace(Status)) heading.Children.Add(new SelfUIBadge { Text = Status });
-        copy.Children.Add(heading);
-        if (!string.IsNullOrWhiteSpace(Subtitle)) copy.Children.Add(MakeText(Subtitle, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        Grid.SetColumn(copy, 1);
-        grid.Children.Add(copy);
+        Grid.SetColumn(heading, 1);
+        grid.Children.Add(heading);
         if (Actions is not null) { Grid.SetColumn(Actions, 2); grid.Children.Add(Actions); }
         Root.Children.Add(new Border
         {
@@ -141,6 +155,7 @@ public sealed class SelfUIChatHeader : SelfUIBaseControl
 /// <summary>Native chat workspace with optional artifact pane.</summary>
 public sealed class SelfUIChatWorkspace : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatWorkspace() => Refresh();
     public bool ArtifactOpen { get; set; }
     public FrameworkElement? Artifact { get; set; }
@@ -183,24 +198,23 @@ public sealed class SelfUIChatWorkspace : SelfUIBaseControl
 /// <summary>Native chat header action buttons.</summary>
 public sealed class SelfUIChatHeaderActions : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatHeaderActions() => Refresh();
     public bool FindOpen { get; set; }
     public bool ReviewOpen { get; set; }
+    public bool IconOnly { get; set; } = true;
     public event EventHandler? FindRequested;
     public event EventHandler? ReviewRequested;
     public event EventHandler? MoreRequested;
     protected override void Build()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, VerticalAlignment = VerticalAlignment.Center };
-        var find = new Button { Content = FindOpen ? "关闭查找" : "查找" };
-        var review = new Button { Content = ReviewOpen ? "关闭审阅" : "审阅" };
-        var more = new Button { Content = "•••", MinWidth = 34 };
-        SelfUIControlStyles.StyleButton(find, Theme, FindOpen ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        SelfUIControlStyles.StyleButton(review, Theme, ReviewOpen ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        SelfUIControlStyles.StyleButton(more, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        find.Click += (_, _) => FindRequested?.Invoke(this, EventArgs.Empty);
-        review.Click += (_, _) => ReviewRequested?.Invoke(this, EventArgs.Empty);
-        more.Click += (_, _) => MoreRequested?.Invoke(this, EventArgs.Empty);
+        var find = new SelfUIButton { Text = FindOpen ? "关闭查找" : "查找", LeadingIcon = SelfUIIconKind.Search, IconOnly = IconOnly, Variant = FindOpen ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var review = new SelfUIButton { Text = ReviewOpen ? "关闭审阅" : "审阅", LeadingIcon = SelfUIIconKind.FileDiff, IconOnly = IconOnly, Variant = ReviewOpen ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var more = new SelfUIButton { Text = "更多", LeadingIcon = SelfUIIconKind.Ellipsis, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        find.Clicked += (_, _) => FindRequested?.Invoke(this, EventArgs.Empty);
+        review.Clicked += (_, _) => ReviewRequested?.Invoke(this, EventArgs.Empty);
+        more.Clicked += (_, _) => MoreRequested?.Invoke(this, EventArgs.Empty);
         row.Children.Add(find);
         row.Children.Add(review);
         row.Children.Add(more);
@@ -211,10 +225,13 @@ public sealed class SelfUIChatHeaderActions : SelfUIBaseControl
 /// <summary>Native user message bubble.</summary>
 public sealed class SelfUIChatUserMessage : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatUserMessage() => Refresh();
     public string Message { get; set; } = string.Empty;
     public string? Author { get; set; }
     public string? Timestamp { get; set; }
+    public IList<SelfUIChatAttachment> Attachments { get; } = new List<SelfUIChatAttachment>();
+    public IList<string> SampleCovers { get; } = new List<string>();
     public FrameworkElement? Actions { get; set; }
     protected override void Build()
     {
@@ -225,7 +242,39 @@ public sealed class SelfUIChatUserMessage : SelfUIBaseControl
             metaText.HorizontalAlignment = HorizontalAlignment.Right;
             Root.Children.Add(metaText);
         }
-        var bubble = new Border { MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Right, Background = Theme.Colors.AccentSoftBrush, CornerRadius = new CornerRadius(SelfUITokens.RadiusPanel), Padding = new Thickness(SelfUITokens.SpaceMd), Child = MakeText(Message, SelfUITokens.FontBody) };
+        if (SampleCovers.Count > 0)
+        {
+            var covers = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+            foreach (var kind in SampleCovers)
+            {
+                covers.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(10),
+                    BorderBrush = Theme.Colors.LineBrush,
+                    BorderThickness = new Thickness(1),
+                    Background = Theme.Colors.SurfaceSoftBrush,
+                    Padding = new Thickness(3),
+                    Child = SelfUIIcons.CreateSampleCover(kind, 84, 58),
+                });
+            }
+            Root.Children.Add(covers);
+        }
+        else if (Attachments.Count > 0)
+        {
+            var attList = new SelfUIChatAttachments { HorizontalAlignment = HorizontalAlignment.Right };
+            foreach (var att in Attachments) attList.Files.Add(att);
+            Root.Children.Add(attList);
+        }
+        var msgText = MakeProseText(Message, SelfUITokens.FontBody, Theme.Colors.InkBrush);
+        var bubble = new Border
+        {
+            MaxWidth = 680,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Background = Theme.Colors.BubbleBrush,
+            CornerRadius = new CornerRadius(18),
+            Padding = new Thickness(16, 10, 16, 10),
+            Child = msgText,
+        };
         Root.Children.Add(bubble);
         if (Actions is not null) { Actions.HorizontalAlignment = HorizontalAlignment.Right; Root.Children.Add(Actions); }
     }
@@ -234,6 +283,7 @@ public sealed class SelfUIChatUserMessage : SelfUIBaseControl
 /// <summary>Native assistant reply actions.</summary>
 public sealed class SelfUIChatReplyActions : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatReplyActions() => Refresh();
     public string? Timestamp { get; set; }
     public string? Feedback { get; set; }
@@ -242,22 +292,23 @@ public sealed class SelfUIChatReplyActions : SelfUIBaseControl
     public event EventHandler<string>? FeedbackChanged;
     protected override void Build()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, VerticalAlignment = VerticalAlignment.Center };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         if (!string.IsNullOrWhiteSpace(Timestamp))
         {
             var ts = MakeText(Timestamp, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            ts.Margin = new Thickness(0, 0, 6, 0);
             ts.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(ts);
         }
-        var copy = new Button { Content = "复制" }; copy.Click += (_, _) => CopyRequested?.Invoke(this, EventArgs.Empty);
-        var retry = new Button { Content = "重试" }; retry.Click += (_, _) => RetryRequested?.Invoke(this, EventArgs.Empty);
-        var up = new Button { Content = Feedback == "up" ? "已赞" : "赞" }; up.Click += (_, _) => FeedbackChanged?.Invoke(this, "up");
-        var down = new Button { Content = Feedback == "down" ? "已踩" : "踩" }; down.Click += (_, _) => FeedbackChanged?.Invoke(this, "down");
-        SelfUIControlStyles.StyleButton(copy, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        SelfUIControlStyles.StyleButton(retry, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        SelfUIControlStyles.StyleButton(up, Theme, Feedback == "up" ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        SelfUIControlStyles.StyleButton(down, Theme, Feedback == "down" ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
-        row.Children.Add(copy); row.Children.Add(retry); row.Children.Add(up); row.Children.Add(down);
+        var copy = new SelfUIButton { Text = "复制", LeadingIcon = SelfUIIconKind.Copy, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var retry = new SelfUIButton { Text = "重试", LeadingIcon = SelfUIIconKind.RotateCw, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var up = new SelfUIButton { Text = Feedback == "up" ? "已赞" : "赞", LeadingIcon = SelfUIIconKind.ThumbsUp, IconOnly = true, Variant = Feedback == "up" ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var down = new SelfUIButton { Text = Feedback == "down" ? "已踩" : "踩", LeadingIcon = SelfUIIconKind.ThumbsDown, IconOnly = true, Variant = Feedback == "down" ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        copy.Clicked += (_, _) => CopyRequested?.Invoke(this, EventArgs.Empty);
+        retry.Clicked += (_, _) => RetryRequested?.Invoke(this, EventArgs.Empty);
+        up.Clicked += (_, _) => FeedbackChanged?.Invoke(this, "up");
+        down.Clicked += (_, _) => FeedbackChanged?.Invoke(this, "down");
+        row.Children.Add(copy); row.Children.Add(up); row.Children.Add(down); row.Children.Add(retry);
         Root.Children.Add(row);
     }
 }
@@ -265,10 +316,12 @@ public sealed class SelfUIChatReplyActions : SelfUIBaseControl
 /// <summary>Native chat thread.</summary>
 public sealed class SelfUIChatThread : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatThread() => Refresh();
     public IList<SelfUIChatMessageData> Messages { get; } = new List<SelfUIChatMessageData>();
     protected override void Build()
     {
+        Root.Spacing = SelfUITokens.SpaceMd;
         foreach (var message in Messages) Root.Children.Add(new SelfUIChatMessage { Message = message });
     }
 }
@@ -276,35 +329,44 @@ public sealed class SelfUIChatThread : SelfUIBaseControl
 /// <summary>Native chat message by semantic role.</summary>
 public sealed class SelfUIChatMessage : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatMessage() => Refresh();
     public SelfUIChatMessageData Message { get; set; } = new(string.Empty, SelfUIChatRole.Assistant, string.Empty);
     protected override void Build()
     {
-        Root.Children.Add(Message.Role switch
+        switch (Message.Role)
         {
-            SelfUIChatRole.User => new SelfUIChatUserMessage { Message = Message.Content, Author = Message.Author, Timestamp = Message.Timestamp },
-            SelfUIChatRole.System => new SelfUIChatRunNotice { Message = Message.Content, Status = Message.Status },
-            _ => new SelfUIChatResponse { Body = Message.Content, Status = Message.Status, Timestamp = Message.Timestamp },
-        });
+            case SelfUIChatRole.User:
+                var userMsg = new SelfUIChatUserMessage { Message = Message.Content, Author = Message.Author, Timestamp = Message.Timestamp };
+                if (Message.Attachments is not null) foreach (var att in Message.Attachments) userMsg.Attachments.Add(att);
+                Root.Children.Add(userMsg);
+                break;
+            case SelfUIChatRole.System:
+                Root.Children.Add(new SelfUIChatRunNotice { Message = Message.Content, Status = Message.Status });
+                break;
+            default:
+                Root.Children.Add(new SelfUIChatResponse { Body = Message.Content, Status = Message.Status, Timestamp = Message.Timestamp });
+                break;
+        }
     }
 }
 
 /// <summary>Native chat text content.</summary>
 public sealed class SelfUIChatContent : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatContent() => Refresh();
     public string Body { get; set; } = string.Empty;
     protected override void Build()
     {
-        var text = MakeText(Body, SelfUITokens.FontBody);
-        text.IsTextSelectionEnabled = true;
-        Root.Children.Add(text);
+        Root.Children.Add(new SelfUIChatMarkdown { Text = Body, LightCodeSnippet = true });
     }
 }
 
-/// <summary>Native assistant response.</summary>
+/// <summary>Native assistant response (borderless Codex prose without noisy Complete badge).</summary>
 public sealed class SelfUIChatResponse : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatResponse() => Refresh();
     public string Body { get; set; } = string.Empty;
     public SelfUIActivityStatus Status { get; set; } = SelfUIActivityStatus.Complete;
@@ -313,7 +375,7 @@ public sealed class SelfUIChatResponse : SelfUIBaseControl
     {
         Root.Children.Add(new SelfUIChatContent { Body = Body });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center };
-        if (Status != SelfUIActivityStatus.Complete)
+        if (Status is SelfUIActivityStatus.Failed or SelfUIActivityStatus.Blocked)
         {
             row.Children.Add(new SelfUIBadge { Text = SelfUIChatPanelsHelper.StatusLabel(Status), Tone = Status.ToTone(), VerticalAlignment = VerticalAlignment.Center });
         }
@@ -330,27 +392,88 @@ public sealed class SelfUIChatResponse : SelfUIBaseControl
 /// <summary>Native suggested follow-up prompts.</summary>
 public sealed class SelfUIChatFollowUps : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatFollowUps() => Refresh();
+    public string? Title { get; set; }
     public IList<SelfUIChatFollowUp> Items { get; } = new List<SelfUIChatFollowUp>();
     protected override void Build()
     {
-        var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
-        foreach (var item in Items)
+        var hasCards = Title is not null || Items.Any(i => !string.IsNullOrWhiteSpace(i.Description));
+        if (!hasCards)
         {
-            var button = new Button { Content = item.Label };
-            SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
-            button.Click += (_, _) => item.OnSelect?.Invoke();
-            stack.Children.Add(button);
+            var stack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
+            foreach (var item in Items)
+            {
+                var button = new Button { Content = item.Label };
+                SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+                button.Click += (_, _) => item.OnSelect?.Invoke();
+                stack.Children.Add(button);
+            }
+            Root.Children.Add(stack);
+            return;
         }
-        Root.Children.Add(stack);
+        var rootCol = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        if (!string.IsNullOrWhiteSpace(Title))
+        {
+            rootCol.Children.Add(MakeText(Title, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush));
+        }
+        if (Items.Count > 0)
+        {
+            var cards = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            for (var index = 0; index < Items.Count; index++)
+            {
+                cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var item = Items[index];
+                var inner = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+                inner.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                inner.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var copy = new StackPanel { Spacing = 3 };
+                copy.Children.Add(MakeText(item.Label, SelfUITokens.FontUi, SelfUITokens.WeightStrong));
+                if (!string.IsNullOrWhiteSpace(item.Description))
+                {
+                    copy.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+                }
+                inner.Children.Add(copy);
+                var arrow = SelfUIIcons.Create(SelfUIIconKind.ArrowUpRight, 14, Theme.Colors.MutedBrush);
+                arrow.VerticalAlignment = VerticalAlignment.Top;
+                Grid.SetColumn(arrow, 1);
+                inner.Children.Add(arrow);
+                var cardBtn = new Button
+                {
+                    Content = inner,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Padding = new Thickness(SelfUITokens.SpaceMd),
+                    Background = Theme.Colors.SurfaceBrush,
+                    BorderBrush = Theme.Colors.LineBrush,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+                };
+                cardBtn.Click += (_, _) => item.OnSelect?.Invoke();
+                Grid.SetColumn(cardBtn, index);
+                cards.Children.Add(cardBtn);
+            }
+            rootCol.Children.Add(cards);
+        }
+        Root.Children.Add(rootCol);
     }
 }
 
-/// <summary>Native thinking indicator.</summary>
+/// <summary>Bare Codex thinking indicator.</summary>
 public sealed class SelfUIChatThinking : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     public SelfUIChatThinking() => Refresh();
     public string Label { get; set; } = "正在思考";
     public string? Detail { get; set; }
-    protected override void Build() => Root.Children.Add(new SelfUIChatActivity { Title = Label, Status = SelfUIActivityStatus.Running, Description = Detail });
+    protected override void Build()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(MakeText(Label, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+        if (!string.IsNullOrWhiteSpace(Detail))
+        {
+            row.Children.Add(MakeText(Detail, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+        }
+        Root.Children.Add(row);
+    }
 }

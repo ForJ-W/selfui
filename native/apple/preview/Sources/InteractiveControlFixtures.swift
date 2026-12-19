@@ -19,7 +19,7 @@ struct NativeFixturePage<Content: View>: View {
             content
         }
         .foregroundStyle(theme.colors.ink)
-        .padding(24)
+        .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
@@ -67,12 +67,12 @@ struct InteractiveControlFixture: View {
         .init("safe", label: "优先安全"),
     ]
     private let fields: [SelfUIFormField] = [
-        .init(name: "name", label: "项目名称", isRequired: true, placeholder: "例如：演示项目"),
-        .init(name: "team", label: "团队", kind: .select, value: "design", options: [
-            .init("design", label: "设计"), .init("build", label: "研发"), .init("archived", label: "已归档", isDisabled: true),
+        .init(name: "name", label: "名称", isRequired: true),
+        .init(name: "strategy", label: "策略", kind: .select, value: "balanced", options: [
+            .init("balanced", label: "均衡"), .init("fast", label: "快速"),
         ]),
-        .init(name: "note", label: "说明", kind: .textarea, placeholder: "可选"),
-        .init(name: "notify", label: "发送演示通知", kind: .checkbox, value: "true"),
+        .init(name: "replicas", label: "副本数", kind: .number, value: "2", minimum: 1, maximum: 10),
+        .init(name: "confirm", label: "确认创建", kind: .checkbox, isRequired: true),
     ]
 
     private var title: String {
@@ -91,27 +91,50 @@ struct InteractiveControlFixture: View {
             NativeFixturePage(platform, title) {
                 switch target {
                 case .select:
-                    SelfUISelect(label: "运行策略", options: options, selection: $selected, initialOpen: stateId == "open")
-                    Text("当前值：\(selected ?? "balanced")")
+                    VStack(alignment: .leading, spacing: 10) {
+                        SelfUISelect(label: "运行策略", options: options, selection: $selected, initialOpen: stateId == "open")
+                        Text("当前值：\(selected ?? "balanced")")
+                            .font(.caption)
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                    .frame(width: 260, alignment: .leading)
                 case .dateField:
-                    SelfUIDateField(label: "开始日期", value: $date, initialOpen: stateId == "open")
-                    let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-                    Text("已选择 \(c.year ?? 2026) 年 \(c.month ?? 10) 月 \(c.day ?? 15) 日")
+                    VStack(alignment: .leading, spacing: 10) {
+                        SelfUIDateField(label: "开始日期", value: $date, initialOpen: stateId == "open")
+                        Text("点日历图标或直接键入")
+                            .font(.caption)
+                            .foregroundStyle(theme.colors.muted)
+                        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+                        Text("已选择 \(c.year ?? 2026) 年 \(c.month ?? 10) 月 \(c.day ?? 15) 日")
+                            .font(.caption)
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                    .frame(width: 260, alignment: .leading)
                 case .actionMenu:
-                    SelfUIActionMenu(label: "项目操作", items: [
-                        .init(label: "常用操作", kind: .label),
-                        .init(label: "复制名称", action: { report = "已在当前会话标记复制：项目 Alpha。" }),
-                        .init(label: "置顶", kind: .checkbox, isChecked: isPinned, checkedChanged: { isPinned = $0 }),
-                        .init(label: "分隔", kind: .separator),
-                        .init(label: "删除", isDanger: true, isDisabled: true),
-                    ], initialOpen: stateId == "open")
-                    Text(isPinned ? "项目已置顶" : "项目未置顶")
+                    HStack(spacing: 12) {
+                        Text("成员列表行")
+                            .font(.system(size: SelfUITokens.Typography.ui))
+                            .foregroundStyle(theme.colors.ink)
+                        Spacer(minLength: 0)
+                        SelfUIActionMenu(label: "更多操作", items: [
+                            .init(label: "刷新", action: {}),
+                            .init(label: "停用", isDisabled: true),
+                            .init(label: "删除", isDanger: true, action: {}),
+                        ], initialOpen: stateId == "open")
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .frame(width: 360)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                            .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                    }
                 case .formDialog:
-                    Text("填写名称、备注与通知选项，只影响当前会话。")
-                    NativeFixtureButton("新建演示项目", "form:open", action: open)
+                    SelfUIButton("打开结构化表单", variant: .primary, action: open)
+                    Text("包含必填、选择、数值和确认字段。")
                 case .secretDialog:
-                    Text("请使用演示密钥 demo-secret，不要输入真实密钥。")
-                    NativeFixtureButton("输入演示密钥", "secret:open", action: open)
+                    SelfUIButton("显示一次性密钥", variant: .primary, action: open)
                 default:
                     EmptyView()
                 }
@@ -120,12 +143,10 @@ struct InteractiveControlFixture: View {
             .allowsHitTesting(!isOpen)
             .accessibilityHidden(isOpen)
             if target == .formDialog {
-                SelfUIFormDialog(isPresented: $isOpen, title: "新建项目", fields: fields, values: $values, error: error) { form in
+                SelfUIFormDialog(isPresented: $isOpen, title: "创建示例资源", fields: fields, values: $values, error: error) { form in
                     let name = (form["name"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard !name.isEmpty else { error = "请输入项目名称。"; return }
-                    let notifications = form["notify"] == "true" ? "已启用" : "未启用"
-                    let team = form["team"] ?? ""
-                    report = "已创建演示项目：\(name) · 团队 \(team) · 通知\(notifications)。"
+                    guard !name.isEmpty else { error = "请输入名称。"; return }
+                    report = "已创建 \(name)"
                     isOpen = false
                 }
             } else if target == .secretDialog {
@@ -134,10 +155,10 @@ struct InteractiveControlFixture: View {
                     title: "新访问密钥",
                     label: "一次性密钥",
                     hint: "此密钥仅展示一次，请妥善保存。",
-                    value: "sk_demo_9f8a_selfui_2M9Q",
+                    value: "DEMO_ONLY_7J5H3K2M9Q",
                     error: error
                 ) { _ in
-                    report = "已保存一次性演示密钥。"
+                    report = "一次性值已从页面移除"
                     isOpen = false
                 }
             }
@@ -183,33 +204,29 @@ struct AccountControlFixture: View {
         ZStack {
             Group {
                 if target == .accountSettings {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
-                            SelfUIAccountSettings(
-                                identity: .init(
-                                    name: "Example User",
-                                    role: "成员",
-                                    username: "example",
-                                    email: "user@example.test",
-                                    authMethod: "本地密码登录"
-                                )
-                            ) {
-                                accountCards
-                                if !report.isEmpty { SelfUIBadge(report, tone: .success) }
-                            }
-                        }
-                        .frame(maxWidth: 900, alignment: .leading)
-                        .padding(28)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                    SelfUIAccountSettings(
+                        identity: .init(
+                            name: "Example User",
+                            role: "成员",
+                            username: "example",
+                            email: "user@example.test",
+                            authMethod: "本次登录：密码"
+                        ),
+                        linkedProvider: linked ? "Enterprise OIDC" : nil,
+                        onPassword: { open(.password) },
+                        onOAuth: { open(.oauth) },
+                        onSignOut: { report = "已在本地清除演示会话。" }
+                    ) {
+                        if !report.isEmpty { SelfUIBadge(report, tone: .success) }
                     }
                 } else {
                     NativeFixturePage(platform, target == .accountPasswordDialog ? "AccountPasswordDialog" : "AccountOAuthDialog") {
-                        status
                         if target == .accountPasswordDialog {
-                            NativeFixtureButton("更改演示密码", "account-password:open") { open(.password) }
+                            SelfUIButton("打开修改密码", variant: .primary) { open(.password) }
                         } else {
-                            NativeFixtureButton("演示身份源", "account-oauth:open") { open(.oauth) }
+                            SelfUIButton("打开绑定 OAuth", variant: .primary) { open(.oauth) }
                         }
+                        if !report.isEmpty { SelfUIBadge(report, tone: .success) }
                     }
                 }
             }
@@ -220,48 +237,14 @@ struct AccountControlFixture: View {
                     error = "演示当前密码为 selfui，新密码须至少 8 个字符。"
                     return
                 }
-                report = "本地密码流程已完成；未保存输入。"
+                report = "示例密码已更新"
                 modal = nil
             }
-            SelfUIAccountOAuthDialog(isPresented: presented(.oauth), provider: "演示身份源",
-                message: linked ? "继续后解除演示关联，不会连接外部服务。" : "继续后添加演示关联，不会打开外部授权页面。") {
-                    linked.toggle()
-                    report = linked ? "已在本地关联。" : "已解除本地关联。"
-                    modal = nil
-                }
-        }
-    }
-
-    @ViewBuilder
-    private var accountCards: some View {
-        #if os(macOS)
-        HStack(alignment: .top, spacing: 16) {
-            passwordSecurityCard.frame(maxWidth: .infinity, alignment: .leading)
-            oauthSecurityCard.frame(maxWidth: .infinity, alignment: .leading)
-        }
-        #else
-        VStack(alignment: .leading, spacing: 12) {
-            passwordSecurityCard
-            oauthSecurityCard
-        }
-        #endif
-    }
-
-    private var passwordSecurityCard: some View {
-        SelfUICard(title: "密码安全", description: "建议定期更换登录密码，新密码至少需要 8 位字符。") {
-            SelfUIBadge("已设置密码", tone: .success)
-        } actions: {
-            SelfUIButton("更改密码", variant: .secondary, size: .small) { open(.password) }
-                .selfUIPreviewAction("account:password") { open(.password) }
-        }
-    }
-
-    private var oauthSecurityCard: some View {
-        SelfUICard(title: "第三方身份关联", description: "绑定外部 OIDC 身份源后，可快捷完成单点登录。") {
-            SelfUIBadge(linked ? "已关联示例身份源" : "未关联", tone: linked ? .success : .neutral)
-        } actions: {
-            SelfUIButton("关联账户", variant: .secondary, size: .small) { open(.oauth) }
-                .selfUIPreviewAction("account:oauth") { open(.oauth) }
+            SelfUIAccountOAuthDialog(isPresented: presented(.oauth), provider: "Enterprise OIDC") {
+                linked.toggle()
+                report = linked ? "示例绑定完成" : "已解除绑定"
+                modal = nil
+            }
         }
     }
 

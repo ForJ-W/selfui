@@ -13,20 +13,22 @@ public sealed class SelfUIAvatar : SelfUIBaseControl
 {
     private string name = string.Empty;
     private ImageSource? image;
+    private bool useBrandMark;
     private SelfUIControlSize size = SelfUIControlSize.Default;
 
     public SelfUIAvatar() => Refresh();
     public string PersonName { get => name; set { name = value; Refresh(); } }
     public ImageSource? Image { get => image; set { image = value; Refresh(); } }
+    public bool UseBrandMark { get => useBrandMark; set { useBrandMark = value; Refresh(); } }
     public SelfUIControlSize Size { get => size; set { size = value; Refresh(); } }
 
     protected override void Build()
     {
         var (dimension, radius, fontSize) = Size switch
         {
-            SelfUIControlSize.Small => (24d, 7d, 10d),
-            SelfUIControlSize.Large => (42d, 10d, 15d),
-            _ => (30d, 8d, SelfUITokens.FontSmall),
+            SelfUIControlSize.Small => (24d, 12d, 10d),
+            SelfUIControlSize.Large => (42d, 21d, 15d),
+            _ => (30d, 15d, SelfUITokens.FontSmall),
         };
         var container = new Border
         {
@@ -35,25 +37,20 @@ public sealed class SelfUIAvatar : SelfUIBaseControl
             CornerRadius = new CornerRadius(radius),
             Background = Theme.Colors.SurfaceSoftBrush,
         };
-        if (Image is null)
+        if (UseBrandMark)
+        {
+            container.Child = SelfUIIcons.CreateBrandMark(dimension);
+        }
+        else if (Image is null)
         {
             var trimmed = PersonName?.Trim();
-            string initials;
-            if (string.IsNullOrWhiteSpace(trimmed))
-            {
-                initials = "?";
-            }
-            else
-            {
-                var parts = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                initials = parts.Length >= 2
-                    ? string.Concat(char.ToUpperInvariant(parts[0][0]), char.ToUpperInvariant(parts[^1][0]))
-                    : trimmed[..1].ToUpperInvariant();
-            }
+            var initials = string.IsNullOrWhiteSpace(trimmed)
+                ? "?"
+                : trimmed[..1].ToUpperInvariant();
             container.Child = new TextBlock
             {
                 Text = initials,
-                Foreground = Theme.Colors.InkBrush,
+                Foreground = Theme.Colors.MutedBrush,
                 FontSize = fontSize,
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -122,6 +119,7 @@ public sealed class SelfUITag : SelfUIBaseControl
     public string Text { get; set; } = string.Empty;
     public SelfUITone Tone { get; set; } = SelfUITone.Neutral;
     public SelfUITagVariant Variant { get; set; } = SelfUITagVariant.Soft;
+    public SelfUIIconKind? LeadingIcon { get; set; }
     public bool CanRemove { get; set; }
     public event EventHandler? Removed;
 
@@ -129,6 +127,12 @@ public sealed class SelfUITag : SelfUIBaseControl
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
         var labelColor = Tone == SelfUITone.Neutral ? Theme.Colors.InkBrush : SelfUIControlSemantics.ToneBrush(Tone);
+        if (LeadingIcon is { } iconKind)
+        {
+            var iconEl = SelfUIIcons.Create(iconKind, 12, labelColor);
+            iconEl.VerticalAlignment = VerticalAlignment.Center;
+            content.Children.Add(iconEl);
+        }
         var label = MakeText(Text, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, labelColor);
         label.VerticalAlignment = VerticalAlignment.Center;
         content.Children.Add(label);
@@ -184,6 +188,7 @@ public class SelfUISurface : SelfUIBaseControl
 
     protected override void Build()
     {
+        HorizontalAlignment = HorizontalAlignment.Stretch;
         var inset = Inset switch
         {
             SelfUISurfacePadding.None => 0d,
@@ -202,6 +207,7 @@ public sealed class SelfUICard : SelfUIBaseControl
     public SelfUICard() => Refresh();
     public string? Title { get; set; }
     public string? Description { get; set; }
+    public SelfUIIconKind? IconKind { get; set; }
     public FrameworkElement? Status { get; set; }
     public IList<FrameworkElement> Tags { get; } = new List<FrameworkElement>();
     public UIElement? Body { get; set; }
@@ -210,48 +216,74 @@ public sealed class SelfUICard : SelfUIBaseControl
 
     protected override void Build()
     {
+        static void Detach(UIElement? el)
+        {
+            if (el is FrameworkElement fe && fe.Parent is Panel p) p.Children.Remove(fe);
+        }
         var content = new StackPanel { Spacing = SelfUITokens.SpaceMd };
-        var hasHeading = !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description) || Status is not null;
+            var hasHeading = !string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Description) || IconKind is not null || Status is not null;
         if (hasHeading || Actions is not null)
         {
             var header = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var copy = new StackPanel { Spacing = 3 };
-            if (!string.IsNullOrWhiteSpace(Title)) copy.Children.Add(MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong));
-            if (!string.IsNullOrWhiteSpace(Description)) copy.Children.Add(MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-            header.Children.Add(copy);
-            if (Status is not null || Actions is not null)
+            if (!string.IsNullOrWhiteSpace(Title) || IconKind is not null || Status is not null)
             {
-                var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs, VerticalAlignment = VerticalAlignment.Top };
+                var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center };
+                if (IconKind is { } iconKind)
+                {
+                    titleRow.Children.Add(SelfUIIcons.Create(iconKind, 16, Theme.Colors.InkBrush));
+                }
+                if (!string.IsNullOrWhiteSpace(Title))
+                {
+                    var t = MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong);
+                    t.VerticalAlignment = VerticalAlignment.Center;
+                    titleRow.Children.Add(t);
+                }
                 if (Status is not null)
                 {
+                    Detach(Status);
                     Status.VerticalAlignment = VerticalAlignment.Center;
-                    right.Children.Add(Status);
+                    titleRow.Children.Add(Status);
                 }
-                if (Actions is not null)
-                {
-                    Actions.VerticalAlignment = VerticalAlignment.Center;
-                    right.Children.Add(Actions);
-                }
-                Grid.SetColumn(right, 1);
-                header.Children.Add(right);
+                copy.Children.Add(titleRow);
+            }
+            if (!string.IsNullOrWhiteSpace(Description)) copy.Children.Add(MakeText(Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            header.Children.Add(copy);
+            if (Actions is not null)
+            {
+                Detach(Actions);
+                Actions.VerticalAlignment = VerticalAlignment.Top;
+                Grid.SetColumn(Actions, 1);
+                header.Children.Add(Actions);
             }
             content.Children.Add(header);
         }
         if (Tags.Count > 0)
         {
             var tagRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            foreach (var tag in Tags) tagRow.Children.Add(tag);
+            foreach (var tag in Tags)
+            {
+                Detach(tag);
+                tagRow.Children.Add(tag);
+            }
             content.Children.Add(tagRow);
         }
-        if (Body is not null) content.Children.Add(Body);
+        if (Body is not null)
+        {
+            Detach(Body);
+            content.Children.Add(Body);
+        }
         if (Footer is not null)
         {
+            Detach(Footer);
             content.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
             content.Children.Add(Footer);
         }
-        Root.Children.Add(MakePanel(content, null, null, 12));
+        var panel = MakePanel(content, null, null, SelfUITokens.RadiusCard);
+        ApplyShadow(panel);
+        Root.Children.Add(panel);
     }
 }
 
@@ -273,9 +305,14 @@ public sealed class SelfUIPageHeader : SelfUIBaseControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         if (BackRequested is not null)
         {
-            var back = new Button { Content = "←", Margin = new Thickness(0, 0, SelfUITokens.SpaceMd, 0), VerticalAlignment = VerticalAlignment.Top };
-            SelfUIControlStyles.StyleButton(back, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
-            back.MinWidth = 34;
+            var back = new Button
+            {
+                Content = SelfUIIcons.Create(SelfUIIconKind.ArrowLeft, 15, Theme.Colors.InkBrush),
+                Margin = new Thickness(0, 0, SelfUITokens.SpaceMd, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            SelfUIControlStyles.StyleButton(back, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small, iconOnly: true);
+            AutomationProperties.SetName(back, "返回");
             back.Click += (_, _) => BackRequested?.Invoke(this, EventArgs.Empty);
             row.Children.Add(back);
         }
@@ -306,8 +343,9 @@ public sealed class SelfUIToolbar : SelfUIBaseControl
     protected override void Build()
     {
         var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, Padding = new Thickness(SelfUITokens.SpaceSm, SelfUITokens.SpaceXs, SelfUITokens.SpaceSm, SelfUITokens.SpaceXs) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         if (PrimaryContent is not null) row.Children.Add(PrimaryContent);
         if (Actions is not null) { Grid.SetColumn(Actions, 1); row.Children.Add(Actions); }
         Root.Children.Add(MakePanel(row, Theme.Colors.SurfaceBrush, new Thickness(0), SelfUITokens.RadiusControl));
@@ -335,6 +373,8 @@ public sealed class SelfUIScrollArea : SelfUIBaseControl
 /// <summary>Native page transition boundary.</summary>
 public sealed class SelfUIPageTransition : SelfUIBaseControl
 {
+    private string? lastAnimatedKey;
+
     public SelfUIPageTransition() => Refresh();
     public FrameworkElement? Child { get; set; }
     public string TransitionKey { get; set; } = string.Empty;
@@ -342,8 +382,27 @@ public sealed class SelfUIPageTransition : SelfUIBaseControl
     protected override void Build()
     {
         var presenter = Child ?? new Grid();
-        presenter.Opacity = 1.0;
+        var shouldAnimate = lastAnimatedKey is not null && lastAnimatedKey != TransitionKey && IsLoaded;
+        lastAnimatedKey = TransitionKey;
+        if (!shouldAnimate)
+        {
+            presenter.Opacity = 1.0;
+            Root.Children.Add(presenter);
+            return;
+        }
+        presenter.Opacity = 0.0;
         Root.Children.Add(presenter);
+        var fade = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+        {
+            From = 0.0,
+            To = 1.0,
+            Duration = TimeSpan.FromMilliseconds(SelfUITokens.MotionFastMs),
+        };
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(fade, presenter);
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(fade, "Opacity");
+        var sb = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        sb.Children.Add(fade);
+        sb.Begin();
     }
 }
 
@@ -494,15 +553,38 @@ public sealed class SelfUIPageLoading : SelfUIBaseControl
 public sealed class SelfUILoadingRows : SelfUIBaseControl
 {
     public SelfUILoadingRows() => Refresh();
-    public int Rows { get; set; } = 4;
+    public int Rows { get; set; } = 3;
     protected override void Build()
     {
+        Root.Spacing = SelfUITokens.SpaceSm;
         for (var index = 0; index < Math.Max(1, Rows); index++)
         {
-            var row = new StackPanel { Spacing = 6 };
-            row.Children.Add(new Border { Width = 180, Height = 12, Background = Theme.Colors.SurfaceSoftBrush, CornerRadius = new CornerRadius(7) });
-            row.Children.Add(new Border { Height = 10, Background = Theme.Colors.SurfaceSoftBrush, CornerRadius = new CornerRadius(7), Opacity = 0.75 });
-            Root.Children.Add(row);
+            var row = new StackPanel { Spacing = 8 };
+            row.Children.Add(new Border
+            {
+                Width = 180,
+                Height = 12,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = Theme.Colors.SurfaceSoftBrush,
+                CornerRadius = new CornerRadius(6),
+            });
+            row.Children.Add(new Border
+            {
+                Height = 10,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Background = Theme.Colors.SurfaceSoftBrush,
+                CornerRadius = new CornerRadius(5),
+                Opacity = 0.75,
+            });
+            Root.Children.Add(new Border
+            {
+                Background = Theme.Colors.SurfaceBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+                Padding = new Thickness(14, 12, 14, 12),
+                Child = row,
+            });
         }
     }
 }
@@ -518,14 +600,40 @@ public sealed class SelfUIInlineAlert : SelfUIBaseControl
     protected override void Build()
     {
         var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var copy = new StackPanel { Spacing = 2 };
+        var iconKind = Tone switch
+        {
+            SelfUITone.Danger => SelfUIIconKind.CircleAlert,
+            SelfUITone.Warning => SelfUIIconKind.TriangleAlert,
+            SelfUITone.Success => SelfUIIconKind.CircleCheckBig,
+            _ => SelfUIIconKind.Info,
+        };
+        var icon = SelfUIIcons.Create(iconKind, 16, SelfUIControlSemantics.ToneBrush(Tone));
+        icon.VerticalAlignment = VerticalAlignment.Top;
+        icon.Margin = new Thickness(0, 2, 0, 0);
+        grid.Children.Add(icon);
+        var copy = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         if (!string.IsNullOrWhiteSpace(Title)) copy.Children.Add(MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightStrong, SelfUIControlSemantics.ToneBrush(Tone)));
         if (!string.IsNullOrWhiteSpace(Message)) copy.Children.Add(MakeText(Message, SelfUITokens.FontSmall));
+        Grid.SetColumn(copy, 1);
         grid.Children.Add(copy);
-        if (Action is not null) { Grid.SetColumn(Action, 1); grid.Children.Add(Action); }
-        Root.Children.Add(MakePanel(grid, SelfUIControlSemantics.ToneSurface(Tone), new Thickness(SelfUITokens.SpaceMd), SelfUITokens.RadiusControl));
+        if (Action is not null)
+        {
+            Action.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(Action, 2);
+            grid.Children.Add(Action);
+        }
+        var borderColor = Tone == SelfUITone.Neutral
+            ? Theme.Colors.LineBrush
+            : new SolidColorBrush(Windows.UI.Color.FromArgb(0x38,
+                Tone == SelfUITone.Danger ? Theme.Colors.Danger.R : Tone == SelfUITone.Warning ? Theme.Colors.Warning.R : Tone == SelfUITone.Success ? Theme.Colors.Success.R : Theme.Colors.AccentInk.R,
+                Tone == SelfUITone.Danger ? Theme.Colors.Danger.G : Tone == SelfUITone.Warning ? Theme.Colors.Warning.G : Tone == SelfUITone.Success ? Theme.Colors.Success.G : Theme.Colors.AccentInk.G,
+                Tone == SelfUITone.Danger ? Theme.Colors.Danger.B : Tone == SelfUITone.Warning ? Theme.Colors.Warning.B : Tone == SelfUITone.Success ? Theme.Colors.Success.B : Theme.Colors.AccentInk.B));
+        var border = MakePanel(grid, SelfUIControlSemantics.ToneSurface(Tone), new Thickness(SelfUITokens.SpaceMd), SelfUITokens.RadiusControl);
+        border.BorderBrush = borderColor;
+        Root.Children.Add(border);
     }
 }
 
@@ -536,35 +644,46 @@ public sealed class SelfUIResultState : SelfUIBaseControl
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public SelfUITone Tone { get; set; } = SelfUITone.Info;
+    public SelfUIIconKind? Icon { get; set; }
     public FrameworkElement? Action { get; set; }
     protected override void Build()
     {
         Root.HorizontalAlignment = HorizontalAlignment.Center;
-        var glyph = Tone switch
+        Root.Padding = new Thickness(0, 14, 0, 14);
+        var kind = Icon ?? Tone switch
         {
-            SelfUITone.Success => "\uE73E",
-            SelfUITone.Warning => "\uE7BA",
-            SelfUITone.Danger => "\uEA39",
-            _ => "\uE946",
+            SelfUITone.Success => SelfUIIconKind.CircleCheckBig,
+            SelfUITone.Warning => SelfUIIconKind.TriangleAlert,
+            SelfUITone.Danger => SelfUIIconKind.CircleAlert,
+            _ => SelfUIIconKind.Info,
         };
-        var icon = new Border
+        var iconTint = Tone == SelfUITone.Neutral ? Theme.Colors.MutedBrush : SelfUIControlSemantics.ToneBrush(Tone);
+        FrameworkElement iconEl;
+        if (Tone == SelfUITone.Success && Icon is null)
         {
-            Width = 48,
-            Height = 48,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            CornerRadius = new CornerRadius(12),
-            Background = SelfUIControlSemantics.ToneSurface(Tone),
-            Child = new FontIcon
+            var g = SelfUIIcons.Create(kind, 20, iconTint);
+            g.HorizontalAlignment = HorizontalAlignment.Center;
+            iconEl = g;
+        }
+        else
+        {
+            iconEl = new Border
             {
-                Glyph = glyph,
-                FontSize = 20,
-                Foreground = Tone == SelfUITone.Neutral ? Theme.Colors.MutedBrush : SelfUIControlSemantics.ToneBrush(Tone),
+                Width = 44,
+                Height = 44,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            },
-        };
-        Root.Children.Add(icon);
-        var title = MakeText(Title, SelfUITokens.FontHeading, SelfUITokens.WeightHeading);
+                CornerRadius = new CornerRadius(12),
+                Background = SelfUIControlSemantics.ToneSurface(Tone),
+                Child = new Border
+                {
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = SelfUIIcons.Create(kind, 20, iconTint),
+                },
+            };
+        }
+        Root.Children.Add(iconEl);
+        var title = MakeText(Title, SelfUITokens.FontLarge, SelfUITokens.WeightHeading);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         title.TextAlignment = TextAlignment.Center;
         Root.Children.Add(title);
@@ -592,7 +711,7 @@ public sealed class SelfUIEmptyState : SelfUIBaseControl
     public FrameworkElement? Action { get; set; }
     protected override void Build()
     {
-        var result = new SelfUIResultState { Title = Title, Description = Description, Tone = SelfUITone.Neutral, Action = Action };
+        var result = new SelfUIResultState { Title = Title, Description = Description, Tone = SelfUITone.Neutral, Icon = SelfUIIconKind.Inbox, Action = Action };
         Root.Children.Add(result);
     }
 }
@@ -622,16 +741,18 @@ public sealed class SelfUIKeyValue : SelfUIBaseControl
         for (var index = 0; index < Items.Count; index++)
         {
             var item = Items[index];
-            var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceMd, MinHeight = 36, Padding = new Thickness(0, SelfUITokens.SpaceXs, 0, SelfUITokens.SpaceXs) };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceMd, MinHeight = 32, Padding = new Thickness(0, 6, 0, 6) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112, GridUnitType.Pixel) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var label = MakeText(item.Label, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
             label.VerticalAlignment = VerticalAlignment.Center;
             grid.Children.Add(label);
-            var value = MakeText(item.Value, SelfUITokens.FontUi);
-            value.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(value, 1);
-            grid.Children.Add(value);
+            FrameworkElement valueEl = item.BadgeTone is { } tone
+                ? new SelfUIBadge { Text = item.Value, Tone = tone, Dot = item.BadgeDot, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left }
+                : MakeText(item.Value, SelfUITokens.FontUi);
+            valueEl.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(valueEl, 1);
+            grid.Children.Add(valueEl);
             Root.Children.Add(grid);
             if (index < Items.Count - 1)
             {
@@ -699,16 +820,36 @@ public sealed class SelfUITimeline : SelfUIBaseControl
             var rail = new Grid();
             rail.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             rail.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            var dot = new Border { Width = 10, Height = 10, Margin = new Thickness(0, 6, 0, 0), CornerRadius = new CornerRadius(5), Background = item.Tone == SelfUITone.Neutral ? Theme.Colors.MutedBrush : SelfUIControlSemantics.ToneBrush(item.Tone) };
-            rail.Children.Add(dot);
+            var ringBrush = item.Tone == SelfUITone.Neutral ? Theme.Colors.LineStrongBrush : SelfUIControlSemantics.ToneBrush(item.Tone);
+            var dotBrush = item.Tone == SelfUITone.Neutral ? Theme.Colors.MutedBrush : SelfUIControlSemantics.ToneBrush(item.Tone);
+            var marker = new Border
+            {
+                Width = 16,
+                Height = 16,
+                Margin = new Thickness(0, 2, 0, 0),
+                CornerRadius = new CornerRadius(8),
+                Background = Theme.Colors.SurfaceBrush,
+                BorderBrush = ringBrush,
+                BorderThickness = new Thickness(1.5),
+                Child = new Border
+                {
+                    Width = 6,
+                    Height = 6,
+                    CornerRadius = new CornerRadius(3),
+                    Background = dotBrush,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            rail.Children.Add(marker);
             if (index < Items.Count - 1)
             {
-                var line = new Border { Width = 2, MinHeight = 20, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Background = Theme.Colors.LineBrush };
+                var line = new Border { Width = 1, MinHeight = 20, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), Background = Theme.Colors.LineBrush };
                 Grid.SetRow(line, 1);
                 rail.Children.Add(line);
             }
             row.Children.Add(rail);
-            var copy = new StackPanel { Spacing = 2, Margin = new Thickness(0, 0, 0, index < Items.Count - 1 ? 10 : 0) };
+            var copy = new StackPanel { Spacing = 3, Margin = new Thickness(0, 0, 0, index < Items.Count - 1 ? 14 : 0) };
             var head = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -721,6 +862,19 @@ public sealed class SelfUITimeline : SelfUIBaseControl
             }
             copy.Children.Add(head);
             if (!string.IsNullOrWhiteSpace(item.Description)) copy.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            if (!string.IsNullOrWhiteSpace(item.ActionLabel))
+            {
+                var actionBtn = new SelfUIButton
+                {
+                    Text = item.ActionLabel,
+                    Variant = SelfUIButtonVariant.Ghost,
+                    Size = SelfUIControlSize.Small,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(-8, 2, 0, 0),
+                };
+                actionBtn.Clicked += (_, _) => item.Action?.Invoke();
+                copy.Children.Add(actionBtn);
+            }
             Grid.SetColumn(copy, 1);
             row.Children.Add(copy);
             Root.Children.Add(row);
@@ -728,52 +882,104 @@ public sealed class SelfUITimeline : SelfUIBaseControl
     }
 }
 
-/// <summary>Native resource list.</summary>
+/// <summary>Native responsive card grid for resources.</summary>
 public sealed class SelfUIResourceList : SelfUIBaseControl
 {
     public SelfUIResourceList() => Refresh();
     public IList<SelfUIResourceItem> Items { get; } = new List<SelfUIResourceItem>();
+    public int Columns { get; set; }
     public event EventHandler<SelfUIResourceItem>? ItemInvoked;
     protected override void Build()
     {
-        var stack = new StackPanel { Spacing = 0 };
+        if (Items.Count == 0)
+        {
+            Root.Children.Add(new SelfUIEmptyState { Title = "暂无资源" });
+            return;
+        }
+        var colCount = Columns > 0 ? Columns : Items.Count == 1 ? 1 : Items.Count >= 3 ? 3 : 2;
+        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceMd, RowSpacing = SelfUITokens.SpaceMd };
+        for (var c = 0; c < colCount; c++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+        var rowCount = (int)Math.Ceiling(Items.Count / (double)colCount);
+        for (var r = 0; r < rowCount; r++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
         for (var index = 0; index < Items.Count; index++)
         {
             var item = Items[index];
-            var button = new Button
+            var inner = new StackPanel { Spacing = SelfUITokens.SpaceSm, HorizontalAlignment = HorizontalAlignment.Stretch };
+            if (!string.IsNullOrWhiteSpace(item.CoverKind))
             {
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(SelfUITokens.SpaceMd),
-                MinHeight = SelfUITokens.SizeTouchTarget,
-                Background = Theme.Colors.SurfaceBrush,
-                BorderThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(0),
-            };
-            button.Resources["ButtonBackgroundPointerOver"] = Theme.Colors.SurfaceSoftBrush;
-            button.Resources["ButtonBackgroundPressed"] = Theme.Colors.SurfaceSoftBrush;
-            var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceMd };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.Children.Add(new SelfUIAvatar { PersonName = item.Title, Image = item.Image, Size = SelfUIControlSize.Small });
-            var copy = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            copy.Children.Add(MakeText(item.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
-            if (!string.IsNullOrWhiteSpace(item.Description)) copy.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-            Grid.SetColumn(copy, 1);
-            grid.Children.Add(copy);
+                inner.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+                    Background = Theme.Colors.SurfaceSoftBrush,
+                    Height = 84,
+                    Child = SelfUIIcons.CreateSampleCover(item.CoverKind, 220, 84),
+                });
+            }
+            var topRow = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var leftHeader = new StackPanel { Spacing = 2 };
+            var titleAndStatus = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            if (!item.HideAvatar)
+            {
+                titleAndStatus.Children.Add(new SelfUIAvatar { PersonName = item.Title, Image = item.Image, Size = SelfUIControlSize.Small });
+            }
+            var titleBlock = MakeText(item.Title, SelfUITokens.FontLarge, SelfUITokens.WeightStrong);
+            titleBlock.VerticalAlignment = VerticalAlignment.Center;
+            titleAndStatus.Children.Add(titleBlock);
             if (!string.IsNullOrWhiteSpace(item.Meta))
             {
-                var badge = new SelfUIBadge { Text = item.Meta, VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(badge, 2);
-                grid.Children.Add(badge);
+                titleAndStatus.Children.Add(new SelfUIBadge { Text = item.Meta, Tone = item.BadgeTone, Dot = item.StatusDot, VerticalAlignment = VerticalAlignment.Center });
             }
-            button.Content = grid;
-            button.Click += (_, _) => ItemInvoked?.Invoke(this, item);
-            stack.Children.Add(button);
-            if (index < Items.Count - 1) stack.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
+            leftHeader.Children.Add(titleAndStatus);
+            if (!string.IsNullOrWhiteSpace(item.Description))
+            {
+                leftHeader.Children.Add(MakeText(item.Description, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            }
+            topRow.Children.Add(leftHeader);
+            if (!string.IsNullOrWhiteSpace(item.ActionLabel))
+            {
+                var actionBtn = new SelfUIButton { Text = item.ActionLabel, Size = SelfUIControlSize.Small, VerticalAlignment = VerticalAlignment.Top };
+                actionBtn.Clicked += (_, _) => ItemInvoked?.Invoke(this, item);
+                Grid.SetColumn(actionBtn, 1);
+                topRow.Children.Add(actionBtn);
+            }
+            inner.Children.Add(topRow);
+            if (!string.IsNullOrWhiteSpace(item.TagText))
+            {
+                inner.Children.Add(new SelfUITag { Text = item.TagText, Tone = item.TagTone, Variant = SelfUITagVariant.Soft });
+            }
+            var card = new Button
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Top,
+                Padding = new Thickness(SelfUITokens.SpaceMd),
+                Background = Theme.Colors.SurfaceBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(SelfUITokens.BorderWidth),
+                CornerRadius = new CornerRadius(SelfUITokens.RadiusCard),
+                Content = inner,
+            };
+            SelfUITheme.SetResourceBrush(card.Resources, "ButtonBackground", Theme.Colors.Surface);
+            SelfUITheme.SetResourceBrush(card.Resources, "ButtonBackgroundPointerOver", Theme.Colors.SurfaceSoft);
+            SelfUITheme.SetResourceBrush(card.Resources, "ButtonBackgroundPressed", Theme.Colors.SurfaceSoft);
+            SelfUITheme.SetResourceBrush(card.Resources, "ButtonBorderBrush", Theme.Colors.Line);
+            SelfUITheme.SetResourceBrush(card.Resources, "ButtonBorderBrushPointerOver", Theme.Colors.LineStrong);
+            ApplyShadow(card);
+            card.Click += (_, _) => ItemInvoked?.Invoke(this, item);
+            Grid.SetRow(card, index / colCount);
+            Grid.SetColumn(card, index % colCount);
+            grid.Children.Add(card);
         }
-        Root.Children.Add(MakePanel(stack, Theme.Colors.SurfaceBrush, new Thickness(0), SelfUITokens.RadiusPanel));
+        Root.Children.Add(grid);
     }
 }
 
@@ -788,6 +994,13 @@ public sealed class SelfUICapabilityStatusList : SelfUIBaseControl
         for (var index = 0; index < Items.Count; index++)
         {
             var item = Items[index];
+            var (statusText, statusTone) = item.Status.Trim().ToUpperInvariant() switch
+            {
+                "OK" => ("正常", SelfUITone.Success),
+                "DEGRADED" => ("降级", SelfUITone.Warning),
+                "UNAVAILABLE" => ("不可用", SelfUITone.Danger),
+                _ => (item.Status, item.Tone),
+            };
             var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceSm, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -795,7 +1008,7 @@ public sealed class SelfUICapabilityStatusList : SelfUIBaseControl
             copy.Children.Add(MakeText(item.Label, SelfUITokens.FontUi, SelfUITokens.WeightLabel));
             if (!string.IsNullOrWhiteSpace(item.Detail)) copy.Children.Add(MakeText(item.Detail, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
             grid.Children.Add(copy);
-            var badge = new SelfUIBadge { Text = item.Status, Tone = item.Tone, VerticalAlignment = VerticalAlignment.Center };
+            var badge = new SelfUIBadge { Text = statusText, Tone = statusTone, Dot = true, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(badge, 1);
             grid.Children.Add(badge);
             stack.Children.Add(grid);
@@ -811,9 +1024,19 @@ public sealed class SelfUIIcon : SelfUIBaseControl
     public SelfUIIcon() => Refresh();
     public FrameworkElement? Child { get; set; }
     public string Label { get; set; } = string.Empty;
+    public SelfUIIconKind? Kind { get; set; }
+    public string? IconName { get; set; }
+    public double Size { get; set; } = 20;
+    public Brush? IconBrush { get; set; }
+    public double StrokeWidth { get; set; } = 1.75;
     protected override void Build()
     {
-        var border = new Border { Width = 20, Height = 20, Child = Child ?? new Grid() };
+        var content = Child;
+        if (content is null && Kind is { } kind)
+            content = SelfUIIcons.Create(kind, Size, IconBrush ?? Theme.Colors.InkBrush, StrokeWidth);
+        else if (content is null && !string.IsNullOrWhiteSpace(IconName) && SelfUIIcons.TryParse(IconName, out var parsed))
+            content = SelfUIIcons.Create(parsed, Size, IconBrush ?? Theme.Colors.InkBrush, StrokeWidth);
+        var border = new Border { Width = Size, Height = Size, Child = content ?? new Grid() };
         AutomationProperties.SetName(border, Label);
         Root.Children.Add(border);
     }

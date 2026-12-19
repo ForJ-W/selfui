@@ -9,26 +9,28 @@ internal sealed partial class PreviewScene
 {
     private void ClipboardFixture(StackPanel panel)
     {
-        var status = Text("尚未复制。内容只会复制到当前演示，不会写入系统剪贴板。");
-        void Copy(string value) => status.Text = $"已复制到当前演示：\n{value}";
         if (fixture == "copy-value")
         {
-            var first = new SelfUICopyValue { Label = "复制链接", Value = "https://example.com/docs", OnCopy = Copy };
-            var second = new SelfUICopyValue { Label = "复制", Value = "ONE_TIME_TOKEN_DEMO_7J5H3K2M", Secret = true, OnCopy = Copy };
-            panel.Children.Add(first);
-            panel.Children.Add(second);
-            panel.Children.Add(status);
+            var first = new SelfUICopyValue { Label = "复制链接", Value = "https://example.com/docs" };
+            var second = new SelfUICopyValue { Label = "复制", Value = "ONE_TIME_TOKEN_DEMO_7J5H3K2M", Secret = true };
+            panel.Children.Add(new StackPanel
+            {
+                Spacing = 12,
+                MaxWidth = 700,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Children = { first, second },
+            });
             NativeClick(() => Descendant<ButtonBase>(first));
             return;
         }
         var code = new SelfUICodeBlock
         {
+            Filename = "src/Example.tsx",
             LanguageLabel = "TSX",
+            CustomActionLabel = "在编辑器中打开",
             Code = "export function Example() {\n  return <Button variant=\"primary\">保存</Button>;\n}",
-            OnCopy = Copy,
         };
         panel.Children.Add(code);
-        panel.Children.Add(status);
         NativeClick(() => Descendant<ButtonBase>(code));
     }
 
@@ -58,15 +60,9 @@ internal sealed partial class PreviewScene
                 "settings" => "设置",
                 _ => "概览",
             };
-            var headerTitle = activeRoute switch
-            {
-                "members" => "成员管理",
-                "settings" => "工作区设置",
-                _ => "工作区概览",
-            };
             var header = new SelfUIPageHeader
             {
-                Title = headerTitle,
+                Title = "工作区概览",
                 Subtitle = "AppShell 只接收导航、账户和退出回调。",
             };
             var navDisplay = string.IsNullOrEmpty(navFeedback) ? currentLabel : $"{currentLabel} · {navFeedback}";
@@ -74,35 +70,45 @@ internal sealed partial class PreviewScene
             {
                 Items =
                 {
-                    new("当前用户", "Example User (维护者)"),
-                    new("当前导航", navDisplay),
+                    new("当前用户", "Example User"),
+                    new("导航状态", navDisplay),
                 },
             };
-            var card = new SelfUICard
+            var cardBody = new StackPanel
             {
-                Title = "应用内容",
-                Description = "主体 children 仍由宿主页面提供。",
-                Status = new SelfUIBadge { Text = "运行正常", Tone = SelfUITone.Success },
-                Body = kv,
+                Spacing = 8,
+                Children =
+                {
+                    new SelfUIBadge { Text = "运行正常", Tone = SelfUITone.Success, Dot = true, HorizontalAlignment = HorizontalAlignment.Left },
+                    new TextBlock { Text = "应用内容", FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = SelfUITheme.Current.Colors.InkBrush },
+                    Text("主体 children 仍由宿主页面提供。", 13),
+                },
             };
-            var body = new StackPanel { Spacing = 16, Children = { header, card } };
+            var card = new SelfUICard { Body = cardBody };
+            var columns = new Grid { ColumnSpacing = 20 };
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+            columns.Children.Add(card);
+            Grid.SetColumn(kv, 1);
+            columns.Children.Add(kv);
+            var body = new StackPanel { Spacing = 16, Children = { header, columns } };
             var shell = new SelfUIAppShell
             {
                 Title = "Example",
-                Subtitle = "工作区概览",
-                Account = new("Example User", "本地演示", "维护者", OnSelect: () => { navFeedback = "Example User · 维护者"; RenderShell(); }),
-                Actions = Button("退出登录", () => { navFeedback = "已触发退出回调（本地演示）"; RenderShell(); }, SelfUIButtonVariant.Ghost, size: SelfUIControlSize.Small),
+                Account = new("Example User", OnSelect: () => { navFeedback = "Example User"; RenderShell(); }, OnSignOut: () => { navFeedback = "示例退出完成"; RenderShell(); }),
                 Body = body,
             };
             foreach (var spec in navSpecs)
             {
-                shell.Navigation.Add(new(spec.Id, spec.Label, Selected: activeRoute == spec.Id, OnSelect: spec.Select));
+                var icon = spec.Id switch
+                {
+                    "members" => SelfUIIconKind.Users,
+                    "settings" => SelfUIIconKind.Settings,
+                    _ => SelfUIIconKind.LayoutDashboard,
+                };
+                shell.Navigation.Add(new(spec.Id, spec.Label, Selected: activeRoute == spec.Id, OnSelect: spec.Select, Icon: icon));
             }
             Root.Child = shell;
-            if (shell.Actions is not null)
-            {
-                shell.Actions.VerticalAlignment = VerticalAlignment.Center;
-            }
         }
 
         navSpecs =

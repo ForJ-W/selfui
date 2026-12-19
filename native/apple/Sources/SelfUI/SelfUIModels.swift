@@ -6,10 +6,14 @@ public struct SelfUIKeyValueItem: Identifiable {
     public let id: String
     public var label: String
     public var value: String
-    public init(_ label: String, _ value: String) {
+    public var badgeTone: SelfUITone?
+    public var badgeDot: Bool
+    public init(_ label: String, _ value: String, badgeTone: SelfUITone? = nil, badgeDot: Bool = false) {
         self.id = "\(label)\u{1f}\(value)"
         self.label = label
         self.value = value
+        self.badgeTone = badgeTone
+        self.badgeDot = badgeDot
     }
 }
 
@@ -45,17 +49,23 @@ public struct SelfUITimelineItem: Identifiable {
     public var description: String?
     public var meta: String?
     public var tone: SelfUITone
+    public var actionLabel: String?
+    public var onAction: (() -> Void)?
     public init(
         _ title: String,
         description: String? = nil,
         meta: String? = nil,
-        tone: SelfUITone = .neutral
+        tone: SelfUITone = .neutral,
+        actionLabel: String? = nil,
+        onAction: (() -> Void)? = nil
     ) {
         self.id = title
         self.title = title
         self.description = description
         self.meta = meta
         self.tone = tone
+        self.actionLabel = actionLabel
+        self.onAction = onAction
     }
 }
 
@@ -65,18 +75,39 @@ public struct SelfUIResourceItem: Identifiable {
     public var description: String?
     public var meta: String?
     public var systemImage: String
+    public var coverKind: String?
+    public var badgeTone: SelfUITone
+    public var tagText: String?
+    public var tagTone: SelfUITone
+    public var statusDot: Bool
+    public var actionLabel: String?
+    public var hideAvatar: Bool
     public init(
         id: String,
         title: String,
         description: String? = nil,
         meta: String? = nil,
-        systemImage: String = "doc"
+        systemImage: String = "doc",
+        coverKind: String? = nil,
+        badgeTone: SelfUITone = .neutral,
+        tagText: String? = nil,
+        tagTone: SelfUITone = .neutral,
+        statusDot: Bool = false,
+        actionLabel: String? = nil,
+        hideAvatar: Bool = false
     ) {
         self.id = id
         self.title = title
         self.description = description
         self.meta = meta
         self.systemImage = systemImage
+        self.coverKind = coverKind
+        self.badgeTone = badgeTone
+        self.tagText = tagText
+        self.tagTone = tagTone
+        self.statusDot = statusDot
+        self.actionLabel = actionLabel
+        self.hideAvatar = hideAvatar
     }
 }
 
@@ -239,9 +270,11 @@ public struct SelfUITableColumn: Identifiable {
 public struct SelfUITableRow: Identifiable {
     public let id: String
     public var values: [String: String]
-    public init(_ id: String, values: [String: String]) {
+    public var badges: [String: SelfUITone]?
+    public init(_ id: String, values: [String: String], badges: [String: SelfUITone]? = nil) {
         self.id = id
         self.values = values
+        self.badges = badges
     }
 }
 
@@ -333,18 +366,21 @@ public struct SelfUIShellAccount {
     public var role: String?
     public var authMethod: String?
     public var action: (() -> Void)?
+    public var onSignOut: (() -> Void)?
     public init(
         name: String,
         description: String? = nil,
         role: String? = nil,
         authMethod: String? = nil,
-        action: (() -> Void)? = nil
+        action: (() -> Void)? = nil,
+        onSignOut: (() -> Void)? = nil
     ) {
         self.name = name
         self.description = description
         self.role = role
         self.authMethod = authMethod
         self.action = action
+        self.onSignOut = onSignOut
     }
 }
 

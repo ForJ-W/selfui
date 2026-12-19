@@ -20,11 +20,13 @@ namespace SelfUI.WinUI;
 /// <summary>Selectable native CommonMark/GFM content. Links are handed to the host only on activation.</summary>
 public sealed class SelfUIChatMarkdown : SelfUIBaseControl
 {
+    protected override bool UsesAgentTheme => true;
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UsePipeTables().UseTaskLists().UseEmphasisExtras(EmphasisExtraOptions.Strikethrough).UseAutoLinks().Build();
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(SelfUIChatMarkdown),
         new PropertyMetadata(string.Empty, (o, _) => ((SelfUIChatMarkdown)o).Refresh()));
     public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
+    public bool LightCodeSnippet { get; set; }
     public Action<string>? OnLink { get; set; }
     public Action<string>? OnCopy { get; set; }
     protected override void Build() => AddBlocks(Root, Markdown.Parse(Text ?? "", Pipeline));
@@ -44,12 +46,13 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
             switch (block)
             {
                 case Markdig.Syntax.CodeBlock code:
-                    parent.Children.Add(new SelfUICodeBlock { Code = code.Lines.ToString(), LanguageLabel = (code as FencedCodeBlock)?.Info?.Split(' ')[0], OnCopy = OnCopy }); break;
+                    parent.Children.Add(new SelfUICodeBlock { Code = code.Lines.ToString(), LanguageLabel = (code as FencedCodeBlock)?.Info?.Split(' ')[0], LightSnippet = LightCodeSnippet, OnCopy = OnCopy }); break;
                 case ParagraphBlock or HeadingBlock:
                     var leaf = (LeafBlock)block;
                     var heading = block as HeadingBlock;
-                    var text = MakeText("", heading == null ? SelfUITokens.FontBody : 28 - 2 * heading.Level,
-                        heading == null ? SelfUITokens.WeightUi : SelfUITokens.WeightHeading);
+                    var headingSize = heading?.Level switch { 1 => 18, 2 => 16, 3 => 15, _ => 14 };
+                    var text = MakeText("", heading == null ? SelfUITokens.FontBody : headingSize,
+                        heading == null ? SelfUITokens.WeightUi : SelfUITokens.WeightStrong);
                     if (heading != null) AutomationProperties.SetHeadingLevel(text, (AutomationHeadingLevel)heading.Level);
                     text.IsTextSelectionEnabled = true;
                     if (leaf.Inline != null) AddInlines(text.Inlines, leaf.Inline);
@@ -86,7 +89,7 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                             {
                                 Background = row.IsHeader ? Theme.Colors.SurfaceSoftBrush : Theme.Colors.SurfaceBrush,
                                 BorderBrush = Theme.Colors.LineBrush,
-                                BorderThickness = new Thickness(0, 0, 0, r < rowCount - 1 ? 1 : 0),
+                                BorderThickness = new Thickness(0, 0, c < table.OfType<TableRow>().First().OfType<TableCell>().Count() - 1 ? 1 : 0, r < rowCount - 1 ? 1 : 0),
                                 Child = body,
                             };
                             Grid.SetRow(cellBorder, r); Grid.SetColumn(cellBorder, c++); grid.Children.Add(cellBorder);
@@ -117,7 +120,15 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                 case LiteralInline t: dest.Add(new Run { Text = t.Content.ToString() }); break;
                 case HtmlEntityInline t: dest.Add(new Run { Text = t.Transcoded.ToString() }); break;
                 case LineBreakInline b: dest.Add(b.IsHard ? (Inline)new LineBreak() : new Run { Text = " " }); break;
-                case CodeInline c: dest.Add(new Run { Text = c.Content, FontFamily = new FontFamily("Consolas") }); break;
+                case CodeInline c:
+                    dest.Add(new Run
+                    {
+                        Text = $" {c.Content} ",
+                        FontFamily = MonoFontFamily,
+                        FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+                        Foreground = Theme.Colors.AccentInkBrush,
+                    });
+                    break;
                 case TaskList task: dest.Add(new Run { Text = task.Checked ? "✓ " : "☐ ", Foreground = task.Checked ? Theme.Colors.AccentBrush : Theme.Colors.MutedBrush }); break;
                 case EmphasisInline e:
                     Span span = e.DelimiterChar == '~' ? new Span { TextDecorations = TextDecorations.Strikethrough } : e.DelimiterCount >= 2 ? new Bold() : new Italic();

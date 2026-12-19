@@ -11,6 +11,7 @@ public struct SelfUIAppShell<Content: View>: View {
     public var content: Content
 
     @Environment(\.selfUITheme) private var theme
+    @State private var isMobileMenuOpen = false
 
     public init(
         title: String,
@@ -45,96 +46,170 @@ public struct SelfUIAppShell<Content: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
-                VStack(alignment: .leading, spacing: 2) {
+        GeometryReader { proxy in
+            let isCompact = proxy.size.width < 720
+            ZStack(alignment: .leading) {
+                HStack(spacing: 0) {
+                    if !isCompact {
+                        sidebarPanel
+                            .frame(width: 240)
+                            .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
+                    }
+
+                    VStack(spacing: 0) {
+                        if isCompact || toolbar != nil {
+                            HStack(spacing: SelfUITokens.Spacing.sm) {
+                                if isCompact {
+                                    Button {
+                                        isMobileMenuOpen.toggle()
+                                    } label: {
+                                        SelfUIIcon(kind: .menu, label: "菜单", color: theme.colors.ink, size: 17)
+                                            .frame(width: 32, height: 32)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .selfUIPreviewControl("shell-nav-toggle")
+                                    Text(title)
+                                        .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
+                                        .foregroundStyle(theme.colors.ink)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                                if let toolbar { toolbar }
+                            }
+                            .frame(minHeight: SelfUITokens.Size.touchTarget)
+                            .padding(.horizontal, SelfUITokens.Spacing.lg)
+                            .background(theme.colors.surface)
+                            .overlay(alignment: .bottom) { Rectangle().fill(theme.colors.line).frame(height: 1) }
+                        }
+                        content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
+                }
+
+                if isCompact && isMobileMenuOpen {
+                    theme.colors.ink.opacity(0.28)
+                        .ignoresSafeArea()
+                        .onTapGesture { isMobileMenuOpen = false }
+                    sidebarPanel
+                        .frame(width: min(260, proxy.size.width * 0.8))
+                        .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
+                        .selfUIShadow(.panel, theme: theme)
+                }
+            }
+            .background(theme.colors.canvas)
+        }
+    }
+
+    private var sidebarPanel: some View {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    SelfUIBrandMark(size: 22)
                     Text(title)
                         .font(.system(size: SelfUITokens.Typography.large, weight: .bold))
                         .foregroundStyle(theme.colors.ink)
-                    if let subtitle {
-                        Text(subtitle).font(.caption).foregroundStyle(theme.colors.muted)
-                    }
                 }
-                .padding(SelfUITokens.Spacing.md)
-                VStack(spacing: 2) {
-                    ForEach(navigation) { item in
-                        Button {
-                            item.action?()
-                        } label: {
-                            HStack(spacing: SelfUITokens.Spacing.sm) {
-                                Image(systemName: item.systemImage).frame(width: 20)
-                                Text(item.label)
-                                Spacer(minLength: SelfUITokens.Spacing.sm)
-                                if let badge = item.badge { SelfUIBadge(badge) }
-                            }
-                            .foregroundStyle(theme.colors.ink)
-                            .padding(.horizontal, SelfUITokens.Spacing.sm)
-                            .frame(minHeight: SelfUITokens.Size.touchTarget)
-                            .background(item.isSelected ? theme.colors.surface : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
-                            .overlay {
-                                if item.isSelected {
-                                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
-                                }
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
+            }
+            .padding(SelfUITokens.Spacing.md)
+            VStack(spacing: 2) {
+                ForEach(navigation) { item in
+                    Button {
+                        isMobileMenuOpen = false
+                        item.action?()
+                    } label: {
+                        HStack(spacing: SelfUITokens.Spacing.sm) {
+                            Image(systemName: item.systemImage)
+                                .font(.system(size: SelfUITokens.Size.icon, weight: .medium))
+                                .foregroundStyle(item.isSelected ? theme.colors.accentInk : theme.colors.muted)
+                                .frame(width: 20)
+                            Text(item.label)
+                                .font(.system(size: SelfUITokens.Typography.ui, weight: item.isSelected ? .medium : .regular))
+                            Spacer(minLength: SelfUITokens.Spacing.sm)
+                            if let badge = item.badge { SelfUIBadge(badge) }
+                        }
+                        .foregroundStyle(item.isDisabled ? theme.colors.muted : theme.colors.ink)
+                        .padding(.horizontal, SelfUITokens.Spacing.sm)
+                        .frame(minHeight: SelfUITokens.Size.touchTarget)
+                        .background(item.isSelected ? theme.colors.surface : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                        .overlay {
+                            if item.isSelected {
+                                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                             }
                         }
-                        .buttonStyle(.plain)
-                        .disabled(item.isDisabled)
-                        .selfUIPreviewControl("shell-nav:\(item.id)")
                     }
+                    .buttonStyle(.plain)
+                    .disabled(item.isDisabled)
+                    .selfUIPreviewControl("shell-nav:\(item.id)")
                 }
-                Spacer(minLength: 0)
-                if let account { SelfUIAppShellAccountPanel(account: account) }
             }
-            .frame(minWidth: 220, idealWidth: 260, maxWidth: 300, alignment: .leading)
-            .padding(SelfUITokens.Spacing.sm)
-            .background(theme.colors.surfaceSoft)
-            .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
-
-            VStack(spacing: 0) {
-                HStack(spacing: SelfUITokens.Spacing.sm) {
-                    Spacer(minLength: 0)
-                    if let toolbar { toolbar }
-                }
-                .frame(minHeight: SelfUITokens.Size.touchTarget)
-                .padding(.horizontal, SelfUITokens.Spacing.lg)
-                .overlay(alignment: .bottom) { Rectangle().fill(theme.colors.line).frame(height: 1) }
-                content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
+            Spacer(minLength: 0)
+            if let account { SelfUIAppShellAccountPanel(account: account, onSettings: {}) }
         }
-        .background(theme.colors.canvas)
+        .padding(SelfUITokens.Spacing.sm)
+        .frame(maxHeight: .infinity)
+        .background(theme.colors.surfaceSoft)
     }
 }
 
 /// Native account footer for an application shell.
 public struct SelfUIAppShellAccountPanel: View {
     public var account: SelfUIShellAccount
+    public var onSettings: (() -> Void)?
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(account: SelfUIShellAccount) {
+    public init(account: SelfUIShellAccount, onSettings: (() -> Void)? = nil) {
         self.account = account
+        self.onSettings = onSettings
     }
 
     public var body: some View {
-        Button {
-            account.action?()
-        } label: {
-            HStack(spacing: SelfUITokens.Spacing.sm) {
-                SelfUIAvatar(name: account.name, size: .small)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(account.name).font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
-                    if let detail = account.role ?? account.description ?? account.authMethod {
-                        Text(detail).font(.caption).foregroundStyle(theme.colors.muted).lineLimit(1)
+        HStack(spacing: SelfUITokens.Spacing.xs) {
+            Button {
+                account.action?()
+            } label: {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    SelfUIAvatar(name: account.name, size: .small)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(account.name)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                        if let detail = account.role ?? account.description ?? account.authMethod {
+                            Text(detail)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(theme.colors.muted)
+                                .lineLimit(1)
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .padding(SelfUITokens.Spacing.sm)
+                .contentShape(Rectangle())
             }
-            .padding(SelfUITokens.Spacing.sm)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .selfUIPreviewControl("shell-account")
+
+            if let onSettings {
+                Button(action: onSettings) {
+                    SelfUIIcon(kind: .settings, label: "设置", color: theme.colors.muted, size: 15)
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let onSignOut = account.onSignOut {
+                Button(action: onSignOut) {
+                    SelfUIIcon(kind: .logOut, label: "退出登录", color: theme.colors.muted, size: 15)
+                        .frame(width: 32, height: 32)
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .buttonStyle(.plain)
-        .selfUIPreviewControl("shell-account")
     }
 }
 
@@ -294,13 +369,25 @@ public struct SelfUIFormDialog: View {
         } else {
             Color.clear.sheet(isPresented: $isPresented) {
                 NavigationStack {
-                    Form { formFields }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                            formFields
+                        }
+                        .padding(SelfUITokens.Spacing.lg)
+                    }
+                    .background(theme.colors.surface)
                     .interactiveDismissDisabled(isSubmitting)
                     .navigationTitle(title)
                     .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("取消", action: cancel).disabled(isSubmitting) }
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消", action: cancel)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                                .disabled(isSubmitting)
+                        }
                         ToolbarItem(placement: .confirmationAction) {
-                            Button(isSubmitting ? "提交中" : "提交", action: submit).disabled(isSubmitting)
+                            Button(isSubmitting ? "提交中" : "提交", action: submit)
+                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, compact: true, theme: theme))
+                                .disabled(isSubmitting)
                         }
                     }
                 }
@@ -358,6 +445,7 @@ public struct SelfUIInlineNote: View {
     public var title: String?
     public var message: String
     public var tone: SelfUITone
+    @Environment(\.selfUITheme) private var theme
 
     public init(title: String? = nil, message: String, tone: SelfUITone = .info) {
         self.title = title
@@ -366,7 +454,17 @@ public struct SelfUIInlineNote: View {
     }
 
     public var body: some View {
-        SelfUIInlineAlert(title: title, message: message, tone: tone)
+        Text(message)
+            .font(.system(size: SelfUITokens.Typography.small))
+            .foregroundStyle(theme.colors.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, SelfUITokens.Spacing.md)
+            .padding(.vertical, SelfUITokens.Spacing.sm)
+            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            }
     }
 }
 
@@ -421,7 +519,9 @@ public struct SelfUIMetadataSummary: View {
     }
 
     public var body: some View {
-        SelfUICard(title: title) {
+        if let title {
+            SelfUICard(title: title) { SelfUIKeyValue(items: items) }
+        } else {
             SelfUIKeyValue(items: items)
         }
     }
@@ -506,6 +606,8 @@ public struct SelfUIResourceBrowserLayout: View {
     public var content: AnyView
     public var inspector: AnyView?
 
+    @Environment(\.selfUITheme) private var theme
+
     public init<Sidebar: View, Content: View>(
         @ViewBuilder sidebar: () -> Sidebar,
         @ViewBuilder content: () -> Content
@@ -526,15 +628,33 @@ public struct SelfUIResourceBrowserLayout: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            ScrollView { sidebar.padding(SelfUITokens.Spacing.md) }
-                .frame(minWidth: 220, idealWidth: 260, maxWidth: 340)
-                .background(Color.secondary.opacity(0.05))
-            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if let inspector {
-                ScrollView { inspector.padding(SelfUITokens.Spacing.md) }
-                    .frame(minWidth: 260, idealWidth: 320, maxWidth: 420)
-                    .background(Color.secondary.opacity(0.05))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                ScrollView { sidebar.padding(SelfUITokens.Spacing.md) }
+                    .frame(minWidth: 220, idealWidth: 260, maxWidth: 320)
+                    .background(theme.colors.surfaceSoft)
+                    .overlay(alignment: .trailing) { Rectangle().fill(theme.colors.line).frame(width: 1) }
+                content.frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if let inspector {
+                    ScrollView { inspector.padding(SelfUITokens.Spacing.md) }
+                        .frame(minWidth: 240, idealWidth: 280, maxWidth: 360)
+                        .background(theme.colors.surfaceSoft)
+                        .overlay(alignment: .leading) { Rectangle().fill(theme.colors.line).frame(width: 1) }
+                }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                    sidebar
+                        .padding(SelfUITokens.Spacing.md)
+                        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+                    content.frame(maxWidth: .infinity, alignment: .topLeading)
+                    if let inspector {
+                        inspector
+                            .padding(SelfUITokens.Spacing.md)
+                            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+                    }
+                }
+                .padding(SelfUITokens.Spacing.md)
             }
         }
     }
@@ -543,22 +663,34 @@ public struct SelfUIResourceBrowserLayout: View {
 /// Native resource type icon.
 public struct SelfUIResourceIcon: View {
     public var systemImage: String
+    public var iconKind: SelfUIIconKind?
     public var size: CGFloat
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(systemImage: String = "doc", size: CGFloat = 32) {
+    public init(systemImage: String = "doc", iconKind: SelfUIIconKind? = nil, size: CGFloat = 28) {
         self.systemImage = systemImage
+        self.iconKind = iconKind
         self.size = size
     }
 
     public var body: some View {
-        Image(systemName: systemImage)
-            .font(.system(size: size * 0.5, weight: .medium))
-            .foregroundStyle(theme.colors.accentInk)
-            .frame(width: size, height: size)
-            .background(theme.colors.accentSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
-            .accessibilityHidden(true)
+        Group {
+            if let iconKind {
+                SelfUIIcon(kind: iconKind, label: "", color: theme.colors.warning, size: size * 0.52)
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: size * 0.52, weight: .medium))
+                    .foregroundStyle(theme.colors.warning)
+            }
+        }
+        .frame(width: size, height: size)
+        .background(theme.colors.warningSoft, in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(theme.colors.warning.opacity(0.25), lineWidth: SelfUITokens.Border.width)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -568,15 +700,30 @@ public struct SelfUIResourcePreview<Content: View>: View {
     public var meta: String?
     public var content: Content
 
-    public init(title: String, meta: String? = nil, @ViewBuilder content: () -> Content) {
+    @Environment(\.selfUITheme) private var theme
+
+    public init(title: String = "", meta: String? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.meta = meta
         self.content = content()
     }
 
     public var body: some View {
-        SelfUICard(title: title, description: meta) {
-            content
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+            if !title.isEmpty {
+                Text(title)
+                    .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                    .foregroundStyle(theme.colors.muted)
+            }
+            content.frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+        }
+        .padding(SelfUITokens.Spacing.lg)
+        .frame(maxWidth: .infinity, minHeight: 160, alignment: .topLeading)
+        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
         }
     }
 }

@@ -42,6 +42,18 @@ public sealed partial class SelfUIButton : UserControl
         typeof(SelfUIButton),
         new PropertyMetadata("正在加载", OnVisualPropertyChanged));
 
+    public static readonly DependencyProperty LeadingIconProperty = DependencyProperty.Register(
+        nameof(LeadingIcon),
+        typeof(SelfUIIconKind?),
+        typeof(SelfUIButton),
+        new PropertyMetadata(null, OnVisualPropertyChanged));
+
+    public static readonly DependencyProperty IconOnlyProperty = DependencyProperty.Register(
+        nameof(IconOnly),
+        typeof(bool),
+        typeof(SelfUIButton),
+        new PropertyMetadata(false, OnVisualPropertyChanged));
+
     private static void OnVisualPropertyChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs args)
     {
         ((SelfUIButton)dependencyObject).ApplyPresentation();
@@ -88,6 +100,18 @@ public sealed partial class SelfUIButton : UserControl
         set => SetValue(BusyTextProperty, value);
     }
 
+    public SelfUIIconKind? LeadingIcon
+    {
+        get => (SelfUIIconKind?)GetValue(LeadingIconProperty);
+        set => SetValue(LeadingIconProperty, value);
+    }
+
+    public bool IconOnly
+    {
+        get => (bool)GetValue(IconOnlyProperty);
+        set => SetValue(IconOnlyProperty, value);
+    }
+
     private void OnInputClick(object sender, RoutedEventArgs args)
     {
         if (!IsBusy && IsEnabled)
@@ -100,56 +124,30 @@ public sealed partial class SelfUIButton : UserControl
     {
         if (InputButton is null) return;
 
-        var colors = SelfUITheme.Current.Colors;
-        var (height, horizontalPadding, verticalPadding, fontSize) = Size switch
+        var theme = SelfUIBaseControl.FindAgentAncestor(this) ? SelfUITheme.CurrentAgent : SelfUITheme.Current;
+        var colors = theme.Colors;
+        var fontSize = Size switch
         {
-            SelfUIControlSize.Small => (SelfUITokens.SizeControlSmall, 10d, 5d, SelfUITokens.FontSmall),
-            SelfUIControlSize.Large => (SelfUITokens.SizeControlLarge, 18d, 11d, SelfUITokens.FontLarge),
-            _ => (SelfUITokens.SizeControlDefault, 14d, 9d, SelfUITokens.FontUi),
+            SelfUIControlSize.Small => SelfUITokens.FontSmall,
+            SelfUIControlSize.Large => SelfUITokens.FontLarge,
+            _ => SelfUITokens.FontUi,
         };
 
         InputButton.IsEnabled = IsEnabled && !IsBusy;
-        InputButton.MinHeight = height;
-        InputButton.Padding = new Thickness(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
-        InputButton.FontSize = fontSize;
-        InputButton.FontWeight = Microsoft.UI.Text.FontWeights.Medium;
+        SelfUIControlStyles.StyleButton(InputButton, theme, Variant, Size, IconOnly);
         InputButton.HorizontalContentAlignment = HorizontalAlignment.Center;
         InputButton.VerticalContentAlignment = VerticalAlignment.Center;
-        InputButton.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
-        InputButton.BorderThickness = new Thickness(SelfUITokens.BorderWidth);
 
-        var softDangerBorder = Windows.UI.Color.FromArgb(0x48, colors.Danger.R, colors.Danger.G, colors.Danger.B);
-        var (background, foreground, border, hover) = Variant switch
+        var baseForeground = Variant switch
         {
-            SelfUIButtonVariant.Primary => (colors.Accent, colors.OnAccent, colors.Accent, colors.AccentHover),
-            SelfUIButtonVariant.Ghost => (Colors.Transparent, colors.Muted, Colors.Transparent, colors.SurfaceSoft),
-            SelfUIButtonVariant.Danger => (colors.DangerSoft, colors.Danger, softDangerBorder, colors.DangerSoft),
-            _ => (colors.Surface, colors.Ink, colors.LineStrong, colors.SurfaceSoft),
+            SelfUIButtonVariant.Primary => colors.OnAccent,
+            SelfUIButtonVariant.Ghost => colors.Muted,
+            SelfUIButtonVariant.Danger => colors.Danger,
+            _ => colors.Ink,
         };
+        var effectiveForeground = (IsEnabled && !IsBusy) || Variant == SelfUIButtonVariant.Primary ? baseForeground : colors.Muted;
+        var fgBrush = SelfUITheme.Brush(effectiveForeground);
 
-        InputButton.Background = SelfUITheme.Brush(background);
-        InputButton.Foreground = SelfUITheme.Brush(foreground);
-        InputButton.BorderBrush = SelfUITheme.Brush(border);
-        InputButton.Resources["ButtonBackgroundPointerOver"] = SelfUITheme.Brush(hover);
-        InputButton.Resources["ButtonBackgroundPressed"] = SelfUITheme.Brush(hover);
-        InputButton.Resources["ButtonForegroundPointerOver"] = SelfUITheme.Brush(foreground);
-        InputButton.Resources["ButtonForegroundPressed"] = SelfUITheme.Brush(foreground);
-        InputButton.Resources["ButtonBorderBrushPointerOver"] = SelfUITheme.Brush(border);
-        InputButton.Resources["ButtonBorderBrushPressed"] = SelfUITheme.Brush(border);
-        InputButton.Resources["ButtonBackgroundDisabled"] = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.SurfaceSoft);
-        InputButton.Resources["ButtonForegroundDisabled"] = SelfUITheme.Brush(colors.Muted);
-        InputButton.Resources["ButtonBorderBrushDisabled"] = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.Line);
-
-        var effectiveForeground = (IsEnabled && !IsBusy) || Variant == SelfUIButtonVariant.Primary ? foreground : colors.Muted;
-        var label = new TextBlock
-        {
-            Text = Text,
-            FontSize = fontSize,
-            FontWeight = Microsoft.UI.Text.FontWeights.Medium,
-            Foreground = SelfUITheme.Brush(Variant == SelfUIButtonVariant.Ghost && IsHovering() ? colors.Ink : effectiveForeground),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        static bool IsHovering() => false;
         var panel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -164,10 +162,25 @@ public sealed partial class SelfUIButton : UserControl
                 IsActive = true,
                 Width = SelfUITokens.SizeIcon,
                 Height = SelfUITokens.SizeIcon,
-                Foreground = SelfUITheme.Brush(foreground),
+                Foreground = fgBrush,
             });
         }
-        panel.Children.Add(label);
+        else if (LeadingIcon is { } iconKind)
+        {
+            panel.Children.Add(SelfUIIcons.Create(iconKind, SelfUITokens.SizeIcon, fgBrush));
+        }
+
+        if (!IconOnly || !string.IsNullOrEmpty(Text) && LeadingIcon is null)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = Text,
+                FontSize = fontSize,
+                FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+                Foreground = fgBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
         InputButton.Content = panel;
 
         AutomationProperties.SetName(InputButton, Text);

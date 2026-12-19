@@ -9,14 +9,19 @@ internal sealed partial class PreviewScene
 {
     private const string ChatPrompt = "请给我一份工作区摘要。";
     private const string ChatAnswer = "演示工作区有三个项目。此内容只在预览内生成。";
-    private static SelfUIChatApprovalRequest ChatConfirmation => new("需要确认高风险操作", "运行远端推送命令前请先确认。", SelfUIActivityStatus.Blocked, "git push origin main");
+    private static SelfUIChatApprovalRequest ChatConfirmation => new("ChatApproval", "批准后继续执行该操作。", SelfUIActivityStatus.Blocked, "example --apply");
     private static SelfUIChatMessageData[] SampleMessages() =>
-        [new("prompt", SelfUIChatRole.User, ChatPrompt), new("answer", SelfUIChatRole.Assistant, ChatAnswer)];
+        [new("first", SelfUIChatRole.User, "ChatThread 1"), new("second", SelfUIChatRole.Assistant, "ChatThread 2")];
 
     private static SelfUIChatPlan SamplePlan(bool complete) => new()
     {
-        Title = "执行计划",
-        Items = { new("准备本地样例", "使用固定演示数据", SelfUIActivityStatus.Complete), new("生成示例摘要", "不请求模型", complete ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Pending) },
+        Title = "ChatPlan",
+        Items =
+        {
+            new("检查输入测量", null, SelfUIActivityStatus.Complete),
+            new("调整窄屏布局", complete ? "尺寸与焦点检查完成" : "只更新宿主提供的状态", complete ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Running),
+            new("运行回归测试", null, complete ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Pending),
+        },
     };
 
     private static SelfUIChatThread ThreadFor(IEnumerable<SelfUIChatMessageData> messages)
@@ -28,7 +33,7 @@ internal sealed partial class PreviewScene
 
     private SelfUIChatComposer ComposerFor(Action<string> submit, Func<bool>? allowed = null)
     {
-        var composer = new SelfUIChatComposer { Placeholder = "输入演示消息" };
+        var composer = new SelfUIChatComposer { Placeholder = "输入消息…" };
         void Send()
         {
             var value = composer.Value.Trim();
@@ -48,78 +53,78 @@ internal sealed partial class PreviewScene
         var demo = new Border();
         panel.Children.Add(demo);
         var active = false;
-        void Toggle(Func<bool, FrameworkElement> render, string label)
+        void Toggle(Func<bool, FrameworkElement> render, string label, bool fullWidth = false)
         {
             demo.Child = render(false);
-            panel.Children.Add(Button(label, () => { active = !active; demo.Child = render(active); }));
+            var btn = Button(label, () => { active = !active; demo.Child = render(active); });
+            if (fullWidth) btn.HorizontalAlignment = HorizontalAlignment.Stretch;
+            panel.Children.Add(btn);
         }
         switch (fixture)
         {
             case "chat-header":
-                var sidebarOpen = false;
-                var navigation = Text("");
-                SelfUIChatHeader Header(bool archived)
+                var header = new SelfUIChatHeader
                 {
-                    var header = new SelfUIChatHeader { Title = "演示会话", Subtitle = "本地工作区", Status = archived ? "已归档" : "活跃", SidebarOpen = sidebarOpen };
-                    header.SidebarToggleRequested += (_, _) => {
-                        sidebarOpen = !sidebarOpen;
-                        if (Descendant<SelfUIChatSidebarToggle>(header) is { } toggle) toggle.IsOpen = sidebarOpen;
-                        navigation.Text = sidebarOpen ? "会话导航：演示工作区" : "";
-                    };
-                    return header;
-                }
-                Toggle(Header, "切换归档状态");
-                HitArea(() => Descendant<SelfUIChatSidebarToggle>(demo), () => {
-                    if (Descendant<SelfUIChatSidebarToggle>(demo) is { } toggle) InvokeXamlControl(toggle);
-                });
-                panel.Children.Add(navigation);
+                    Title = "ChatHeader",
+                    Subtitle = "project · main",
+                    Actions = new SelfUIButton { Text = "更多", LeadingIcon = SelfUIIconKind.Ellipsis, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small },
+                };
+                header.BackRequested += (_, _) => { };
+                demo.Child = header;
                 break;
             case "chat-user-message":
-                demo.Child = new SelfUIChatUserMessage { Message = ChatPrompt, Author = "演示访客", Timestamp = "10:42" };
+                var userMsg = new SelfUIChatUserMessage { Message = "ChatUserMessage" };
+                userMsg.SampleCovers.Add("layout");
+                demo.Child = userMsg;
                 break;
             case "chat-thread":
-                Toggle(value => new SelfUIChatTurn { Label = "示例对话轮次", Content = ThreadFor(value ? SampleMessages().Reverse() : SampleMessages()) }, "切换消息顺序");
+                demo.Child = new SelfUIChatTurn { Content = ThreadFor(SampleMessages()) };
+                var findBtn = Button("在此聊天中查找", () => { });
+                findBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                var appendBtn = Button("追加示例消息", () => { });
+                appendBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                panel.Children.Add(findBtn);
+                panel.Children.Add(appendBtn);
                 break;
             case "chat-message":
-                Toggle(value => new SelfUIChatMessage { Message = SampleMessages()[value ? 0 : 1] }, "切换消息角色");
+                Toggle(value => new SelfUIChatMessage { Message = new("single", value ? SelfUIChatRole.Assistant : SelfUIChatRole.User, "ChatMessage") }, "切换消息角色", fullWidth: true);
                 break;
             case "chat-content":
-                demo.Child = new SelfUIChatContent { Body = "工作区摘要\n• 设计系统：更新了组件文档\n• 发布流程：等待验收" };
+                demo.Child = new SelfUIChatContent { Body = "ChatContent\n\n```tsx\nconst safe = true;\n```" };
                 break;
             case "chat-response":
-                Toggle(value => new SelfUIChatResponse { Body = value ? ChatAnswer : "正在生成演示摘要…", Status = value ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Running, Timestamp = "10:43" }, "切换回复状态");
+                demo.Child = new SelfUIChatResponse
+                {
+                    Body = "## ChatResponse\n\n- 安全的渲染内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。",
+                    Status = SelfUIActivityStatus.Complete,
+                };
                 break;
             case "chat-thinking":
-                Toggle(value => new SelfUIChatThinking { Label = value ? "已暂停思考" : "正在思考" }, "暂停 / 继续");
+                demo.Child = new SelfUIChatThinking { Label = "正在思考" };
                 break;
             case "chat-plan":
-                Toggle(SamplePlan, "切换计划状态");
+                Toggle(SamplePlan, "标记当前步骤完成", fullWidth: true);
                 break;
             case "chat-activity":
-                var activity = new SelfUIChatActivity { Title = "生成演示摘要", Description = "点按查看执行详情", Status = SelfUIActivityStatus.Complete, Body = Text("已读取固定演示数据，没有访问文件系统。"), IsExpanded = stateId != "collapsed" };
+                var activity = new SelfUIChatActivity { Title = "ChatActivity", Status = SelfUIActivityStatus.Complete, Body = Text("这一段内容可以独立折叠。\n实际状态由宿主提供。"), IsExpanded = stateId != "collapsed" };
                 HitArea(() => Descendant<ToggleButton>(Descendant<Expander>(activity)), () => { if (Descendant<Expander>(activity) is { } expander) expander.IsExpanded = !expander.IsExpanded; });
                 demo.Child = activity;
                 break;
             case "chat-command-output":
-                panel.Children.Add(RowOf(new SelfUIChatActivityIcon { Kind = SelfUIChatToolKind.Command }, Text("本地命令输出")));
-                Toggle(value => new SelfUIChatCommandOutput { Text = value ? "样例 2：校验未通过" : "样例 1：校验通过\n已生成 report.txt（演示）", IsError = value }, "切换退出状态");
+                demo.Child = new SelfUIChatCommandOutput { CommandText = "ChatCommandOutput", ExitCode = 1, Text = "检查完成（静态展示，不执行命令）", IsError = false };
                 break;
             case "chat-run-notice":
-                var notice = new SelfUIChatPageNotice { IsError = true, Message = "上次演示未完成。" };
-                var retry = new SelfUIChatRetryButton();
-                retry.Click += (_, _) => { notice.IsError = false; notice.Message = "重试已完成。"; retry.Visibility = Visibility.Collapsed; };
-                HitArea(() => retry, () => InvokeXamlControl(retry), () => retry.Visibility == Visibility.Visible);
-                panel.Children.Add(notice); panel.Children.Add(retry);
-                Toggle(value => new SelfUIChatRunNotice { Message = "这是一条本地运行状态。", Status = value ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Running }, "切换运行状态");
+                var notice = new SelfUIChatRunNotice { Message = "ChatRunNotice", ActionLabel = "重试回调", Status = SelfUIActivityStatus.Failed };
+                notice.ActionRequested += (_, _) => { };
+                demo.Child = notice;
                 break;
             case "chat-voice-waveform":
-                panel.Children.Insert(panel.Children.IndexOf(demo), Text("使用合成幅度，不读取麦克风。"));
                 Toggle(value =>
                 {
                     var wave = new SelfUIChatVoiceWaveform();
-                    foreach (var level in new[] { .2f, .45f, .32f, .64f, .88f, .4f, .52f, .91f, .42f, .3f, .62f, .25f, .4f, .68f, .2f }) wave.Levels.Add(value ? .06f : level);
+                    foreach (var level in new[] { .25f, .55f, .38f, .78f, .44f, .62f, .28f }) wave.Levels.Add(value ? .12f : level);
                     return wave;
-                }, "暂停 / 恢复");
+                }, "切换音量等级", fullWidth: true);
                 break;
             case "chat-approval":
                 SelfUIChatApproval? approval = null;
@@ -132,37 +137,32 @@ internal sealed partial class PreviewScene
                 Reset();
                 if (stateId == "approved") Resolve(true);
                 TrackApproval(() => approval, Resolve);
-                panel.Children.Add(Button("重新演示", Reset));
                 break;
             case "chat-message-queue":
-                var queued = new List<SelfUIChatMessageData> { new("first", SelfUIChatRole.User, "对比两个演示项目。"), new("second", SelfUIChatRole.User, "列出工作区说明。") };
-                var serial = 0;
+                var queued = new List<SelfUIChatMessageData> { new("first", SelfUIChatRole.User, "检查这两处布局改动。"), new("second", SelfUIChatRole.User, "补充相关的回归测试。") };
                 RenderQueue(demo, queued);
                 TrackQueue(demo, queued, 3);
-                panel.Children.Add(Button("追加演示消息", () =>
-                {
-                    if (queued.Count >= 3) return;
-                    queued.Add(new($"queued-{++serial}", SelfUIChatRole.User, "请补充示例摘要。"));
-                    RenderQueue(demo, queued);
-                }));
                 break;
             case "chat-composer":
-                var feedback = Text("使用本地演示，不发送网络请求。");
-                var draftComposer = ComposerFor(value => feedback.Text = $"刚刚发送：{value}");
+                var draftPicker = new SelfUIChatComposerModelPicker { SelectedValue = "std" };
+                draftPicker.Options.Add(new("std", "标准模型 均衡"));
+                var draftComposer = new SelfUIChatComposer
+                {
+                    SingleRowPill = true,
+                    Placeholder = "输入消息…",
+                    Leading = new SelfUIButton { Text = "添加", LeadingIcon = SelfUIIconKind.Plus, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small },
+                    Actions = draftPicker,
+                };
                 if (stateId == "draft") draftComposer.Value = "请核对多端组件对齐状态。";
-                var sample = new SelfUIChatComposerReference("notes", "发布清单", "只附加到本次草稿");
-                var references = new SelfUIChatComposerReferences { Items = { sample } };
-                var plan = new SelfUIChatComposerPlanButton { Active = true };
-                references.OnRemove = id => { if (id == sample.Id) { references.Items.Remove(sample); } };
-                plan.ActiveChangeRequested += (_, value) => plan.Active = value;
-                draftComposer.Attachments = references;
-                draftComposer.Leading = plan;
-                demo.Child = draftComposer;
-                void RegisterContext(SelfUIBaseControl owner) => HitArea(() => Descendant<Button>(owner), () => {
-                    if (Descendant<Button>(owner) is { IsLoaded: true } button) InvokeXamlControl(button);
-                });
-                RegisterContext(references); RegisterContext(plan);
-                panel.Children.Add(feedback);
+                demo.Child = new StackPanel
+                {
+                    Spacing = 8,
+                    Children =
+                    {
+                        draftComposer,
+                        Text("输入与草稿", 12),
+                    },
+                };
                 break;
             default: throw new InvalidOperationException("Unrecognized chat fixture");
         }
@@ -178,7 +178,8 @@ internal sealed partial class PreviewScene
 
     private void TrackApproval(Func<SelfUIChatApproval?> current, Action<bool> decide)
     {
-        HitArea(() => current() is { } approval ? CaptionButton(approval, "批准") : null, () => decide(true));
+        HitArea(() => current() is { } approval ? CaptionButton(approval, "允许一次") : null, () => decide(true));
+        HitArea(() => current() is { } approval ? CaptionButton(approval, "本次会话允许") : null, () => decide(true));
         HitArea(() => current() is { } approval ? CaptionButton(approval, "拒绝") : null, () => decide(false));
     }
 
@@ -206,23 +207,19 @@ internal sealed partial class PreviewScene
 
     private void ChatFixture()
     {
-        var initialProject = DemoProjects[0];
-        var projectPicker = new SelfUIChatProjectDialog { SelectedValue = initialProject.Value };
-        foreach (var project in DemoProjects) projectPicker.Projects.Add(project);
-
         var sessionTitles = new Dictionary<string, (string Title, string Repo)>
         {
-            ["narrow-drawer"] = ("窄屏会话抽屉适配", "web · main"),
+            ["current"] = ("多行输入布局示例", "web · main"),
             ["build-pipeline"] = ("构建流水线排查示例", "web · ci"),
             ["focus-order"] = ("键盘焦点顺序检查", "web · a11y"),
+            ["narrow-drawer"] = ("窄屏会话抽屉适配", "web · main"),
             ["release-draft"] = ("版本变更说明草稿", "web · release"),
             ["docs-assets"] = ("文档站资源清单核对", "docs · lab"),
             ["form-validation"] = ("表单校验状态演示", "docs · forms"),
             ["thursday-log"] = ("日常会话记录示例", "local · notes"),
             ["archived-sample"] = ("已归档会话示例", "docs · archive"),
         };
-        var activeSessionId = "narrow-drawer";
-        var projectPickerOpen = false;
+        var activeSessionId = "current";
         var details = stateId == "plan";
         var findOpen = false;
         var reviewOpen = stateId == "plan";
@@ -237,8 +234,6 @@ internal sealed partial class PreviewScene
         var content = new Border();
         var controls = new Border();
         body.Children.Add(content);
-        body.Children.Add(controls);
-        body.Children.Add(projectPicker);
 
         var queueHost = new Border();
         SelfUIButton runNextButton = null!;
@@ -254,41 +249,35 @@ internal sealed partial class PreviewScene
         FrameworkElement BuildAgentTurn()
         {
             var stack = new StackPanel { Spacing = 8 };
-            var taskBody = new StackPanel { Spacing = 6 };
-            taskBody.Children.Add(MakeTextCopy("我先检查输入框的布局和编辑器生命周期，再调整换行行为并验证。"));
-            taskBody.Children.Add(new SelfUIChatImageActivity
+            stack.Children.Add(new SelfUIChatResponse
             {
-                Caption = "已查看 1 张图像",
-                Source = SampleCover(),
+                Body = "## 验证\n\n`pnpm test -- composer`：**4 项测试通过**。",
                 Status = SelfUIActivityStatus.Complete,
+                Timestamp = "20:17",
             });
-            taskBody.Children.Add(new SelfUIChatExecutionGroup
+            var changes = new SelfUIChatChangeSummary
             {
-                Title = "已读取文件运行了命令",
-                Meta = "2 项记录",
-                ChildrenControls =
+                Title = "4 个文件已更改",
+                Changes =
                 {
-                    new SelfUIChatCommandActivity
-                    {
-                        IsExpanded = true,
-                        Command = new(
-                            "pnpm test -- composer",
-                            "$ pnpm test -- composer\nRUN composer.test.tsx\n✓ single-line layout\n✓ multiline layout",
-                            0,
-                            SelfUIActivityStatus.Complete),
-                    },
+                    new("src/chat/composer.tsx", Additions: 4, Deletions: 2),
+                    new("src/chat/useComposerLayout.ts", Additions: 1, Deletions: 1),
+                    new("src/chat/composer.css", Additions: 2, Deletions: 1),
+                    new("src/chat/composer.test.tsx", Status: "added", Additions: 1),
+                },
+            };
+            stack.Children.Add(changes);
+            stack.Children.Add(new SelfUIChatFollowUps
+            {
+                Title = "继续追问",
+                Items =
+                {
+                    new("补充回归测试", Description: "覆盖输入法状态与窄屏触控"),
+                    new("解释修改差异", Description: "按文件说明布局和生命周期调整"),
+                    new("检查移动端预览", Description: "只把设置放入菜单，不自动发送"),
                 },
             });
-            stack.Children.Add(new SelfUIChatTaskRun
-            {
-                Title = "用时 23 分钟 15 秒",
-                Description = "已完成 1 个图像查看与 2 项工具调用",
-                Status = SelfUIActivityStatus.Complete,
-                Body = taskBody,
-            });
-            var changes = new SelfUIChatChangeSummary();
-            foreach (var item in ReviewChanges) changes.Changes.Add(item);
-            stack.Children.Add(changes);
+            stack.Children.Add(new SelfUIChatReplyActions { Timestamp = "20:17" });
             return stack;
         }
 
@@ -297,18 +286,19 @@ internal sealed partial class PreviewScene
             Text = value,
             FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = SelfUITheme.Current.Colors.InkBrush,
+            Foreground = SelfUITheme.CurrentAgent.Colors.InkBrush,
         };
 
         FrameworkElement BuildSidebar()
         {
             var sidebar = new SelfUIChatConversationSidebar();
             sidebar.Groups.Add(new("已置顶", [
-                new("narrow-drawer", "窄屏会话抽屉适配", Meta: "web", Active: activeSessionId == "narrow-drawer"),
+                new("current", "多行输入布局示例", Meta: "web", Active: activeSessionId == "current"),
             ]));
             sidebar.Groups.Add(new("项目 · web", [
-                new("build-pipeline", "构建流水线排查示例", Meta: "web", Active: activeSessionId == "build-pipeline"),
+                new("build-pipeline", "构建流水线排查示例", Meta: "web", Active: activeSessionId == "build-pipeline", Unread: 1),
                 new("focus-order", "键盘焦点顺序检查", Meta: "web", Active: activeSessionId == "focus-order"),
+                new("narrow-drawer", "窄屏会话抽屉适配", Meta: "web", Active: activeSessionId == "narrow-drawer"),
                 new("release-draft", "版本变更说明草稿", Meta: "web", Active: activeSessionId == "release-draft"),
             ]));
             sidebar.Groups.Add(new("项目 · docs", [
@@ -337,37 +327,17 @@ internal sealed partial class PreviewScene
 
         FrameworkElement BuildComposerAttachments()
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            foreach (var name in new[] { "layout-audit.png", "composer-spec.png" })
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            foreach (var kind in new[] { "layout", "changes" })
             {
-                var card = new Border
+                row.Children.Add(new Border
                 {
-                    Background = SelfUITheme.Current.Colors.SurfaceSoftBrush,
-                    BorderBrush = SelfUITheme.Current.Colors.LineBrush,
+                    CornerRadius = new CornerRadius(8),
+                    BorderBrush = SelfUITheme.CurrentAgent.Colors.LineBrush,
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(10),
-                    Padding = new Thickness(6),
-                    Child = new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 8,
-                        Children =
-                        {
-                            new Image { Source = SampleCover(), Width = 44, Height = 44 },
-                            new StackPanel
-                            {
-                                Spacing = 1,
-                                VerticalAlignment = VerticalAlignment.Center,
-                                Children =
-                                {
-                                    Text(name, 12),
-                                    new TextBlock { Text = "PNG · 样图", FontSize = 11, Foreground = SelfUITheme.Current.Colors.MutedBrush },
-                                },
-                            },
-                        },
-                    },
-                };
-                row.Children.Add(card);
+                    Padding = new Thickness(2),
+                    Child = SelfUIIcons.CreateSampleCover(kind, 52, 52),
+                });
             }
             return row;
         }
@@ -375,9 +345,10 @@ internal sealed partial class PreviewScene
         var composerControl = ComposerFor(Submit, () => phase != SelfUIActivityStatus.Blocked || queued.Count < 2);
         composerControl.Placeholder = "和 SelfUI 一起工作";
         composerControl.Attachments = BuildComposerAttachments();
-        var planToggle = new SelfUIChatComposerPlanButton { Active = true };
+        var plusBtn = new SelfUIButton { Text = "添加", LeadingIcon = SelfUIIconKind.Plus, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var planToggle = new SelfUIChatComposerPlanButton { Active = false };
         planToggle.ActiveChangeRequested += (_, next) => planToggle.Active = next;
-        composerControl.Leading = planToggle;
+        composerControl.Leading = RowOf(plusBtn, planToggle);
         var modelPicker = new SelfUIChatComposerModelPicker { SelectedValue = "selfui-high" };
         modelPicker.Options.Add(new("selfui-high", "SelfUI High"));
         modelPicker.Options.Add(new("selfui-std", "SelfUI Standard"));
@@ -385,6 +356,7 @@ internal sealed partial class PreviewScene
         composerControl.Actions = modelPicker;
 
         var composerPanel = new StackPanel { Spacing = 6 };
+        composerPanel.Children.Add(controls);
         composerPanel.Children.Add(queueHost);
         composerPanel.Children.Add(runNextButton);
         composerPanel.Children.Add(composerControl);
@@ -393,7 +365,16 @@ internal sealed partial class PreviewScene
         {
             if (details)
             {
-                content.Child = SamplePlan(phase == SelfUIActivityStatus.Complete);
+                content.Child = new SelfUIChatPlan
+                {
+                    Title = "执行计划",
+                    Items =
+                    {
+                        new("确认现状和验收条件", null, SelfUIActivityStatus.Complete),
+                        new("确定最小改动与回归范围", null, phase == SelfUIActivityStatus.Complete ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Running),
+                        new("实施后检查结果与未覆盖范围", null, phase == SelfUIActivityStatus.Complete ? SelfUIActivityStatus.Complete : SelfUIActivityStatus.Pending),
+                    },
+                };
             }
             else if (extraMessages.Count > 0)
             {
@@ -447,20 +428,10 @@ internal sealed partial class PreviewScene
 
         void RenderPage()
         {
-            var info = sessionTitles.TryGetValue(activeSessionId, out var found) ? found : (Title: "窄屏会话抽屉适配", Repo: "web · main");
-            var headerActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var info = sessionTitles.TryGetValue(activeSessionId, out var found) ? found : (Title: "多行输入布局示例", Repo: "web · main");
             var actionsBar = new SelfUIChatHeaderActions { FindOpen = findOpen, ReviewOpen = reviewOpen };
             actionsBar.FindRequested += (_, _) => { findOpen = !findOpen; RenderPage(); };
             actionsBar.ReviewRequested += (_, _) => { reviewOpen = !reviewOpen; details = reviewOpen; RenderPage(); };
-            headerActions.Children.Add(Button("项目", async () =>
-            {
-                if (projectPickerOpen) return;
-                projectPickerOpen = true;
-                popupAnchor = null;
-                try { await projectPicker.ShowAsync(); }
-                finally { projectPickerOpen = false; }
-            }, size: SelfUIControlSize.Small));
-            headerActions.Children.Add(actionsBar);
             RenderContent();
             Root.Child = new SelfUIChatPage
             {
@@ -469,7 +440,7 @@ internal sealed partial class PreviewScene
                 Sidebar = BuildSidebar(),
                 Body = body,
                 Composer = composerPanel,
-                HeaderActions = headerActions,
+                HeaderActions = actionsBar,
             };
         }
 

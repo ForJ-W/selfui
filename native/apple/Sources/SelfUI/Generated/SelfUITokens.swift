@@ -31,6 +31,85 @@ public enum SelfUITokens {
         public static let warningSoft = Color(red: 1.000000, green: 0.968627, blue: 0.901961)
     }
 
+    public enum DarkColors {
+        public static let canvas = Color(red: 0.070588, green: 0.070588, blue: 0.070588)
+        public static let surface = Color(red: 0.101961, green: 0.101961, blue: 0.101961)
+        public static let surfaceSoft = Color(red: 0.137255, green: 0.137255, blue: 0.137255)
+        public static let ink = Color(red: 0.941176, green: 0.941176, blue: 0.941176)
+        public static let muted = Color(red: 0.639216, green: 0.639216, blue: 0.639216)
+        public static let line = Color(red: 0.180392, green: 0.180392, blue: 0.180392)
+        public static let lineStrong = Color(red: 0.290196, green: 0.290196, blue: 0.290196)
+        public static let accent = Color(red: 0.941176, green: 0.941176, blue: 0.941176)
+        public static let accentHover = Color(red: 1.000000, green: 1.000000, blue: 1.000000)
+        public static let accentSoft = Color(red: 0.164706, green: 0.164706, blue: 0.164706)
+        public static let accentInk = Color(red: 0.941176, green: 0.941176, blue: 0.941176)
+        public static let onAccent = Color(red: 0.078431, green: 0.078431, blue: 0.078431)
+        public static let success = Color(red: 0.474510, green: 0.831373, blue: 0.674510)
+        public static let successSoft = Color(red: 0.098039, green: 0.196078, blue: 0.152941)
+        public static let danger = Color(red: 0.941176, green: 0.607843, blue: 0.568627)
+        public static let dangerSoft = Color(red: 0.231373, green: 0.137255, blue: 0.129412)
+        public static let warning = Color(red: 0.866667, green: 0.721569, blue: 0.466667)
+        public static let warningSoft = Color(red: 0.227451, green: 0.188235, blue: 0.117647)
+    }
+
+    public enum AgentLightColors {
+        public static let canvas = Color(red: 1.000000, green: 1.000000, blue: 1.000000)
+        public static let surface = Color(red: 1.000000, green: 1.000000, blue: 1.000000)
+        public static let surfaceSoft = Color(red: 0.976471, green: 0.976471, blue: 0.976471)
+        public static let bubble = Color(red: 0.952941, green: 0.952941, blue: 0.952941)
+        public static let subtle = Color(red: 0.937255, green: 0.937255, blue: 0.937255)
+        public static let composerSurface = Color(red: 1.000000, green: 1.000000, blue: 1.000000)
+        public static let sidebarSurface = Color(red: 0.964706, green: 0.972549, blue: 0.980392)
+        public static let sidebarBorder = Color(red: 0.862745, green: 0.882353, blue: 0.905882)
+        public static let sidebarText = Color(red: 0.239216, green: 0.258824, blue: 0.282353)
+        public static let sidebarLabel = Color(red: 0.384314, green: 0.419608, blue: 0.450980)
+        public static let activityBadge = Color(red: 0.207843, green: 0.400000, blue: 0.941176)
+        public static let ink = Color(red: 0.101961, green: 0.109804, blue: 0.121569)
+        public static let muted = Color(red: 0.439216, green: 0.439216, blue: 0.439216)
+        public static let line = Color(red: 0.898039, green: 0.898039, blue: 0.898039)
+        public static let lineStrong = Color(red: 0.741176, green: 0.741176, blue: 0.741176)
+        public static let accent = Color(red: 0.101961, green: 0.109804, blue: 0.121569)
+        public static let accentHover = Color(red: 0.200000, green: 0.200000, blue: 0.200000)
+        public static let accentSoft = Color(red: 0.933333, green: 0.949020, blue: 0.960784)
+        public static let accentInk = Color(red: 0.188235, green: 0.219608, blue: 0.258824)
+        public static let onAccent = Color(red: 1.000000, green: 1.000000, blue: 1.000000)
+        public static let success = Color(red: 0.137255, green: 0.513725, blue: 0.298039)
+        public static let successSoft = Color(red: 0.917647, green: 0.960784, blue: 0.929412)
+        public static let danger = Color(red: 0.709804, green: 0.227451, blue: 0.200000)
+        public static let dangerSoft = Color(red: 0.980392, green: 0.933333, blue: 0.925490)
+        public static let warning = Color(red: 0.533333, green: 0.376471, blue: 0.105882)
+        public static let warningSoft = Color(red: 1.000000, green: 0.968627, blue: 0.901961)
+    }
+
+    public enum AgentDarkColors {
+        public static let canvas = Color(red: 0.094118, green: 0.094118, blue: 0.094118)
+        public static let surface = Color(red: 0.094118, green: 0.094118, blue: 0.094118)
+        public static let surfaceSoft = Color(red: 0.125490, green: 0.125490, blue: 0.125490)
+        public static let bubble = Color(red: 0.188235, green: 0.188235, blue: 0.188235)
+        public static let subtle = Color(red: 0.164706, green: 0.164706, blue: 0.164706)
+        public static let composerSurface = Color(red: 0.156863, green: 0.156863, blue: 0.156863)
+        public static let sidebarSurface = Color(red: 0.125490, green: 0.133333, blue: 0.145098)
+        public static let sidebarBorder = Color(red: 0.211765, green: 0.223529, blue: 0.239216)
+        public static let sidebarText = Color(red: 0.874510, green: 0.874510, blue: 0.874510)
+        public static let sidebarLabel = Color(red: 0.635294, green: 0.635294, blue: 0.635294)
+        public static let activityBadge = Color(red: 0.513725, green: 0.654902, blue: 1.000000)
+        public static let ink = Color(red: 0.874510, green: 0.874510, blue: 0.874510)
+        public static let muted = Color(red: 0.635294, green: 0.635294, blue: 0.635294)
+        public static let line = Color(red: 0.215686, green: 0.215686, blue: 0.215686)
+        public static let lineStrong = Color(red: 0.400000, green: 0.400000, blue: 0.400000)
+        public static let accent = Color(red: 0.909804, green: 0.909804, blue: 0.909804)
+        public static let accentHover = Color(red: 0.835294, green: 0.835294, blue: 0.835294)
+        public static let accentSoft = Color(red: 0.200000, green: 0.200000, blue: 0.200000)
+        public static let accentInk = Color(red: 0.909804, green: 0.909804, blue: 0.909804)
+        public static let onAccent = Color(red: 0.094118, green: 0.094118, blue: 0.094118)
+        public static let success = Color(red: 0.545098, green: 0.839216, blue: 0.639216)
+        public static let successSoft = Color(red: 0.125490, green: 0.211765, blue: 0.160784)
+        public static let danger = Color(red: 0.941176, green: 0.607843, blue: 0.568627)
+        public static let dangerSoft = Color(red: 0.239216, green: 0.149020, blue: 0.141176)
+        public static let warning = Color(red: 0.866667, green: 0.721569, blue: 0.466667)
+        public static let warningSoft = Color(red: 0.258824, green: 0.207843, blue: 0.121569)
+    }
+
     public enum Spacing {
         public static let xxs: CGFloat = 2
         public static let xs: CGFloat = 4
@@ -45,7 +124,12 @@ public enum SelfUITokens {
         public static let small: CGFloat = 7
         public static let control: CGFloat = 8
         public static let panel: CGFloat = 10
+        public static let card: CGFloat = 12
         public static let dialog: CGFloat = 16
+        public static let authCard: CGFloat = 20
+        public static let composer: CGFloat = 22
+        public static let composerPanel: CGFloat = 24
+        public static let pill: CGFloat = 999
     }
 
     public enum Size {
@@ -62,10 +146,14 @@ public enum SelfUITokens {
         public static let large: CGFloat = 14
         public static let label: CGFloat = 13
         public static let body: CGFloat = 14
+        public static let h3: CGFloat = 15
+        public static let h2: CGFloat = 18
         public static let heading: CGFloat = 20
+        public static let h1: CGFloat = 28
     }
 
     public enum Weight {
+        public static let regular: Int = 400
         public static let ui: Int = 500
         public static let label: Int = 520
         public static let strong: Int = 590

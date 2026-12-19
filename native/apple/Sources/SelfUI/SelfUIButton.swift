@@ -7,6 +7,10 @@ public struct SelfUIButton: View {
     public var isBusy: Bool
     public var isEnabled: Bool
     public var busyLabel: String
+    public var fullWidth: Bool
+    public var leadingIcon: SelfUIIconKind?
+    public var trailingIcon: SelfUIIconKind?
+    public var iconOnly: Bool
     public let action: () -> Void
 
     @Environment(\.selfUITheme) private var theme
@@ -19,6 +23,10 @@ public struct SelfUIButton: View {
         isBusy: Bool = false,
         isEnabled: Bool = true,
         busyLabel: String = "正在加载",
+        fullWidth: Bool = false,
+        leadingIcon: SelfUIIconKind? = nil,
+        trailingIcon: SelfUIIconKind? = nil,
+        iconOnly: Bool = false,
         action: @escaping () -> Void
     ) {
         self.title = title
@@ -27,6 +35,10 @@ public struct SelfUIButton: View {
         self.isBusy = isBusy
         self.isEnabled = isEnabled
         self.busyLabel = busyLabel
+        self.fullWidth = fullWidth
+        self.leadingIcon = leadingIcon
+        self.trailingIcon = trailingIcon
+        self.iconOnly = iconOnly
         self.action = action
     }
 
@@ -38,10 +50,21 @@ public struct SelfUIButton: View {
                         .controlSize(.small)
                         .tint(variant == .primary ? theme.colors.onAccent : theme.colors.ink)
                         .accessibilityHidden(true)
+                } else if let leadingIcon {
+                    Image(systemName: leadingIcon.systemName)
+                        .font(.system(size: SelfUITokens.Size.icon - 1, weight: .medium))
+                        .accessibilityHidden(true)
                 }
-                Text(title)
-                    .font(.system(size: metrics.fontSize, weight: .medium))
-                    .lineLimit(1)
+                if !iconOnly || leadingIcon == nil {
+                    Text(title)
+                        .font(.system(size: metrics.fontSize, weight: .medium))
+                        .lineLimit(1)
+                }
+                if !iconOnly, let trailingIcon {
+                    Image(systemName: trailingIcon.systemName)
+                        .font(.system(size: SelfUITokens.Size.icon - 1, weight: .medium))
+                        .accessibilityHidden(true)
+                }
             }
         }
         .buttonStyle(
@@ -49,11 +72,14 @@ public struct SelfUIButton: View {
                 variant: variant,
                 metrics: metrics,
                 isHovering: isHovering,
+                fullWidth: fullWidth,
+                iconOnly: iconOnly,
                 theme: theme
             )
         )
         .disabled(!isEnabled || isBusy)
         .onHover { isHovering = $0 }
+        .accessibilityLabel(title)
         .accessibilityValue(isBusy ? busyLabel : "")
         .accessibilityAddTraits(.isButton)
     }
@@ -63,22 +89,22 @@ public struct SelfUIButton: View {
         case .small:
             return SelfUIButtonMetrics(
                 minHeight: SelfUITokens.Size.controlSmall,
-                horizontalPadding: 10,
-                verticalPadding: 5,
+                horizontalPadding: iconOnly ? 0 : 10,
+                verticalPadding: iconOnly ? 0 : 5,
                 fontSize: CGFloat(SelfUITokens.Typography.small)
             )
         case .standard:
             return SelfUIButtonMetrics(
                 minHeight: SelfUITokens.Size.controlDefault,
-                horizontalPadding: 14,
-                verticalPadding: 9,
+                horizontalPadding: iconOnly ? 0 : 14,
+                verticalPadding: iconOnly ? 0 : 9,
                 fontSize: CGFloat(SelfUITokens.Typography.ui)
             )
         case .large:
             return SelfUIButtonMetrics(
                 minHeight: SelfUITokens.Size.controlLarge,
-                horizontalPadding: 18,
-                verticalPadding: 11,
+                horizontalPadding: iconOnly ? 0 : 18,
+                verticalPadding: iconOnly ? 0 : 11,
                 fontSize: CGFloat(SelfUITokens.Typography.large)
             )
         }
@@ -96,25 +122,35 @@ private struct SelfUIButtonStyle: ButtonStyle {
     let variant: SelfUIButtonVariant
     let metrics: SelfUIButtonMetrics
     let isHovering: Bool
+    let fullWidth: Bool
+    let iconOnly: Bool
     let theme: SelfUITheme
 
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
+        let cornerRadius: CGFloat = iconOnly ? SelfUITokens.Radius.pill : SelfUITokens.Radius.control
+        let borderWidth: CGFloat = variant == .ghost ? 0 : SelfUITokens.Border.width
         configuration.label
             .foregroundStyle(foregroundColor)
             .padding(.horizontal, metrics.horizontalPadding)
             .padding(.vertical, metrics.verticalPadding)
-            .frame(minHeight: metrics.minHeight)
+            .frame(
+                width: iconOnly ? metrics.minHeight : nil,
+                height: iconOnly ? metrics.minHeight : nil
+            )
+            .frame(maxWidth: fullWidth && !iconOnly ? .infinity : nil, minHeight: metrics.minHeight)
             .background(
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                RoundedRectangle(cornerRadius: cornerRadius)
                     .fill(backgroundColor(pressed: configuration.isPressed))
             )
             .overlay {
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                    .stroke(borderColor, lineWidth: SelfUITokens.Border.width)
+                if borderWidth > 0 {
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .stroke(borderColor, lineWidth: borderWidth)
+                }
             }
-            .contentShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
             .opacity(isEnabled ? 1 : 0.5)
     }
 
@@ -136,7 +172,7 @@ private struct SelfUIButtonStyle: ButtonStyle {
         case .ghost:
             return isHovering || pressed ? theme.colors.surfaceSoft : .clear
         case .danger:
-            return theme.colors.dangerSoft
+            return isHovering || pressed ? theme.colors.danger.opacity(0.16) : theme.colors.dangerSoft
         }
     }
 
@@ -145,7 +181,7 @@ private struct SelfUIButtonStyle: ButtonStyle {
         case .primary: return theme.colors.accent
         case .secondary: return isHovering ? theme.colors.muted : theme.colors.lineStrong
         case .ghost: return .clear
-        case .danger: return theme.colors.danger.opacity(0.25)
+        case .danger: return theme.colors.danger.opacity(0.28)
         }
     }
 }
@@ -153,26 +189,28 @@ private struct SelfUIButtonStyle: ButtonStyle {
 struct SelfUISurfaceButtonStyle: ButtonStyle {
     var variant: SelfUIButtonVariant = .secondary
     var compact: Bool = false
+    var fullWidth: Bool = false
     let theme: SelfUITheme
 
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovering = false
 
     func makeBody(configuration: Configuration) -> some View {
         let fg: Color = switch variant {
         case .primary: theme.colors.onAccent
         case .secondary: theme.colors.ink
-        case .ghost: theme.colors.muted
+        case .ghost: (isHovering || configuration.isPressed) ? theme.colors.ink : theme.colors.muted
         case .danger: theme.colors.danger
         }
         let bg: Color = switch variant {
-        case .primary: configuration.isPressed ? theme.colors.accentHover : theme.colors.accent
-        case .secondary: configuration.isPressed ? theme.colors.surfaceSoft : theme.colors.surface
-        case .ghost: configuration.isPressed ? theme.colors.surfaceSoft : .clear
-        case .danger: theme.colors.dangerSoft
+        case .primary: (isHovering || configuration.isPressed) ? theme.colors.accentHover : theme.colors.accent
+        case .secondary: (isHovering || configuration.isPressed) ? theme.colors.surfaceSoft : theme.colors.surface
+        case .ghost: (isHovering || configuration.isPressed) ? theme.colors.surfaceSoft : .clear
+        case .danger: (isHovering || configuration.isPressed) ? theme.colors.danger.opacity(0.16) : theme.colors.dangerSoft
         }
         let border: Color = switch variant {
         case .primary: theme.colors.accent
-        case .secondary: theme.colors.lineStrong
+        case .secondary: isHovering ? theme.colors.muted : theme.colors.lineStrong
         case .ghost: .clear
         case .danger: theme.colors.danger.opacity(0.28)
         }
@@ -182,16 +220,19 @@ struct SelfUISurfaceButtonStyle: ButtonStyle {
             .foregroundStyle(fg)
             .padding(.horizontal, compact ? 10 : 14)
             .padding(.vertical, compact ? 5 : 8)
-            .frame(minHeight: compact ? SelfUITokens.Size.controlSmall : SelfUITokens.Size.controlDefault)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: compact ? SelfUITokens.Size.controlSmall : SelfUITokens.Size.controlDefault)
             .background(
                 RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
                     .fill(bg)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                    .stroke(border, lineWidth: SelfUITokens.Border.width)
+                if variant != .ghost {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(border, lineWidth: SelfUITokens.Border.width)
+                }
             }
             .contentShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .onHover { isHovering = $0 }
             .opacity(isEnabled ? 1 : 0.5)
     }
 }

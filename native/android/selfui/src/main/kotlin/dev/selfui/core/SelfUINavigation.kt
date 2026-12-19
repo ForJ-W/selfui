@@ -96,6 +96,7 @@ public data class SelfUITableColumn(
 /** One row in [SelfUIDataTable]. */
 public data class SelfUITableRow(
     public val values: Map<String, String>,
+    public val badges: Map<String, dev.selfui.core.generated.SelfUITone>? = null,
 )
 
 /** Kinds of items accepted by the native action menu. */
@@ -250,46 +251,128 @@ public fun SelfUIPagination(
     pageCount: Int,
     onPageChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    summary: String? = null,
+    pageSize: Int = 0,
+    totalItems: Int = 0,
 ): Unit {
     val total = pageCount.coerceAtLeast(1)
     val safePage = page.coerceIn(1, total)
-    val windowStart = (safePage - 1).coerceIn(1, (total - 2).coerceAtLeast(1))
-    val windowEnd = (windowStart + 2).coerceAtMost(total)
-    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SelfUIButton(
-            text = "上一页",
-            onClick = { onPageChange((safePage - 1).coerceAtLeast(1)) },
-            variant = SelfUIButtonVariant.SECONDARY,
-            size = SelfUIControlSize.SMALL,
-            enabled = safePage > 1,
-        )
-        for (p in windowStart..windowEnd) {
-            val active = p == safePage
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(shape)
-                    .background(if (active) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorSurface)
-                    .border(1.dp, if (active) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorLine, shape)
-                    .clickable(enabled = !active, role = Role.Button) { onPageChange(p) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = p.toString(),
-                    color = if (active) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorInk,
-                    fontSize = SelfUITokens.fontSmall,
-                    fontWeight = FontWeight(SelfUITokens.weightLabel),
-                )
+    val visiblePages: List<Int?> = when {
+        total <= 5 -> (1..total).toList()
+        safePage <= 3 -> listOf(1, 2, 3, 4, null, total)
+        safePage >= total - 2 -> listOf(1, null, total - 2, total - 1, total)
+        else -> listOf(1, null, safePage - 1, safePage, safePage + 1, null, total)
+    }
+    val summaryText = summary ?: if (totalItems > 0 && pageSize > 0) {
+        val start = (safePage - 1) * pageSize + 1
+        val end = minOf(totalItems, safePage * pageSize)
+        "第 $start–$end 项，共 $totalItems 项"
+    } else null
+    val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
+    val pillShape = RoundedCornerShape(SelfUITokens.radiusControl)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (!summaryText.isNullOrBlank()) {
+            Text(
+                text = summaryText,
+                color = SelfUIThemeColors.colorMuted,
+                fontSize = SelfUITokens.fontSmall,
+            )
+        } else {
+            androidx.compose.foundation.layout.Spacer(Modifier.width(1.dp))
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (pageSize > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("每页", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    Row(
+                        modifier = Modifier
+                            .clip(pillShape)
+                            .background(SelfUIThemeColors.colorSurface)
+                            .border(1.dp, SelfUIThemeColors.colorLineStrong, pillShape)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("$pageSize 项", color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
+                        SelfUIIcon(kind = SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorMuted)
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(pillShape)
+                        .clickable(enabled = safePage > 1, role = Role.Button) { onPageChange((safePage - 1).coerceAtLeast(1)) }
+                        .semantics { contentDescription = "上一页" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SelfUIIcon(
+                        kind = SelfUIIconKind.ChevronLeft,
+                        size = 14.dp,
+                        tint = if (safePage > 1) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted.copy(alpha = 0.45f),
+                    )
+                }
+                visiblePages.forEachIndexed { idx, entry ->
+                    if (entry == null) {
+                        val jumpLeft = idx == 1
+                        Box(
+                            modifier = Modifier
+                                .size(width = 24.dp, height = 28.dp)
+                                .clickable(role = Role.Button) {
+                                    onPageChange(if (jumpLeft) (safePage - 3).coerceAtLeast(1) else (safePage + 3).coerceAtMost(total))
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("…", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                        }
+                    } else {
+                        val active = entry == safePage
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(pillShape)
+                                .background(if (active) SelfUIThemeColors.colorAccent else Color.Transparent)
+                                .clickable(enabled = !active, role = Role.Button) { onPageChange(entry) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = entry.toString(),
+                                color = if (active) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorInk,
+                                fontSize = SelfUITokens.fontSmall,
+                                fontWeight = FontWeight(SelfUITokens.weightLabel),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(pillShape)
+                        .clickable(enabled = safePage < total, role = Role.Button) { onPageChange((safePage + 1).coerceAtMost(total)) }
+                        .semantics { contentDescription = "下一页" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SelfUIIcon(
+                        kind = SelfUIIconKind.ChevronRight,
+                        size = 14.dp,
+                        tint = if (safePage < total) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted.copy(alpha = 0.45f),
+                    )
+                }
             }
         }
-        SelfUIButton(
-            text = "下一页",
-            onClick = { onPageChange((safePage + 1).coerceAtMost(total)) },
-            variant = SelfUIButtonVariant.SECONDARY,
-            size = SelfUIControlSize.SMALL,
-            enabled = safePage < total,
-        )
     }
 }
 
@@ -303,19 +386,35 @@ public fun SelfUIDisclosure(
     content: @Composable () -> Unit,
 ): Unit {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
-    Column(modifier = modifier.fillMaxWidth()) {
+    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = !expanded }
                 .heightIn(min = SelfUITokens.sizeTouchTarget)
-                .padding(vertical = SelfUITokens.spaceSm),
+                .padding(horizontal = SelfUITokens.spaceMd, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
         ) {
-            Text("${if (expanded) "▾" else "▸"} $summary", modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
+            Text(summary, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
             if (meta != null) Text(meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            SelfUIIcon(
+                kind = if (expanded) SelfUIIconKind.ChevronUp else SelfUIIconKind.ChevronDown,
+                size = 14.dp,
+                tint = SelfUIThemeColors.colorMuted,
+            )
         }
-        if (expanded) Box(Modifier.padding(start = SelfUITokens.spaceLg, bottom = SelfUITokens.spaceSm)) { content() }
+        if (expanded) {
+            HorizontalDivider(color = SelfUIThemeColors.colorLine)
+            Box(Modifier.padding(SelfUITokens.spaceMd)) { content() }
+        }
     }
 }
 
@@ -423,9 +522,8 @@ public fun SelfUICollapse(
     content: @Composable (SelfUICollapseItem) -> Unit,
 ): Unit {
     var selected by remember(items, initialSelected) { mutableStateOf(initialSelected) }
-    Column(modifier = modifier.fillMaxWidth().border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusControl))) {
+    Column(modifier = modifier.fillMaxWidth()) {
         items.forEachIndexed { index, item ->
-            if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
             val open = item.value in selected
             Column {
                 Row(
@@ -437,12 +535,19 @@ public fun SelfUICollapse(
                         .heightIn(min = SelfUITokens.sizeTouchTarget)
                         .padding(SelfUITokens.spaceMd),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
                 ) {
                     Text(item.title, modifier = Modifier.weight(1f), color = if (item.disabled) SelfUIThemeColors.colorMuted else SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi)
                     if (item.meta != null) Text(item.meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                    SelfUIIcon(
+                        kind = if (open) SelfUIIconKind.ChevronUp else SelfUIIconKind.ChevronDown,
+                        size = 14.dp,
+                        tint = SelfUIThemeColors.colorMuted,
+                    )
                 }
                 if (open) Box(Modifier.padding(horizontal = SelfUITokens.spaceMd, vertical = SelfUITokens.spaceSm)) { content(item) }
             }
+            HorizontalDivider(color = SelfUIThemeColors.colorLine)
         }
     }
 }
@@ -452,33 +557,71 @@ public fun SelfUICollapse(
 public fun SelfUINavGroup(
     title: String,
     modifier: Modifier = Modifier,
+    meta: String? = null,
+    count: Int? = null,
+    overviewLabel: String? = null,
     initiallyExpanded: Boolean = true,
     content: @Composable () -> Unit,
 ): Unit {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val shape = RoundedCornerShape(SelfUITokens.radiusPanel)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(6.dp))
                 .clickable(role = Role.Button) { expanded = !expanded }
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = if (expanded) "▾" else "▸",
-                color = SelfUIThemeColors.colorMuted,
-                fontSize = SelfUITokens.fontSmall,
-            )
-            Text(
-                text = title,
-                color = SelfUIThemeColors.colorMuted,
-                fontSize = SelfUITokens.fontSmall,
-                fontWeight = FontWeight(SelfUITokens.weightLabel),
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = title,
+                    color = SelfUIThemeColors.colorInk,
+                    fontSize = SelfUITokens.fontUi,
+                    fontWeight = FontWeight(SelfUITokens.weightStrong),
+                )
+                if (!meta.isNullOrBlank()) {
+                    Text(meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+                }
+            }
+            if (count != null) {
+                Text(count.toString(), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            }
+            SelfUIIcon(
+                kind = if (expanded) SelfUIIconKind.ChevronUp else SelfUIIconKind.ChevronDown,
+                size = 13.dp,
+                tint = SelfUIThemeColors.colorMuted,
             )
         }
-        if (expanded) content()
+        if (expanded) {
+            Column(
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (!overviewLabel.isNullOrBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(SelfUIThemeColors.colorSurfaceSoft)
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(overviewLabel, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                        SelfUIIcon(kind = SelfUIIconKind.ArrowRight, size = 13.dp, tint = SelfUIThemeColors.colorMuted)
+                    }
+                }
+                Box(Modifier.padding(start = 10.dp)) { content() }
+            }
+        }
     }
 }
 
@@ -539,14 +682,21 @@ public fun SelfUITable(
                 }
                 rows.forEach { row ->
                     HorizontalDivider(color = SelfUIThemeColors.colorLine)
-                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         columns.forEachIndexed { colIndex, column ->
-                            Text(
-                                text = row.values[column.key].orEmpty(),
-                                modifier = Modifier.width(columnWidths[colIndex]),
-                                color = SelfUIThemeColors.colorInk,
-                                fontSize = SelfUITokens.fontUi,
-                            )
+                            val cellText = row.values[column.key].orEmpty()
+                            val cellBadgeTone = row.badges?.get(column.key)
+                            Box(modifier = Modifier.width(columnWidths[colIndex]), contentAlignment = Alignment.CenterStart) {
+                                if (cellBadgeTone != null) {
+                                    SelfUIBadge(text = cellText, tone = cellBadgeTone)
+                                } else {
+                                    Text(
+                                        text = cellText,
+                                        color = SelfUIThemeColors.colorInk,
+                                        fontSize = SelfUITokens.fontUi,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -94,7 +94,7 @@ internal sealed partial class PreviewScene
         if (fixture == "app-shell") { AppShellFixture(); return; }
         if (fixture == "auth-settings") { AuthSettingsFixture(); return; }
         if (fixture == "account-settings") { AccountSettingsFixture(); return; }
-        var panel = new StackPanel { Spacing = 14, Padding = new Thickness(24) };
+        var panel = new StackPanel { Spacing = 14, Padding = new Thickness(28) };
         Root.Child = panel;
         if (AdditionalCatalogueExample(panel)) return;
         switch (fixture)
@@ -108,18 +108,44 @@ internal sealed partial class PreviewScene
                 ApplicationDialogFixture(panel);
                 break;
             case "input":
-                panel.Children.Add(EditField("邮箱", "name@example.com", "不会向外部服务发送数据"));
-                panel.Children.Add(new SelfUITextField { Text = "只读示例", Label = "禁用状态", IsEnabled = false, IsReadOnly = true });
+                var emailField = new SelfUITextField
+                {
+                    Label = "邮箱",
+                    PlaceholderText = "name@example.com",
+                    Description = "不会向外部服务发送数据",
+                };
+                HitArea(() => Descendant<TextBox>(emailField), () => Focus(Descendant<TextBox>(emailField)));
+                var inputForm = new StackPanel
+                {
+                    Spacing = 14,
+                    Width = 280,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Children =
+                    {
+                        emailField,
+                        new SelfUITextField { Text = "只读示例", Label = "禁用状态", IsEnabled = false, IsReadOnly = true },
+                    },
+                };
+                panel.Children.Add(inputForm);
                 break;
             case "switch":
                 var switchOn = stateId != "off";
-                var caption = Text(switchOn ? "状态：已开启" : "状态：已关闭");
+                var caption = Text(switchOn ? "状态：已开启" : "状态：已关闭", 12);
                 var toggle = Toggle("自动保存", switchOn);
                 toggle.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => caption.Text = toggle.IsOn ? "状态：已开启" : "状态：已关闭");
-                panel.Children.Add(toggle);
-                panel.Children.Add(new SelfUISwitch { IsOn = true, Label = "发送使用统计" });
-                panel.Children.Add(new SelfUISwitch { IsOn = false, Label = "保持登录", IsEnabled = false });
-                panel.Children.Add(caption);
+                panel.Children.Add(new StackPanel
+                {
+                    Spacing = 10,
+                    MaxWidth = 360,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Children =
+                    {
+                        toggle,
+                        new SelfUISwitch { IsOn = true, Label = "发送使用统计" },
+                        new SelfUISwitch { IsOn = false, Label = "保持登录", IsEnabled = false },
+                        caption,
+                    },
+                });
                 break;
             case "checkbox":
                 var checkboxOn = stateId != "unchecked";
@@ -138,52 +164,53 @@ internal sealed partial class PreviewScene
                 var field = new SelfUICheckboxField
                 {
                     IsChecked = stateId != "unchecked",
-                    Label = "启用发布前检查",
-                    Description = "在生成正式产物前自动执行版本与依赖校验。",
+                    Label = "启用通知",
+                    Description = "只在安全事件发生时发送邮件。",
                 };
                 HitArea(() => field, () => field.IsChecked = !field.IsChecked);
                 panel.Children.Add(field);
                 break;
             case "badge":
                 panel.Children.Add(RowOf(
-                    new SelfUIBadge { Text = "默认", Tone = SelfUITone.Neutral },
-                    new SelfUIBadge { Text = "信息", Tone = SelfUITone.Info },
-                    new SelfUIBadge { Text = "成功", Tone = SelfUITone.Success },
-                    new SelfUIBadge { Text = "警告", Tone = SelfUITone.Warning },
-                    new SelfUIBadge { Text = "失败", Tone = SelfUITone.Danger }));
+                    new SelfUIBadge { Text = "在线", Tone = SelfUITone.Success, Dot = true }));
                 panel.Children.Add(RowOf(
-                    new SelfUIBadge { Text = "运行中", Tone = SelfUITone.Info, Dot = true },
-                    new SelfUIBadge { Text = "已完成", Tone = SelfUITone.Success, Dot = true },
-                    new SelfUIBadge { Text = "待处理", Tone = SelfUITone.Warning, Dot = true }));
+                    new SelfUIBadge { Text = "默认", Tone = SelfUITone.Neutral, Dot = true },
+                    new SelfUIBadge { Text = "信息", Tone = SelfUITone.Info, Dot = true },
+                    new SelfUIBadge { Text = "成功", Tone = SelfUITone.Success, Dot = true },
+                    new SelfUIBadge { Text = "警告", Tone = SelfUITone.Warning, Dot = true },
+                    new SelfUIBadge { Text = "失败", Tone = SelfUITone.Danger, Dot = true }));
                 break;
             case "tag":
                 panel.Children.Add(RowOf(
-                    new SelfUITag { Text = "设计系统", Tone = SelfUITone.Info },
+                    new SelfUITag { Text = "设计系统", Tone = SelfUITone.Info, LeadingIcon = SelfUIIconKind.Tag, CanRemove = true },
                     new SelfUITag { Text = "前端", Tone = SelfUITone.Neutral, CanRemove = true },
-                    new SelfUITag { Text = "可用", Tone = SelfUITone.Success, Variant = SelfUITagVariant.Outline }));
+                    new SelfUITag { Text = "可用", Tone = SelfUITone.Success }));
                 panel.Children.Add(RowOf(
                     new SelfUITag { Text = "默认", Tone = SelfUITone.Neutral },
                     new SelfUITag { Text = "信息", Tone = SelfUITone.Info },
                     new SelfUITag { Text = "成功", Tone = SelfUITone.Success },
                     new SelfUITag { Text = "警告", Tone = SelfUITone.Warning },
                     new SelfUITag { Text = "危险", Tone = SelfUITone.Danger }));
+                panel.Children.Add(Text("切换样式、尺寸或执行移除操作。", 12));
                 break;
             case "avatar":
                 panel.Children.Add(RowOf(
-                    new SelfUIAvatar { PersonName = "Ada Chen", Size = SelfUIControlSize.Small },
-                    new SelfUIAvatar { PersonName = "Lin Zhou" },
-                    new SelfUIAvatar { PersonName = "Example User", Size = SelfUIControlSize.Large }));
+                    new SelfUIAvatar { PersonName = "Example User" },
+                    new SelfUIAvatar { PersonName = "Example User" },
+                    new SelfUIAvatar { PersonName = "SelfUI", UseBrandMark = true }));
                 break;
             case "empty-state":
                 var container = new Border();
                 void Empty(bool populated)
                 {
                     targets.Clear();
+                    var emptyBtn = Button(populated ? "清空" : "邀请成员", () => Empty(!populated), SelfUIButtonVariant.Primary);
+                    if (!populated) emptyBtn.LeadingIcon = SelfUIIconKind.Plus;
                     container.Child = new SelfUIEmptyState
                     {
-                        Title = populated ? "已载入示例" : "暂无项目",
-                        Description = populated ? "这是当前会话的示例项目。" : "可以载入一条本地演示数据。",
-                        Action = Button(populated ? "清空" : "载入示例", () => Empty(!populated)),
+                        Title = populated ? "已邀请 Example User" : "还没有成员",
+                        Description = populated ? "已加入本地演示列表。" : "邀请第一位成员后，他们会出现在这里。",
+                        Action = emptyBtn,
                     };
                 }
                 Empty(stateId == "loaded");
@@ -195,7 +222,7 @@ internal sealed partial class PreviewScene
                     Items =
                     {
                         new("名称", "Example workspace"),
-                        new("状态", "正常"),
+                        new("状态", "正常", BadgeTone: SelfUITone.Success, BadgeDot: true),
                         new("区域", "Asia / Shanghai"),
                         new("更新时间", "刚刚"),
                     },
@@ -222,9 +249,9 @@ internal sealed partial class PreviewScene
                 panel.Children.Add(new SelfUIProgress { Label = "等待处理", Value = 0, Tone = SelfUITone.Neutral });
                 break;
             case "meter":
-                panel.Children.Add(new SelfUIMeter { Label = "内存", Value = 40, ValueText = "6.4 / 16 GB", Tone = SelfUITone.Warning });
-                panel.Children.Add(new SelfUIMeter { Label = "CPU", Value = 38, ValueText = "38%", Tone = SelfUITone.Success });
-                panel.Children.Add(new SelfUIMeter { Label = "存储", Value = 36, ValueText = "1.8 / 5 TB", Tone = SelfUITone.Info });
+                panel.Children.Add(new SelfUIMeter { Label = "内存", Value = 40, ValueText = "6.4 GB / 16.0 GB", Tone = SelfUITone.Warning });
+                panel.Children.Add(new SelfUIMeter { Label = "CPU", Value = 38, ValueText = "38% / 100%", Tone = SelfUITone.Success });
+                panel.Children.Add(new SelfUIMeter { Label = "存储", Value = 36, ValueText = "1.8 TB / 5.0 TB", Tone = SelfUITone.Info });
                 break;
             case "auth-settings": AuthSettingsFixture(); break;
             case "account-settings": AccountSettingsFixture(); break;
@@ -259,81 +286,171 @@ internal sealed partial class PreviewScene
 
     private void AuthSettingsFixture()
     {
-        var page = new StackPanel { Spacing = 18, MaxWidth = 940, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var page = new StackPanel { Spacing = 18, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
         var header = new SelfUIPageHeader
         {
+            Eyebrow = "AUTH SETTINGS",
             Title = "统一认证配置",
             Subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
-            Actions = new SelfUIBadge { Text = "OIDC 已启用", Tone = SelfUITone.Success },
         };
         page.Children.Add(header);
 
         var body = new StackPanel { Spacing = 16 };
-        var enable = Toggle("启用 OIDC", true, "允许成员通过统一身份提供商完成认证。");
-        var sso = Toggle("启用单点登录 (SSO)", true, "在登录页展示外部身份源入口。");
-        var issuer = EditField("Well-Known 发现地址", "https://identity.example.test/.well-known/openid-configuration");
+        var enable = new SelfUICheckbox { Label = "启用统一认证", Checked = true };
+        var issuer = EditField("发现地址", "https://identity.example.test/.well-known/openid-configuration");
         var client = EditField("客户端 ID", "selfui-lab");
-        var scopes = EditField("Scopes", "openid profile email");
-        var callbackField = new StackPanel
+        var secret = new SelfUIPasswordInput
         {
-            Spacing = 6,
+            Label = "客户端密钥",
+            PlaceholderText = "输入以替换密钥",
+        };
+        var secretField = new StackPanel
+        {
+            Spacing = 4,
             Children =
             {
-                Text("回调地址 (Redirect URI)", 13),
-                new SelfUICopyValue { Value = "https://app.example.test/auth/callback", Label = "复制" },
+                secret,
+                Text("已保存；留空保留原密钥。", 12),
             },
         };
-        var pkce = new SelfUIChatComposerSelect { Label = "PKCE 方法", SelectedValue = "s256" };
+        var redirect = EditField("回调地址", "https://app.example.test/auth/callback", "指向本应用 API，在身份服务登记相同地址；路径可自定义。");
+        var clientAuth = new SelfUIChatComposerSelect { Label = "客户端认证方式", SelectedValue = "post" };
+        clientAuth.Options.Add(new("post", "POST（默认）"));
+        clientAuth.Options.Add(new("basic", "HTTP Basic"));
+        var timeout = EditField("登录有效期（小时）", "168", "1–720 小时，仅影响新会话。");
+        var scopes = EditField("授权范围", "openid profile email", "空格分隔，按所填范围申请，不自动追加。");
+        var pkce = new SelfUIChatComposerSelect { Label = "PKCE", SelectedValue = "s256" };
         pkce.Options.Add(new("s256", "S256（推荐）"));
-        pkce.Options.Add(new("plain", "Plain"));
-        var summary = new SelfUIKeyValue
+        pkce.Options.Add(new("none", "关闭 PKCE"));
+        var pkceField = new StackPanel
         {
-            Items =
+            Spacing = 4,
+            Children =
             {
-                new("会话超时", "7 天（604800 秒）"),
-                new("字段映射", "sub · preferred_username · email"),
+                pkce,
+                Text("推荐 S256；不支持时不会自动降级。", 12),
             },
         };
 
-        var grid = new Grid { ColumnSpacing = 20, RowSpacing = 14 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var fields = new StackPanel { Spacing = 14 };
+        fields.Children.Add(issuer);
 
-        void Place(FrameworkElement element, int row, int col)
+        var row1 = new Grid { ColumnSpacing = 20 };
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row1.Children.Add(client);
+        Grid.SetColumn(secretField, 1);
+        row1.Children.Add(secretField);
+        fields.Children.Add(row1);
+
+        fields.Children.Add(redirect);
+
+        var row2 = new Grid { ColumnSpacing = 20 };
+        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row2.Children.Add(clientAuth);
+        Grid.SetColumn(timeout, 1);
+        row2.Children.Add(timeout);
+        fields.Children.Add(row2);
+
+        var row3 = new Grid { ColumnSpacing = 20 };
+        row3.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row3.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row3.Children.Add(scopes);
+        Grid.SetColumn(pkceField, 1);
+        row3.Children.Add(pkceField);
+        fields.Children.Add(row3);
+
+        var advanced = new SelfUIDisclosure
         {
-            Grid.SetRow(element, row);
-            Grid.SetColumn(element, col);
-            grid.Children.Add(element);
-        }
-        Place(enable, 0, 0);
-        Place(sso, 0, 1);
-        Place(issuer, 1, 0);
-        Place(client, 1, 1);
-        Place(callbackField, 2, 0);
-        Place(scopes, 2, 1);
-        Place(pkce, 3, 0);
-        Place(summary, 3, 1);
+            Summary = "高级配置",
+            IsExpanded = false,
+            Child = new StackPanel
+            {
+                Spacing = 10,
+                Children =
+                {
+                    Text("UserInfo 字段映射，支持 user.id 等点分路径；不会改写本地管理员登录名。", 12),
+                    EditField("用户 ID 字段", "sub"),
+                    EditField("用户名字段", "preferred_username"),
+                    EditField("显示名称字段", "name"),
+                    EditField("邮箱字段", "email"),
+                },
+            },
+        };
+        var sso = new SelfUICheckboxField
+        {
+            Label = "单点登录与退出",
+            Description = "统一认证启用时，登录与退出同步身份提供方会话。",
+            IsChecked = true,
+        };
+        var protocolRow = new StackPanel
+        {
+            Spacing = 10,
+            Children =
+            {
+                new SelfUITag { Text = "Authorization Code" },
+                new SelfUICopyValue { Value = "https://app.example.test/auth/callback", Label = "复制回调地址" },
+            },
+        };
 
         var result = new Border();
         bool Valid() => Uri.TryCreate(issuer.Text, UriKind.Absolute, out var uri) && uri.Scheme == "https" && uri.Host.Length > 0 && !string.IsNullOrWhiteSpace(client.Text);
-        void Report(bool success, string message) => result.Child = success
-            ? new SelfUIBadge { Text = message, Tone = SelfUITone.Success }
-            : new SelfUIInlineAlert { Title = "设置未通过验证", Message = message, Tone = SelfUITone.Danger };
-        var verify = Button("模拟验证", () => { var valid = Valid(); Report(valid, valid ? "连接验证成功（合成结果）" : "请填写 HTTPS 发现地址和客户端 ID。"); });
-        var save = Button("保存设置", () => { var valid = !enable.IsOn || Valid(); Report(valid, valid ? "示例认证设置已保存。" : "演示设置未保存，请检查字段。"); }, SelfUIButtonVariant.Primary);
-        enable.RegisterPropertyChangedCallback(SelfUISwitch.IsOnProperty, (_, _) => { issuer.IsEnabled = client.IsEnabled = verify.IsEnabled = enable.IsOn; result.Child = null; editor = null; });
+        void ShowProbeResult()
+        {
+            result.Child = new SelfUIInlineAlert
+            {
+                Tone = SelfUITone.Success,
+                Title = "发现文档可用",
+                Message = "https://identity.example.test · 头像可用 · 单点登录可用 · 连接验证成功（合成结果）",
+            };
+        }
+        var reload = Button("重新加载", () => { result.Child = null; });
+        var testBtn = Button("测试连接", () =>
+        {
+            if (Valid()) ShowProbeResult();
+            else result.Child = new SelfUIInlineAlert { Title = "设置未通过验证", Message = "请填写 HTTPS 发现地址和客户端 ID。", Tone = SelfUITone.Danger };
+        });
+        var save = Button("保存", () =>
+        {
+            var valid = !enable.Checked || Valid();
+            result.Child = valid
+                ? new SelfUIBadge { Text = "示例认证设置已保存", Tone = SelfUITone.Success }
+                : new SelfUIInlineAlert { Title = "设置未通过验证", Message = "演示设置未保存，请检查字段。", Tone = SelfUITone.Danger };
+        }, SelfUIButtonVariant.Primary);
+        enable.CheckedChanged += (_, _) => { issuer.IsEnabled = client.IsEnabled = testBtn.IsEnabled = enable.Checked; result.Child = null; editor = null; };
 
-        body.Children.Add(grid);
-        var actionsRow = RowOf(verify, save);
-        actionsRow.HorizontalAlignment = HorizontalAlignment.Right;
-        body.Children.Add(actionsRow);
+        body.Children.Add(new Border
+        {
+            Background = SelfUITheme.Current.Colors.WarningSoftBrush,
+            CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+            Padding = new Thickness(12),
+            Child = new TextBlock
+            {
+                Text = "当前使用内存存储，重启会丢失配置。生产环境请使用持久化存储。",
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = SelfUITheme.Current.Colors.WarningBrush,
+            },
+        });
+        body.Children.Add(enable);
+        body.Children.Add(fields);
+        body.Children.Add(advanced);
+        body.Children.Add(sso);
+        body.Children.Add(protocolRow);
+        if (stateId == "verified") ShowProbeResult();
         body.Children.Add(result);
-        if (stateId == "verified") Report(true, "连接验证成功（合成结果）");
-        page.Children.Add(new SelfUIAuthenticationSettings { Body = body });
+        var actionsRow = RowOf(reload, testBtn, save);
+        body.Children.Add(actionsRow);
+
+        page.Children.Add(new SelfUICard
+        {
+            Title = "统一认证",
+            IconKind = SelfUIIconKind.Shield,
+            Description = "保存后生效，无需重启。",
+            Status = new SelfUIBadge { Text = "已启用", Tone = SelfUITone.Success, Dot = true },
+            Body = body,
+        });
 
         Root.Child = new ScrollViewer
         {
@@ -361,72 +478,64 @@ internal sealed partial class PreviewScene
     private void AccountSettingsFixture()
     {
         var linked = false;
-        var oauthStatus = new SelfUIBadge { Text = "未关联", Tone = SelfUITone.Neutral };
-        var feedback = Text("");
+        var feedback = new SelfUIBadge { Text = "", Tone = SelfUITone.Success, Visibility = Visibility.Collapsed };
         var password = new SelfUIAccountPasswordDialog();
         var oauth = new SelfUIAccountOAuthDialog { Provider = "示例身份源" };
         if (stateId == "password-dialog")
         {
             pendingStateAction = async () => { popupAnchor = null; _ = password.ShowAsync(); await Task.Delay(260); };
         }
-        password.Submitted += (_, values) => feedback.Text = values.NewPassword.Length >= 8
-            ? "本地密码流程完成。" : "演示新密码至少需要 8 个字符。";
+        void SetFeedback(string message, SelfUITone tone = SelfUITone.Success)
+        {
+            feedback.SetText(message);
+            feedback.SetTone(tone);
+            feedback.Visibility = string.IsNullOrWhiteSpace(message) ? Visibility.Collapsed : Visibility.Visible;
+        }
+        password.Submitted += (_, values) =>
+        {
+            var ok = values.NewPassword.Length >= 8;
+            SetFeedback(ok ? "本地密码流程完成。" : "演示新密码至少需要 8 个字符。", ok ? SelfUITone.Success : SelfUITone.Warning);
+        };
+        var accountHost = new Border();
+        void RenderAccount()
+        {
+            var account = new SelfUIAccountSettings
+            {
+                Identity = new("Example User", "成员", "example", "user@example.test", "本次登录：密码"),
+                LinkedProvider = linked ? "Enterprise OIDC" : null,
+                Body = feedback,
+            };
+            account.PasswordRequested += (_, _) => OpenPassword();
+            account.OAuthRequested += (_, _) => OpenProvider();
+            account.SignOutRequested += (_, _) => SetFeedback("已在本地清除演示会话。", SelfUITone.Neutral);
+            accountHost.Child = account;
+        }
         async void OpenPassword()
         {
-            feedback.Text = "";
+            SetFeedback("");
             await password.ShowAsync();
             EndDialogInput();
         }
         async void OpenProvider()
         {
-            feedback.Text = "";
+            SetFeedback("");
             if (await oauth.ShowAsync())
             {
                 linked = !linked;
-                oauthStatus.SetText(linked ? "已关联示例身份源" : "未关联");
-                oauthStatus.SetTone(linked ? SelfUITone.Success : SelfUITone.Neutral);
-                feedback.Text = linked ? "本地关联完成，未打开浏览器。" : "本地关联已解除。";
+                SetFeedback(linked ? "本地关联完成，未打开浏览器。" : "本地关联已解除。");
+                RenderAccount();
             }
             EndDialogInput();
         }
 
-        var cards = new Grid { ColumnSpacing = 16 };
-        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var passwordCard = new SelfUICard
-        {
-            Title = "密码安全",
-            Description = "建议定期更换登录密码，新密码至少需要 8 位字符。",
-            Actions = Button("更改密码", OpenPassword, SelfUIButtonVariant.Secondary, size: SelfUIControlSize.Small),
-            Body = new SelfUIBadge { Text = "已设置密码", Tone = SelfUITone.Success },
-        };
-        var oauthCard = new SelfUICard
-        {
-            Title = "第三方身份关联",
-            Description = "绑定外部 OIDC 身份源后，可快捷完成单点登录。",
-            Actions = Button("关联账户", OpenProvider, SelfUIButtonVariant.Secondary, size: SelfUIControlSize.Small),
-            Body = oauthStatus,
-        };
-        Grid.SetColumn(oauthCard, 1);
-        cards.Children.Add(passwordCard);
-        cards.Children.Add(oauthCard);
-
-        var body = new StackPanel { Spacing = 12, Children = { cards, feedback } };
-        var account = new SelfUIAccountSettings
-        {
-            Identity = new("Example User", "成员", "example", "user@example.test", "本地密码登录"),
-            InlineCardActions = true,
-            Body = body,
-        };
-        account.PasswordRequested += (_, _) => OpenPassword();
-        account.OAuthRequested += (_, _) => OpenProvider();
+        RenderAccount();
 
         var page = new StackPanel
         {
             Spacing = 16,
-            MaxWidth = 900,
+            MaxWidth = 920,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Children = { account, password, oauth },
+            Children = { accountHost, password, oauth },
         };
         Root.Child = new ScrollViewer
         {

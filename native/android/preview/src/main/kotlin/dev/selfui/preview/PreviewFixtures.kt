@@ -29,10 +29,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.selfui.core.SelfUIAgentTheme
 import dev.selfui.core.SelfUIAuthDivider
 import dev.selfui.core.SelfUIAuthError
 import dev.selfui.core.SelfUIAuthLayout
 import dev.selfui.core.SelfUIButton
+import dev.selfui.core.SelfUIIcon
+import dev.selfui.core.SelfUIIconKind
 import dev.selfui.core.SelfUIConfinedPreview
 import dev.selfui.core.SelfUIPreviewOnly
 import dev.selfui.core.SelfUIPreviewOverlayHost
@@ -161,6 +164,9 @@ internal fun PreviewConfinedHost(content: @Composable () -> Unit) {
     }
 }
 
+private fun isAgentFixture(id: String): Boolean =
+    id == "chat" || id.startsWith("chat-") || id == "sandbox-preview"
+
 @Composable
 internal fun PreviewContent(
     fixture: PreviewFixture,
@@ -169,7 +175,7 @@ internal fun PreviewContent(
     stateId: String = "default",
 ) {
     key(fixture, darkTheme, stateId) {
-        SelfUITheme(darkTheme = darkTheme) {
+        val body: @Composable () -> Unit = {
             PreviewConfinedHost {
                 Surface(
                     modifier = modifier.fillMaxSize(),
@@ -188,6 +194,13 @@ internal fun PreviewContent(
                 }
             }
         }
+        SelfUITheme(darkTheme = darkTheme) {
+            if (isAgentFixture(fixture.id)) {
+                SelfUIAgentTheme(darkTheme = darkTheme) { body() }
+            } else {
+                body()
+            }
+        }
     }
 }
 
@@ -195,7 +208,7 @@ internal fun PreviewContent(
 private fun ButtonFixture() {
     var active by remember { mutableStateOf("primary / default") }
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SelfUIButton(text = "保存更改", variant = SelfUIButtonVariant.PRIMARY, onClick = { active = "primary / default" })
@@ -209,23 +222,21 @@ private fun ButtonFixture() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SelfUIButton(text = "小尺寸", size = SelfUIControlSize.SMALL, onClick = { active = "secondary / small" })
             SelfUIButton(text = "大尺寸", size = SelfUIControlSize.LARGE, onClick = { active = "secondary / large" })
-            SelfUIButton(text = "＋", variant = SelfUIButtonVariant.SECONDARY, iconOnly = true, onClick = { active = "secondary / icon" })
+            SelfUIButton(text = "", iconOnly = true, variant = SelfUIButtonVariant.SECONDARY, leadingIcon = { SelfUIIcon(kind = SelfUIIconKind.Plus, size = 15.dp) }, onClick = { active = "secondary / icon" })
         }
     }
 }
 
 @Composable
 private fun SignInFixture(stateId: String = "default") {
-    var username by remember(stateId) { mutableStateOf(if (stateId == "error" || stateId == "signed-in") "demo" else "") }
-    var password by remember(stateId) { mutableStateOf(if (stateId == "error") "wrong" else "") }
+    var username by remember(stateId) { mutableStateOf("") }
+    var password by remember(stateId) { mutableStateOf("") }
     var failed by remember(stateId) { mutableStateOf(stateId == "error") }
     var signedIn by remember(stateId) { mutableStateOf(stateId == "signed-in") }
     SelfUIAuthLayout(
         title = if (signedIn) "已登录演示工作区" else "登录 Example",
-        subtitle = "SelfUI · Android 原生认证",
-        footer = {
-            Text("支持密码登录与统一 OIDC 身份源跳转", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
-        },
+        subtitle = "本地演示，不创建真实会话或发起认证请求。",
+        brandName = "Example",
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -239,10 +250,9 @@ private fun SignInFixture(stateId: String = "default") {
                     signedIn = false
                 })
             } else {
-                Text("本地演示，不创建真实会话或发起认证请求。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
                 SelfUITextField(
                     value = username, onValueChange = { username = it.take(128) },
-                    label = "用户名", required = true, placeholder = "demo",
+                    label = "用户名",
                     keyboardOptions = KeyboardOptions(showKeyboardOnFocus = false),
                 )
                 dev.selfui.core.SelfUIPasswordInput(
@@ -260,17 +270,17 @@ private fun SignInFixture(stateId: String = "default") {
                 )
                 SelfUIAuthDivider(label = "或")
                 SelfUIButton(
-                    text = "使用 OIDC 单点登录",
+                    text = "切换错误状态",
                     modifier = Modifier.fillMaxWidth(),
-                    variant = SelfUIButtonVariant.SECONDARY,
-                    onClick = {
-                        signedIn = true
-                        failed = false
-                    },
+                    variant = SelfUIButtonVariant.GHOST,
+                    onClick = { failed = !failed },
                 )
                 if (failed) {
-                    SelfUIAuthDivider(label = "本地反馈")
-                    SelfUIAuthError(message = "请检查演示用户名和密码。", onRetry = { failed = false })
+                    SelfUIAuthError(
+                        message = "身份服务暂不可用，可重试或使用本地密码。",
+                        onPasswordLogin = { failed = false },
+                        onRetry = { failed = false },
+                    )
                 }
             }
         }

@@ -193,13 +193,15 @@ public struct SelfUIAvatar: View {
     public var name: String
     public var image: Image?
     public var size: SelfUIControlSize
+    public var useBrandMark: Bool
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(name: String, image: Image? = nil, size: SelfUIControlSize = .standard) {
+    public init(name: String, image: Image? = nil, size: SelfUIControlSize = .standard, useBrandMark: Bool = false) {
         self.name = name
         self.image = image
         self.size = size
+        self.useBrandMark = useBrandMark
     }
 
     private var dimension: CGFloat {
@@ -211,36 +213,30 @@ public struct SelfUIAvatar: View {
     }
 
     private var cornerRadius: CGFloat {
-        switch size {
-        case .small: return 7
-        case .standard: return 8
-        case .large: return 10
-        }
+        dimension / 2
     }
 
     private var initials: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "?" }
-        let parts = trimmed.split(whereSeparator: { $0.isWhitespace })
-        if parts.count >= 2, let first = parts.first?.first, let last = parts.last?.first {
-            return "\(first)\(last)".uppercased()
-        }
         return String(trimmed.prefix(1)).uppercased()
     }
 
     public var body: some View {
         Group {
-            if let image {
+            if useBrandMark {
+                SelfUIBrandMark(size: dimension)
+            } else if let image {
                 image.resizable().scaledToFill()
             } else {
                 Text(initials)
                     .font(.system(size: size == .small ? 10 : size == .large ? 15 : CGFloat(SelfUITokens.Typography.small), weight: .semibold))
-                    .foregroundStyle(theme.colors.ink)
+                    .foregroundStyle(theme.colors.muted)
             }
         }
         .frame(width: dimension, height: dimension)
-        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: cornerRadius))
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+        .background(theme.colors.surfaceSoft, in: Circle())
+        .clipShape(Circle())
         .accessibilityLabel(name.isEmpty ? "未命名用户" : name)
     }
 }
@@ -321,9 +317,19 @@ public struct SelfUICapabilityStatusList: View {
         self.items = items
     }
 
+    private func mappedStatus(_ item: SelfUICapabilityStatus) -> (String, SelfUITone) {
+        switch item.status.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+        case "OK": return ("正常", .success)
+        case "DEGRADED": return ("降级", .warning)
+        case "UNAVAILABLE": return ("不可用", .danger)
+        default: return (item.status, item.tone)
+        }
+    }
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                let mapped = mappedStatus(item)
                 HStack(spacing: SelfUITokens.Spacing.sm) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.label)
@@ -336,14 +342,20 @@ public struct SelfUICapabilityStatusList: View {
                         }
                     }
                     Spacer(minLength: SelfUITokens.Spacing.sm)
-                    SelfUIBadge(item.status, tone: item.tone)
+                    SelfUIBadge(mapped.0, tone: mapped.1, dot: true)
                 }
-                .padding(.vertical, 6)
+                .padding(.horizontal, SelfUITokens.Spacing.md)
+                .padding(.vertical, 8)
                 .frame(minHeight: SelfUITokens.Size.touchTarget)
                 if index < items.count - 1 {
                     Divider().overlay(theme.colors.line)
                 }
             }
+        }
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
         }
     }
 }
@@ -424,10 +436,17 @@ public struct SelfUICard: View {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
                     HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
                         VStack(alignment: .leading, spacing: 2) {
-                            if let title {
-                                Text(title)
-                                    .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
-                                    .foregroundStyle(theme.colors.ink)
+                            if title != nil || status != nil {
+                                HStack(spacing: SelfUITokens.Spacing.sm) {
+                                    if let title {
+                                        Text(title)
+                                            .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
+                                            .foregroundStyle(theme.colors.ink)
+                                    }
+                                    if let status {
+                                        SelfUIBadge(status, tone: statusTone, dot: true)
+                                    }
+                                }
                             }
                             if let description {
                                 Text(description)
@@ -435,22 +454,15 @@ public struct SelfUICard: View {
                                     .foregroundStyle(theme.colors.muted)
                             }
                         }
-                        if status != nil || actions != nil {
+                        if let actions {
                             Spacer(minLength: SelfUITokens.Spacing.sm)
-                            HStack(spacing: SelfUITokens.Spacing.sm) {
-                                if let status {
-                                    SelfUIBadge(status, tone: statusTone, dot: true)
-                                }
-                                if let actions {
-                                    actions
-                                }
-                            }
+                            actions
                         }
                     }
                     if !tags.isEmpty {
                         HStack(spacing: SelfUITokens.Spacing.xs) {
                             ForEach(Array(tags.enumerated()), id: \.offset) { index, tag in
-                                SelfUITag(tag, variant: index == 0 ? .soft : .outline)
+                                SelfUITag(tag, tone: index == 0 ? .info : .neutral, variant: index == 0 ? .soft : .outline)
                             }
                         }
                     }
@@ -463,6 +475,7 @@ public struct SelfUICard: View {
             }
         }
         .selfUIPanel()
+        .selfUIShadow(.card, theme: theme)
     }
 }
 
@@ -551,6 +564,7 @@ public struct SelfUICheckboxGroup: View {
     public var label: String
     public var description: String?
     public var error: String?
+    public var isRequired: Bool
     public var options: [SelfUICheckboxOption]
     @Binding public var selectedValues: Set<String>
 
@@ -560,12 +574,14 @@ public struct SelfUICheckboxGroup: View {
         label: String,
         description: String? = nil,
         error: String? = nil,
+        isRequired: Bool = false,
         options: [SelfUICheckboxOption],
         selectedValues: Binding<Set<String>>
     ) {
         self.label = label
         self.description = description
         self.error = error
+        self.isRequired = isRequired
         self.options = options
         _selectedValues = selectedValues
     }
@@ -602,63 +618,123 @@ public struct SelfUICheckboxGroup: View {
 /// Native read-only code block.
 public struct SelfUICodeBlock: View {
     public var code: String
+    public var filename: String?
     public var languageLabel: String?
+    public var customActionLabel: String?
+    public var lightSnippet: Bool
     public var onCopy: ((String) -> Void)?
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(_ code: String, language: String? = nil, onCopy: ((String) -> Void)? = nil) {
+    public init(_ code: String, language: String? = nil, filename: String? = nil, customActionLabel: String? = nil, lightSnippet: Bool = false, onCopy: ((String) -> Void)? = nil) {
         self.code = code
         self.languageLabel = language
+        self.filename = filename
+        self.customActionLabel = customActionLabel
+        self.lightSnippet = lightSnippet
         self.onCopy = onCopy
     }
 
     public var body: some View {
-        let darkSurface = Color(.sRGB, red: 0x17 / 255.0, green: 0x1B / 255.0, blue: 0x21 / 255.0, opacity: 1.0)
-        let darkHeader = Color(.sRGB, red: 0x1D / 255.0, green: 0x22 / 255.0, blue: 0x29 / 255.0, opacity: 1.0)
-        let darkBorder = Color(.sRGB, red: 0x2D / 255.0, green: 0x36 / 255.0, blue: 0x44 / 255.0, opacity: 1.0)
-        let darkText = Color(.sRGB, red: 0xED / 255.0, green: 0xF1 / 255.0, blue: 0xF7 / 255.0, opacity: 1.0)
-        let darkLabel = Color(.sRGB, red: 0x9A / 255.0, green: 0xA6 / 255.0, blue: 0xB8 / 255.0, opacity: 1.0)
-        let darkButtonBg = Color(.sRGB, red: 0x23 / 255.0, green: 0x2A / 255.0, blue: 0x34 / 255.0, opacity: 1.0)
+        let surface = lightSnippet ? theme.colors.surfaceSoft : Color(.sRGB, red: 0x17 / 255.0, green: 0x1B / 255.0, blue: 0x21 / 255.0, opacity: 1.0)
+        let headerBg = lightSnippet ? Color.clear : Color(.sRGB, red: 0x1D / 255.0, green: 0x22 / 255.0, blue: 0x29 / 255.0, opacity: 1.0)
+        let border = lightSnippet ? theme.colors.line : Color(.sRGB, red: 0x2D / 255.0, green: 0x36 / 255.0, blue: 0x44 / 255.0, opacity: 1.0)
+        let textCol = lightSnippet ? theme.colors.ink : Color(.sRGB, red: 0xED / 255.0, green: 0xF1 / 255.0, blue: 0xF7 / 255.0, opacity: 1.0)
+        let labelCol = lightSnippet ? theme.colors.muted : Color(.sRGB, red: 0x9A / 255.0, green: 0xA6 / 255.0, blue: 0xB8 / 255.0, opacity: 1.0)
+        let buttonBg = lightSnippet ? theme.colors.surface : Color(.sRGB, red: 0x23 / 255.0, green: 0x2A / 255.0, blue: 0x34 / 255.0, opacity: 1.0)
 
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(languageLabel ?? "代码")
-                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                    .foregroundStyle(darkLabel)
+                if let filename, !filename.isEmpty {
+                    HStack(spacing: 8) {
+                        Text(filename)
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(textCol)
+                        Text(languageLabel ?? "代码")
+                            .font(.system(size: 11))
+                            .foregroundStyle(labelCol)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(buttonBg, in: RoundedRectangle(cornerRadius: 5))
+                            .overlay { RoundedRectangle(cornerRadius: 5).stroke(border, lineWidth: 1) }
+                    }
+                } else {
+                    Text(languageLabel ?? "代码")
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                        .foregroundStyle(labelCol)
+                }
                 Spacer(minLength: SelfUITokens.Spacing.sm)
-                Button("复制") {
-                    if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
+                if lightSnippet {
+                    HStack(spacing: 8) {
+                        SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
+                        Button {
+                            if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
+                        } label: {
+                            SelfUIIcon(kind: .copy, label: "复制", color: labelCol, size: 13)
+                        }
+                        .buttonStyle(.plain)
+                        .selfUIPreviewControl("copy-code")
+                    }
+                } else if let filename, !filename.isEmpty {
+                    HStack(spacing: 8) {
+                        if let customActionLabel, !customActionLabel.isEmpty {
+                            Text(customActionLabel)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(textCol)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 3)
+                                .background(buttonBg, in: RoundedRectangle(cornerRadius: 6))
+                                .overlay { RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1) }
+                        }
+                        SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
+                        Button {
+                            if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
+                        } label: {
+                            SelfUIIcon(kind: .copy, label: "复制", color: labelCol, size: 13)
+                        }
+                        .buttonStyle(.plain)
+                        .selfUIPreviewControl("copy-code")
+                        SelfUIIcon(kind: .download, label: "下载", color: labelCol, size: 13)
+                    }
+                } else {
+                    Button {
+                        if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
+                    } label: {
+                        HStack(spacing: 5) {
+                            SelfUIIcon(kind: .copy, label: "复制", color: textCol, size: 12)
+                            Text("复制")
+                        }
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                        .foregroundStyle(textCol)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(buttonBg, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(border, lineWidth: 1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .selfUIPreviewControl("copy-code")
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                .foregroundStyle(darkText)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(darkButtonBg, in: RoundedRectangle(cornerRadius: 6))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(darkBorder, lineWidth: 1)
-                }
-                .selfUIPreviewControl("copy-code")
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(darkHeader)
+            .background(headerBg)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(darkBorder).frame(height: 1)
+                Rectangle().fill(border).frame(height: 1)
             }
             ScrollView(.horizontal, showsIndicators: true) {
-                let text = Text(code).font(.system(.footnote, design: .monospaced)).foregroundStyle(darkText)
+                let text = Text(code).font(.system(size: SelfUITokens.Typography.ui, design: .monospaced)).foregroundStyle(textCol)
                 if onCopy == nil { text.textSelection(.enabled) } else { text }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(darkSurface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        .background(surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
         .overlay {
             RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                .stroke(darkBorder, lineWidth: SelfUITokens.Border.width)
+                .stroke(border, lineWidth: SelfUITokens.Border.width)
         }
         .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
     }
@@ -681,12 +757,13 @@ public struct SelfUICodeEditor: View {
     public var body: some View {
         ZStack(alignment: .topLeading) {
             TextEditor(text: $text)
-                .font(.system(.body, design: .monospaced))
+                .font(.system(size: SelfUITokens.Typography.ui, design: .monospaced))
+                .foregroundStyle(isEnabled ? theme.colors.ink : theme.colors.muted)
                 .scrollContentBackground(.hidden)
                 .disabled(!isEnabled)
             if text.isEmpty {
                 Text(placeholder)
-                    .font(.system(.body, design: .monospaced))
+                    .font(.system(size: SelfUITokens.Typography.ui, design: .monospaced))
                     .foregroundStyle(theme.colors.muted)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 8)
@@ -798,6 +875,7 @@ public struct SelfUICarousel: View {
 public struct SelfUICollapse: View {
     public var items: [SelfUICollapseItem]
     @State private var expanded: Set<String>
+    @Environment(\.selfUITheme) private var theme
 
     public init(items: [SelfUICollapseItem], expanded: Set<String> = []) {
         self.items = items
@@ -805,26 +883,50 @@ public struct SelfUICollapse: View {
     }
 
     public var body: some View {
-        VStack(spacing: SelfUITokens.Spacing.xs) {
+        VStack(spacing: SelfUITokens.Spacing.sm) {
             ForEach(items) { item in
-                DisclosureGroup(
-                    isExpanded: Binding(
-                        get: { expanded.contains(item.id) },
-                        set: { isOpen in
-                            if isOpen { expanded.insert(item.id) } else { expanded.remove(item.id) }
+                let isOpen = expanded.contains(item.id)
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        if isOpen { expanded.remove(item.id) } else { expanded.insert(item.id) }
+                    } label: {
+                        HStack(spacing: SelfUITokens.Spacing.sm) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title)
+                                    .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                                    .foregroundStyle(item.isDisabled ? theme.colors.muted : theme.colors.ink)
+                                if let meta = item.meta {
+                                    Text(meta)
+                                        .font(.system(size: SelfUITokens.Typography.small))
+                                        .foregroundStyle(theme.colors.muted)
+                                }
+                            }
+                            Spacer(minLength: SelfUITokens.Spacing.sm)
+                            SelfUIIcon(
+                                kind: isOpen ? .chevronDown : .chevronRight,
+                                label: isOpen ? "收起 \(item.title)" : "展开 \(item.title)",
+                                color: theme.colors.muted,
+                                size: 14
+                            )
                         }
-                    )
-                ) {
-                    item.content.padding(.top, SelfUITokens.Spacing.xs)
-                } label: {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(item.title)
-                        if let meta = item.meta {
-                            Text(meta).font(.caption).foregroundStyle(.secondary)
-                        }
+                        .padding(.horizontal, SelfUITokens.Spacing.md)
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(item.isDisabled)
+
+                    if isOpen {
+                        Divider().overlay(theme.colors.line)
+                        item.content
+                            .padding(SelfUITokens.Spacing.md)
                     }
                 }
-                .disabled(item.isDisabled)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
             }
         }
     }
@@ -838,7 +940,7 @@ public struct SelfUIColorSwatchGroup: View {
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(label: String = "颜色选择", options: [SelfUIColorOption], selectedValue: Binding<String?>) {
+    public init(label: String = "颜色", options: [SelfUIColorOption], selectedValue: Binding<String?>) {
         self.label = label
         self.options = options
         _selectedValue = selectedValue
@@ -847,22 +949,40 @@ public struct SelfUIColorSwatchGroup: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(theme.colors.muted)
-            HStack(spacing: SelfUITokens.Spacing.sm) {
+                .font(.system(size: SelfUITokens.Typography.label, weight: selfUIFontWeight(SelfUITokens.Weight.label)))
+                .foregroundStyle(theme.colors.ink)
+            HStack(spacing: SelfUITokens.Spacing.lg) {
                 ForEach(options) { option in
+                    let selected = selectedValue == option.id
                     Button {
                         selectedValue = option.id
                     } label: {
-                        Circle()
-                            .fill(option.color)
-                            .frame(width: 28, height: 28)
-                            .overlay {
-                                Circle().stroke(
-                                    selectedValue == option.id ? theme.colors.ink : theme.colors.line,
-                                    lineWidth: selectedValue == option.id ? 3 : 1
-                                )
+                        HStack(spacing: 6) {
+                            ZStack {
+                                Circle()
+                                    .fill(theme.colors.surface)
+                                    .frame(width: 14, height: 14)
+                                    .overlay {
+                                        Circle().stroke(
+                                            selected ? theme.colors.accent : theme.colors.lineStrong,
+                                            lineWidth: 1.5
+                                        )
+                                    }
+                                if selected {
+                                    Circle().fill(theme.colors.accent).frame(width: 6, height: 6)
+                                }
                             }
+                            ZStack {
+                                Circle().fill(option.color).frame(width: 16, height: 16)
+                                if selected {
+                                    SelfUIIcon(kind: .check, label: "已选中", color: .white, size: 10, weight: .bold)
+                                }
+                            }
+                            Text(option.label)
+                                .font(.system(size: SelfUITokens.Typography.ui))
+                                .foregroundStyle(theme.colors.ink)
+                        }
+                        .frame(minHeight: SelfUITokens.Size.touchTarget)
                     }
                     .buttonStyle(.plain)
                     .disabled(option.isDisabled)
@@ -928,20 +1048,22 @@ public struct SelfUICopyValue: View {
     public var label: String
     public var value: String
     public var secret: Bool
+    public var maskValue: Bool
     public var onCopy: ((String) -> Void)?
 
     @Environment(\.selfUITheme) private var theme
     @State private var copied = false
 
-    public init(label: String, value: String, secret: Bool = false, onCopy: ((String) -> Void)? = nil) {
+    public init(label: String, value: String, secret: Bool = false, maskValue: Bool = false, onCopy: ((String) -> Void)? = nil) {
         self.label = label
         self.value = value
         self.secret = secret
+        self.maskValue = maskValue
         self.onCopy = onCopy
     }
 
     private var displayedValue: String {
-        guard secret else { return value }
+        guard maskValue else { return value }
         if value.count <= 4 { return String(repeating: "•", count: max(4, value.count)) }
         return String(repeating: "•", count: 14) + value.suffix(4)
     }
@@ -949,26 +1071,29 @@ public struct SelfUICopyValue: View {
     public var body: some View {
         HStack(spacing: SelfUITokens.Spacing.sm) {
             VStack(alignment: .leading, spacing: 2) {
-                if !label.isEmpty {
+                if !label.isEmpty && label != "复制" {
                     Text(label)
                         .font(.system(size: SelfUITokens.Typography.small))
                         .foregroundStyle(theme.colors.muted)
                 }
                 let text = Text(displayedValue)
-                    .font(.system(size: SelfUITokens.Typography.ui, design: .monospaced))
+                    .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
                     .foregroundStyle(theme.colors.ink)
-                if onCopy == nil && !secret { text.textSelection(.enabled) } else { text }
+                if onCopy == nil && !secret && !maskValue { text.textSelection(.enabled) } else { text }
             }
             Spacer(minLength: SelfUITokens.Spacing.sm)
-            Button(copied ? "已复制" : "复制") {
+            Button {
                 if let onCopy { onCopy(value) } else { selfUICopyToPasteboard(value) }
                 copied = true
+            } label: {
+                SelfUIIcon(kind: copied ? .check : .copy, label: copied ? "已复制" : label, color: theme.colors.muted, size: 14)
+                    .frame(width: 28, height: 28)
             }
-            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+            .buttonStyle(.plain)
             .selfUIPreviewControl("copy-value")
         }
         .padding(.horizontal, SelfUITokens.Spacing.md)
-        .padding(.vertical, SelfUITokens.Spacing.sm)
+        .padding(.vertical, 6)
         .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
         .overlay {
             RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
@@ -1006,12 +1131,19 @@ public struct SelfUIDataTable: View {
                 Divider().overlay(theme.colors.line)
                 GridRow {
                     ForEach(columns) { column in
-                        Text(row.values[column.id] ?? "")
-                            .font(.system(size: SelfUITokens.Typography.ui))
-                            .foregroundStyle(theme.colors.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, SelfUITokens.Spacing.md)
-                            .padding(.vertical, 10)
+                        let cellValue = row.values[column.id] ?? ""
+                        Group {
+                            if let badgeTone = row.badges?[column.id] {
+                                SelfUIBadge(cellValue, tone: badgeTone)
+                            } else {
+                                Text(cellValue)
+                                    .font(.system(size: SelfUITokens.Typography.ui))
+                                    .foregroundStyle(theme.colors.ink)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, SelfUITokens.Spacing.md)
+                        .padding(.vertical, 10)
                     }
                 }
             }
@@ -1029,27 +1161,36 @@ public struct SelfUIDataTable: View {
 /// Native calendar date picker.
 public struct SelfUIDateField: View {
     public var label: String?
+    public var description: String?
     @Binding public var value: Date
     public var initialOpen: Bool
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
     @Environment(\.selfUITheme) private var theme
 
-    public init(label: String? = nil, value: Binding<Date>, initialOpen: Bool = false) {
+    public init(label: String? = nil, description: String? = nil, value: Binding<Date>, initialOpen: Bool = false) {
         self.label = label
+        self.description = description
         _value = value
         self.initialOpen = initialOpen
     }
 
     public var body: some View {
-        if confinesPreview {
-            SelfUIConfinedDatePicker(label: label ?? "日期", value: $value, initialOpen: initialOpen)
-        } else if let label {
-            DatePicker(label, selection: $value, displayedComponents: .date)
-                .frame(minHeight: SelfUITokens.Size.touchTarget)
-        } else {
-            DatePicker("日期", selection: $value, displayedComponents: .date)
-                .labelsHidden()
-                .frame(minHeight: SelfUITokens.Size.touchTarget)
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            if confinesPreview {
+                SelfUIConfinedDatePicker(label: label ?? "日期", value: $value, initialOpen: initialOpen)
+            } else if let label {
+                DatePicker(label, selection: $value, displayedComponents: .date)
+                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+            } else {
+                DatePicker("日期", selection: $value, displayedComponents: .date)
+                    .labelsHidden()
+                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+            }
+            if let description {
+                Text(description)
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.muted)
+            }
         }
     }
 }
@@ -1058,37 +1199,76 @@ public struct SelfUIDateField: View {
 public struct SelfUIDialog<DialogContent: View>: View {
     @Binding public var isPresented: Bool
     public var title: String
+    public var description: String?
+    public var cancelLabel: String
+    public var primaryLabel: String?
+    public var onPrimary: (() -> Void)?
     public var content: DialogContent
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
     @Environment(\.selfUITheme) private var theme
 
-    public init(isPresented: Binding<Bool>, title: String, @ViewBuilder content: () -> DialogContent) {
+    public init(
+        isPresented: Binding<Bool>,
+        title: String,
+        description: String? = nil,
+        cancelLabel: String = "关闭",
+        primaryLabel: String? = nil,
+        onPrimary: (() -> Void)? = nil,
+        @ViewBuilder content: () -> DialogContent
+    ) {
         _isPresented = isPresented
         self.title = title
+        self.description = description
+        self.cancelLabel = cancelLabel
+        self.primaryLabel = primaryLabel
+        self.onPrimary = onPrimary
         self.content = content()
     }
 
     public var body: some View {
         if confinesPreview {
             if isPresented {
-                SelfUIConfinedModal(title: title) {
+                SelfUIConfinedModal(title: title, description: description) {
                     content
                 } actions: {
-                    Button("关闭") { isPresented = false }
+                    Button(cancelLabel) { isPresented = false }
                         .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                         .selfUIPreviewControl("modal-close")
+                    if let primaryLabel {
+                        Button(primaryLabel) {
+                            onPrimary?()
+                            isPresented = false
+                        }
+                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
+                    }
                 }
             }
         } else {
             Color.clear.sheet(isPresented: $isPresented) {
                 NavigationStack {
                     ScrollView {
-                        content.padding(SelfUITokens.Spacing.xl)
+                        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                            if let description {
+                                Text(description)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                            }
+                            content
+                        }
+                        .padding(SelfUITokens.Spacing.xl)
                     }
                     .navigationTitle(title)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("关闭") { isPresented = false }
+                            Button(cancelLabel) { isPresented = false }
+                        }
+                        if let primaryLabel {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button(primaryLabel) {
+                                    onPrimary?()
+                                    isPresented = false
+                                }
+                            }
                         }
                     }
                 }

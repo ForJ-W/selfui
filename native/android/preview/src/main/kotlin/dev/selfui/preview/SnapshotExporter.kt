@@ -39,10 +39,6 @@ internal object SnapshotExporter {
         "account-settings",
         "chat",
         "app-shell",
-        "chat-workspace",
-        "data-workspace",
-        "resource-workspace",
-        "resource-browser-layout",
     )
 
     private val fullHeightDesktopFixtures = setOf(
@@ -66,25 +62,25 @@ internal object SnapshotExporter {
     private val fullHeightAuthFixture = setOf("auth-layout")
 
     private fun viewportFor(fixtureId: String, state: SnapshotStateSpec): ViewportSpec = when {
-        desktopWideFixtures.contains(fixtureId) -> ViewportSpec(1120, 720, 1.25f, cropToContent = !fullHeightDesktopFixtures.contains(fixtureId))
-        extraTallModalStates.contains("$fixtureId:${state.id}") -> ViewportSpec(480, 660, 1.5f, cropToContent = false)
-        tallModalStates.contains("$fixtureId:${state.id}") -> ViewportSpec(480, 560, 1.5f, cropToContent = false)
-        state.fullHeight -> ViewportSpec(480, 420, 1.5f, cropToContent = false)
-        fullHeightAuthFixture.contains(fixtureId) -> ViewportSpec(480, 460, 1.5f, cropToContent = false)
-        else -> ViewportSpec(480, 848, 1.5f, cropToContent = true)
+        desktopWideFixtures.contains(fixtureId) -> ViewportSpec(1160, 720, 1.25f, cropToContent = !fullHeightDesktopFixtures.contains(fixtureId) && !state.fullHeight)
+        extraTallModalStates.contains("$fixtureId:${state.id}") -> ViewportSpec(840, 660, 1.5f, cropToContent = false)
+        tallModalStates.contains("$fixtureId:${state.id}") -> ViewportSpec(840, 580, 1.5f, cropToContent = false)
+        state.fullHeight -> ViewportSpec(840, 520, 1.5f, cropToContent = false)
+        fullHeightAuthFixture.contains(fixtureId) -> ViewportSpec(840, 460, 1.5f, cropToContent = false)
+        else -> ViewportSpec(840, 848, 1.5f, cropToContent = true)
     }
 
     fun exportAll(
         activity: PreviewActivity,
         version: String,
         fixtureFilter: Set<String>?,
-        themes: List<String> = listOf("light"),
+        themes: List<String> = listOf("light", "dark"),
     ) {
         val outputDir = File(activity.getExternalFilesDir(null), "selfui-snapshots")
         outputDir.mkdirs()
 
         val fixtures = PreviewFixture.entries.filter { fixtureFilter == null || fixtureFilter.contains(it.id) }
-        val activeThemes = themes.filter { it == "light" || it == "dark" }.ifEmpty { listOf("light") }
+        val activeThemes = themes.filter { it == "light" || it == "dark" }.ifEmpty { listOf("light", "dark") }
         val handler = Handler(Looper.getMainLooper())
         val container = ComposeView(activity).apply {
             layoutParams = FrameLayout.LayoutParams(720, 1272)
@@ -256,7 +252,7 @@ internal object SnapshotExporter {
                 break
             }
         }
-        return (lastRow + 36).coerceIn(132, pxHeight)
+        return (lastRow + 42).coerceIn(120, pxHeight)
     }
 
     private fun isoNow(): String {

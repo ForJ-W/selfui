@@ -182,6 +182,8 @@ public sealed partial class SelfUISelect : UserControl
         LabelText.FontSize = SelfUITokens.FontLabel;
         LabelText.Foreground = SelfUITheme.Brush(IsEnabled ? colors.Ink : colors.Muted);
         InputSelect.PlaceholderText = PlaceholderText;
+        HorizontalAlignment = HorizontalAlignment.Stretch;
+        InputSelect.HorizontalAlignment = HorizontalAlignment.Stretch;
         var invalid = !string.IsNullOrWhiteSpace(Error);
         SelfUIControlStyles.StyleComboBox(InputSelect, SelfUITheme.Current, Size, invalid);
 

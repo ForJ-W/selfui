@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Badge, SegmentedControl } from "@selfui/core";
+import { SegmentedControl } from "@selfui/core";
 import {
   resolveNativeSnapshotUrl,
   type NativePlatformManifest,
@@ -25,7 +25,7 @@ export default function NativeSnapshotPreview({
   variants: readonly NativeSnapshotVariant[];
   platformManifest?: NativePlatformManifest;
 }) {
-  const { label, toolkit } = previewPlatforms[platform];
+  const { label } = previewPlatforms[platform];
   const hasLight = variants.some((variant) => variant.theme === "light");
   const hasDark = variants.some((variant) => variant.theme === "dark");
   const defaultTheme: NativeSnapshotTheme = hasLight ? "light" : "dark";
@@ -74,6 +74,10 @@ export default function NativeSnapshotPreview({
   if (!active) return null;
 
   const themeLabel = active.theme === "dark" ? "深色" : "浅色";
+  const isAgentFixture =
+    fixture === "chat" ||
+    fixture.startsWith("chat-") ||
+    fixture === "sandbox-preview";
 
   return (
     <section
@@ -82,16 +86,37 @@ export default function NativeSnapshotPreview({
       data-native-preview={fixture}
       data-snapshot-theme={active.theme}
     >
-      <div className="lab-native-snapshot-bar">
-        <div className="lab-native-snapshot-meta">
-          <Badge tone="info">
-            实机渲染 · {platformManifest?.toolkit ?? toolkit}
-          </Badge>
-          {platformManifest?.version && (
-            <Badge tone="neutral">v{platformManifest.version}</Badge>
-          )}
-        </div>
-        {(hasLight && hasDark) || themeVariants.length > 1 ? (
+      <div
+        className="lab-native-snapshot-stage"
+        data-snapshot-theme={active.theme}
+        data-snapshot-agent={isAgentFixture ? "true" : undefined}
+      >
+        <img
+          key={activeUrl}
+          ref={(node) => {
+            if (node && node.complete && node.naturalWidth > 0 && loadedUrl !== activeUrl) {
+              setLoadedUrl(activeUrl);
+            }
+          }}
+          className="lab-native-snapshot-image"
+          src={activeUrl}
+          width={active.width}
+          height={active.height}
+          style={{
+            width: active.width >= 1160 ? "100%" : `${active.width}px`,
+            maxWidth: "100%",
+            height: "auto",
+            aspectRatio: `${active.width} / ${active.height}`,
+          }}
+          data-loaded={isLoaded ? "true" : "false"}
+          onLoad={() => setLoadedUrl(activeUrl)}
+          onError={() => setLoadedUrl(activeUrl)}
+          alt={`${label} ${fixture} 原生实机渲染预览（${themeLabel} · ${active.label}）`}
+        />
+      </div>
+
+      {((hasLight && hasDark) || themeVariants.length > 1) && (
+        <div className="lab-native-snapshot-bar">
           <div className="lab-native-snapshot-controls">
             {hasLight && hasDark && (
               <SegmentedControl
@@ -120,31 +145,8 @@ export default function NativeSnapshotPreview({
               />
             )}
           </div>
-        ) : null}
-      </div>
-
-      <div
-        className="lab-native-snapshot-stage"
-        data-snapshot-theme={active.theme}
-      >
-        <img
-          key={activeUrl}
-          ref={(node) => {
-            if (node && node.complete && node.naturalWidth > 0 && loadedUrl !== activeUrl) {
-              setLoadedUrl(activeUrl);
-            }
-          }}
-          className="lab-native-snapshot-image"
-          src={activeUrl}
-          width={active.width}
-          height={active.height}
-          style={{ aspectRatio: `${active.width} / ${active.height}` }}
-          data-loaded={isLoaded ? "true" : "false"}
-          onLoad={() => setLoadedUrl(activeUrl)}
-          onError={() => setLoadedUrl(activeUrl)}
-          alt={`${label} ${fixture} 原生实机渲染预览（${themeLabel} · ${active.label}）`}
-        />
-      </div>
+        </div>
+      )}
     </section>
   );
 }

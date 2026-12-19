@@ -17,6 +17,7 @@ internal static class SnapshotExporter
         "account-settings",
         "chat",
         "app-shell",
+        "auth-layout",
     ];
 
     private static readonly HashSet<string> SpinnerWaitFixtures =
@@ -69,7 +70,15 @@ internal static class SnapshotExporter
                 {
                     var isModalOverlay = !FullHeightFixtures.Contains(fixture) && SnapshotStates.IsOverlayFullHeight(fixture, state.Id);
                     var sceneWidth = baseWidth;
-                    var sceneHeight = isModalOverlay ? 580 : baseHeight;
+                    var sceneHeight = FullHeightFixtures.Contains(fixture)
+                        ? baseHeight
+                        : fixture == "date-field" && state.Id == "open"
+                            ? 660
+                            : isModalOverlay
+                                ? 580
+                                : state.FullHeight
+                                    ? 520
+                                    : baseHeight;
                     if (host.Width != sceneWidth || host.Height != sceneHeight)
                     {
                         host.Width = sceneWidth;
@@ -98,7 +107,7 @@ internal static class SnapshotExporter
                     host.UpdateLayout();
                     await Task.Delay(50);
 
-                    var keepFullHeight = FullHeightFixtures.Contains(fixture) || isModalOverlay;
+                    var keepFullHeight = FullHeightFixtures.Contains(fixture) || isModalOverlay || state.FullHeight;
                     var cropHeight = keepFullHeight
                         ? sceneHeight
                         : MeasureContentHeight(pixels, sceneWidth, sceneHeight);

@@ -15,36 +15,36 @@ internal sealed partial class PreviewScene
         var rows = new StackPanel { Spacing = 8, Padding = new Thickness(4) };
         for (int index = 1; index <= 8; index++)
         {
-            var body = new StackPanel
-            {
-                Spacing = 2,
-                Children =
-                {
-                    Text($"区块 {index}", 14),
-                    Text("原生滚动内容", 12),
-                },
-            };
+            var row = new Grid { ColumnSpacing = 12 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(Text($"区块 {index}", 14));
+            var right = Text("原生滚动内容", 12);
+            Grid.SetColumn(right, 1);
+            row.Children.Add(right);
             rows.Children.Add(new Border
             {
-                Background = SelfUITheme.Current.Colors.SurfaceBrush,
+                Background = SelfUITheme.Current.Colors.SurfaceSoftBrush,
                 BorderBrush = SelfUITheme.Current.Colors.LineBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 8, 12, 8),
-                Child = body,
+                Padding = new Thickness(12, 9, 12, 9),
+                Child = row,
             });
         }
-        scrollArea = new SelfUIScrollArea { Child = rows, MaxHeight = 220 };
+        scrollArea = new SelfUIScrollArea { Child = rows, Height = 180 };
         panel.Children.Add(new Border
         {
-            Background = SelfUITheme.Current.Colors.SurfaceSoftBrush,
+            Width = 420,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = SelfUITheme.Current.Colors.SurfaceBrush,
             BorderBrush = SelfUITheme.Current.Colors.LineBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(8),
+            Padding = new Thickness(10),
             Child = scrollArea,
         });
-        panel.Children.Add(Text("颜色从右边或底边往内容侧泛开，滚动时显示。"));
+        panel.Children.Add(Text("颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。", 12));
     }
 
     private bool RouteScrollPointer(string phase, Point point)

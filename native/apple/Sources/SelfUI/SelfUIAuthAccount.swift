@@ -23,14 +23,33 @@ public struct SelfUIAuthDivider: View {
 
 /// Native authentication error display.
 public struct SelfUIAuthError: View {
+    public var title: String
     public var message: String
+    public var onRetry: (() -> Void)?
+    public var onPasswordLogin: (() -> Void)?
 
-    public init(message: String) {
+    public init(
+        message: String,
+        title: String = "暂时无法加载",
+        onRetry: (() -> Void)? = nil,
+        onPasswordLogin: (() -> Void)? = nil
+    ) {
+        self.title = title
         self.message = message
+        self.onRetry = onRetry
+        self.onPasswordLogin = onPasswordLogin
     }
 
     public var body: some View {
-        SelfUIInlineAlert(title: "认证失败", message: message, tone: .danger)
+        VStack(alignment: .center, spacing: SelfUITokens.Spacing.sm) {
+            SelfUIInlineAlert(title: title, message: message, tone: .danger)
+            if let onPasswordLogin {
+                SelfUIButton("密码登录", variant: .primary, trailingIcon: .arrowRight, fullWidth: true, action: onPasswordLogin)
+            }
+            if let onRetry {
+                SelfUIButton("重试", variant: onPasswordLogin != nil ? .ghost : .secondary, leadingIcon: .refreshCw, action: onRetry)
+            }
+        }
     }
 }
 
@@ -38,6 +57,8 @@ public struct SelfUIAuthError: View {
 public struct SelfUIAuthLayout<Content: View>: View {
     public var title: String
     public var subtitle: String?
+    public var showBrandMark: Bool
+    public var brandName: String?
     public var content: Content
     public var footer: AnyView?
 
@@ -46,10 +67,14 @@ public struct SelfUIAuthLayout<Content: View>: View {
     public init(
         title: String,
         subtitle: String? = nil,
+        showBrandMark: Bool = true,
+        brandName: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.showBrandMark = showBrandMark
+        self.brandName = brandName
         self.content = content()
         self.footer = nil
     }
@@ -57,43 +82,102 @@ public struct SelfUIAuthLayout<Content: View>: View {
     public init<Footer: View>(
         title: String,
         subtitle: String? = nil,
+        showBrandMark: Bool = true,
+        brandName: String? = nil,
         @ViewBuilder content: () -> Content,
         @ViewBuilder footer: () -> Footer
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.showBrandMark = showBrandMark
+        self.brandName = brandName
         self.content = content()
         self.footer = AnyView(footer())
     }
 
     public var body: some View {
         GeometryReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-                    VStack(alignment: .center, spacing: SelfUITokens.Spacing.xs) {
-                        Text(title)
-                            .font(.system(size: 28, weight: .bold))
-                            .foregroundStyle(theme.colors.ink)
-                            .multilineTextAlignment(.center)
-                        if let subtitle {
-                            Text(subtitle)
-                                .font(.system(size: SelfUITokens.Typography.body))
-                                .foregroundStyle(theme.colors.muted)
-                                .multilineTextAlignment(.center)
+            ZStack {
+                Canvas { context, size in
+                    let step: CGFloat = 48
+                    let accent = theme.colors.accent
+                    var path = Path()
+                    var x = step
+                    while x < size.width {
+                        path.move(to: CGPoint(x: x, y: 0))
+                        path.addLine(to: CGPoint(x: x, y: size.height))
+                        x += step
+                    }
+                    var y = step
+                    while y < size.height {
+                        path.move(to: CGPoint(x: 0, y: y))
+                        path.addLine(to: CGPoint(x: size.width, y: y))
+                        y += step
+                    }
+                    context.stroke(path, with: .color(accent.opacity(0.05)), lineWidth: 1)
+                    let drawShape: (CGRect, Double) -> Void = { rect, deg in
+                        context.drawLayer { layer in
+                            layer.translateBy(x: rect.midX, y: rect.midY)
+                            layer.rotate(by: .degrees(deg))
+                            let centered = CGRect(x: -rect.width / 2, y: -rect.height / 2, width: rect.width, height: rect.height)
+                            let shape = Path(roundedRect: centered, cornerRadius: 24)
+                            layer.fill(shape, with: .color(accent.opacity(0.03)))
+                            layer.stroke(shape, with: .color(accent.opacity(0.18)), lineWidth: 1)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    content
-                    if let footer {
-                        footer
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    }
+                    let w1 = min(size.width * 0.44, 560)
+                    let h1 = min(size.width * 0.32, 320)
+                    drawShape(CGRect(x: size.width / 2 - 150 - w1, y: size.height * 0.12, width: w1, height: h1), -12)
+                    drawShape(CGRect(x: size.width / 2 + 170, y: size.height - size.height * 0.10 - h1, width: w1, height: h1), 14)
+                    let w3 = min(size.width * 0.24, 300)
+                    drawShape(CGRect(x: size.width / 2 + 230, y: size.height - size.height * 0.16 - h1, width: w3, height: h1), 28)
                 }
-                .padding(SelfUITokens.Spacing.xl)
-                .frame(maxWidth: 400, alignment: .leading)
-                .selfUIPanel()
-                .frame(maxWidth: .infinity, minHeight: max(0, proxy.size.height - SelfUITokens.Spacing.xl * 2), alignment: .center)
-                .padding(SelfUITokens.Spacing.xl)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                            if showBrandMark {
+                                if let brandName, !brandName.isEmpty {
+                                    HStack(spacing: 12) {
+                                        SelfUIBrandMark(size: 40)
+                                        Text(brandName)
+                                            .font(.system(size: 24, weight: selfUIFontWeight(SelfUITokens.Weight.heading)))
+                                            .foregroundStyle(theme.colors.ink)
+                                    }
+                                    .padding(.bottom, 12)
+                                } else {
+                                    SelfUIBrandMark(size: 40)
+                                        .padding(.bottom, 12)
+                                }
+                            }
+                            Text(title)
+                                .font(.system(size: 25, weight: .bold))
+                                .foregroundStyle(theme.colors.ink)
+                                .multilineTextAlignment(.leading)
+                            if let subtitle {
+                                Text(subtitle)
+                                    .font(.system(size: SelfUITokens.Typography.ui))
+                                    .foregroundStyle(theme.colors.muted)
+                                    .multilineTextAlignment(.leading)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        content
+                        if let footer {
+                            footer
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
+                    }
+                    .padding(36)
+                    .frame(maxWidth: 432, alignment: .leading)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 20))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20)
+                            .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                    }
+                    .selfUIShadow(.panel, theme: theme)
+                    .frame(maxWidth: .infinity, minHeight: max(0, proxy.size.height - SelfUITokens.Spacing.xl * 2), alignment: .center)
+                    .padding(SelfUITokens.Spacing.xl)
+                }
             }
         }
         .background(theme.colors.canvas)
@@ -104,22 +188,36 @@ public struct SelfUIAuthLayout<Content: View>: View {
 public struct SelfUIAuthLoadingScreen: View {
     public var title: String
     public var message: String?
+    public var compactDots: Bool
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(title: String = "正在验证", message: String? = nil) {
+    public init(title: String = "正在验证", message: String? = nil, compactDots: Bool = true) {
         self.title = title
         self.message = message
+        self.compactDots = compactDots
     }
 
     public var body: some View {
-        VStack(spacing: SelfUITokens.Spacing.md) {
-            ProgressView().controlSize(.large)
-            Text(title)
-                .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
-                .foregroundStyle(theme.colors.ink)
-            if let message {
-                Text(message).foregroundStyle(theme.colors.muted)
+        Group {
+            if compactDots {
+                HStack(spacing: 6) {
+                    ForEach(0..<3, id: \.self) { idx in
+                        Circle()
+                            .fill(idx == 0 ? theme.colors.accent : theme.colors.lineStrong)
+                            .frame(width: 8, height: 8)
+                    }
+                }
+            } else {
+                VStack(spacing: SelfUITokens.Spacing.md) {
+                    ProgressView().controlSize(.large)
+                    Text(title)
+                        .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                        .foregroundStyle(theme.colors.ink)
+                    if let message {
+                        Text(message).foregroundStyle(theme.colors.muted)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -133,13 +231,15 @@ public struct SelfUIAuthProgress: View {
     public var current: Int
     public var total: Int
     public var label: String?
+    public var onLocal: (() -> Void)?
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(current: Int, total: Int, label: String? = nil) {
+    public init(current: Int, total: Int, label: String? = nil, onLocal: (() -> Void)? = nil) {
         self.current = current
         self.total = total
         self.label = label
+        self.onLocal = onLocal
     }
 
     private var fraction: Double {
@@ -148,15 +248,26 @@ public struct SelfUIAuthProgress: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            if let label {
-                HStack {
-                    Text(label).font(.caption).foregroundStyle(theme.colors.muted)
-                    Spacer()
-                    Text("\(min(current, total)) / \(total)").font(.caption).foregroundStyle(theme.colors.muted)
+        let count = max(1, total)
+        let activeCount = min(max(0, current), count)
+        VStack(alignment: .center, spacing: SelfUITokens.Spacing.sm) {
+            HStack(spacing: 6) {
+                ForEach(0..<count, id: \.self) { idx in
+                    let active = idx < activeCount
+                    Capsule()
+                        .fill(active ? theme.colors.accent : theme.colors.lineStrong)
+                        .frame(width: active ? 8 : 6, height: active ? 8 : 6)
                 }
             }
-            ProgressView(value: fraction).tint(theme.colors.accent)
+            let text = label ?? "步骤 \(activeCount) / \(count)"
+            if !text.isEmpty {
+                Text(text)
+                    .font(.system(size: SelfUITokens.Typography.small, weight: selfUIFontWeight(SelfUITokens.Weight.label)))
+                    .foregroundStyle(theme.colors.muted)
+            }
+            if let onLocal {
+                SelfUIButton("密码登录", variant: .ghost, size: .small, action: onLocal)
+            }
         }
     }
 }
@@ -174,15 +285,20 @@ public struct SelfUIAuthenticationSettings<Content: View>: View {
     }
 
     public var body: some View {
-        SelfUICard(title: "认证设置", description: isAvailable ? "控制账户的安全验证方式。" : "认证设置当前不可用。") {
+        SelfUICard(
+            title: "认证设置",
+            description: isAvailable ? "管理当前账户的登录方式、OIDC 身份源与安全验证。" : "认证设置当前不可用。",
+            status: isAvailable ? (isEnabled ? "已启用" : "已停用") : "不可用",
+            statusTone: isAvailable ? (isEnabled ? .success : .neutral) : .warning
+        ) {
             VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
-                Toggle("启用认证策略", isOn: $isEnabled)
-                    .disabled(!isAvailable)
-                    .frame(minHeight: SelfUITokens.Size.touchTarget)
+                SelfUISwitch(isOn: $isEnabled, label: "启用统一认证策略", description: "允许成员通过已配置的密码或单点登录方式访问工作区。", isEnabled: isAvailable)
                     .selfUIPreviewControl("auth-policy")
                 content
             }
         }
+        .frame(maxWidth: 900, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -227,9 +343,7 @@ public struct SelfUIPasswordInput: View {
                 .selfUIPreviewControl("password-text")
                 .selfUIPreviewEditor("password:\(label)", text: $text)
                 Button(action: toggleVisibility) {
-                    Image(systemName: isVisible ? "eye.slash" : "eye")
-                        .font(.system(size: 13))
-                        .foregroundStyle(theme.colors.muted)
+                    SelfUIIcon(kind: isVisible ? .eyeOff : .eye, label: isVisible ? "隐藏密码" : "显示密码", color: theme.colors.muted, size: 15)
                 }
                 .buttonStyle(.plain)
                 .frame(width: SelfUITokens.Size.controlSmall, height: SelfUITokens.Size.controlSmall)
@@ -254,13 +368,17 @@ public struct SelfUIPasswordInput: View {
     }
 }
 
-/// Native OAuth account-link sheet.
+/// Native OAuth account-link and unlink sheet.
 public struct SelfUIAccountOAuthDialog: View {
     @Binding public var isPresented: Bool
     public var provider: String
     public var message: String?
     public var isSubmitting: Bool
+    public var isLinked: Bool
+    public var requirePasswordOnUnlink: Bool
     public var onContinue: () -> Void
+    public var onUnlink: ((String?) -> Void)?
+    @State private var password = ""
     @Environment(\.selfUITheme) private var theme
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
@@ -269,55 +387,80 @@ public struct SelfUIAccountOAuthDialog: View {
         provider: String,
         message: String? = nil,
         isSubmitting: Bool = false,
-        onContinue: @escaping () -> Void
+        isLinked: Bool = false,
+        requirePasswordOnUnlink: Bool = false,
+        onContinue: @escaping () -> Void,
+        onUnlink: ((String?) -> Void)? = nil
     ) {
         _isPresented = isPresented
         self.provider = provider
         self.message = message
         self.isSubmitting = isSubmitting
+        self.isLinked = isLinked
+        self.requirePasswordOnUnlink = requirePasswordOnUnlink
         self.onContinue = onContinue
+        self.onUnlink = onUnlink
     }
 
     public var body: some View {
+        let dialogTitle = isLinked ? "解除绑定" : "绑定账户"
         if confinesPreview {
             if isPresented {
-                SelfUIConfinedModal(title: "关联 \(provider)", tracksInput: true) {
+                SelfUIConfinedModal(title: dialogTitle, tracksInput: true) {
                     explanation
+                    if isLinked && requirePasswordOnUnlink {
+                        SelfUIPasswordInput(text: $password, label: "本地密码", hint: "使用 OAuth 登录的设备将退出，请使用本地密码重新登录。")
+                    }
                 } actions: {
                     Button("取消", action: cancel)
                         .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
                         .selfUIPreviewAction("oauth:cancel", cancel)
-                    continueButton.selfUIPreviewAction("oauth:continue", enabled: !isSubmitting, proceed)
+                    continueButton.selfUIPreviewAction("oauth:continue", enabled: !isSubmitting && !(isLinked && requirePasswordOnUnlink && password.isEmpty), proceed)
                 }
             }
         } else {
             Color.clear.sheet(isPresented: $isPresented) {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
-                    Text("关联 \(provider)").font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
+                    Text(dialogTitle).font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
                     explanation
-                    HStack { Spacer(); Button("取消", action: cancel); continueButton }
+                    if isLinked && requirePasswordOnUnlink {
+                        SelfUIPasswordInput(text: $password, label: "本地密码", hint: "使用 OAuth 登录的设备将退出，请使用本地密码重新登录。")
+                    }
+                    HStack {
+                        Spacer()
+                        Button("取消", action: cancel)
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                        continueButton
+                    }
                 }
                 .padding(SelfUITokens.Spacing.xl)
                 .frame(minWidth: 320)
+                .background(theme.colors.surface)
             }
         }
     }
 
     private var explanation: some View {
-        Text(message ?? "系统浏览器或平台授权界面将接管登录流程。").foregroundStyle(.secondary)
+        Text(message ?? (isLinked ? "仅解除当前应用的绑定并撤销其 OAuth 会话，不影响本地账户、数据和其他应用。" : "将使用身份服务中当前登录的账户。如需更换，请先在身份服务中切换账号，再继续。"))
+            .font(.system(size: SelfUITokens.Typography.body))
+            .foregroundStyle(theme.colors.muted)
     }
 
     private var continueButton: some View {
-        Button(isSubmitting ? "继续中" : "继续", action: proceed)
-            .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, theme: theme))
-            .disabled(isSubmitting)
+        Button(isSubmitting ? "处理中" : (isLinked ? "确认解除" : "继续绑定"), action: proceed)
+            .buttonStyle(SelfUISurfaceButtonStyle(variant: isLinked ? .danger : .primary, theme: theme))
+            .disabled(isSubmitting || (isLinked && requirePasswordOnUnlink && password.isEmpty))
     }
 
-    private func cancel() { isPresented = false }
-    private func proceed() { if !isSubmitting { onContinue() } }
+    private func cancel() { password = ""; isPresented = false }
+    private func proceed() {
+        guard !isSubmitting else { return }
+        if isLinked, let onUnlink { onUnlink(requirePasswordOnUnlink ? password : nil) }
+        else { onContinue() }
+    }
 }
 
-/// Native password-change sheet.
+/// Native password-change sheet with mismatch check.
 public struct SelfUIAccountPasswordDialog: View {
     @Binding public var isPresented: Bool
     public var isSubmitting: Bool
@@ -327,6 +470,7 @@ public struct SelfUIAccountPasswordDialog: View {
     @State private var currentPassword = ""
     @State private var newPassword = ""
     @State private var confirmPassword = ""
+    @State private var mismatchError: String?
     @Environment(\.selfUITheme) private var theme
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
 
@@ -346,7 +490,7 @@ public struct SelfUIAccountPasswordDialog: View {
         if confinesPreview {
             ZStack {
                 if isPresented {
-                    SelfUIConfinedModal(title: "更改密码", tracksInput: true) {
+                    SelfUIConfinedModal(title: "修改密码", tracksInput: true) {
                         fields
                     } actions: {
                         Button("取消", action: cancel)
@@ -357,11 +501,11 @@ public struct SelfUIAccountPasswordDialog: View {
                     }
                 }
             }
-            .onChange(of: isPresented) { if !$0 { currentPassword = ""; newPassword = ""; confirmPassword = "" } }
+            .onChange(of: isPresented) { if !$0 { currentPassword = ""; newPassword = ""; confirmPassword = ""; mismatchError = nil } }
         } else {
-            Color.clear.sheet(isPresented: $isPresented, onDismiss: { currentPassword = ""; newPassword = ""; confirmPassword = "" }) {
+            Color.clear.sheet(isPresented: $isPresented, onDismiss: { currentPassword = ""; newPassword = ""; confirmPassword = ""; mismatchError = nil }) {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
-                    Text("更改密码").font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
+                    Text("修改密码").font(.system(size: SelfUITokens.Typography.heading, weight: .bold))
                     fields
                     HStack {
                         Spacer()
@@ -373,15 +517,19 @@ public struct SelfUIAccountPasswordDialog: View {
                 }
                 .padding(SelfUITokens.Spacing.xl)
                 .frame(minWidth: 340)
+                .background(theme.colors.surface)
                 .interactiveDismissDisabled(isSubmitting)
             }
         }
     }
 
     @ViewBuilder private var fields: some View {
+        Text("修改后，其他设备需重新登录。")
+            .font(.system(size: SelfUITokens.Typography.ui))
+            .foregroundStyle(theme.colors.muted)
         SelfUIPasswordInput(text: $currentPassword, label: "当前密码").disabled(isSubmitting)
-        SelfUIPasswordInput(text: $newPassword, label: "新密码").disabled(isSubmitting)
-        SelfUIPasswordInput(text: $confirmPassword, label: "确认新密码", error: error).disabled(isSubmitting)
+        SelfUIPasswordInput(text: $newPassword, label: "新密码", hint: "至少 8 位字符").disabled(isSubmitting)
+        SelfUIPasswordInput(text: $confirmPassword, label: "确认新密码", error: error ?? mismatchError).disabled(isSubmitting)
     }
 
     private var canSubmit: Bool { !currentPassword.isEmpty && !newPassword.isEmpty && !confirmPassword.isEmpty && !isSubmitting }
@@ -392,83 +540,176 @@ public struct SelfUIAccountPasswordDialog: View {
     }
 
     private func cancel() { if !isSubmitting { isPresented = false } }
-    private func submit() { if canSubmit { onSubmit(currentPassword, newPassword) } }
+    private func submit() {
+        guard canSubmit else { return }
+        if newPassword != confirmPassword {
+            mismatchError = "两次密码不一致"
+            return
+        }
+        mismatchError = nil
+        onSubmit(currentPassword, newPassword)
+    }
 }
 
 /// Native account settings and security surface.
 public struct SelfUIAccountSettings: View {
     public var identity: SelfUIAccountIdentity
     public var content: AnyView?
+    public var linkedProvider: String?
     public var onPassword: (() -> Void)?
     public var onOAuth: (() -> Void)?
+    public var onSignOut: (() -> Void)?
 
     @Environment(\.selfUITheme) private var theme
 
     public init(
         identity: SelfUIAccountIdentity,
+        linkedProvider: String? = "Enterprise OIDC",
         onPassword: (() -> Void)? = nil,
-        onOAuth: (() -> Void)? = nil
+        onOAuth: (() -> Void)? = nil,
+        onSignOut: (() -> Void)? = nil
     ) {
         self.identity = identity
+        self.linkedProvider = linkedProvider
         self.onPassword = onPassword
         self.onOAuth = onOAuth
+        self.onSignOut = onSignOut
         self.content = nil
     }
 
     public init<Content: View>(
         identity: SelfUIAccountIdentity,
+        linkedProvider: String? = "Enterprise OIDC",
         onPassword: (() -> Void)? = nil,
         onOAuth: (() -> Void)? = nil,
+        onSignOut: (() -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.identity = identity
+        self.linkedProvider = linkedProvider
         self.onPassword = onPassword
         self.onOAuth = onOAuth
+        self.onSignOut = onSignOut
         self.content = AnyView(content())
     }
 
     public var body: some View {
+        let isBound = !(linkedProvider?.isEmpty ?? true)
         ScrollView {
             VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-                SelfUIPageHeader(title: "账户设置", subtitle: identity.role)
-                SelfUICard {
-                    HStack(spacing: SelfUITokens.Spacing.md) {
-                        SelfUIAvatar(name: identity.name, size: .large)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(identity.name)
-                                .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
-                                .foregroundStyle(theme.colors.ink)
-                            let meta = [identity.username, identity.email].compactMap { $0 }.joined(separator: " · ")
-                            if !meta.isEmpty {
-                                Text(meta).font(.caption).foregroundStyle(theme.colors.muted)
-                            }
-                            if let authMethod = identity.authMethod {
-                                Text(authMethod).font(.caption).foregroundStyle(theme.colors.muted)
-                            }
+                SelfUIPageHeader(title: "账户")
+                HStack(spacing: 16) {
+                    let initial = String(identity.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1)).uppercased()
+                    Text(initial.isEmpty ? "?" : initial)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(theme.colors.ink)
+                        .frame(width: 60, height: 60)
+                        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay { RoundedRectangle(cornerRadius: 16).stroke(theme.colors.line, lineWidth: 1) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(identity.name)
+                            .font(.system(size: 21, weight: .bold))
+                            .foregroundStyle(theme.colors.ink)
+                        if let username = identity.username, !username.isEmpty {
+                            let handle = username.hasPrefix("@") ? username : "@\(username)"
+                            Text(handle)
+                                .font(.system(size: 13))
+                                .foregroundStyle(theme.colors.muted)
                         }
-                        Spacer(minLength: SelfUITokens.Spacing.sm)
-                        if !identity.role.isEmpty {
-                            SelfUIBadge(identity.role)
+                        HStack(spacing: 24) {
+                            if let email = identity.email, !email.isEmpty {
+                                Text(email).font(.system(size: 13)).foregroundStyle(theme.colors.muted)
+                            }
+                            if let authMethod = identity.authMethod, !authMethod.isEmpty {
+                                Text(authMethod).font(.system(size: 13)).foregroundStyle(theme.colors.muted)
+                            }
                         }
                     }
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    if !identity.role.isEmpty {
+                        HStack(spacing: 6) {
+                            SelfUIIcon(kind: .shield, color: theme.colors.muted, size: 14)
+                            Text(identity.role)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                        .frame(maxHeight: .infinity, alignment: .top)
+                    }
                 }
+                .padding(28)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay { RoundedRectangle(cornerRadius: 16).stroke(theme.colors.line, lineWidth: 1) }
                 if let content { content }
                 if onPassword != nil || onOAuth != nil {
-                    HStack(spacing: SelfUITokens.Spacing.sm) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("登录与安全")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(theme.colors.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 20)
+                        Divider().overlay(theme.colors.line)
                         if let onPassword {
-                            Button("更改密码", action: onPassword)
-                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
-                                .selfUIPreviewAction("account:password") { onPassword() }
+                            HStack(spacing: 18) {
+                                SelfUIIcon(kind: .keyRound, label: "本地密码", color: theme.colors.muted, size: 20)
+                                    .frame(width: 44, height: 44)
+                                    .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 12))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("本地密码")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(theme.colors.ink)
+                                    Text("已设置")
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(theme.colors.muted)
+                                }
+                                Spacer(minLength: SelfUITokens.Spacing.sm)
+                                Button("修改密码", action: onPassword)
+                                    .frame(minWidth: 104, minHeight: 44)
+                                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                                    .selfUIPreviewAction("account:password") { onPassword() }
+                            }
+                            .padding(24)
+                        }
+                        if onPassword != nil && onOAuth != nil {
+                            Divider().overlay(theme.colors.line)
                         }
                         if let onOAuth {
-                            Button("关联账户", action: onOAuth)
-                                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
-                                .selfUIPreviewAction("account:oauth") { onOAuth() }
+                            HStack(spacing: 18) {
+                                SelfUIIcon(kind: .link2, label: "统一登录", color: theme.colors.muted, size: 20)
+                                    .frame(width: 44, height: 44)
+                                    .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 12))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 10) {
+                                        Text("统一登录")
+                                            .font(.system(size: 14, weight: .medium))
+                                            .foregroundStyle(theme.colors.ink)
+                                        SelfUIBadge(isBound ? "已绑定" : "未绑定", tone: isBound ? .success : .neutral)
+                                    }
+                                    if isBound, let linkedProvider {
+                                        Text(linkedProvider)
+                                            .font(.system(size: 13))
+                                            .foregroundStyle(theme.colors.muted)
+                                    }
+                                }
+                                Spacer(minLength: SelfUITokens.Spacing.sm)
+                                Button(isBound ? "解除绑定" : "绑定账户", action: onOAuth)
+                                    .frame(minWidth: 104, minHeight: 44)
+                                    .buttonStyle(SelfUISurfaceButtonStyle(variant: isBound ? .danger : .secondary, theme: theme))
+                                    .selfUIPreviewAction("account:oauth") { onOAuth() }
+                            }
+                            .padding(24)
                         }
                     }
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay { RoundedRectangle(cornerRadius: 16).stroke(theme.colors.line, lineWidth: 1) }
+                }
+                if let onSignOut {
+                    SelfUIButton("退出登录", variant: .secondary, leadingIcon: .logOut, action: onSignOut)
                 }
             }
-            .padding(SelfUITokens.Spacing.xl)
+            .frame(maxWidth: 920, alignment: .leading)
+            .padding(28)
+            .frame(maxWidth: .infinity)
         }
         .background(theme.colors.canvas)
     }

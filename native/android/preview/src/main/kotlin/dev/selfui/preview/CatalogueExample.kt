@@ -11,7 +11,7 @@ import dev.selfui.core.*
 import dev.selfui.core.generated.SelfUISurfaceTone
 import dev.selfui.core.generated.SelfUITone
 
-private val documents = listOf(SelfUIRecord("notes", "发布清单", "版本 2.4"), SelfUIRecord("guide", "组件指南", "本地文档"))
+private val documents = listOf(SelfUIRecord("notes", "发布清单", "本地示例记录"), SelfUIRecord("guide", "组件指南", "本地示例记录"))
 private val carouselSlides = listOf(
     SelfUICarouselItem("core", "基础组件"),
     SelfUICarouselItem("auth", "身份认证"),
@@ -45,9 +45,9 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         )
     }
     var value by remember(fixture, stateId) { mutableStateOf<Double?>(40.0) }
-    var tags by remember(fixture, stateId) { mutableStateOf(listOf("文档")) }
-    var size by remember(fixture, stateId) { mutableIntStateOf(8) }
-    var files by remember(fixture, stateId) { mutableStateOf(listOf(SelfUISelectedFile("发布清单.txt", 128))) }
+    var tags by remember(fixture, stateId) { mutableStateOf(listOf(if (fixture == PreviewFixture.ChatComposerReferences) "文档" else "文档")) }
+    var size by remember(fixture, stateId) { mutableIntStateOf(6) }
+    var files by remember(fixture, stateId) { mutableStateOf(listOf(SelfUISelectedFile("发布清单.txt", 6))) }
     when (fixture) {
         PreviewFixture.Affix -> Column(modifier = Modifier.heightIn(max = 128.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SelfUIAffix { SelfUIBadge("工作区") }
@@ -58,8 +58,34 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
             listOf(SelfUIAutocompleteOption("design", "设计"), SelfUIAutocompleteOption("build", "研发")),
             label = "团队", initialExpanded = (stateId == "filtered"),
         )
-        PreviewFixture.Carousel -> SelfUICarousel(carouselSlides, choice, { choice = it }) { Text("${it.label} · 文档就绪") }
-        PreviewFixture.CodeEditor -> { var source by remember { mutableStateOf("const ready = true;") }; SelfUICodeEditor(source, { source = it }, label = "演示代码", minLines = 4) }
+        PreviewFixture.Carousel -> SelfUICarousel(carouselSlides, choice, { choice = it }) { item ->
+            val badge = when (item.id) {
+                "core" -> "@selfui/core"
+                "auth" -> "@selfui/auth"
+                else -> "@selfui/account"
+            }
+            val badgeTone = when (item.id) {
+                "core" -> SelfUITone.INFO
+                "auth" -> SelfUITone.SUCCESS
+                else -> SelfUITone.WARNING
+            }
+            val title = when (item.id) {
+                "core" -> "设计系统原语"
+                "auth" -> "OIDC 与登录界面"
+                else -> "安全与账户设置"
+            }
+            val desc = when (item.id) {
+                "core" -> "统一交互语义、可访问属性与 Web/原生契约。"
+                "auth" -> "展示与配置托管认证流，不内置业务会话状态。"
+                else -> "密码更新、OAuth 绑定解绑与安全退出流程。"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SelfUIBadge(badge, tone = badgeTone)
+                Text(title, color = SelfUIThemeColors.colorInk, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(desc, color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
+            }
+        }
+        PreviewFixture.CodeEditor -> { var source by remember { mutableStateOf("const ready = true;") }; SelfUICodeEditor(source, { source = it }, label = null, minLines = 4) }
         PreviewFixture.Collapse -> SelfUICollapse(
             documents.map { SelfUICollapseItem(it.id, it.title) },
             initialSelected = if (stateId == "expanded") setOf("notes") else emptySet(),
@@ -75,27 +101,23 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.DataTable -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("工作区文档", color = SelfUIThemeColors.colorMuted, fontSize = dev.selfui.core.generated.SelfUITokens.fontSmall)
             SelfUIDataTable(
+                listOf(SelfUITableColumn("name", "文档", 320.dp)),
                 listOf(
-                    SelfUITableColumn("name", "文档", 110.dp),
-                    SelfUITableColumn("version", "版本", 80.dp),
-                    SelfUITableColumn("status", "状态", 80.dp),
-                ),
-                listOf(
-                    SelfUITableRow(mapOf("name" to "发布清单", "version" to "v2.4", "status" to "正常")),
-                    SelfUITableRow(mapOf("name" to "组件指南", "version" to "v2.4", "status" to "正常")),
+                    SelfUITableRow(mapOf("name" to "发布清单")),
+                    SelfUITableRow(mapOf("name" to "组件指南")),
                 ),
             )
         }
         PreviewFixture.Disclosure -> SelfUIDisclosure("发布说明", initiallyExpanded = (stateId == "expanded")) { Text("这次更新保留了草稿。") }
         // A relayed click must never open another application's windows or read any host documents.
-        PreviewFixture.FileDropzone -> { SelfUIFileDropzone({}, title = "拖入本地文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
-        PreviewFixture.FilePicker -> { SelfUIFilePicker({}, label = "选择文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
+        PreviewFixture.FileDropzone -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { SelfUIFileDropzone({}, title = "", actionLabel = "拖入本地文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
+        PreviewFixture.FilePicker -> Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { SelfUIFilePicker({}, label = "选择文档"); Text(files.joinToString("、") { it.name }, color = SelfUIThemeColors.colorMuted) }
         PreviewFixture.GradientText -> SelfUIGradientText("工作区指南")
-        PreviewFixture.Icon -> SelfUIIcon(contentDescription = "收藏") { Text("★") }
-        PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "蓝色圆形封面", images = listOf(SampleCover)) }
-        PreviewFixture.InfiniteList -> SelfUIInfiniteList((1..size).toList(), modifier = Modifier.height(200.dp), onLoadMore = if (size < 60) ({ size += 4 }) else null) { Text("记录 $it") }
+        PreviewFixture.Icon -> SelfUIIcon(dev.selfui.core.SelfUIIconKind.Star, contentDescription = "收藏", size = 20.dp)
+        PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "蓝色圆形封面", images = listOf(BlueCircleCover)) }
+        PreviewFixture.InfiniteList -> SelfUIInfiniteList((1..size).toList(), modifier = Modifier.height(160.dp), onLoadMore = if (size < 60) ({ size += 4 }) else null) { Text("记录 $it") }
         PreviewFixture.InlineAlert -> SelfUIInlineAlert(title = "待核对", message = "发布前请检查清单。", tone = SelfUITone.WARNING)
-        PreviewFixture.NumberField -> SelfUINumberField(value, { value = it }, label = "条数", min = 0.0, max = 100.0)
+        PreviewFixture.NumberField -> SelfUINumberField(value, { value = it }, label = null, min = 0.0, max = 100.0)
         PreviewFixture.PageLoading -> SelfUIPageLoading(modifier = Modifier.height(180.dp), label = "正在整理工作区…")
         PreviewFixture.Popover -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SelfUIButton("查看详情", { active = !active })
@@ -105,12 +127,12 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.ResultState -> SelfUIResultState("核对完成", description = "所有示例记录已就绪。", tone = SelfUITone.SUCCESS)
         PreviewFixture.SelectedFiles -> { SelfUISelectedFiles(files, onRemove = { i -> files = files.filterIndexed { j, _ -> j != i } }); if (files.isEmpty()) Text("尚未选择文件") }
         PreviewFixture.Skeleton -> SelfUISkeleton(width = 180.dp, height = 18.dp)
-        PreviewFixture.Slider -> SelfUISlider(value?.toFloat() ?: 0f, { value = it.toDouble() }, label = "不透明度")
+        PreviewFixture.Slider -> SelfUISlider(value?.toFloat() ?: 0f, { value = it.toDouble() }, label = "不透明度", showValue = false)
         PreviewFixture.Spinner -> SelfUISpinner(label = "正在同步")
         PreviewFixture.Surface -> SelfUISurface(tone = SelfUISurfaceTone.MUTED) { Text("预览区 · 工作区指南") }
         PreviewFixture.TagInput -> SelfUITagInput(tags, { tags = it }, "标签", max = 5)
         PreviewFixture.TextField -> SelfUITextField(text, { text = it }, "文档标题", placeholder = "输入标题", keyboardOptions = editorOptions)
-        PreviewFixture.ThemeModeButton -> { SelfUIThemeModeButton(active, { active = !active }); Text(if (active) "深色" else "浅色") }
+        PreviewFixture.ThemeModeButton -> SelfUIThemeModeButton(active, { active = !active })
         PreviewFixture.ToastProvider -> {
             val toast = rememberSelfUIToastState()
             LaunchedEffect(stateId) { if (stateId == "visible") toast.show("已保存清单") }
@@ -134,62 +156,47 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
                 }
             }
             SelfUIFeedbackProvider(state = feedback) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SelfUIButton("添加消息", { feedback.message("已保存清单", SelfUITone.SUCCESS) })
                     SelfUIButton("添加通知", { feedback.notify("发布清单", "文档已更新。") })
+                    SelfUIButton("排队两个确认", { listOf("检查清单？", "完成核对？").forEach { title -> feedback.confirm(title, "只影响本次演示。") { feedback.message("已确认：$title") } } })
                 }
-                SelfUIButton("排队两个确认", { listOf("检查清单？", "完成核对？").forEach { title -> feedback.confirm(title, "只影响本次演示。") { feedback.message("已确认：$title") } } })
             }
         }
-        PreviewFixture.AppShellAccountPanel -> SelfUIAppShellAccountPanel(SelfUIShellAccount("演示访客", "本地工作区"))
+        PreviewFixture.AppShellAccountPanel -> SelfUIAppShellAccountPanel(SelfUIShellAccount("演示访客", onSignOut = { text = "未连接真实账户" }))
         PreviewFixture.DataWorkspace -> SelfUIDataWorkspace(
             header = {
-                SelfUIPageHeader(
-                    title = "工作区文档",
-                    subtitle = "共享规范与发布说明示例",
-                    actions = { SelfUIBadge("2 项记录", tone = SelfUITone.INFO) },
-                )
+                Text("工作区文档", color = SelfUIThemeColors.colorInk, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
             },
         ) { SelfUIRecordList(documents, selectedId = choice, onSelect = { choice = it.id }) }
         PreviewFixture.FormGrid -> SelfUIFormGrid {
-            SelfUITextField(text, { text = it }, "名称", keyboardOptions = editorOptions)
-            SelfUITextField("", {}, "说明", keyboardOptions = editorOptions)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SelfUITextField(text, { text = it }, "名称", modifier = Modifier.weight(1f), keyboardOptions = editorOptions)
+                SelfUITextField("", {}, "说明", modifier = Modifier.weight(1f), keyboardOptions = editorOptions)
+            }
         }
         PreviewFixture.InlineNote -> SelfUIInlineNote("草稿只保存在本次演示中。")
-        PreviewFixture.MetadataSummary -> SelfUIMetadataSummary(listOf(SelfUIKeyValueItem("版本", "2.4"), SelfUIKeyValueItem("状态", "就绪")))
+        PreviewFixture.MetadataSummary -> SelfUIMetadataSummary(listOf(SelfUIKeyValueItem("版本", "2.4")))
         PreviewFixture.RecordList -> SelfUIRecordList(documents, selectedId = choice, onSelect = { choice = it.id })
         PreviewFixture.RecordRow -> SelfUIRecordRow(documents.first(), selected = active, onSelect = { active = !active })
         PreviewFixture.ResourceBrowserLayout -> SelfUIResourceBrowserLayout(
             list = { SelfUIRecordList(documents, onSelect = { text = it.title }) },
             detail = {
-                SelfUIResourcePreview(text.ifEmpty { "设计令牌规范" }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("版本 2.4 · 含字体、间距与组件边界约定。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
-                        SelfUIMetadataSummary(listOf(
-                            SelfUIKeyValueItem("路径", "docs/tokens.md"),
-                            SelfUIKeyValueItem("状态", "已发布"),
-                            SelfUIKeyValueItem("大小", "14 KB"),
-                        ))
-                    }
+                SelfUIResourcePreview(text.ifEmpty { "选择文档以查看详情" }) {
+                    Text("从上方列表中选择一条记录以查看详情。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
                 }
             },
         )
         PreviewFixture.ResourceIcon -> SelfUIResourceIcon("文档")
-        PreviewFixture.ResourcePreview -> SelfUIResourcePreview("发布清单") { Text("版本 2.4 · 文档就绪") }
+        PreviewFixture.ResourcePreview -> SelfUIResourcePreview("发布清单 · 版本 2.4") {}
         PreviewFixture.ResourceWorkspace -> SelfUIResourceWorkspace(
             preview = {
                 SelfUIResourcePreview(text.ifEmpty { "组件指南" }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("涵盖表单控件、对话框与多端原语边界。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
-                        SelfUIMetadataSummary(listOf(
-                            SelfUIKeyValueItem("文档", "components.md"),
-                            SelfUIKeyValueItem("版本", "2.4"),
-                        ))
-                    }
+                    Text("涵盖表单控件、对话框与多端原语边界。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
                 }
             },
         ) { SelfUIRecordList(documents, onSelect = { text = it.title }) }
-        PreviewFixture.AuthLoadingScreen -> SelfUIAuthLoadingScreen(Modifier.height(200.dp), "正在验证演示账户…")
+        PreviewFixture.AuthLoadingScreen -> SelfUIAuthLoadingScreen(Modifier.height(180.dp), "正在验证演示账户…", compactDots = true)
         PreviewFixture.ChatActivityIcon -> SelfUIChatActivityIcon(active = true)
         PreviewFixture.ChatComposerPlanButton -> SelfUIChatComposerPlanButton(active, { active = it })
         PreviewFixture.ChatComposerReferences -> SelfUIChatComposerReferences(tags.map { SelfUIChatComposerReference(it, it) }, onRemove = { id -> tags = tags - id })

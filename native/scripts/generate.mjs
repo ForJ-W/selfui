@@ -28,9 +28,14 @@ function hexToComponents(hex) {
 }
 
 function kotlinTokens() {
-  const colors = Object.entries(tokens.colors)
-    .map(([name, value]) => `    public val color${capitalize(name)}: Color = Color(${hexToArgb(value)})`)
-    .join("\n");
+  const colorEntries = (map, prefix = "color") =>
+    Object.entries(map)
+      .map(([name, value]) => `    public val ${prefix}${capitalize(name)}: Color = Color(${hexToArgb(value)})`)
+      .join("\n");
+  const colors = colorEntries(tokens.colors, "color");
+  const darkColors = colorEntries(tokens.darkColors, "darkColor");
+  const agentLightColors = colorEntries(tokens.agentLightColors, "agentLightColor");
+  const agentDarkColors = colorEntries(tokens.agentDarkColors, "agentDarkColor");
   const spacing = Object.entries(tokens.spacing)
     .map(([name, value]) => `    public val space${capitalize(name)}: Dp = ${value}.dp`)
     .join("\n");
@@ -66,6 +71,12 @@ public object SelfUITokens {
     public const val sourceVersion: String = "${tokens.sourceVersion}"
 
 ${colors}
+
+${darkColors}
+
+${agentLightColors}
+
+${agentDarkColors}
 
 ${spacing}
 
@@ -136,12 +147,17 @@ ${contractedEnums("kotlin")}
 }
 
 function swiftTokens() {
-  const colors = Object.entries(tokens.colors)
-    .map(([name, value]) => {
-      const [red, green, blue] = hexToComponents(value);
-      return `        public static let ${lowerFirst(name)} = Color(red: ${red}, green: ${green}, blue: ${blue})`;
-    })
-    .join("\n");
+  const swiftColorGroup = (map) =>
+    Object.entries(map)
+      .map(([name, value]) => {
+        const [red, green, blue] = hexToComponents(value);
+        return `        public static let ${lowerFirst(name)} = Color(red: ${red}, green: ${green}, blue: ${blue})`;
+      })
+      .join("\n");
+  const colors = swiftColorGroup(tokens.colors);
+  const darkColors = swiftColorGroup(tokens.darkColors);
+  const agentLightColors = swiftColorGroup(tokens.agentLightColors);
+  const agentDarkColors = swiftColorGroup(tokens.agentDarkColors);
   const numericGroup = (group, type = "CGFloat", suffix = "") =>
     Object.entries(tokens[group])
       .map(([name, value]) => `        public static let ${name}: ${type} = ${value}${suffix}`)
@@ -155,6 +171,18 @@ public enum SelfUITokens {
 
     public enum Colors {
 ${colors}
+    }
+
+    public enum DarkColors {
+${darkColors}
+    }
+
+    public enum AgentLightColors {
+${agentLightColors}
+    }
+
+    public enum AgentDarkColors {
+${agentDarkColors}
     }
 
     public enum Spacing {
@@ -211,15 +239,21 @@ ${contractedEnums("swift")}
 }
 
 function csharpTokens() {
-  const colors = Object.entries(tokens.colors)
-    .map(([name, value]) => {
-      const hex = value.slice(1).toUpperCase();
-      const red = `0x${hex.slice(0, 2)}`;
-      const green = `0x${hex.slice(2, 4)}`;
-      const blue = `0x${hex.slice(4, 6)}`;
-      return `    public static Color ${capitalize(name)} { get; } = Color.FromArgb(255, ${red}, ${green}, ${blue});\n    public static SolidColorBrush ${capitalize(name)}Brush { get; } = new(${capitalize(name)});`;
-    })
-    .join("\n\n");
+  const csharpColorGroup = (map, prefix = "") =>
+    Object.entries(map)
+      .map(([name, value]) => {
+        const hex = value.slice(1).toUpperCase();
+        const red = `0x${hex.slice(0, 2)}`;
+        const green = `0x${hex.slice(2, 4)}`;
+        const blue = `0x${hex.slice(4, 6)}`;
+        const prop = `${prefix}${capitalize(name)}`;
+        return `    public static Color ${prop} { get; } = Color.FromArgb(255, ${red}, ${green}, ${blue});\n    public static SolidColorBrush ${prop}Brush { get; } = new(${prop});`;
+      })
+      .join("\n\n");
+  const colors = csharpColorGroup(tokens.colors);
+  const darkColors = csharpColorGroup(tokens.darkColors, "Dark");
+  const agentLightColors = csharpColorGroup(tokens.agentLightColors, "AgentLight");
+  const agentDarkColors = csharpColorGroup(tokens.agentDarkColors, "AgentDark");
   const numbers = (group, prefix) =>
     Object.entries(tokens[group])
       .map(([name, value]) => `    public const double ${prefix}${capitalize(name)} = ${value};`)
@@ -239,6 +273,12 @@ public static class SelfUITokens
     public const string SourceVersion = "${tokens.sourceVersion}";
 
 ${colors}
+
+${darkColors}
+
+${agentLightColors}
+
+${agentDarkColors}
 
 ${numbers("spacing", "Space")}
 

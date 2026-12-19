@@ -8,6 +8,8 @@ public struct SelfUIDisclosure: View {
     public var title: String
     public var content: AnyView
 
+    @Environment(\.selfUITheme) private var theme
+
     public init<Content: View>(title: String, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
         self.title = title
         _isExpanded = isExpanded
@@ -15,8 +17,29 @@ public struct SelfUIDisclosure: View {
     }
 
     public var body: some View {
-        DisclosureGroup(title, isExpanded: $isExpanded) {
-            content.padding(.top, SelfUITokens.Spacing.xs)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                isExpanded.toggle()
+            } label: {
+                HStack(spacing: SelfUITokens.Spacing.sm) {
+                    Text(title)
+                        .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                        .foregroundStyle(theme.colors.ink)
+                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                    SelfUIIcon(
+                        kind: isExpanded ? .chevronDown : .chevronRight,
+                        label: isExpanded ? "收起" : "展开",
+                        color: theme.colors.muted,
+                        size: 14
+                    )
+                }
+                .contentShape(Rectangle())
+                .padding(.vertical, SelfUITokens.Spacing.xs)
+            }
+            .buttonStyle(.plain)
+            if isExpanded {
+                content.padding(.top, SelfUITokens.Spacing.xs)
+            }
         }
     }
 }
@@ -46,22 +69,28 @@ public struct SelfUIEmptyState: View {
     }
 
     public var body: some View {
-        VStack(spacing: SelfUITokens.Spacing.sm) {
-            Image(systemName: systemImage)
-                .font(.system(size: 28, weight: .medium))
-                .foregroundStyle(theme.colors.muted)
+        VStack(spacing: SelfUITokens.Spacing.md) {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                .fill(theme.colors.surfaceSoft)
+                .frame(width: 48, height: 48)
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
+                .overlay {
+                    SelfUIIcon(systemImage: systemImage, label: title, color: theme.colors.muted, size: 20)
+                }
             Text(title)
-                .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                .font(.system(size: SelfUITokens.Typography.heading, weight: selfUIFontWeight(SelfUITokens.Weight.heading)))
                 .foregroundStyle(theme.colors.ink)
             if let message {
                 Text(message)
-                    .font(.system(size: SelfUITokens.Typography.ui))
+                    .font(.system(size: SelfUITokens.Typography.body))
                     .foregroundStyle(theme.colors.muted)
                     .multilineTextAlignment(.center)
             }
             if let actionLabel, let action {
-                Button(actionLabel, action: action)
-                    .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
+                SelfUIButton(actionLabel, variant: .secondary, size: .small, action: action)
             }
         }
         .frame(maxWidth: .infinity)
@@ -84,7 +113,7 @@ public struct SelfUIErrorNotice: View {
     }
 
     public var body: some View {
-        SelfUIInlineAlert(title: "操作失败", message: message, tone: .danger) {
+        SelfUIInlineAlert(title: "暂时无法加载", message: message, tone: .danger) {
             if let retry, let retryLabel {
                 Button(retryLabel, action: retry)
                     .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
@@ -137,6 +166,7 @@ public struct SelfUIField<Content: View>: View {
 public struct SelfUIFileDropzone: View {
     public var title: String
     public var description: String
+    public var actionLabel: String?
     public var allowsMultipleSelection: Bool
     public var allowedContentTypes: [UTType]
     public var onFiles: ([URL]) -> Void
@@ -148,12 +178,14 @@ public struct SelfUIFileDropzone: View {
     public init(
         title: String = "选择或拖入文件",
         description: String = "PDF、图片、文本或其他文档",
+        actionLabel: String? = nil,
         allowsMultipleSelection: Bool = true,
         allowedContentTypes: [UTType] = [.item],
         onFiles: @escaping ([URL]) -> Void
     ) {
         self.title = title
         self.description = description
+        self.actionLabel = actionLabel
         self.allowsMultipleSelection = allowsMultipleSelection
         self.allowedContentTypes = allowedContentTypes
         self.onFiles = onFiles
@@ -163,21 +195,43 @@ public struct SelfUIFileDropzone: View {
         Button {
             isImporterPresented = true
         } label: {
-            VStack(spacing: SelfUITokens.Spacing.xs) {
-                Image(systemName: "arrow.down.doc").font(.title2)
-                Text(title).font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
-                Text(description)
-                    .font(.system(size: SelfUITokens.Typography.small))
-                    .foregroundStyle(theme.colors.muted)
+            VStack(spacing: SelfUITokens.Spacing.sm) {
+                if let actionLabel {
+                    HStack(spacing: 6) {
+                        SelfUIIcon(kind: .upload, label: actionLabel, color: theme.colors.ink, size: 14)
+                        Text(actionLabel)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                    }
+                } else {
+                    Circle()
+                        .fill(theme.colors.surface)
+                        .frame(width: 40, height: 40)
+                        .overlay { Circle().stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width) }
+                        .overlay { SelfUIIcon(kind: .upload, label: title, color: theme.colors.ink, size: 18) }
+                    Text(title)
+                        .font(.system(size: SelfUITokens.Typography.ui, weight: selfUIFontWeight(SelfUITokens.Weight.label)))
+                        .foregroundStyle(theme.colors.ink)
+                    Text(description)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
             }
-            .frame(maxWidth: .infinity, minHeight: 132)
-            .padding(SelfUITokens.Spacing.lg)
-            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+            .frame(maxWidth: .infinity, minHeight: actionLabel == nil ? 132 : 84)
+            .padding(actionLabel == nil ? SelfUITokens.Spacing.lg : SelfUITokens.Spacing.md)
+            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
             .overlay {
-                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
                     .stroke(
                         isTargeted ? theme.colors.accent : theme.colors.lineStrong,
-                        style: StrokeStyle(lineWidth: SelfUITokens.Border.width, dash: [5])
+                        style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])
                     )
             }
         }
@@ -260,18 +314,42 @@ public struct SelfUIIcon: View {
     public var systemImage: String
     public var label: String
     public var color: Color?
+    public var size: CGFloat
+    public var weight: Font.Weight
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(systemImage: String, label: String, color: Color? = nil) {
+    public init(
+        systemImage: String,
+        label: String,
+        color: Color? = nil,
+        size: CGFloat = SelfUITokens.Size.icon,
+        weight: Font.Weight = .medium
+    ) {
         self.systemImage = systemImage
         self.label = label
         self.color = color
+        self.size = size
+        self.weight = weight
+    }
+
+    public init(
+        kind: SelfUIIconKind,
+        label: String = "",
+        color: Color? = nil,
+        size: CGFloat = SelfUITokens.Size.icon,
+        weight: Font.Weight = .medium
+    ) {
+        self.systemImage = kind.systemName
+        self.label = label
+        self.color = color
+        self.size = size
+        self.weight = weight
     }
 
     public var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: SelfUITokens.Size.icon))
+            .font(.system(size: size, weight: weight))
             .foregroundStyle(color ?? theme.colors.ink)
             .accessibilityLabel(label)
     }
@@ -386,8 +464,19 @@ public struct SelfUIInlineAlert<ActionContent: View>: View {
         self.action = action()
     }
 
+    private var toneIconKind: SelfUIIconKind {
+        switch tone {
+        case .danger: return .circleAlert
+        case .warning: return .triangleAlert
+        case .success: return .circleCheckBig
+        default: return .info
+        }
+    }
+
     public var body: some View {
         HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+            SelfUIIcon(kind: toneIconKind, label: title ?? message, color: selfUIToneColor(tone, theme: theme), size: 16)
+                .padding(.top, 2)
             VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
                 if let title {
                     Text(title)
@@ -454,15 +543,20 @@ public struct SelfUIKeyValue: View {
     public var body: some View {
         VStack(spacing: 0) {
             ForEach(items) { item in
-                HStack(alignment: .top, spacing: SelfUITokens.Spacing.md) {
+                HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
                     Text(item.label)
                         .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
                         .foregroundStyle(theme.colors.muted)
-                        .frame(minWidth: 100, alignment: .leading)
-                    Text(item.value)
-                        .foregroundStyle(theme.colors.ink)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(width: 104, alignment: .leading)
+                    if let badgeTone = item.badgeTone {
+                        SelfUIBadge(item.value, tone: badgeTone, dot: item.badgeDot)
+                        Spacer(minLength: 0)
+                    } else {
+                        Text(item.value)
+                            .foregroundStyle(theme.colors.ink)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .padding(.vertical, SelfUITokens.Spacing.sm)
                 Divider().overlay(theme.colors.line)
@@ -477,20 +571,28 @@ public struct SelfUILoadingRows: View {
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(rows: Int = 4) {
+    public init(rows: Int = 3) {
         self.rows = rows
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
             ForEach(0..<max(1, rows), id: \.self) { _ in
-                VStack(alignment: .leading, spacing: 6) {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(theme.colors.surfaceSoft)
+                VStack(alignment: .leading, spacing: 8) {
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(theme.colors.line.opacity(0.65))
                         .frame(width: 180, height: 12)
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(theme.colors.surfaceSoft.opacity(0.75))
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(theme.colors.line.opacity(0.45))
                         .frame(height: 10)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                 }
             }
         }
@@ -503,14 +605,16 @@ public struct SelfUIMeter: View {
     public var value: Double
     public var total: Double
     public var label: String?
+    public var valueText: String?
     public var tone: SelfUITone
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(value: Double, total: Double = 1, label: String? = nil, tone: SelfUITone = .info) {
+    public init(value: Double, total: Double = 1, label: String? = nil, valueText: String? = nil, tone: SelfUITone = .info) {
         self.value = value
         self.total = total
         self.label = label
+        self.valueText = valueText
         self.tone = tone
     }
 
@@ -521,13 +625,15 @@ public struct SelfUIMeter: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            if let label {
+            if label != nil || valueText != nil {
                 HStack {
-                    Text(label)
-                        .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
-                        .foregroundStyle(theme.colors.ink)
+                    if let label {
+                        Text(label)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                    }
                     Spacer()
-                    Text("\(Int(fraction * 100))%")
+                    Text(valueText ?? "\(Int(fraction * 100))%")
                         .font(.system(size: SelfUITokens.Typography.small))
                         .foregroundStyle(theme.colors.muted)
                 }
@@ -549,6 +655,9 @@ public struct SelfUIMeter: View {
 /// Native navigation group.
 public struct SelfUINavGroup: View {
     public var title: String
+    public var meta: String?
+    public var count: Int?
+    public var overviewLabel: String?
     public var items: [SelfUINavigationItem]
     public var onSelect: (SelfUINavigationItem) -> Void
 
@@ -556,47 +665,104 @@ public struct SelfUINavGroup: View {
     @State private var localExpansion = true
     private var expansion: Binding<Bool>?
 
-    public init(title: String, items: [SelfUINavigationItem], onSelect: @escaping (SelfUINavigationItem) -> Void) {
+    public init(title: String, meta: String? = nil, count: Int? = nil, overviewLabel: String? = nil, items: [SelfUINavigationItem], onSelect: @escaping (SelfUINavigationItem) -> Void) {
         self.title = title
+        self.meta = meta
+        self.count = count
+        self.overviewLabel = overviewLabel
         self.items = items
         self.onSelect = onSelect
     }
 
-    @_spi(Preview) public init(title: String, items: [SelfUINavigationItem], expansion: Binding<Bool>, onSelect: @escaping (SelfUINavigationItem) -> Void) {
-        self.init(title: title, items: items, onSelect: onSelect)
+    @_spi(Preview) public init(title: String, meta: String? = nil, count: Int? = nil, overviewLabel: String? = nil, items: [SelfUINavigationItem], expansion: Binding<Bool>, onSelect: @escaping (SelfUINavigationItem) -> Void) {
+        self.init(title: title, meta: meta, count: count, overviewLabel: overviewLabel, items: items, onSelect: onSelect)
         self.expansion = expansion
     }
 
+    private var expandedBinding: Binding<Bool> { expansion ?? $localExpansion }
+
     public var body: some View {
-        DisclosureGroup(isExpanded: expansion ?? $localExpansion) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(items) { item in
-                    Button {
-                        onSelect(item)
-                        item.action?()
-                    } label: {
-                        HStack(spacing: SelfUITokens.Spacing.sm) {
-                            Image(systemName: item.systemImage).frame(width: 20)
-                            Text(item.label)
-                            Spacer(minLength: SelfUITokens.Spacing.sm)
-                            if let badge = item.badge { SelfUIBadge(badge) }
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                expandedBinding.wrappedValue.toggle()
+            } label: {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                            .foregroundStyle(theme.colors.ink)
+                        if let meta {
+                            Text(meta)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(theme.colors.muted)
                         }
-                        .foregroundStyle(theme.colors.ink)
-                        .padding(.horizontal, SelfUITokens.Spacing.sm)
-                        .frame(minHeight: SelfUITokens.Size.touchTarget)
-                        .background(item.isSelected ? theme.colors.accentSoft : .clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
                     }
-                    .buttonStyle(.plain)
-                    .disabled(item.isDisabled)
-                    .selfUIPreviewControl("nav:\(item.id)")
+                    Spacer(minLength: SelfUITokens.Spacing.xs)
+                    if let count {
+                        Text("\(count)")
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                    SelfUIIcon(
+                        kind: expandedBinding.wrappedValue ? .chevronUp : .chevronDown,
+                        label: expandedBinding.wrappedValue ? "收起 \(title)" : "展开 \(title)",
+                        color: theme.colors.muted,
+                        size: 13
+                    )
                 }
-            }
-        } label: {
-            Text(title)
-                .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
-                .foregroundStyle(theme.colors.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .selfUIPreviewControl("nav-title")
+                .contentShape(Rectangle())
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+            .buttonStyle(.plain)
+            .selfUIPreviewControl("nav-title")
+
+            if expandedBinding.wrappedValue {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let overviewLabel {
+                        HStack {
+                            Text(overviewLabel)
+                                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                .foregroundStyle(theme.colors.ink)
+                            Spacer(minLength: 0)
+                            SelfUIIcon(kind: .arrowRight, label: overviewLabel, color: theme.colors.muted, size: 13)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(items) { item in
+                            Button {
+                                onSelect(item)
+                                item.action?()
+                            } label: {
+                                HStack(spacing: SelfUITokens.Spacing.sm) {
+                                    Text(item.label)
+                                        .font(.system(size: SelfUITokens.Typography.ui, weight: item.isSelected ? .medium : .regular))
+                                    Spacer(minLength: SelfUITokens.Spacing.sm)
+                                    if let badge = item.badge { SelfUIBadge(badge) }
+                                }
+                                .foregroundStyle(item.isDisabled ? theme.colors.muted : (item.isSelected ? theme.colors.ink : theme.colors.muted))
+                                .padding(.horizontal, SelfUITokens.Spacing.sm)
+                                .frame(minHeight: 32)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(item.isDisabled)
+                            .selfUIPreviewControl("nav:\(item.id)")
+                        }
+                    }
+                    .padding(.leading, 8)
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+            }
+        }
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
         }
     }
 }
@@ -731,6 +897,8 @@ public struct SelfUIPagination: View {
     public var page: Int
     public var pageCount: Int
     public var summary: String?
+    public var pageSize: Int
+    public var totalItems: Int
     public var onPrevious: () -> Void
     public var onNext: () -> Void
     public var onSelectPage: ((Int) -> Void)?
@@ -741,6 +909,8 @@ public struct SelfUIPagination: View {
         page: Int,
         pageCount: Int,
         summary: String? = nil,
+        pageSize: Int = 0,
+        totalItems: Int = 0,
         onPrevious: @escaping () -> Void,
         onNext: @escaping () -> Void,
         onSelectPage: ((Int) -> Void)? = nil
@@ -748,6 +918,8 @@ public struct SelfUIPagination: View {
         self.page = page
         self.pageCount = pageCount
         self.summary = summary
+        self.pageSize = pageSize
+        self.totalItems = totalItems
         self.onPrevious = onPrevious
         self.onNext = onNext
         self.onSelectPage = onSelectPage
@@ -757,7 +929,7 @@ public struct SelfUIPagination: View {
         let total = max(1, pageCount)
         if total <= 5 { return (1...total).map { Optional($0) } }
         let current = min(max(1, page), total)
-        if current <= 3 { return [1, 2, 3, nil, total] }
+        if current <= 3 { return [1, 2, 3, 4, nil, total] }
         if current >= total - 2 { return [1, nil, total - 2, total - 1, total] }
         return [1, nil, current - 1, current, current + 1, nil, total]
     }
@@ -765,38 +937,94 @@ public struct SelfUIPagination: View {
     public var body: some View {
         let total = max(1, pageCount)
         let current = min(max(1, page), total)
-        HStack(spacing: SelfUITokens.Spacing.xs) {
-            Button("上一页", action: onPrevious)
-                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                .disabled(current <= 1)
-                .selfUIPreviewControl("page-previous")
-            ForEach(Array(visiblePages.enumerated()), id: \.offset) { _, target in
+        let resolvedSummary: String? = summary ?? {
+            guard totalItems > 0 && pageSize > 0 else { return nil }
+            let start = (current - 1) * pageSize + 1
+            let end = min(totalItems, current * pageSize)
+            return "第 \(start)–\(end) 项，共 \(totalItems) 项"
+        }()
+        let controls = HStack(spacing: 4) {
+            if pageSize > 0 {
+                HStack(spacing: 6) {
+                    Text("每页")
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                    HStack(spacing: 6) {
+                        Text("\(pageSize) 项")
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.ink)
+                        SelfUIIcon(kind: .chevronDown, label: "每页数量", color: theme.colors.muted, size: 12)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                    }
+                }
+                .padding(.trailing, 8)
+            }
+            Button(action: onPrevious) {
+                SelfUIIcon(kind: .chevronLeft, label: "上一页", color: current > 1 ? theme.colors.ink : theme.colors.muted.opacity(0.45), size: 13)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .disabled(current <= 1)
+            .selfUIPreviewControl("page-previous")
+
+            ForEach(Array(visiblePages.enumerated()), id: \.offset) { idx, target in
                 if let number = target {
+                    let active = number == current
                     Button("\(number)") {
                         if let onSelectPage { onSelectPage(number) }
                         else if number < current { onPrevious() }
                         else if number > current { onNext() }
                     }
-                    .buttonStyle(SelfUISurfaceButtonStyle(variant: number == current ? .primary : .secondary, compact: true, theme: theme))
+                    .font(.system(size: SelfUITokens.Typography.small, weight: active ? .semibold : .regular))
+                    .foregroundStyle(active ? theme.colors.onAccent : theme.colors.ink)
+                    .frame(width: 28, height: 28)
+                    .background(active ? theme.colors.accent : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .buttonStyle(.plain)
                 } else {
-                    Text("...")
-                        .font(.system(size: SelfUITokens.Typography.small))
-                        .foregroundStyle(theme.colors.muted)
-                        .padding(.horizontal, 4)
+                    let jumpLeft = idx == 1
+                    Button("…") {
+                        let jumped = jumpLeft ? max(1, current - 3) : min(total, current + 3)
+                        if let onSelectPage { onSelectPage(jumped) }
+                    }
+                    .font(.system(size: SelfUITokens.Typography.small))
+                    .foregroundStyle(theme.colors.muted)
+                    .frame(width: 24, height: 28)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(jumpLeft ? "向前翻页" : "向后翻页")
                 }
             }
-            Button("下一页", action: onNext)
-                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                .disabled(current >= total)
-                .selfUIPreviewControl("page-next")
-            if let summary {
-                Spacer(minLength: SelfUITokens.Spacing.sm)
-                Text(summary)
+
+            Button(action: onNext) {
+                SelfUIIcon(kind: .chevronRight, label: "下一页", color: current < total ? theme.colors.ink : theme.colors.muted.opacity(0.45), size: 13)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .disabled(current >= total)
+            .selfUIPreviewControl("page-next")
+        }
+
+        HStack(spacing: SelfUITokens.Spacing.md) {
+            if let resolvedSummary {
+                Text(resolvedSummary)
                     .font(.system(size: SelfUITokens.Typography.small))
                     .foregroundStyle(theme.colors.muted)
             }
+            Spacer(minLength: SelfUITokens.Spacing.sm)
+            controls
         }
-        .frame(minHeight: SelfUITokens.Size.touchTarget)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+        }
     }
 }
 
@@ -934,41 +1162,94 @@ public struct SelfUIRadioGroup: View {
 /// Native resource list with rows.
 public struct SelfUIResourceList: View {
     public var items: [SelfUIResourceItem]
+    public var columns: Int?
     public var onSelect: (SelfUIResourceItem) -> Void
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(items: [SelfUIResourceItem], onSelect: @escaping (SelfUIResourceItem) -> Void) {
+    public init(items: [SelfUIResourceItem], columns: Int? = nil, onSelect: @escaping (SelfUIResourceItem) -> Void) {
         self.items = items
+        self.columns = columns
         self.onSelect = onSelect
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
-            ForEach(items) { item in
-                Button {
-                    onSelect(item)
-                } label: {
-                    HStack(spacing: SelfUITokens.Spacing.sm) {
-                        Image(systemName: item.systemImage)
-                            .frame(width: 24)
-                            .foregroundStyle(theme.colors.accentInk)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title).foregroundStyle(theme.colors.ink)
-                            if let description = item.description {
-                                Text(description).font(.caption).foregroundStyle(theme.colors.muted)
+        let gridColumns: [GridItem] = if let columns {
+            Array(repeating: GridItem(.flexible(), spacing: SelfUITokens.Spacing.md, alignment: .top), count: max(1, columns))
+        } else {
+            [GridItem(.adaptive(minimum: 220, maximum: 420), spacing: SelfUITokens.Spacing.md, alignment: .top)]
+        }
+
+        if items.isEmpty {
+            SelfUIEmptyState(title: "暂无资源")
+        } else {
+            LazyVGrid(columns: gridColumns, spacing: SelfUITokens.Spacing.md) {
+                ForEach(items) { item in
+                    Button {
+                        onSelect(item)
+                    } label: {
+                        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                            if let coverKind = item.coverKind {
+                                SelfUISampleCover(kind: coverKind)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 84)
+                                    .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                            }
+                            HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+                                if !item.hideAvatar {
+                                    Image(systemName: item.systemImage)
+                                        .font(.system(size: SelfUITokens.Size.icon, weight: .medium))
+                                        .foregroundStyle(theme.colors.accentInk)
+                                        .frame(width: 24, height: 24)
+                                        .background(theme.colors.accentSoft, in: RoundedRectangle(cornerRadius: 6))
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(item.title)
+                                            .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
+                                            .foregroundStyle(theme.colors.ink)
+                                            .lineLimit(1)
+                                        if let meta = item.meta {
+                                            SelfUIBadge(meta, tone: item.badgeTone, dot: item.statusDot)
+                                        }
+                                    }
+                                    if let description = item.description {
+                                        Text(description)
+                                            .font(.system(size: SelfUITokens.Typography.small))
+                                            .foregroundStyle(theme.colors.muted)
+                                            .multilineTextAlignment(.leading)
+                                    }
+                                }
+                                Spacer(minLength: SelfUITokens.Spacing.xs)
+                                if let actionLabel = item.actionLabel {
+                                    Text(actionLabel)
+                                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                        .foregroundStyle(theme.colors.ink)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 4)
+                                        .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                                                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                                        }
+                                }
+                            }
+                            if let tagText = item.tagText {
+                                SelfUITag(tagText, tone: item.tagTone, variant: .soft)
                             }
                         }
-                        Spacer(minLength: SelfUITokens.Spacing.sm)
-                        if let meta = item.meta { SelfUIBadge(meta) }
+                        .padding(SelfUITokens.Spacing.md)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                        }
+                        .selfUIShadow(.card, theme: theme)
                     }
-                    .padding(.vertical, SelfUITokens.Spacing.sm)
-                    .frame(minHeight: SelfUITokens.Size.touchTarget)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .selfUIPreviewControl("resource:\(item.id)")
                 }
-                .buttonStyle(.plain)
-                .selfUIPreviewControl("resource:\(item.id)")
-                Divider().overlay(theme.colors.line)
             }
         }
     }
@@ -995,25 +1276,27 @@ public struct SelfUIResultState<ActionContent: View>: View {
         self.action = action()
     }
 
-    private var toneIconName: String {
+    private var toneIconKind: SelfUIIconKind {
         switch tone {
-        case .success: return "checkmark"
-        case .warning: return "exclamationmark"
-        case .danger: return "xmark"
-        case .info, .neutral: return "info"
+        case .success: return .circleCheckBig
+        case .warning: return .triangleAlert
+        case .danger: return .circleAlert
+        case .info, .neutral: return .info
         }
     }
 
     public var body: some View {
         VStack(spacing: SelfUITokens.Spacing.sm) {
-            RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                .fill(selfUIToneSurface(tone, theme: theme))
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Image(systemName: toneIconName)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(selfUIToneColor(tone, theme: theme))
-                }
+            if tone == .success {
+                SelfUIIcon(kind: toneIconKind, label: title, color: selfUIToneColor(tone, theme: theme), size: 20)
+            } else {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                    .fill(selfUIToneSurface(tone, theme: theme))
+                    .frame(width: 44, height: 44)
+                    .overlay {
+                        SelfUIIcon(kind: toneIconKind, label: title, color: selfUIToneColor(tone, theme: theme), size: 20)
+                    }
+            }
             Text(title)
                 .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
                 .foregroundStyle(theme.colors.ink)
@@ -1197,6 +1480,8 @@ public struct SelfUISelectedFiles: View {
     public var files: [SelfUISelectedFile]
     public var onRemove: (SelfUISelectedFile) -> Void
 
+    @Environment(\.selfUITheme) private var theme
+
     public init(files: [SelfUISelectedFile], onRemove: @escaping (SelfUISelectedFile) -> Void) {
         self.files = files
         self.onRemove = onRemove
@@ -1206,20 +1491,36 @@ public struct SelfUISelectedFiles: View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             ForEach(files) { file in
                 HStack(spacing: SelfUITokens.Spacing.sm) {
-                    Image(systemName: "doc")
-                    Text(file.name).lineLimit(1)
+                    SelfUIIcon(kind: .fileText, label: file.name, color: theme.colors.muted, size: 15)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(file.name)
+                            .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
+                            .lineLimit(1)
+                        if let bytes = file.sizeBytes {
+                            let label = bytes < 1024 ? "\(bytes) B" : "\(max(1, bytes / 1024)) KB"
+                            Text(label)
+                                .font(.system(size: SelfUITokens.Typography.small))
+                                .foregroundStyle(theme.colors.muted)
+                        }
+                    }
                     Spacer(minLength: SelfUITokens.Spacing.sm)
                     Button {
                         onRemove(file)
                     } label: {
-                        Image(systemName: "xmark")
+                        SelfUIIcon(kind: .x, label: "移除 \(file.name)", color: theme.colors.muted, size: 13)
                     }
                     .buttonStyle(.plain)
-                    .frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
+                    .frame(width: 28, height: 28)
                     .accessibilityLabel("移除 \(file.name)")
                 }
-                .padding(.horizontal, SelfUITokens.Spacing.sm)
-                .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .padding(.horizontal, SelfUITokens.Spacing.md)
+                .padding(.vertical, 6)
+                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
             }
         }
     }
@@ -1246,12 +1547,14 @@ public struct SelfUISkeleton: View {
     }
 }
 
-/// Native slider.
+/// Native slider matching Web thin neutral track & thumb.
 public struct SelfUISlider: View {
     public var label: String?
     @Binding public var value: Double
     public var range: ClosedRange<Double>
     public var step: Double?
+
+    @Environment(\.selfUITheme) private var theme
 
     public init(label: String? = nil, value: Binding<Double>, range: ClosedRange<Double> = 0...1, step: Double? = nil) {
         self.label = label
@@ -1260,14 +1563,53 @@ public struct SelfUISlider: View {
         self.step = step
     }
 
+    private var normalizedRatio: CGFloat {
+        let span = max(0.0001, range.upperBound - range.lowerBound)
+        return CGFloat(min(1, max(0, (value - range.lowerBound) / span)))
+    }
+
+    private func updateValue(ratio: CGFloat) {
+        let clamped = min(1, max(0, Double(ratio)))
+        var next = range.lowerBound + clamped * (range.upperBound - range.lowerBound)
+        if let step, step > 0 {
+            next = (next / step).rounded() * step
+        }
+        value = min(range.upperBound, max(range.lowerBound, next))
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
             if let label { SelfUISectionLabel(text: label) }
-            if let step {
-                Slider(value: $value, in: range, step: step)
-            } else {
-                Slider(value: $value, in: range)
+            GeometryReader { geo in
+                let width = max(24, geo.size.width)
+                let thumbSize: CGFloat = 16
+                let usable = max(1, width - thumbSize)
+                let thumbX = normalizedRatio * usable
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(theme.colors.line)
+                        .frame(height: 4)
+                    Capsule()
+                        .fill(theme.colors.accent)
+                        .frame(width: thumbX + thumbSize / 2, height: 4)
+                    Circle()
+                        .fill(theme.colors.accent)
+                        .frame(width: thumbSize, height: thumbSize)
+                        .offset(x: thumbX)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { gesture in
+                            updateValue(ratio: (gesture.location.x - thumbSize / 2) / usable)
+                        }
+                )
             }
+            .frame(height: 28)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label ?? "滑块")
+            .accessibilityValue("\(Int((normalizedRatio * 100).rounded()))%")
         }
     }
 }
@@ -1276,6 +1618,8 @@ public struct SelfUISlider: View {
 public struct SelfUISpinner: View {
     public var label: String?
 
+    @Environment(\.selfUITheme) private var theme
+
     public init(label: String? = nil) {
         self.label = label
     }
@@ -1283,7 +1627,12 @@ public struct SelfUISpinner: View {
     public var body: some View {
         HStack(spacing: SelfUITokens.Spacing.sm) {
             ProgressView()
-            if let label { Text(label).foregroundStyle(.secondary) }
+                .tint(theme.colors.accent)
+            if let label {
+                Text(label)
+                    .font(.system(size: SelfUITokens.Typography.ui))
+                    .foregroundStyle(theme.colors.muted)
+            }
         }
         .accessibilityLabel(label ?? "正在加载")
     }
@@ -1438,30 +1787,37 @@ public struct SelfUITag: View {
     public var text: String
     public var tone: SelfUITone
     public var variant: SelfUITagVariant
+    public var leadingIcon: SelfUIIconKind?
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(_ text: String, tone: SelfUITone = .neutral, variant: SelfUITagVariant = .soft) {
+    public init(_ text: String, tone: SelfUITone = .neutral, variant: SelfUITagVariant = .soft, leadingIcon: SelfUIIconKind? = nil) {
         self.text = text
         self.tone = tone
         self.variant = variant
+        self.leadingIcon = leadingIcon
     }
 
     public var body: some View {
-        Text(text)
-            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-            .foregroundStyle(selfUIToneColor(tone, theme: theme))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(
-                variant == .soft ? selfUIToneSurface(tone, theme: theme) : Color.clear,
-                in: RoundedRectangle(cornerRadius: 7)
-            )
-            .overlay {
-                if variant == .outline {
-                    RoundedRectangle(cornerRadius: 7).stroke(selfUIToneColor(tone, theme: theme).opacity(0.35), lineWidth: 1)
-                }
+        HStack(spacing: 4) {
+            if let leadingIcon {
+                SelfUIIcon(kind: leadingIcon, label: text, color: selfUIToneColor(tone, theme: theme), size: 12)
             }
+            Text(text)
+                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                .foregroundStyle(selfUIToneColor(tone, theme: theme))
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(
+            variant == .soft ? selfUIToneSurface(tone, theme: theme) : Color.clear,
+            in: RoundedRectangle(cornerRadius: 7)
+        )
+        .overlay {
+            if variant == .outline {
+                RoundedRectangle(cornerRadius: 7).stroke(selfUIToneColor(tone, theme: theme).opacity(0.35), lineWidth: 1)
+            }
+        }
     }
 }
 
@@ -1508,10 +1864,12 @@ public struct SelfUITagInput: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel("移除 \(tag)")
                         }
-                        .font(.caption)
+                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                        .foregroundStyle(theme.colors.ink)
                         .padding(.horizontal, SelfUITokens.Spacing.sm)
                         .padding(.vertical, SelfUITokens.Spacing.xs)
-                        .background(Color.secondary.opacity(0.1), in: Capsule())
+                        .background(theme.colors.surfaceSoft, in: Capsule())
+                        .overlay { Capsule().stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width) }
                     }
                 }
             }
@@ -1537,9 +1895,12 @@ public struct SelfUITextarea: View {
         ZStack(alignment: .topLeading) {
             TextEditor(text: $text)
                 .scrollContentBackground(.hidden)
+                .font(.system(size: SelfUITokens.Typography.ui))
+                .foregroundStyle(isEnabled ? theme.colors.ink : theme.colors.muted)
                 .disabled(!isEnabled)
             if text.isEmpty {
                 Text(placeholder)
+                    .font(.system(size: SelfUITokens.Typography.ui))
                     .foregroundStyle(theme.colors.muted)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 8)
@@ -1557,21 +1918,23 @@ public struct SelfUITextarea: View {
 }
 
 /// Native light/dark mode action.
+/// Native theme toggle button.
 public struct SelfUIThemeModeButton: View {
     @Binding public var isDark: Bool
-    @Environment(\.selfUITheme) private var theme
 
     public init(isDark: Binding<Bool>) {
         _isDark = isDark
     }
 
     public var body: some View {
-        Button {
+        SelfUIButton(
+            isDark ? "深色" : "浅色",
+            variant: .secondary,
+            size: .small,
+            leadingIcon: isDark ? .sun : .moon
+        ) {
             isDark.toggle()
-        } label: {
-            Label(isDark ? "浅色模式" : "深色模式", systemImage: isDark ? "sun.max" : "moon")
         }
-        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, theme: theme))
     }
 }
 
@@ -1588,12 +1951,20 @@ public struct SelfUITimeline: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+                HStack(alignment: .top, spacing: SelfUITokens.Spacing.md) {
                     VStack(spacing: 0) {
-                        Circle()
-                            .fill(selfUIToneColor(item.tone, theme: theme))
-                            .frame(width: 10, height: 10)
-                            .padding(.top, 5)
+                        ZStack {
+                            Circle()
+                                .fill(theme.colors.surface)
+                                .frame(width: 16, height: 16)
+                                .overlay {
+                                    Circle().stroke(selfUIToneColor(item.tone, theme: theme), lineWidth: 1.5)
+                                }
+                            Circle()
+                                .fill(selfUIToneColor(item.tone, theme: theme))
+                                .frame(width: 6, height: 6)
+                        }
+                        .padding(.top, 2)
                         if index < items.count - 1 {
                             Rectangle()
                                 .fill(theme.colors.line)
@@ -1601,21 +1972,31 @@ public struct SelfUITimeline: View {
                                 .frame(maxHeight: .infinity)
                         }
                     }
-                    .frame(width: 12)
+                    .frame(width: 16)
                     VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
-                        Text(item.title)
-                            .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
-                            .foregroundStyle(theme.colors.ink)
-                        if let meta = item.meta {
-                            Text(meta).font(.caption).foregroundStyle(theme.colors.muted)
+                        HStack {
+                            Text(item.title)
+                                .font(.system(size: SelfUITokens.Typography.ui, weight: .semibold))
+                                .foregroundStyle(theme.colors.ink)
+                            Spacer(minLength: SelfUITokens.Spacing.sm)
+                            if let meta = item.meta {
+                                Text(meta)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
+                            }
                         }
                         if let description = item.description {
                             Text(description)
                                 .font(.system(size: SelfUITokens.Typography.small))
                                 .foregroundStyle(theme.colors.muted)
                         }
+                        if let actionLabel = item.actionLabel {
+                            SelfUIButton(actionLabel, variant: .ghost, size: .small) {
+                                item.onAction?()
+                            }
+                        }
                     }
-                    .padding(.bottom, SelfUITokens.Spacing.md)
+                    .padding(.bottom, index < items.count - 1 ? SelfUITokens.Spacing.md : 0)
                 }
             }
         }

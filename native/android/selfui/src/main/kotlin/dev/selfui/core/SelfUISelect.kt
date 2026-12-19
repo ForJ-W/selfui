@@ -107,10 +107,10 @@ public fun SelfUISelect(
                     fontSize = fontSize,
                     fontWeight = FontWeight(SelfUITokens.weightUi),
                 )
-                Text(
-                    text = if (active) "▴" else "▾",
-                    color = SelfUIThemeColors.colorMuted,
-                    fontSize = SelfUITokens.fontSmall,
+                SelfUIIcon(
+                    kind = if (active) SelfUIIconKind.ChevronUp else SelfUIIconKind.ChevronDown,
+                    size = 15.dp,
+                    tint = SelfUIThemeColors.colorMuted,
                 )
             }
             if (LocalSelfUIPreviewOverlay.current == null) {

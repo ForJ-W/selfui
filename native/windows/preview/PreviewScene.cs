@@ -11,10 +11,12 @@ namespace SelfUI.WinUI.Preview;
 
 internal sealed partial class PreviewScene
 {
-    internal const int Width = 640;
+    internal const int Width = 840;
     internal const int Height = 848;
     internal const int DesktopWidth = 1160;
     internal const int DesktopHeight = 720;
+    internal static bool IsAgentFixture(string id) =>
+        id == "chat" || id.StartsWith("chat-", StringComparison.Ordinal) || id == "sandbox-preview";
     private static readonly HashSet<string> DesktopWideFixtures =
     [
         "chat",
@@ -22,10 +24,6 @@ internal sealed partial class PreviewScene
         "auth-settings",
         "account-settings",
         "app-shell",
-        "chat-workspace",
-        "data-workspace",
-        "resource-workspace",
-        "resource-browser-layout",
     ];
 
     internal static (int Width, int Height) SizeFor(string fixture) =>
@@ -59,12 +57,13 @@ internal sealed partial class PreviewScene
         SceneWidth = overrideWidth ?? w;
         SceneHeight = overrideHeight ?? h;
         PreviewThemes.Apply(darkTheme);
+        var palette = IsAgentFixture(fixture) ? SelfUITheme.CurrentAgent.Colors : SelfUITheme.Current.Colors;
         Root = new Border
         {
             Width = SceneWidth,
             Height = SceneHeight,
             RequestedTheme = darkTheme ? ElementTheme.Dark : ElementTheme.Light,
-            Background = SelfUITheme.Current.Colors.CanvasBrush,
+            Background = palette.CanvasBrush,
         };
         switch (fixture)
         {
@@ -74,11 +73,17 @@ internal sealed partial class PreviewScene
         }
     }
 
-    private static TextBlock Text(string value, double size = 13) => new()
+    private TextBlock Text(string value, double size = 13)
     {
-        Text = value, FontSize = size, TextWrapping = TextWrapping.Wrap,
-        Foreground = size <= 13 ? SelfUITheme.Current.Colors.MutedBrush : SelfUITheme.Current.Colors.InkBrush,
-    };
+        var palette = IsAgentFixture(fixture) ? SelfUITheme.CurrentAgent.Colors : SelfUITheme.Current.Colors;
+        return new TextBlock
+        {
+            Text = value,
+            FontSize = size,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = size <= 13 ? palette.MutedBrush : palette.InkBrush,
+        };
+    }
 
     private void HitArea(Func<FrameworkElement?> target, Action action, Func<bool>? allowed = null) =>
         targets.Add(new Hit(target, action, allowed ?? (() => true)));
@@ -93,10 +98,12 @@ internal sealed partial class PreviewScene
 
     private void ButtonFixture()
     {
-        var panel = new StackPanel { Spacing = 12, Padding = new Thickness(24) };
-        var active = Text("当前：primary / default", 13);
-        active.Foreground = SelfUITheme.Current.Colors.MutedBrush;
+        var panel = new StackPanel { Spacing = 14, Padding = new Thickness(28) };
+        var active = Text("当前：primary / default", 12);
         void Select(string variant, string size = "default") => active.Text = $"当前：{variant} / {size}";
+        var top = Button("保存更改", () => Select("primary"), SelfUIButtonVariant.Primary);
+        panel.Children.Add(top);
+        panel.Children.Add(active);
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(Button("主操作", () => Select("primary"), SelfUIButtonVariant.Primary));
         row.Children.Add(Button("次操作", () => Select("secondary")));
@@ -106,9 +113,11 @@ internal sealed partial class PreviewScene
         var sizes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         sizes.Children.Add(Button("小尺寸", () => Select("secondary", "small"), size: SelfUIControlSize.Small));
         sizes.Children.Add(Button("大尺寸", () => Select("secondary", "large"), size: SelfUIControlSize.Large));
-        sizes.Children.Add(Button("已禁用", () => { }, enabled: false));
+        var iconBtn = new SelfUIButton { Text = "添加", LeadingIcon = SelfUIIconKind.Plus, IconOnly = true };
+        iconBtn.Clicked += (_, _) => Select("secondary", "icon");
+        HitArea(() => iconBtn, () => Select("secondary", "icon"));
+        sizes.Children.Add(iconBtn);
         panel.Children.Add(sizes);
-        panel.Children.Add(active);
         Root.Child = panel;
     }
 
@@ -130,9 +139,8 @@ internal sealed partial class PreviewScene
         }
         else
         {
-            body.Children.Add(Text("本地演示，不创建真实会话或发起认证请求。", 14));
-            username = new SelfUITextField { Label = "用户名", Text = "demo", IsRequired = true };
-            password = new SelfUIPasswordInput { Label = "密码 *" };
+            username = new SelfUITextField { Label = "用户名" };
+            password = new SelfUIPasswordInput { Label = "密码" };
             body.Children.Add(username);
             body.Children.Add(password);
             HitArea(() => Descendant<TextBox>(username), () => Focus(Descendant<TextBox>(username)));
@@ -141,22 +149,22 @@ internal sealed partial class PreviewScene
             login.HorizontalAlignment = HorizontalAlignment.Stretch;
             body.Children.Add(login);
             body.Children.Add(new SelfUIAuthDivider { Label = "或" });
-            var sso = Button("使用 OIDC 单点登录", () =>
+            var toggleError = Button("切换错误状态", () =>
             {
-                authenticated = true;
-                SignInFixture();
-            });
-            sso.HorizontalAlignment = HorizontalAlignment.Stretch;
-            body.Children.Add(sso);
-            feedback = new StackPanel { Spacing = 6 };
+                if (feedback?.Children.Count == 0) Submit();
+                else feedback?.Children.Clear();
+            }, SelfUIButtonVariant.Ghost);
+            toggleError.HorizontalAlignment = HorizontalAlignment.Stretch;
+            body.Children.Add(toggleError);
+            feedback = new StackPanel { Spacing = 8 };
             body.Children.Add(feedback);
         }
         Root.Child = new SelfUIAuthLayout
         {
+            BrandName = "Example",
             Title = authenticated ? "已登录演示工作区" : "登录 Example",
-            Subtitle = "SelfUI · Windows 原生认证",
+            Subtitle = "本地演示，不创建真实会话或发起认证请求。",
             Body = body,
-            Footer = Text("支持密码登录与统一 OIDC 身份源跳转", 12),
         };
         if (stateId == "error" && !authenticated && feedback?.Children.Count == 0)
         {
@@ -170,15 +178,15 @@ internal sealed partial class PreviewScene
         authenticated = username.Text == "demo" && password.Value == "selfui";
         if (authenticated) { SignInFixture(); return; }
         if (feedback.Children.Count != 0) return;
-        var error = new SelfUIAuthError { Message = "请检查演示用户名和密码。" };
-        feedback.Children.Add(new SelfUIAuthDivider { Label = "本地反馈" });
-        feedback.Children.Add(error);
+        var error = new SelfUIAuthError { Message = "身份服务暂不可用，可重试或使用本地密码。" };
         void Retry()
         {
             targets.RemoveAll(hit => ReferenceEquals(hit.Area(), Descendant<Microsoft.UI.Xaml.Controls.Button>(error)));
             feedback.Children.Clear();
         }
+        error.PasswordLoginRequested += (_, _) => Retry();
         error.RetryRequested += (_, _) => Retry();
+        feedback.Children.Add(error);
         HitArea(() => Descendant<Microsoft.UI.Xaml.Controls.Button>(error), Retry, () => error.IsLoaded);
     }
 

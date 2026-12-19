@@ -65,6 +65,8 @@ public sealed partial class SelfUISwitch : UserControl
         ApplyPresentation();
     }
 
+    public event EventHandler? Toggled;
+
     public bool IsOn
     {
         get => (bool)GetValue(IsOnProperty);
@@ -101,6 +103,7 @@ public sealed partial class SelfUISwitch : UserControl
         isSynchronizing = true;
         SetValue(IsOnProperty, InputSwitch.IsOn);
         isSynchronizing = false;
+        Toggled?.Invoke(this, EventArgs.Empty);
     }
 
     private void SynchronizeIsOn()

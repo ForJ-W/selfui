@@ -33,6 +33,7 @@
     "native:snapshots:pull": "node scripts/pull-apple-snapshots.mjs",
     "native:snapshots:merge": "node scripts/merge-native-snapshots.mjs",
     "native:snapshots:check": "node scripts/merge-native-snapshots.mjs --check",
+    "native:audit": "node scripts/audit-native-snapshots.mjs",
     "llms:generate": "node scripts/generate-llms.mjs",
     "llms:check": "node scripts/generate-llms.mjs --check"
   },

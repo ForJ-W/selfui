@@ -33,7 +33,7 @@ public struct SelfUIChatRetryButton: View {
     public var body: some View {
         Button(action: onRetry) {
             HStack(spacing: SelfUITokens.Spacing.xs) {
-                Image(systemName: "arrow.counterclockwise")
+                SelfUIIcon(kind: .rotateCw, label: "", color: theme.colors.ink, size: 13)
                 if !iconOnly { Text(label) }
             }
         }
@@ -46,11 +46,18 @@ public struct SelfUIChatRetryButton: View {
 public struct SelfUIChatSidebarToggle: View {
     public var isOpen: Bool
     public var onToggle: () -> Void
+    @Environment(\.selfUITheme) private var theme
     public init(isOpen: Bool, onToggle: @escaping () -> Void) { self.isOpen = isOpen; self.onToggle = onToggle }
     public var body: some View {
-        Button(action: onToggle) { Image(systemName: "sidebar.left").frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget) }
-            .buttonStyle(.borderless).accessibilityLabel(isOpen ? "关闭会话导航" : "打开会话导航")
-            .accessibilityValue(isOpen ? "已展开" : "已收起").selfUIPreviewAction("chat:sidebar") { onToggle() }
+        Button(action: onToggle) {
+            SelfUIIcon(kind: .panelLeft, label: "", color: theme.colors.ink, size: 16)
+                .frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
+                .background(isOpen ? theme.colors.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isOpen ? "关闭会话导航" : "打开会话导航")
+        .accessibilityValue(isOpen ? "已展开" : "已收起")
+        .selfUIPreviewAction("chat:sidebar") { onToggle() }
     }
 }
 
@@ -59,20 +66,20 @@ public struct SelfUIChatActivityIcon: View {
     public var active: Bool
     @Environment(\.selfUITheme) private var theme
     public init(kind: SelfUIChatToolKind = .tool, active: Bool = false) { self.kind = kind; self.active = active }
-    private var systemName: String {
+    private var iconKind: SelfUIIconKind {
         switch kind {
-        case .command: return "terminal"; case .file: return "doc.text"; case .search: return "magnifyingglass"
-        case .edit: return "pencil"; case .tool: return "wrench"; case .image: return "photo"
-        case .network: return "globe"; case .approval: return "checkmark.shield"
+        case .command: return .squareTerminal
+        case .file: return .fileText
+        case .search: return .search
+        case .edit: return .pencil
+        case .tool: return .wrench
+        case .image: return .image
+        case .network: return .globe
+        case .approval: return .shieldCheck
         }
     }
     public var body: some View {
-        Image(systemName: systemName).resizable().scaledToFit().frame(width: SelfUITokens.Size.icon, height: SelfUITokens.Size.icon)
-            .foregroundStyle(active ? theme.colors.accent : theme.colors.muted).accessibilityHidden(true)
+        SelfUIIcon(kind: iconKind, label: "", color: active ? theme.colors.accentInk : theme.colors.muted, size: SelfUITokens.Size.icon)
+            .accessibilityHidden(true)
     }
-}
-
-public struct SelfUIChatVoiceStartIcon: View {
-    public init() {}
-    public var body: some View { Image(systemName: "waveform").accessibilityHidden(true) }
 }

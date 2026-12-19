@@ -20,23 +20,29 @@ public struct SelfUIChatComposerReferences: View {
     }
     public var body: some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+            HStack(spacing: 6) {
                 ForEach(items) { item in
-                    HStack {
-                        Image(systemName: "bubble.left").accessibilityHidden(true)
-                        VStack(alignment: .leading) {
-                            Text(item.title).font(.body.weight(.medium))
-                            if let description = item.description { Text(description).font(.caption).foregroundStyle(theme.colors.muted) }
-                        }
-                        Spacer(minLength: 0)
+                    HStack(spacing: 6) {
+                        SelfUIIcon(kind: .fileText, label: "", color: theme.colors.muted, size: 12)
+                            .accessibilityHidden(true)
+                        Text(item.title)
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(theme.colors.ink)
                         if let onRemove {
                             Button { onRemove(item.id) } label: {
-                                Image(systemName: "xmark").frame(width: SelfUITokens.Size.touchTarget, height: SelfUITokens.Size.touchTarget)
+                                SelfUIIcon(kind: .x, label: "", color: theme.colors.muted, size: 11)
+                                    .frame(width: 20, height: 20)
                             }
-                            .buttonStyle(.borderless).accessibilityLabel("移除引用 \(item.title)")
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("移除引用 \(item.title)")
                             .selfUIPreviewAction("reference:remove:\(item.id)") { onRemove(item.id) }
                         }
                     }
+                    .padding(.leading, 10)
+                    .padding(.trailing, onRemove == nil ? 10 : 4)
+                    .padding(.vertical, 4)
+                    .background(theme.colors.surfaceSoft, in: Capsule())
+                    .overlay { Capsule().stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width) }
                 }
             }
             .accessibilityElement(children: .contain).accessibilityLabel(label)
@@ -53,13 +59,10 @@ public struct SelfUIChatComposerPlanButton: View {
     public var body: some View {
         if active {
             Button { onActiveChange(false) } label: {
-                Label("计划", systemImage: "checklist")
-                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                    .foregroundStyle(theme.colors.accentInk)
-                    .padding(.horizontal, SelfUITokens.Spacing.md)
-                    .frame(minHeight: 34)
-                    .background(theme.colors.accentSoft, in: Capsule())
-                    .overlay { Capsule().stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width) }
+                SelfUIIcon(kind: .listChecks, label: "", color: theme.colors.accentInk, size: 15)
+                    .frame(width: 30, height: 30)
+                    .background(theme.colors.accentSoft, in: Circle())
+                    .overlay { Circle().stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width) }
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isSelected).accessibilityHint("关闭计划模式")

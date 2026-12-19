@@ -24,20 +24,25 @@ internal sealed partial class PreviewScene
             case "checkbox-group":
                 var checks = new SelfUICheckboxGroup
                 {
-                    Label = "同步范围", Description = "只更改本次演示的选项。",
-                    Options = { new("alpha", "项目说明"), new("beta", "变更历史"), new("locked", "系统日志", Disabled: true) },
+                    Label = "通知方式",
+                    Required = true,
+                    Description = "可以选择多种渠道。",
+                    Options =
+                    {
+                        new("email", "邮件", "发送到账户当前邮箱。"),
+                        new("webhook", "Webhook", "推送到自定义 HTTPS 地址。"),
+                        new("sms", "短信", Disabled: true),
+                    },
                 };
-                checks.SelectedValues.Add("alpha");
-                if (stateId == "multi") checks.SelectedValues.Add("beta");
-                status.Text = $"已选择 {checks.SelectedValues.Count} 项";
-                checks.SelectionChanged += (_, _) => status.Text = $"已选择 {checks.SelectedValues.Count} 项";
-                foreach (var label in new[] { "项目说明", "变更历史" })
+                checks.SelectedValues.Add("email");
+                if (stateId == "multi") checks.SelectedValues.Add("webhook");
+                foreach (var label in new[] { "邮件", "Webhook" })
                 {
                     CheckBox? Choice() => Descendants<CheckBox>(checks).FirstOrDefault(check => Equals(check.Content, label));
                     HitArea(Choice, () => { if (Choice() is { IsEnabled: true } check) check.IsChecked = check.IsChecked != true; }, () => Choice()?.IsEnabled == true);
                 }
                 local.Child = checks;
-                break;
+                return;
             case "breadcrumbs":
                 SelfUIBreadcrumbs? breadcrumbs = null;
                 void Crumb(bool root)
@@ -45,24 +50,32 @@ internal sealed partial class PreviewScene
                     var next = new SelfUIBreadcrumbs();
                     if (root)
                     {
-                        next.Items.Add(new("工作区"));
+                        next.Items.Add(new("资源"));
                     }
                     else
                     {
-                        next.Items.Add(new("工作区", () => Crumb(true)));
-                        next.Items.Add(new("设计系统", () => Crumb(true)));
-                        next.Items.Add(new("基础组件"));
+                        next.Items.Add(new("资源", () => Crumb(true)));
+                        next.Items.Add(new("当前目录"));
                     }
+                    status.Text = root ? "已返回根目录" : "当前目录";
+                    status.Visibility = Visibility.Visible;
                     local.Child = breadcrumbs = next;
                 }
                 Crumb(false);
                 HitArea(() => Descendant<HyperlinkButton>(breadcrumbs), () => Crumb(true));
-                return;
+                break;
             case "pagination":
                 SelfUIPagination? paginator = null;
                 void Page(int page)
                 {
-                    local.Child = paginator = new SelfUIPagination { Page = page, PageCount = 12, Summary = $"共 118 条 · 第 {page} / 12 页" };
+                    local.Child = paginator = new SelfUIPagination
+                    {
+                        Page = page,
+                        PageCount = 12,
+                        PageSize = 10,
+                        TotalItems = 118,
+                        PageSizeOptions = { 10, 25, 50 },
+                    };
                     paginator.PageChanged += (_, _) => Page(paginator.Page);
                 }
                 Page(stateId == "page-3" ? 3 : 2);
@@ -70,32 +83,53 @@ internal sealed partial class PreviewScene
                 HitArea(() => CaptionButton(paginator!, "下一页"), () => Page(paginator!.Page + 1), () => paginator!.Page < 12);
                 return;
             case "nav-group":
-                status.Text = "当前：概览";
+                status.Text = "整行都能展开收起；进入「基础组件」这一层的是面板第一行。";
+                var navLinks = new StackPanel { Spacing = 4 };
+                foreach (var name in new[] { "概览", "成员", "设置" })
+                {
+                    var link = new HyperlinkButton { Content = name, Padding = new Thickness(4, 2, 4, 2) };
+                    link.Click += (_, _) => status.Text = $"选择了 {name}";
+                    navLinks.Children.Add(link);
+                }
                 var nav = new SelfUINavGroup
                 {
-                    Title = "工作区", IsExpanded = stateId != "collapsed", Child = RowOf(Button("概览", () => status.Text = "当前：概览"), Button("详情", () => status.Text = "当前：详情")),
+                    Title = "基础组件",
+                    Meta = "@selfui/core",
+                    Count = 3,
+                    OverviewLabel = "查看全部分类",
+                    IsExpanded = stateId != "collapsed",
+                    Child = navLinks,
                 };
                 ButtonBase? Header() => Descendants<ButtonBase>(Descendant<Expander>(nav)).FirstOrDefault(control => control.Name == "ExpanderHeader");
                 HitArea(Header, () => { if (Descendant<Expander>(nav) is { } expander) expander.IsExpanded = !expander.IsExpanded; });
                 local.Child = nav;
                 break;
             case "segmented-control":
-                var segInitial = stateId == "active" ? "beta" : "alpha";
-                var segmented = new SelfUISegmentedControl { SelectedValue = segInitial, Label = "显示模式", Options = { new("alpha", "概览"), new("beta", "代码"), new("gamma", "属性") } };
-                status.Text = $"当前：{(segInitial == "beta" ? "代码" : "概览")}";
-                segmented.ValueChanged += (_, _) => status.Text = $"当前：{(segmented.SelectedValue switch { "beta" => "代码", "gamma" => "属性", _ => "概览" })}";
+                var segInitial = stateId == "active" ? "active" : "details";
+                var segmented = new SelfUISegmentedControl
+                {
+                    SelectedValue = segInitial,
+                    Label = "资源状态",
+                    HideLabel = true,
+                    Options =
+                    {
+                        new("details", "全部"),
+                        new("active", "有效"),
+                        new("disabled", "不可用", Disabled: true),
+                    },
+                };
                 for (var i = 0; i < segmented.Options.Count; i++)
                 {
                     var index = i;
                     HitArea(() => Descendants<Microsoft.UI.Xaml.Controls.Button>(segmented).ElementAtOrDefault(index), () => { if (Descendants<Microsoft.UI.Xaml.Controls.Button>(segmented).ElementAtOrDefault(index) is { } btn) InvokeXamlControl(btn); });
                 }
                 local.Child = segmented;
-                break;
+                return;
             case "tabs":
                 var tabInitial = stateId == "access" ? "access" : "details";
                 SelfUITabs? tabs = null;
                 FrameworkElement TabPanelFor(string activeTab) => activeTab == "details"
-                    ? new SelfUIKeyValue { Items = { new("标识", "resource-01"), new("状态", "正常") } }
+                    ? new SelfUIKeyValue { Items = { new("标识", "resource-01"), new("状态", "正常", BadgeTone: SelfUITone.Success, BadgeDot: true) } }
                     : new SelfUICopyValue { Value = "https://example.com/resource-01", Label = "复制链接" };
                 tabs = new SelfUITabs
                 {
@@ -114,18 +148,20 @@ internal sealed partial class PreviewScene
             case "resource-list":
                 var resources = new SelfUIResourceList
                 {
-                    Items = { new("alpha", "设计规范", "公共组件资料", "12 KB"), new("beta", "部署记录", "只读演示报告", "8 KB") },
+                    Items =
+                    {
+                        new("gateway", "API 网关", "ap-southeast-1", "运行中", null, null, SelfUITone.Success, "公开入口", SelfUITone.Info, StatusDot: true, ActionLabel: "管理", HideAvatar: true),
+                        new("db", "主数据库", "8 vCPU · 32 GB", "维护中", null, null, SelfUITone.Warning, "内部", SelfUITone.Neutral, StatusDot: true, ActionLabel: "查看", HideAvatar: true),
+                        new("storage", "对象存储", "1.8 TB / 5 TB", "同步中", null, null, SelfUITone.Info, "归档", SelfUITone.Neutral, StatusDot: true, ActionLabel: "详情", HideAvatar: true),
+                    },
                 };
-                void Select(SelfUIResourceItem item) => status.Text = $"已选择：{item.Title}";
-                resources.ItemInvoked += (_, item) => Select(item);
-                Select(resources.Items[0]);
                 for (var i = 0; i < resources.Items.Count; i++)
                 {
                     var index = i;
-                    HitArea(() => Descendants<Microsoft.UI.Xaml.Controls.Button>(resources).ElementAtOrDefault(index), () => Select(resources.Items[index]));
+                    HitArea(() => Descendants<Microsoft.UI.Xaml.Controls.Button>(resources).ElementAtOrDefault(index), () => { });
                 }
                 local.Child = resources;
-                break;
+                return;
             case "page-transition":
                 var next = stateId == "step-2";
                 FrameworkElement RouteCard() => new SelfUISurface
@@ -159,6 +195,7 @@ internal sealed partial class PreviewScene
                 }
                 SetFailed(stateId == "failed");
                 HitArea(() => CaptionButton(boundary!, "重新加载"), () => SetFailed(false));
+                panel.Children.Insert(panel.Children.IndexOf(local), Text("点击后子组件会抛出渲染错误，由 ErrorBoundary 显示恢复界面。"));
                 if (stateId != "failed")
                 {
                     panel.Children.Add(Button("触发渲染错误", () => SetFailed(true), SelfUIButtonVariant.Danger));
@@ -167,6 +204,6 @@ internal sealed partial class PreviewScene
             default:
                 throw new InvalidOperationException("Unrecognized preview fixture");
         }
-        panel.Children.Add(status);
+        if (!string.IsNullOrEmpty(status.Text)) panel.Children.Add(status);
     }
 }

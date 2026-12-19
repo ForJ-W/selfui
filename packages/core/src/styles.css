@@ -3402,13 +3402,13 @@ code,
 /* Hosts select a mode; palette and component state colors remain library-owned. */
 :root[data-mode="dark"] {
   color-scheme: dark;
-  --canvas: #11161e; --surface: #1b222d; --surface-soft: #232d3b;
-  --ink: #edf1f7; --muted: #adb8c8; --line: #344153; --line-strong: #58697f;
-  --accent: #c9d8eb; --accent-hover: #e8f0fb; --accent-soft: #2a3a50;
-  --accent-ink: #d7e6fa; --on-accent: #152135;
-  --success: #79d4ac; --success-soft: #183d30; --danger: #ff9da8; --danger-soft: #48262d;
-  --warning: #ecc47e; --warning-soft: #42351f;
-  --scrollbar-thumb: #8492a5; --scrollbar-thumb-hover: #91a1b6; --scrollbar-thumb-active: #bac8db;
+  --canvas: #121212; --surface: #1a1a1a; --surface-soft: #232323;
+  --ink: #f0f0f0; --muted: #a3a3a3; --line: #2e2e2e; --line-strong: #4a4a4a;
+  --accent: #f0f0f0; --accent-hover: #ffffff; --accent-soft: #2a2a2a;
+  --accent-ink: #f0f0f0; --on-accent: #141414;
+  --success: #79d4ac; --success-soft: #193227; --danger: #f09b91; --danger-soft: #3b2321;
+  --warning: #ddb877; --warning-soft: #3a301e;
+  --scrollbar-thumb: #666666; --scrollbar-thumb-hover: #808080; --scrollbar-thumb-active: #a3a3a3;
 }
 
 .ui-disclosure[data-variant="activity"] {

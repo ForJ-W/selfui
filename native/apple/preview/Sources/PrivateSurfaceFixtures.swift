@@ -2,45 +2,53 @@ import SwiftUI
 @_spi(Preview) import SelfUI
 
 let previewCopyValue = "selfui-demo:release-024"
-let previewCodeValue = "const release = {\n  version: \"2.4\", ready: true\n};"
+let previewCodeValue = "export const message = \"完整原文不会被换行或下载改变\";"
 
 extension FixtureView {
     var clipboardFixture: some View {
         VStack(alignment: .leading, spacing: 14) {
             if state.target == .copyValue {
-                SelfUICopyValue(label: "", value: "https://example.com/docs", onCopy: { _ in state.activate(.copyPreview) })
-                SelfUICopyValue(label: "", value: "sk_demo_9f8a7b6c5d4e3K2M", secret: true, onCopy: { _ in state.activate(.copyPreview) })
+                VStack(alignment: .leading, spacing: 12) {
+                    SelfUICopyValue(label: "复制链接", value: "https://example.com/docs")
+                    SelfUICopyValue(label: "复制", value: "ONE_TIME_TOKEN_DEMO_7J5H3K2M", secret: true)
+                }
+                .frame(maxWidth: 700, alignment: .leading)
             } else {
-                SelfUICodeBlock(previewCodeValue, language: "JavaScript", onCopy: { _ in state.activate(.copyPreview) })
+                SelfUICodeBlock(previewCodeValue, language: "src/Example.tsx")
             }
-            Text(state.report.isEmpty ? "尚未复制。内容只会复制到当前演示，不会写入系统剪贴板。" : state.report)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(theme.colors.ink)
-        .padding(24)
+        .padding(28)
     }
 
     var appShellFixture: some View {
         let currentLabel = state.demoChoice == "beta" ? "成员" : "概览"
-        let headerTitle = state.demoChoice == "beta" ? "成员管理" : "工作区概览"
-        return SelfUIAppShell(title: "Example", subtitle: "工作区概览", navigation: [
+        return SelfUIAppShell(title: "Example", navigation: [
             .init(id: "overview", label: "概览", systemImage: "square.grid.2x2", isSelected: state.demoChoice != "beta", action: { state.activate(.firstChoice) }),
             .init(id: "members", label: "成员", systemImage: "person.2", isSelected: state.demoChoice == "beta", action: { state.activate(.secondChoice) }),
             .init(id: "settings", label: "设置", systemImage: "gearshape", isDisabled: true),
-        ], account: .init(name: "Example User", description: "本地演示", role: "维护者", action: { state.activate(.shellAccount) })) {
-            button("退出登录", .shellToolbar, variant: .ghost, size: .small)
-        } content: {
+        ], account: .init(name: "Example User", description: "账户设置", action: { state.activate(.shellAccount) }, onSignOut: { state.activate(.shellToolbar) })) {
             VStack(alignment: .leading, spacing: 16) {
-                SelfUIPageHeader(title: headerTitle, subtitle: "AppShell 只接收导航、账户和退出回调。")
-                SelfUICard(
-                    title: "应用内容",
-                    description: "主体 children 仍由宿主页面提供。",
-                    status: "运行正常",
-                    statusTone: .success
-                ) {
-                    SelfUIKeyValue(items: [
-                        .init("当前用户", "Example User (维护者)"),
-                        .init("当前导航", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
-                    ])
+                SelfUIPageHeader(title: "工作区概览", subtitle: "AppShell 只接收导航、账户和退出回调。")
+                HStack(alignment: .top, spacing: 16) {
+                    SelfUICard(
+                        title: "应用内容",
+                        description: "主体 children 仍由宿主页面提供。",
+                        status: "运行正常",
+                        statusTone: .success
+                    ) {
+                        Text("导航、账密和退出操作均通过回调委派给宿主。")
+                            .font(.caption)
+                            .foregroundStyle(theme.colors.muted)
+                    }
+                    SelfUICard {
+                        SelfUIKeyValue(items: [
+                            .init("当前用户", "Example User"),
+                            .init("导航状态", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
+                        ])
+                    }
+                    .frame(width: 280)
                 }
             }
             .foregroundStyle(theme.colors.ink)
@@ -55,21 +63,27 @@ extension FixtureView {
         })
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 14) {
-                button(confirming ? "移除示例" : "打开详情", .openPreviewOverlay, variant: confirming ? .danger : .secondary)
+                button(confirming ? "打开危险确认" : "打开 Dialog", .openPreviewOverlay, variant: confirming ? .danger : .primary)
                 if !state.report.isEmpty { Text(state.report) }
             }
             .foregroundStyle(theme.colors.ink)
-            .padding(24)
+            .padding(28)
             .allowsHitTesting(!state.demoActive)
             if state.demoActive {
                 if confirming {
-                    SelfUIConfirmDialog(isPresented: presented, title: "移除这条记录？",
-                        message: "仅影响当前预览，不会删除任何真实数据。", confirmLabel: "移除") {
+                    SelfUIConfirmDialog(isPresented: presented, title: "删除示例成员？",
+                        message: "这个动作只会修改实验台中的本地状态。", confirmLabel: "确认删除") {
                             state.activate(.confirmPreviewOverlay)
                         }
                 } else {
-                    SelfUIDialog(isPresented: presented, title: "发布详情") {
-                        Text("版本 2.4 · 只读演示记录")
+                    SelfUIDialog(
+                        isPresented: presented,
+                        title: "编辑成员",
+                        description: "焦点会进入弹层，关闭后返回触发按钮。",
+                        cancelLabel: "取消",
+                        primaryLabel: "保存"
+                    ) {
+                        Text("Dialog 负责焦点陷阱、Escape、遮罩和 aria 标题，内容与行为由宿主提供。")
                     }
                 }
             }
@@ -79,37 +93,55 @@ extension FixtureView {
 }
 
 private let previewFileChanges = [
-    SelfUIChatFileChange(path: "release-notes.md", additions: 2, deletions: 1, patch: "− 等待预检\n+ 预检通过\n+ 等待人工验收"),
+    SelfUIChatFileChange(path: "release-notes.md", additions: 2, deletions: 1, patch: "- 等待预检\n+ 预检通过\n+ 等待人工验收"),
     SelfUIChatFileChange(path: "checklist.txt", status: "added", additions: 1, patch: "+ 核对本机演示结果"),
 ]
 
 extension FixtureView {
     var scrollAreaFixture: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("拖动列表可查看后面的项目。")
             ScrollViewReader { proxy in
                 SelfUIScrollArea {
-                    LazyVStack(spacing: 0) {
-                        ForEach(0..<24) { index in
+                    LazyVStack(spacing: 8) {
+                        ForEach(1..<9) { index in
                             HStack {
-                                Text("演示记录 \(index + 1)")
+                                Text("区块 \(index)")
+                                    .font(.system(size: SelfUITokens.Typography.ui))
+                                    .foregroundStyle(theme.colors.ink)
                                 Spacer()
+                                Text("原生滚动内容")
+                                    .font(.caption)
+                                    .foregroundStyle(theme.colors.muted)
                             }
                             .padding(.horizontal, 12)
-                            .frame(height: 36)
-                            .background(index.isMultiple(of: 2) ? theme.colors.surfaceSoft : theme.colors.surface)
-                            .id(index)
+                            .padding(.vertical, 9)
+                            .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                            }
+                            .id(index - 1)
                         }
                     }
+                    .padding(10)
                 }
-                .frame(height: 216)
+                .frame(height: 188)
+                .frame(maxWidth: 460)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
                 .modifier(TargetRegion(action: .scrollViewport))
                 .onChange(of: state.previewScrollItem) { item in proxy.scrollTo(item, anchor: .top) }
             }
-            Text("列表外的说明不会随列表移动。").font(.footnote).foregroundStyle(theme.colors.muted)
+            Text("颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。")
+                .font(.footnote)
+                .foregroundStyle(theme.colors.muted)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(theme.colors.ink)
-        .padding(24)
+        .padding(28)
     }
 
     @ViewBuilder
@@ -119,27 +151,32 @@ extension FixtureView {
             case .sandboxPreview:
                 SelfUISandboxPreview(status: state.sandboxReloads == 0 ? "已就绪" : "已重载 \(state.sandboxReloads) 次",
                     onReload: { state.activate(.sandboxReload) }) {
-                        Text("发布计数卡")
-                        button("点按演示", .sandboxCount)
-                        Text("已点击 \(state.sandboxCount) 次")
+                        Text("SandboxPreview")
+                        Text("静态隔离预览")
                     }
             case .chatFollowUps:
                 SelfUIChatFollowUps(items: [
-                    .init("查看摘要") { state.activate(.pickPreviewSummary) },
-                    .init("补充示例") { state.activate(.pickPreviewExample) },
+                    .init("补充回归测试") { state.activate(.pickPreviewSummary) },
+                    .init("解释修改差异") { state.activate(.pickPreviewExample) },
                 ])
             case .chatFileDiff:
-                button("切换示例文件", .toggleDemo)
-                SelfUIChatFileDiff(change: previewFileChanges[state.demoActive ? 1 : 0])
+                SelfUIChatFileDiff(change: .init(path: "ChatFileDiff", additions: 1, deletions: 1, patch: "- const ready = false;\n+ const ready = true;"))
             case .chatChangeSummary:
-                button("切换更改范围", .toggleDemo)
-                SelfUIChatChangeSummary(changes: state.demoActive ? [previewFileChanges[0]] : previewFileChanges)
+                SelfUIChatChangeSummary(changes: [
+                    .init(path: "src/example.ts", additions: 1, deletions: 1),
+                    .init(path: "src/useComposerLayout.ts", additions: 1),
+                    .init(path: "src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", additions: 2),
+                    .init(path: "tests/example.ts", status: "added", additions: 1),
+                ])
             case .chatFileReview:
-                SelfUIChatFileReview(changes: previewFileChanges, onAccept: { state.activate(.retainPreviewFiles) },
-                    onRevert: { state.activate(.revertPreviewFiles) })
+                if state.demoActive {
+                    SelfUIChatFileReview(changes: previewFileChanges, onAccept: { state.activate(.toggleDemo) },
+                        onRevert: { state.activate(.toggleDemo) })
+                } else {
+                    button("打开只读文件审阅", .toggleDemo)
+                }
             default:
-                SelfUIChatActivityViewButton(isOpen: state.demoActive) { state.activate(.toggleDemo) }
-                Text(state.demoActive ? "活动：已核对 3 项演示清单。" : "对话：请查看演示清单。")
+                SelfUIChatActivityViewButton(isOpen: !state.demoActive) { state.activate(.toggleDemo) }
             }
             if !state.report.isEmpty { Text(state.report) }
         }

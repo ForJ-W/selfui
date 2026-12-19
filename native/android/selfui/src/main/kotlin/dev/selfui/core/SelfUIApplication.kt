@@ -1,5 +1,6 @@
 package dev.selfui.core
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -42,14 +44,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.generated.SelfUIControlSize
 import dev.selfui.core.generated.SelfUILoadingState
+import dev.selfui.core.generated.SelfUISurfaceTone
 import dev.selfui.core.generated.SelfUITone
 import dev.selfui.core.generated.SelfUITokens
 import kotlinx.coroutines.flow.drop
@@ -63,6 +73,7 @@ public data class SelfUINavigationItem(
     public val badge: String? = null,
     public val disabled: Boolean = false,
     public val onSelect: () -> Unit = {},
+    public val icon: SelfUIIconKind? = null,
 )
 
 /** Account identity rendered by the native shell footer. */
@@ -72,6 +83,7 @@ public data class SelfUIShellAccount(
     public val role: String? = null,
     public val authMethod: String? = null,
     public val onSelect: (() -> Unit)? = null,
+    public val onSignOut: (() -> Unit)? = null,
 )
 
 /** Native application shell with responsive navigation drawer. */
@@ -104,7 +116,7 @@ public fun SelfUIAppShell(
                 SelfUINavigationPanel(title, subtitle, navigation, account, Modifier.width(220.dp).fillMaxHeight())
                 Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorLine))
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    SelfUIAppShellTopBar(title, subtitle, onMenu = null, actions = actions)
+                    if (actions != null) SelfUIAppShellTopBar(title, subtitle, onMenu = null, actions = actions)
                     Box(modifier = Modifier.weight(1f).padding(horizontal = 32.dp, vertical = 24.dp).verticalScroll(rememberScrollState())) { content() }
                 }
             }
@@ -139,7 +151,10 @@ private fun SelfUINavigationPanel(
         modifier = modifier.background(SelfUIThemeColors.colorSurfaceSoft).padding(SelfUITokens.spaceMd),
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
     ) {
-        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+            SelfUIBrandMark(size = 22.dp)
+            Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
+        }
         if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
         Spacer(Modifier.height(SelfUITokens.spaceSm))
         navigation.forEach { item ->
@@ -156,6 +171,17 @@ private fun SelfUINavigationPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
             ) {
+                if (item.icon != null) {
+                    SelfUIIcon(
+                        kind = item.icon,
+                        size = 16.dp,
+                        tint = when {
+                            item.disabled -> SelfUIThemeColors.colorMuted.copy(alpha = 0.55f)
+                            item.selected -> SelfUIThemeColors.colorAccentInk
+                            else -> SelfUIThemeColors.colorMuted
+                        },
+                    )
+                }
                 Text(
                     item.label,
                     modifier = Modifier.weight(1f),
@@ -172,7 +198,7 @@ private fun SelfUINavigationPanel(
         }
         Spacer(Modifier.weight(1f))
         HorizontalDivider(color = SelfUIThemeColors.colorLine)
-        SelfUIAppShellAccountPanel(account, Modifier.fillMaxWidth())
+        SelfUIAppShellAccountPanel(account, Modifier.fillMaxWidth(), onSettings = {})
     }
 }
 
@@ -190,7 +216,14 @@ private fun SelfUIAppShellTopBar(
             horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
         ) {
             if (onMenu != null) {
-                SelfUIButton(text = "☰", onClick = onMenu, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, iconOnly = true)
+                SelfUIButton(
+                    text = "菜单",
+                    onClick = onMenu,
+                    variant = SelfUIButtonVariant.GHOST,
+                    size = SelfUIControlSize.SMALL,
+                    leadingIcon = { SelfUIIcon(kind = SelfUIIconKind.Menu, size = 18.dp, tint = SelfUIThemeColors.colorInk) },
+                    iconOnly = true,
+                )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
@@ -207,6 +240,7 @@ private fun SelfUIAppShellTopBar(
 public fun SelfUIAppShellAccountPanel(
     account: SelfUIShellAccount,
     modifier: Modifier = Modifier,
+    onSettings: (() -> Unit)? = null,
 ): Unit {
     Row(
         modifier = modifier.heightIn(min = SelfUITokens.sizeTouchTarget).padding(vertical = SelfUITokens.spaceXs).clickable(enabled = account.onSelect != null) { account.onSelect?.invoke() },
@@ -216,7 +250,30 @@ public fun SelfUIAppShellAccountPanel(
         SelfUIAvatar(account.name, size = dev.selfui.core.generated.SelfUIControlSize.SMALL)
         Column(modifier = Modifier.weight(1f)) {
             Text(account.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
-            Text(listOfNotNull(account.description, account.role, account.authMethod).joinToString(" · "), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            val meta = listOfNotNull(account.description, account.role, account.authMethod).joinToString(" · ")
+            if (meta.isNotEmpty()) {
+                Text(meta, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            }
+        }
+        if (onSettings != null) {
+            SelfUIButton(
+                text = "设置",
+                onClick = onSettings,
+                variant = SelfUIButtonVariant.GHOST,
+                size = SelfUIControlSize.SMALL,
+                leadingIcon = { SelfUIIcon(kind = SelfUIIconKind.Settings, size = 15.dp, tint = SelfUIThemeColors.colorMuted) },
+                iconOnly = true,
+            )
+        }
+        if (account.onSignOut != null) {
+            SelfUIButton(
+                text = "退出",
+                onClick = account.onSignOut,
+                variant = SelfUIButtonVariant.GHOST,
+                size = SelfUIControlSize.SMALL,
+                leadingIcon = { SelfUIIcon(kind = SelfUIIconKind.LogOut, size = 15.dp, tint = SelfUIThemeColors.colorMuted) },
+                iconOnly = true,
+            )
         }
     }
 }
@@ -419,9 +476,18 @@ public fun SelfUIResourceBrowserLayout(
     detail: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ): Unit {
-    Row(modifier = modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg)) {
-        Box(modifier = Modifier.widthIn(min = 240.dp, max = 320.dp).fillMaxHeight()) { list() }
-        Box(modifier = Modifier.weight(1f).fillMaxHeight()) { detail() }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth >= 960.dp) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg)) {
+                Box(modifier = Modifier.widthIn(min = 240.dp, max = 320.dp)) { list() }
+                Box(modifier = Modifier.weight(1f)) { detail() }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
+                list()
+                detail()
+            }
+        }
     }
 }
 
@@ -431,17 +497,44 @@ public fun SelfUIResourceIcon(
     title: String,
     modifier: Modifier = Modifier,
     image: androidx.compose.ui.graphics.painter.Painter? = null,
-): Unit = SelfUIAvatar(title, modifier, image, dev.selfui.core.generated.SelfUIControlSize.SMALL)
+    iconKind: SelfUIIconKind = SelfUIIconKind.FileText,
+): Unit {
+    if (image != null) {
+        SelfUIAvatar(title, modifier, image, dev.selfui.core.generated.SelfUIControlSize.SMALL)
+        return
+    }
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        modifier = modifier
+            .size(28.dp)
+            .clip(shape)
+            .background(SelfUIThemeColors.colorWarningSoft)
+            .border(1.dp, SelfUIThemeColors.colorWarning.copy(alpha = 0.25f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        SelfUIIcon(kind = iconKind, size = 15.dp, tint = SelfUIThemeColors.colorWarning)
+    }
+}
 
 /** Native resource preview shell. */
 @Composable
 public fun SelfUIResourcePreview(
-    title: String,
+    title: String = "",
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
-): Unit = SelfUISurface(modifier = modifier) {
+): Unit = Box(
+    modifier = modifier
+        .fillMaxWidth()
+        .heightIn(min = 160.dp)
+        .clip(RoundedCornerShape(SelfUITokens.radiusPanel))
+        .background(SelfUIThemeColors.colorSurfaceSoft)
+        .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(SelfUITokens.radiusPanel))
+        .padding(SelfUITokens.spaceLg),
+) {
     Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-        Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
+        if (title.isNotBlank()) {
+            Text(title, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+        }
         content()
     }
 }
@@ -507,7 +600,7 @@ public fun SelfUIDataWorkspace(
 public fun SelfUIFormGrid(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
-): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) { content() }
+): Unit = Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) { content() }
 
 /** Inline note for data workspaces. */
 @Composable
@@ -515,14 +608,26 @@ public fun SelfUIInlineNote(
     message: String,
     modifier: Modifier = Modifier,
     tone: SelfUITone = SelfUITone.INFO,
-): Unit = SelfUIInlineAlert(modifier = modifier, message = message, tone = tone)
+): Unit {
+    val shape = RoundedCornerShape(SelfUITokens.radiusControl)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(SelfUIThemeColors.colorSurfaceSoft)
+            .border(1.dp, SelfUIThemeColors.colorLine, shape)
+            .padding(horizontal = SelfUITokens.spaceMd, vertical = SelfUITokens.spaceSm),
+    ) {
+        Text(message, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+    }
+}
 
 /** Metadata summary for data workspaces. */
 @Composable
 public fun SelfUIMetadataSummary(
     items: List<SelfUIKeyValueItem>,
     modifier: Modifier = Modifier,
-): Unit = SelfUISurface(modifier = modifier) { SelfUIKeyValue(items) }
+): Unit = SelfUIKeyValue(items, modifier = modifier)
 
 /** Native authentication layout. */
 @Composable
@@ -530,17 +635,77 @@ public fun SelfUIAuthLayout(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    showBrandMark: Boolean = true,
+    brandName: String? = null,
     footer: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ): Unit {
-    Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas).padding(SelfUITokens.spaceXl), contentAlignment = Alignment.Center) {
-        SelfUISurface(modifier = Modifier.widthIn(min = 280.dp, max = 420.dp), tone = dev.selfui.core.generated.SelfUISurfaceTone.RAISED) {
-            Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontHeading, fontWeight = FontWeight(SelfUITokens.weightHeading))
-                if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
-                Box(modifier = Modifier.fillMaxWidth()) { content() }
-                footer?.invoke()
+    val cardShape = RoundedCornerShape(20.dp)
+    val accent = SelfUIThemeColors.colorAccent
+    val gridColor = accent.copy(alpha = 0.05f)
+    val shapeFill = accent.copy(alpha = 0.03f)
+    val shapeStroke = accent.copy(alpha = 0.18f)
+    Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val stepPx = 48.dp.toPx()
+            var x = stepPx
+            while (x < size.width) {
+                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+                x += stepPx
             }
+            var y = stepPx
+            while (y < size.height) {
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+                y += stepPx
+            }
+            val cr = CornerRadius(24.dp.toPx(), 24.dp.toPx())
+            val w1 = minOf(size.width * 0.44f, 560.dp.toPx())
+            val h1 = minOf(size.width * 0.32f, 320.dp.toPx())
+            val s1 = Offset((size.width / 2f) - 150.dp.toPx() - w1, size.height * 0.12f)
+            rotate(-12f, pivot = Offset(s1.x + w1 / 2f, s1.y + h1 / 2f)) {
+                drawRoundRect(shapeFill, s1, Size(w1, h1), cr)
+                drawRoundRect(shapeStroke, s1, Size(w1, h1), cr, style = Stroke(1f))
+            }
+            val s2 = Offset((size.width / 2f) + 170.dp.toPx(), size.height - size.height * 0.10f - h1)
+            rotate(14f, pivot = Offset(s2.x + w1 / 2f, s2.y + h1 / 2f)) {
+                drawRoundRect(shapeFill, s2, Size(w1, h1), cr)
+                drawRoundRect(shapeStroke, s2, Size(w1, h1), cr, style = Stroke(1f))
+            }
+            val w3 = minOf(size.width * 0.24f, 300.dp.toPx())
+            val s3 = Offset((size.width / 2f) + 230.dp.toPx(), size.height - size.height * 0.16f - h1)
+            rotate(28f, pivot = Offset(s3.x + w3 / 2f, s3.y + h1 / 2f)) {
+                drawRoundRect(shapeFill, s3, Size(w3, h1), cr)
+                drawRoundRect(shapeStroke, s3, Size(w3, h1), cr, style = Stroke(1f))
+            }
+        }
+        Column(
+            modifier = Modifier
+                .padding(SelfUITokens.spaceXl)
+                .widthIn(min = 280.dp, max = 432.dp)
+                .shadow(4.dp, cardShape, clip = false)
+                .clip(cardShape)
+                .background(SelfUIThemeColors.colorSurface)
+                .border(1.dp, SelfUIThemeColors.colorLine, cardShape)
+                .padding(36.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            if (showBrandMark) {
+                if (!brandName.isNullOrBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SelfUIBrandMark(size = 40.dp)
+                        Text(brandName, color = SelfUIThemeColors.colorInk, fontSize = 24.sp, fontWeight = FontWeight(SelfUITokens.weightHeading))
+                    }
+                } else {
+                    SelfUIBrandMark(size = 40.dp)
+                }
+            }
+            Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+                Text(title, color = SelfUIThemeColors.colorInk, fontSize = 25.sp, fontWeight = FontWeight(SelfUITokens.weightHeading))
+                if (subtitle != null) Text(subtitle, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
+            }
+            Box(modifier = Modifier.fillMaxWidth()) { content() }
+            footer?.let { Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() } }
         }
     }
 }
@@ -574,53 +739,109 @@ public fun SelfUIPasswordInput(
         enabled = enabled,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
-            Text(
-                text = if (visible) "隐藏" else "显示",
+            Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable(enabled = enabled) { visible = !visible }
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                color = SelfUIThemeColors.colorMuted,
-                fontSize = SelfUITokens.fontSmall,
-                fontWeight = FontWeight(SelfUITokens.weightLabel),
-            )
+                    .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { visible = !visible }
+                    .padding(6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                SelfUIIcon(
+                    kind = if (visible) SelfUIIconKind.EyeOff else SelfUIIconKind.Eye,
+                    contentDescription = if (visible) "隐藏密码" else "显示密码",
+                    size = 16.dp,
+                    tint = SelfUIThemeColors.colorMuted,
+                )
+            }
         },
     )
 }
 
 /** Native authentication progress with Web-style step dots. */
 @Composable
-public fun SelfUIAuthProgress(step: Int, total: Int, modifier: Modifier = Modifier, label: String? = null): Unit =
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+public fun SelfUIAuthProgress(
+    step: Int,
+    total: Int,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    onLocal: (() -> Unit)? = null,
+): Unit =
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             repeat(total.coerceAtLeast(1)) { idx ->
                 val active = idx < step
                 Box(
                     modifier = Modifier
-                        .width(if (active) 10.dp else 6.dp)
-                        .height(6.dp)
+                        .size(if (active) 8.dp else 6.dp)
                         .clip(CircleShape)
                         .background(if (active) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorLineStrong),
                 )
             }
         }
-        Text(label ?: "步骤 $step / $total", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+        val text = label ?: "步骤 $step / $total"
+        if (text.isNotBlank()) {
+            Text(text, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+        }
+        if (onLocal != null) {
+            SelfUIButton(text = "密码登录", onClick = onLocal, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+        }
     }
 
 /** Native authentication error. */
 @Composable
-public fun SelfUIAuthError(modifier: Modifier = Modifier, title: String = "无法登录", message: String? = null, onRetry: (() -> Unit)? = null): Unit =
+public fun SelfUIAuthError(
+    modifier: Modifier = Modifier,
+    title: String = "暂时无法加载",
+    message: String? = null,
+    onRetry: (() -> Unit)? = null,
+    onPasswordLogin: (() -> Unit)? = null,
+): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm), horizontalAlignment = Alignment.CenterHorizontally) {
     SelfUIInlineAlert(
-        modifier = modifier,
         title = title,
         message = message,
         tone = SelfUITone.DANGER,
-        action = onRetry?.let { { SelfUIButton(text = "重试", onClick = it, variant = SelfUIButtonVariant.SECONDARY, size = SelfUIControlSize.SMALL) } },
     )
+    if (onPasswordLogin != null) {
+        SelfUIButton(
+            text = "密码登录",
+            onClick = onPasswordLogin,
+            modifier = Modifier.fillMaxWidth(),
+            variant = SelfUIButtonVariant.PRIMARY,
+            trailingIcon = { SelfUIIcon(kind = SelfUIIconKind.ArrowRight, size = 15.dp, tint = SelfUIThemeColors.colorOnAccent) },
+        )
+    }
+    if (onRetry != null) {
+        SelfUIButton(
+            text = "重试",
+            onClick = onRetry,
+            variant = if (onPasswordLogin != null) SelfUIButtonVariant.GHOST else SelfUIButtonVariant.SECONDARY,
+            leadingIcon = { SelfUIIcon(kind = SelfUIIconKind.RefreshCw, size = 15.dp, tint = SelfUIThemeColors.colorInk) },
+        )
+    }
+}
 
 /** Native full-screen authentication loading state. */
 @Composable
-public fun SelfUIAuthLoadingScreen(modifier: Modifier = Modifier, label: String = "正在加载…"): Unit = Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas), contentAlignment = Alignment.Center) { SelfUIPageLoading(label = label) }
+public fun SelfUIAuthLoadingScreen(
+    modifier: Modifier = Modifier,
+    label: String = "正在加载…",
+    compactDots: Boolean = true,
+): Unit = Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas), contentAlignment = Alignment.Center) {
+    if (compactDots) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(3) { idx ->
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(if (idx == 0) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorLineStrong),
+                )
+            }
+        }
+    } else {
+        SelfUIPageLoading(label = label)
+    }
+}
 
 /** Native authentication settings surface. */
 @Composable
@@ -628,8 +849,29 @@ public fun SelfUIAuthenticationSettings(
     modifier: Modifier = Modifier,
     title: String = "认证设置",
     enabled: Boolean = true,
+    onEnabledChange: ((Boolean) -> Unit)? = null,
     content: @Composable () -> Unit,
-): Unit = SelfUICard(modifier = modifier, title = title, description = if (enabled) "管理当前账户的登录方式与安全验证。" else "认证设置当前不可用。") { content() }
+): Unit = Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
+    SelfUICard(
+        modifier = Modifier.widthIn(max = 900.dp),
+        title = title,
+        icon = SelfUIIconKind.Shield,
+        description = if (enabled) "管理当前账户的登录方式、OIDC 身份源与安全验证。" else "认证设置当前不可用。",
+        actions = { SelfUIBadge(if (enabled) "已启用" else "已停用", tone = if (enabled) SelfUITone.SUCCESS else SelfUITone.NEUTRAL) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
+            if (onEnabledChange != null) {
+                SelfUISwitch(
+                    checked = enabled,
+                    onCheckedChange = onEnabledChange,
+                    label = "启用统一认证策略",
+                    description = "允许成员通过已配置的密码或单点登录方式访问工作区。",
+                )
+            }
+            content()
+        }
+    }
+}
 
 /** Native account identity model. */
 public data class SelfUIAccountIdentity(
@@ -647,31 +889,138 @@ public fun SelfUIAccountSettings(
     modifier: Modifier = Modifier,
     onChangePassword: (() -> Unit)? = null,
     onLinkAccount: (() -> Unit)? = null,
+    linkedProvider: String? = "Enterprise OIDC",
+    onSignOut: (() -> Unit)? = null,
     content: @Composable () -> Unit = {},
 ): Unit {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg)) {
-        SelfUIPageHeader(title = "账户设置", subtitle = "${identity.role}${identity.authMethod?.let { " · $it" }.orEmpty()}")
-        SelfUICard {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-                SelfUIAvatar(identity.name, size = SelfUIControlSize.LARGE)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(identity.name, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontLarge, fontWeight = FontWeight(SelfUITokens.weightStrong))
-                    Text(listOfNotNull(identity.username, identity.email).joinToString(" · "), color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
+    val isBound = !linkedProvider.isNullOrBlank()
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.widthIn(max = 920.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceLg)) {
+            SelfUIPageHeader(title = "账户")
+            val cardShape = RoundedCornerShape(16.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(SelfUIThemeColors.colorSurface)
+                    .border(1.dp, SelfUIThemeColors.colorLine, cardShape)
+                    .padding(28.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                val initial = identity.name.trim().firstOrNull()?.uppercase() ?: "?"
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(SelfUIThemeColors.colorSurfaceSoft)
+                        .border(1.dp, SelfUIThemeColors.colorLine, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(initial, color = SelfUIThemeColors.colorInk, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                 }
-                SelfUIBadge(identity.role, tone = SelfUITone.INFO)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(identity.name, color = SelfUIThemeColors.colorInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    val handle = identity.username?.let { if (it.startsWith("@")) it else "@$it" }
+                    if (handle != null) {
+                        Text(handle, color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        identity.email?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = 13.sp) }
+                        identity.authMethod?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = 13.sp) }
+                    }
+                }
+                if (identity.role.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.align(Alignment.Top),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        SelfUIIcon(kind = SelfUIIconKind.Shield, size = 14.dp, tint = SelfUIThemeColors.colorMuted)
+                        Text(identity.role, color = SelfUIThemeColors.colorMuted, fontSize = 12.sp, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    }
+                }
             }
-        }
-        content()
-        if (onChangePassword != null || onLinkAccount != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm)) {
-                if (onChangePassword != null) SelfUIButton(text = "更改密码", onClick = onChangePassword, variant = SelfUIButtonVariant.SECONDARY)
-                if (onLinkAccount != null) SelfUIButton(text = "关联账户", onClick = onLinkAccount, variant = SelfUIButtonVariant.SECONDARY)
+            content()
+            if (onChangePassword != null || onLinkAccount != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(cardShape)
+                        .background(SelfUIThemeColors.colorSurface)
+                        .border(1.dp, SelfUIThemeColors.colorLine, cardShape),
+                ) {
+                    Text(
+                        "登录与安全",
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+                        color = SelfUIThemeColors.colorInk,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                    if (onChangePassword != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(SelfUIThemeColors.colorSurfaceSoft),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SelfUIIcon(kind = SelfUIIconKind.KeyRound, size = 20.dp, tint = SelfUIThemeColors.colorMuted)
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("本地密码", color = SelfUIThemeColors.colorInk, fontSize = 14.sp, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                                Text("已设置", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
+                            }
+                            SelfUIButton(text = "修改密码", onClick = onChangePassword, modifier = Modifier.widthIn(min = 104.dp).heightIn(min = 44.dp), variant = SelfUIButtonVariant.SECONDARY)
+                        }
+                    }
+                    if (onChangePassword != null && onLinkAccount != null) HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                    if (onLinkAccount != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(SelfUIThemeColors.colorSurfaceSoft),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SelfUIIcon(kind = SelfUIIconKind.Link2, size = 20.dp, tint = SelfUIThemeColors.colorMuted)
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("统一登录", color = SelfUIThemeColors.colorInk, fontSize = 14.sp, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                                    SelfUIBadge(if (isBound) "已绑定" else "未绑定", tone = if (isBound) SelfUITone.SUCCESS else SelfUITone.NEUTRAL)
+                                }
+                                if (isBound) Text(linkedProvider!!, color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
+                            }
+                            SelfUIButton(
+                                text = if (isBound) "解除绑定" else "绑定账户",
+                                onClick = onLinkAccount,
+                                modifier = Modifier.widthIn(min = 104.dp).heightIn(min = 44.dp),
+                                variant = if (isBound) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.SECONDARY,
+                            )
+                        }
+                    }
+                }
+            }
+            if (onSignOut != null) {
+                SelfUIButton(
+                    text = "退出登录",
+                    onClick = onSignOut,
+                    modifier = Modifier.heightIn(min = 44.dp),
+                    variant = SelfUIButtonVariant.SECONDARY,
+                    leadingIcon = { SelfUIIcon(kind = SelfUIIconKind.LogOut, size = 15.dp, tint = SelfUIThemeColors.colorInk) },
+                )
             }
         }
     }
 }
 
-/** Native account password dialog. */
+/** Native account password dialog with mismatch check. */
 @Composable
 public fun SelfUIAccountPasswordDialog(
     open: Boolean,
@@ -684,26 +1033,43 @@ public fun SelfUIAccountPasswordDialog(
     var old by remember(open) { mutableStateOf("") }
     var next by remember(open) { mutableStateOf("") }
     var confirm by remember(open) { mutableStateOf("") }
+    var mismatchError by remember(open) { mutableStateOf<String?>(null) }
+    val activeError = error ?: mismatchError
     SelfUIDialog(
         open = open,
         onDismiss = { if (!busy) onOpenChange(false) },
-        title = "更改密码",
+        title = "修改密码",
+        description = "修改后，其他设备需重新登录。",
         modifier = modifier,
         footer = {
             SelfUIButton(text = "取消", onClick = { onOpenChange(false) }, variant = SelfUIButtonVariant.SECONDARY, enabled = !busy)
-            SelfUIButton(text = "保存", onClick = { onSubmit(old, next) }, variant = SelfUIButtonVariant.PRIMARY, enabled = !busy && old.isNotBlank() && next.isNotBlank() && confirm.isNotBlank(), busy = busy)
+            SelfUIButton(
+                text = "保存",
+                onClick = {
+                    if (next != confirm) {
+                        mismatchError = "两次密码不一致"
+                    } else {
+                        mismatchError = null
+                        onSubmit(old, next)
+                    }
+                },
+                variant = SelfUIButtonVariant.PRIMARY,
+                enabled = !busy && old.isNotBlank() && next.isNotBlank() && confirm.isNotBlank(),
+                busy = busy,
+            )
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) {
-            SelfUIPasswordInput(old, { old = it }, label = "当前密码", enabled = !busy)
-            SelfUIPasswordInput(next, { next = it }, label = "新密码", enabled = !busy)
-            SelfUIPasswordInput(confirm, { confirm = it }, label = "确认新密码", enabled = !busy)
-            if (error != null) SelfUIAuthError(message = error)
+            SelfUIPasswordInput(old, { old = it; mismatchError = null }, label = "当前密码", enabled = !busy)
+            SelfUIPasswordInput(next, { next = it; mismatchError = null }, label = "新密码", enabled = !busy)
+            Text("至少 8 位字符", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            SelfUIPasswordInput(confirm, { confirm = it; mismatchError = null }, label = "确认新密码", enabled = !busy)
+            if (activeError != null) SelfUIAuthError(message = activeError)
         }
     }
 }
 
-/** Native OAuth account-link dialog. */
+/** Native OAuth account-link and unlink dialog. */
 @Composable
 public fun SelfUIAccountOAuthDialog(
     open: Boolean,
@@ -711,14 +1077,39 @@ public fun SelfUIAccountOAuthDialog(
     provider: String,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
-): Unit = SelfUIDialog(
-    open = open,
-    onDismiss = { onOpenChange(false) },
-    title = "关联 $provider",
-    modifier = modifier,
-    description = "系统浏览器或平台授权界面将接管登录流程。",
-    footer = {
-        SelfUIButton(text = "取消", onClick = { onOpenChange(false) }, variant = SelfUIButtonVariant.SECONDARY)
-        SelfUIButton(text = "继续", onClick = onContinue, variant = SelfUIButtonVariant.PRIMARY)
-    },
-) {}
+    linked: Boolean = false,
+    requirePassword: Boolean = false,
+    onUnlink: ((String?) -> Unit)? = null,
+): Unit {
+    var password by remember(open) { mutableStateOf("") }
+    SelfUIDialog(
+        open = open,
+        onDismiss = { onOpenChange(false) },
+        title = if (linked) "解除绑定" else "绑定账户",
+        modifier = modifier,
+        description = if (linked) {
+            "仅解除当前应用的绑定并撤销其 OAuth 会话，不影响本地账户、数据和其他应用。"
+        } else {
+            "将使用身份服务中当前登录的账户。如需更换，请先在身份服务中切换账号，再继续。"
+        },
+        footer = {
+            SelfUIButton(text = "取消", onClick = { onOpenChange(false) }, variant = SelfUIButtonVariant.SECONDARY)
+            SelfUIButton(
+                text = if (linked) "确认解除" else "继续绑定",
+                onClick = {
+                    if (linked && onUnlink != null) onUnlink(if (requirePassword) password else null)
+                    else onContinue()
+                },
+                variant = if (linked) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.PRIMARY,
+                enabled = !(linked && requirePassword && password.isBlank()),
+            )
+        },
+    ) {
+        if (linked && requirePassword) {
+            Column(verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
+                SelfUIPasswordInput(password, { password = it }, label = "本地密码")
+                Text("使用 OAuth 登录的设备将退出，请使用本地密码重新登录。", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
+            }
+        }
+    }
+}

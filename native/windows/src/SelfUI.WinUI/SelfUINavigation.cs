@@ -340,11 +340,12 @@ public sealed class SelfUISegmentedControl : SelfUIBaseControl
     public SelfUISegmentedControl() => Refresh();
     public event EventHandler? ValueChanged;
     public string? Label { get; set; }
+    public bool HideLabel { get; set; }
     public IList<SelfUITabItem> Options { get; } = new List<SelfUITabItem>();
     public string SelectedValue { get; set; } = string.Empty;
     protected override void Build()
     {
-        if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.InkBrush));
+        if (!HideLabel && !string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.InkBrush));
         var activeValue = Options.Any(option => option.Value == SelectedValue)
             ? SelectedValue
             : Options.FirstOrDefault()?.Value ?? string.Empty;
@@ -442,60 +443,146 @@ public sealed class SelfUIPagination : SelfUIBaseControl
     public int Page { get; set; } = 1;
     public int PageCount { get; set; } = 1;
     public string? Summary { get; set; }
+    public int PageSize { get; set; }
+    public int TotalItems { get; set; }
+    public IList<int> PageSizeOptions { get; } = new List<int>();
     public event EventHandler? PageChanged;
+    public event EventHandler<int>? PageSizeChanged;
     protected override void Build()
     {
         var total = Math.Max(1, PageCount);
         var current = Math.Clamp(Page, 1, total);
-        var outer = new Grid { ColumnSpacing = SelfUITokens.SpaceMd };
-        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var outer = new Grid { ColumnSpacing = SelfUITokens.SpaceMd, VerticalAlignment = VerticalAlignment.Center };
         outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        var previous = new Button { Content = "上一页", IsEnabled = current > 1 };
-        SelfUIControlStyles.StyleButton(previous, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        outer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var summaryText = Summary;
+        if (string.IsNullOrWhiteSpace(summaryText))
+        {
+            if (TotalItems > 0 && PageSize > 0)
+            {
+                var start = (current - 1) * PageSize + 1;
+                var end = Math.Min(TotalItems, current * PageSize);
+                summaryText = $"第 {start}–{end} 项，共 {TotalItems} 项";
+            }
+            else
+            {
+                summaryText = $"第 {current} / {total} 页";
+            }
+        }
+        var info = MakeText(summaryText, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+        info.VerticalAlignment = VerticalAlignment.Center;
+        outer.Children.Add(info);
+
+        var rightControls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        if (PageSize > 0 && PageSizeOptions.Count > 0)
+        {
+            var sizeStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            var sizeLabel = MakeText("每页", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            sizeLabel.VerticalAlignment = VerticalAlignment.Center;
+            sizeStack.Children.Add(sizeLabel);
+            var sizePillContent = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 6,
+                Children =
+                {
+                    MakeText($"{PageSize} 项", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.InkBrush),
+                    SelfUIIcons.Create(SelfUIIconKind.ChevronDown, 12, Theme.Colors.MutedBrush),
+                },
+            };
+            var sizeFlyout = new MenuFlyout();
+            foreach (var opt in PageSizeOptions)
+            {
+                var item = new MenuFlyoutItem { Text = $"{opt} 项" };
+                item.Click += (_, _) => { PageSize = opt; PageSizeChanged?.Invoke(this, opt); Refresh(); };
+                sizeFlyout.Items.Add(item);
+            }
+            SelfUIControlStyles.StyleMenuFlyout(sizeFlyout, Theme);
+            var sizeBtn = new Button
+            {
+                Content = sizePillContent,
+                Flyout = sizeFlyout,
+                MinHeight = 30,
+                Padding = new Thickness(10, 4, 10, 4),
+                CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+                Background = Theme.Colors.SurfaceBrush,
+                BorderBrush = Theme.Colors.LineStrongBrush,
+                BorderThickness = new Thickness(1),
+            };
+            SelfUITheme.SetResourceBrush(sizeBtn.Resources, "ButtonBackground", Theme.Colors.Surface);
+            SelfUITheme.SetResourceBrush(sizeBtn.Resources, "ButtonBackgroundPointerOver", Theme.Colors.SurfaceSoft);
+            sizeStack.Children.Add(sizeBtn);
+            rightControls.Children.Add(sizeStack);
+        }
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        var previous = new Button
+        {
+            Content = SelfUIIcons.Create(SelfUIIconKind.ChevronLeft, 14, current > 1 ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush),
+            IsEnabled = current > 1,
+        };
+        SelfUIControlStyles.StyleButton(previous, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small, iconOnly: true);
+        AutomationProperties.SetName(previous, "上一页");
         previous.Click += (_, _) => { Page = Math.Max(1, current - 1); PageChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
         row.Children.Add(previous);
 
         var pages = BuildVisiblePages(current, total);
-        foreach (var entry in pages)
+        for (var idx = 0; idx < pages.Count; idx++)
         {
+            var entry = pages[idx];
             if (entry is null)
             {
-                var ellipsis = MakeText("…", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
-                ellipsis.VerticalAlignment = VerticalAlignment.Center;
-                ellipsis.Margin = new Thickness(4, 0, 4, 0);
-                row.Children.Add(ellipsis);
+                var jumpLeft = idx == 1;
+                var ellipsisBtn = new Button { Content = "…", MinWidth = 28 };
+                SelfUIControlStyles.StyleButton(ellipsisBtn, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
+                AutomationProperties.SetName(ellipsisBtn, jumpLeft ? "向前翻页" : "向后翻页");
+                ellipsisBtn.Click += (_, _) =>
+                {
+                    Page = jumpLeft ? Math.Max(1, current - 3) : Math.Min(total, current + 3);
+                    PageChanged?.Invoke(this, EventArgs.Empty);
+                    Refresh();
+                };
+                row.Children.Add(ellipsisBtn);
                 continue;
             }
             var pageNumber = entry.Value;
-            var btn = new Button { Content = pageNumber.ToString(), MinWidth = 32 };
+            var btn = new Button { Content = pageNumber.ToString(), MinWidth = 30 };
             SelfUIControlStyles.StyleButton(
                 btn,
                 Theme,
-                pageNumber == current ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Secondary,
+                pageNumber == current ? SelfUIButtonVariant.Primary : SelfUIButtonVariant.Ghost,
                 SelfUIControlSize.Small);
+            if (pageNumber == current)
+            {
+                btn.Width = 30;
+                btn.Height = 30;
+                btn.Padding = new Thickness(0);
+            }
             btn.Click += (_, _) => { Page = pageNumber; PageChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
             row.Children.Add(btn);
         }
 
-        var next = new Button { Content = "下一页", IsEnabled = current < total };
-        SelfUIControlStyles.StyleButton(next, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
+        var next = new Button
+        {
+            Content = SelfUIIcons.Create(SelfUIIconKind.ChevronRight, 14, current < total ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush),
+            IsEnabled = current < total,
+        };
+        SelfUIControlStyles.StyleButton(next, Theme, SelfUIButtonVariant.Ghost, SelfUIControlSize.Small, iconOnly: true);
+        AutomationProperties.SetName(next, "下一页");
         next.Click += (_, _) => { Page = Math.Min(total, current + 1); PageChanged?.Invoke(this, EventArgs.Empty); Refresh(); };
         row.Children.Add(next);
-        outer.Children.Add(row);
+        rightControls.Children.Add(row);
 
-        var info = MakeText(string.IsNullOrWhiteSpace(Summary) ? $"第 {current} / {total} 页" : Summary, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
-        info.VerticalAlignment = VerticalAlignment.Center;
-        info.HorizontalAlignment = HorizontalAlignment.Right;
-        Grid.SetColumn(info, 1);
-        outer.Children.Add(info);
-        Root.Children.Add(outer);
+        Grid.SetColumn(rightControls, 1);
+        outer.Children.Add(rightControls);
+        Root.Children.Add(MakePanel(outer, Theme.Colors.SurfaceBrush, new Thickness(14, 10, 14, 10), SelfUITokens.RadiusPanel));
     }
 
     private static List<int?> BuildVisiblePages(int current, int total)
     {
         if (total <= 5) return Enumerable.Range(1, total).Select(p => (int?)p).ToList();
-        var set = new SortedSet<int> { 1, total, Math.Max(1, current - 1), current, Math.Min(total, current + 1) };
+        var set = new SortedSet<int> { 1, total, Math.Max(1, current - 1), current, Math.Min(total, current + 1), Math.Min(total, current + 2) };
         var result = new List<int?>();
         int? prev = null;
         foreach (var p in set)
@@ -532,30 +619,83 @@ public sealed class SelfUIDisclosure : SelfUIBaseControl
 /// <summary>Native multi-item collapse.</summary>
 public sealed class SelfUICollapse : SelfUIBaseControl
 {
+    private readonly HashSet<string> expanded = new(StringComparer.Ordinal);
+    private string? initializedSelected;
+
     public SelfUICollapse() => Refresh();
     public IList<SelfUICollapseItem> Items { get; } = new List<SelfUICollapseItem>();
     public FrameworkElement? Panel { get; set; }
     public string? SelectedValue { get; set; }
+    public bool Multiple { get; set; }
     protected override void Build()
     {
+        if (initializedSelected != SelectedValue)
+        {
+            initializedSelected = SelectedValue;
+            if (!string.IsNullOrWhiteSpace(SelectedValue)) expanded.Add(SelectedValue);
+        }
+        var group = new StackPanel { Spacing = 0 };
         for (var index = 0; index < Items.Count; index++)
         {
             var item = Items[index];
-            FrameworkElement content = index == 0
-                ? (Panel ?? new Grid())
-                : (Panel is TextBlock tb
-                    ? new TextBlock { Text = tb.Text, TextWrapping = tb.TextWrapping, Foreground = tb.Foreground, FontSize = tb.FontSize }
-                    : MakeText("内容已就绪", SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-            var expander = new Expander
+            var isOpen = expanded.Contains(item.Value);
+            var headerRow = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+            headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var copy = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            copy.Children.Add(MakeText(item.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel, item.Disabled ? Theme.Colors.MutedBrush : Theme.Colors.InkBrush));
+            if (!string.IsNullOrWhiteSpace(item.Meta))
             {
-                Header = item.Meta is null ? item.Title : $"{item.Title}  {item.Meta}",
-                Content = content,
-                IsExpanded = item.Value == SelectedValue,
+                copy.Children.Add(MakeText(item.Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            }
+            headerRow.Children.Add(copy);
+            var chevron = SelfUIIcons.Create(isOpen ? SelfUIIconKind.ChevronUp : SelfUIIconKind.ChevronDown, 15, Theme.Colors.MutedBrush);
+            chevron.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(chevron, 1);
+            headerRow.Children.Add(chevron);
+            var trigger = new Button
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(SelfUITokens.SpaceMd, 10, SelfUITokens.SpaceMd, 10),
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                BorderThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(0),
                 IsEnabled = !item.Disabled,
+                Content = headerRow,
             };
-            SelfUIControlStyles.StyleExpander(expander, Theme);
-            Root.Children.Add(expander);
+            SelfUITheme.SetResourceBrush(trigger.Resources, "ButtonBackgroundPointerOver", Theme.Colors.SurfaceSoft);
+            SelfUITheme.SetResourceBrush(trigger.Resources, "ButtonBackgroundPressed", Theme.Colors.SurfaceSoft);
+            trigger.Click += (_, _) =>
+            {
+                if (isOpen) expanded.Remove(item.Value);
+                else
+                {
+                    if (!Multiple) expanded.Clear();
+                    expanded.Add(item.Value);
+                }
+                SelectedValue = isOpen ? null : item.Value;
+                initializedSelected = SelectedValue;
+                Refresh();
+            };
+            group.Children.Add(trigger);
+            if (isOpen)
+            {
+                FrameworkElement bodyContent = item.Content
+                    ?? (!string.IsNullOrWhiteSpace(item.Body)
+                        ? MakeProseText(item.Body, SelfUITokens.FontUi, Theme.Colors.MutedBrush)
+                        : index == 0 && Panel is not null
+                            ? Panel
+                            : MakeProseText($"{item.Title} 已配置完成。", SelfUITokens.FontUi, Theme.Colors.MutedBrush));
+                group.Children.Add(new Border
+                {
+                    Padding = new Thickness(SelfUITokens.SpaceMd, 0, SelfUITokens.SpaceMd, 12),
+                    Child = bodyContent,
+                });
+            }
+            group.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
         }
+        Root.Children.Add(group);
     }
 }
 
@@ -564,13 +704,83 @@ public sealed class SelfUINavGroup : SelfUIBaseControl
 {
     public SelfUINavGroup() => Refresh();
     public string Title { get; set; } = string.Empty;
+    public string? Meta { get; set; }
+    public int? Count { get; set; }
+    public string? OverviewLabel { get; set; }
     public bool IsExpanded { get; set; } = true;
     public FrameworkElement? Child { get; set; }
     protected override void Build()
     {
-        var expander = new Expander { Header = Title, Content = Child ?? new Grid(), IsExpanded = IsExpanded };
-        SelfUIControlStyles.StyleExpander(expander, Theme);
-        Root.Children.Add(expander);
+        var head = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var titleStack = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+        titleStack.Children.Add(MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightStrong, Theme.Colors.InkBrush));
+        if (!string.IsNullOrWhiteSpace(Meta))
+        {
+            titleStack.Children.Add(MakeText(Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+        }
+        head.Children.Add(titleStack);
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        if (Count is { } count)
+        {
+            var c = MakeText(count.ToString(), SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            c.VerticalAlignment = VerticalAlignment.Center;
+            right.Children.Add(c);
+        }
+        var chev = SelfUIIcons.Create(IsExpanded ? SelfUIIconKind.ChevronUp : SelfUIIconKind.ChevronDown, 13, Theme.Colors.MutedBrush);
+        chev.VerticalAlignment = VerticalAlignment.Center;
+        right.Children.Add(chev);
+        Grid.SetColumn(right, 1);
+        head.Children.Add(right);
+
+        var trigger = new Button
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(14, 10, 14, 10),
+            Background = Theme.Colors.SurfaceBrush,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
+            Content = head,
+        };
+        SelfUITheme.SetResourceBrush(trigger.Resources, "ButtonBackground", Theme.Colors.Surface);
+        SelfUITheme.SetResourceBrush(trigger.Resources, "ButtonBackgroundPointerOver", Theme.Colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(trigger.Resources, "ButtonBackgroundPressed", Theme.Colors.SurfaceSoft);
+        trigger.Click += (_, _) => { IsExpanded = !IsExpanded; Refresh(); };
+
+        var cardStack = new StackPanel { Spacing = 0 };
+        cardStack.Children.Add(trigger);
+        if (IsExpanded)
+        {
+            var body = new StackPanel { Spacing = 6, Padding = new Thickness(12, 4, 12, 12) };
+            if (!string.IsNullOrWhiteSpace(OverviewLabel))
+            {
+                var ovGrid = new Grid();
+                ovGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                ovGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                ovGrid.Children.Add(MakeText(OverviewLabel, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.InkBrush));
+                var arrow = SelfUIIcons.Create(SelfUIIconKind.ArrowRight, 13, Theme.Colors.MutedBrush);
+                arrow.VerticalAlignment = VerticalAlignment.Center;
+                Grid.SetColumn(arrow, 1);
+                ovGrid.Children.Add(arrow);
+                body.Children.Add(new Border
+                {
+                    Background = Theme.Colors.SurfaceSoftBrush,
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(10, 7, 10, 7),
+                    Child = ovGrid,
+                });
+            }
+            if (Child is not null)
+            {
+                if (Child.Parent is Panel p) p.Children.Remove(Child);
+                Child.Margin = new Thickness(10, 2, 0, 0);
+                body.Children.Add(Child);
+            }
+            cardStack.Children.Add(body);
+        }
+        Root.Children.Add(MakePanel(cardStack, Theme.Colors.SurfaceBrush, new Thickness(0), SelfUITokens.RadiusPanel));
     }
 }
 
@@ -614,27 +824,23 @@ public sealed class SelfUITable : SelfUIBaseControl
             {
                 var column = Columns[columnIndex];
                 row.Values.TryGetValue(column.Key, out var cell);
+                FrameworkElement cellEl = row.Badges is not null && row.Badges.TryGetValue(column.Key, out var badgeTone)
+                    ? new SelfUIBadge { Text = cell ?? string.Empty, Tone = badgeTone, HorizontalAlignment = HorizontalAlignment.Left }
+                    : MakeText(cell ?? string.Empty);
                 var border = new Border
                 {
                     Background = Theme.Colors.SurfaceBrush,
                     BorderBrush = Theme.Colors.LineBrush,
                     BorderThickness = new Thickness(0, 0, 0, isLast ? 0 : 1),
                     Padding = new Thickness(12, 10, 12, 10),
-                    Child = MakeText(cell ?? string.Empty),
+                    Child = cellEl,
                 };
                 Grid.SetRow(border, rowIndex);
                 Grid.SetColumn(border, columnIndex);
                 grid.Children.Add(border);
             }
         }
-        Root.Children.Add(new Border
-        {
-            Background = Theme.Colors.SurfaceBrush,
-            BorderBrush = Theme.Colors.LineBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(SelfUITokens.RadiusPanel),
-            Child = grid,
-        });
+        Root.Children.Add(grid);
     }
 }
 
@@ -663,19 +869,31 @@ public sealed class SelfUIDataTable : SelfUIBaseControl
 /// <summary>Native list that requests another page near the end.</summary>
 public sealed class SelfUIInfiniteList : SelfUIBaseControl
 {
-    private readonly ListView list = new();
-    public SelfUIInfiniteList()
-    {
-        list.ContainerContentChanging += (_, args) => { if (args.ItemIndex >= Items.Count - 2 && !args.InRecycleQueue) LoadMoreRequested?.Invoke(this, EventArgs.Empty); };
-        Build();
-    }
+    public SelfUIInfiniteList() => Refresh();
     public event EventHandler? LoadMoreRequested;
     public IList<string> Items { get; } = new List<string>();
     public bool IsLoading { get; set; }
     protected override void Build()
     {
-        list.ItemsSource = Items.ToList();
-        if (!Root.Children.Contains(list)) Root.Children.Add(list);
+        var stack = new StackPanel { Spacing = 8 };
+        foreach (var item in Items)
+        {
+            stack.Children.Add(MakeText(item, SelfUITokens.FontUi, SelfUITokens.WeightUi, Theme.Colors.InkBrush));
+        }
+        var scroller = new ScrollViewer
+        {
+            MaxHeight = 148,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = stack,
+        };
+        scroller.ViewChanged += (_, _) =>
+        {
+            if (scroller.VerticalOffset >= scroller.ScrollableHeight - 24)
+            {
+                LoadMoreRequested?.Invoke(this, EventArgs.Empty);
+            }
+        };
+        Root.Children.Add(scroller);
     }
 }
 
@@ -689,8 +907,51 @@ public sealed class SelfUIImageViewer : SelfUIBaseControl
     public async Task ShowAsync()
     {
         if (XamlRoot is null) throw new InvalidOperationException("SelfUIImageViewer must be loaded before ShowAsync.");
-        var image = new Image { Source = Source, Stretch = Stretch.Uniform, MaxWidth = 1000, MaxHeight = 760 };
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Title, Content = new ScrollViewer { Content = image }, CloseButtonText = CloseText };
+        var bg = Windows.UI.Color.FromArgb(0xFF, 0x11, 0x18, 0x27);
+        var fg = Windows.UI.Color.FromArgb(0xFF, 0xF1, 0xF5, 0xF9);
+        var root = new Grid { Background = SelfUITheme.Brush(bg), Width = 640, Height = 380, Padding = new Thickness(18) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var header = new Grid { VerticalAlignment = VerticalAlignment.Top };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.Children.Add(MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel, SelfUITheme.Brush(fg)));
+        var closeBtn = new Button
+        {
+            Content = CloseText,
+            Padding = new Thickness(12, 6, 12, 6),
+            CornerRadius = new CornerRadius(7),
+            Background = SelfUITheme.Brush(Windows.UI.Color.FromArgb(0xFF, 0x1F, 0x29, 0x37)),
+            Foreground = SelfUITheme.Brush(fg),
+            BorderBrush = SelfUITheme.Brush(Windows.UI.Color.FromArgb(0xFF, 0x37, 0x41, 0x51)),
+            BorderThickness = new Thickness(1),
+        };
+        Grid.SetColumn(closeBtn, 1);
+        header.Children.Add(closeBtn);
+        root.Children.Add(header);
+        var stage = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var sky = new Border
+        {
+            Width = 320,
+            Height = 160,
+            CornerRadius = new CornerRadius(8),
+            Background = SelfUITheme.Brush(Windows.UI.Color.FromArgb(0xFF, 0xD9, 0xE7, 0xF1)),
+            Child = new Microsoft.UI.Xaml.Shapes.Ellipse
+            {
+                Width = 96,
+                Height = 96,
+                Fill = SelfUITheme.Brush(Windows.UI.Color.FromArgb(0xFF, 0x38, 0x59, 0x70)),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        stage.Children.Add(sky);
+        Grid.SetRow(stage, 1);
+        root.Children.Add(stage);
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ElementTheme.Dark, Background = SelfUITheme.Brush(bg), Padding = new Thickness(0), Content = root };
+        dialog.Resources["ContentDialogMaxWidth"] = 760.0;
+        dialog.Resources["ContentDialogPadding"] = new Thickness(0);
+        closeBtn.Click += (_, _) => dialog.Hide();
         await dialog.ShowAsync();
     }
     protected override void Build() => Root.Children.Add(new Border { Height = 0 });
@@ -701,18 +962,21 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
 {
     public SelfUICodeBlock() => Refresh();
     public string Code { get; set; } = string.Empty;
+    public string? Filename { get; set; }
     public string? LanguageLabel { get; set; }
+    public string? CustomActionLabel { get; set; }
     public string CopyLabel { get; set; } = "复制";
+    public bool LightSnippet { get; set; }
     /// <summary>Overrides the system clipboard with a host-provided copy destination.</summary>
     public Action<string>? OnCopy { get; set; }
     protected override void Build()
     {
-        var darkSurface = Windows.UI.Color.FromArgb(0xFF, 0x17, 0x1B, 0x21);
-        var darkHeader = Windows.UI.Color.FromArgb(0xFF, 0x1D, 0x22, 0x29);
-        var darkBorder = Windows.UI.Color.FromArgb(0xFF, 0x2D, 0x36, 0x44);
-        var darkText = Windows.UI.Color.FromArgb(0xFF, 0xED, 0xF1, 0xF7);
-        var darkLabel = Windows.UI.Color.FromArgb(0xFF, 0x9A, 0xA6, 0xB8);
-        var darkButtonBg = Windows.UI.Color.FromArgb(0xFF, 0x23, 0x2A, 0x34);
+        var darkSurface = LightSnippet ? Theme.Colors.SurfaceSoft : Windows.UI.Color.FromArgb(0xFF, 0x17, 0x1B, 0x21);
+        var darkHeader = LightSnippet ? Theme.Colors.SurfaceSoft : Windows.UI.Color.FromArgb(0xFF, 0x1D, 0x22, 0x29);
+        var darkBorder = LightSnippet ? Theme.Colors.Line : Windows.UI.Color.FromArgb(0xFF, 0x2D, 0x36, 0x44);
+        var darkText = LightSnippet ? Theme.Colors.Ink : Windows.UI.Color.FromArgb(0xFF, 0xED, 0xF1, 0xF7);
+        var darkLabel = LightSnippet ? Theme.Colors.Muted : Windows.UI.Color.FromArgb(0xFF, 0x9A, 0xA6, 0xB8);
+        var darkButtonBg = LightSnippet ? Theme.Colors.Surface : Windows.UI.Color.FromArgb(0xFF, 0x23, 0x2A, 0x34);
 
         var header = new Grid
         {
@@ -723,28 +987,102 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
         };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var lang = MakeText(LanguageLabel ?? "代码", SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUITheme.Brush(darkLabel));
-        lang.VerticalAlignment = VerticalAlignment.Center;
-        header.Children.Add(lang);
-        var copy = new Button
+
+        var leftHeader = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        if (!string.IsNullOrWhiteSpace(Filename))
         {
-            Content = CopyLabel,
-            MinHeight = 28,
-            Padding = new Thickness(10, 4, 10, 4),
-            CornerRadius = new CornerRadius(6),
-            FontSize = SelfUITokens.FontSmall,
-            Background = SelfUITheme.Brush(darkButtonBg),
-            Foreground = SelfUITheme.Brush(darkText),
-            BorderBrush = SelfUITheme.Brush(darkBorder),
-            BorderThickness = new Thickness(1),
-        };
-        copy.Click += (_, _) => CopyText(Code, OnCopy);
-        Grid.SetColumn(copy, 1);
-        header.Children.Add(copy);
+            var fn = MakeText(Filename, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUITheme.Brush(darkText));
+            fn.VerticalAlignment = VerticalAlignment.Center;
+            leftHeader.Children.Add(fn);
+        }
+        var langPillText = LanguageLabel ?? "代码";
+        if (!string.IsNullOrWhiteSpace(Filename))
+        {
+            leftHeader.Children.Add(new Border
+            {
+                Background = SelfUITheme.Brush(darkButtonBg),
+                BorderBrush = SelfUITheme.Brush(darkBorder),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 2, 6, 2),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = MakeText(langPillText, 11, SelfUITokens.WeightUi, SelfUITheme.Brush(darkLabel)),
+            });
+        }
+        else
+        {
+            var lang = MakeText(langPillText, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUITheme.Brush(darkLabel));
+            lang.VerticalAlignment = VerticalAlignment.Center;
+            leftHeader.Children.Add(lang);
+        }
+        header.Children.Add(leftHeader);
+
+        var rightActions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        if (!string.IsNullOrWhiteSpace(CustomActionLabel))
+        {
+            var customBtn = new Button
+            {
+                Content = MakeText(CustomActionLabel, SelfUITokens.FontSmall, SelfUITokens.WeightUi, SelfUITheme.Brush(darkText)),
+                MinHeight = 26,
+                Padding = new Thickness(10, 3, 10, 3),
+                CornerRadius = new CornerRadius(6),
+                Background = SelfUITheme.Brush(darkButtonBg),
+                BorderBrush = SelfUITheme.Brush(darkBorder),
+                BorderThickness = new Thickness(1),
+            };
+            rightActions.Children.Add(customBtn);
+        }
+        if (!string.IsNullOrWhiteSpace(Filename))
+        {
+            var wrapBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.TextWrap, 13, SelfUITheme.Brush(darkLabel)) };
+            var copyIconBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.Copy, 13, SelfUITheme.Brush(darkLabel)) };
+            copyIconBtn.Click += (_, _) => CopyText(Code, OnCopy);
+            var dlBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.Download, 13, SelfUITheme.Brush(darkLabel)) };
+            AutomationProperties.SetName(copyIconBtn, CopyLabel);
+            rightActions.Children.Add(wrapBtn);
+            rightActions.Children.Add(copyIconBtn);
+            rightActions.Children.Add(dlBtn);
+        }
+        else if (LightSnippet)
+        {
+            var wrapBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.TextWrap, 13, SelfUITheme.Brush(darkLabel)) };
+            var copyIconBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.Copy, 13, SelfUITheme.Brush(darkLabel)) };
+            copyIconBtn.Click += (_, _) => CopyText(Code, OnCopy);
+            AutomationProperties.SetName(copyIconBtn, CopyLabel);
+            rightActions.Children.Add(wrapBtn);
+            rightActions.Children.Add(copyIconBtn);
+        }
+        else
+        {
+            var copy = new Button
+            {
+                Content = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 5,
+                    Children =
+                    {
+                        SelfUIIcons.Create(SelfUIIconKind.Copy, 13, SelfUITheme.Brush(darkText)),
+                        MakeText(CopyLabel, SelfUITokens.FontSmall, SelfUITokens.WeightUi, SelfUITheme.Brush(darkText)),
+                    },
+                },
+                MinHeight = 28,
+                Padding = new Thickness(10, 4, 10, 4),
+                CornerRadius = new CornerRadius(6),
+                Background = SelfUITheme.Brush(darkButtonBg),
+                Foreground = SelfUITheme.Brush(darkText),
+                BorderBrush = SelfUITheme.Brush(darkBorder),
+                BorderThickness = new Thickness(1),
+            };
+            copy.Click += (_, _) => CopyText(Code, OnCopy);
+            rightActions.Children.Add(copy);
+        }
+        Grid.SetColumn(rightActions, 1);
+        header.Children.Add(rightActions);
         var code = new TextBlock
         {
             Text = Code,
-            FontFamily = new FontFamily("Consolas"),
+            FontFamily = MonoFontFamily,
             FontSize = SelfUITokens.FontUi,
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = OnCopy is null,
@@ -778,14 +1116,16 @@ public sealed class SelfUICopyValue : SelfUIBaseControl
     public string Value { get; set; } = string.Empty;
     public string Label { get; set; } = "复制";
     public bool Secret { get; set; }
+    public bool MaskValue { get; set; }
     /// <summary>Overrides the system clipboard with a host-provided copy destination.</summary>
     public Action<string>? OnCopy { get; set; }
     protected override void Build()
     {
+        HorizontalAlignment = HorizontalAlignment.Stretch;
         var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceXs };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var display = Secret && Value.Length > 4
+        var display = MaskValue && Value.Length > 4
             ? new string('•', Math.Max(8, Value.Length - 4)) + Value[^4..]
             : Value;
         var value = new TextBlock
@@ -796,10 +1136,17 @@ public sealed class SelfUICopyValue : SelfUIBaseControl
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(8, 0, 4, 0),
-            IsTextSelectionEnabled = OnCopy is null && !Secret,
+            IsTextSelectionEnabled = OnCopy is null && !Secret && !MaskValue,
             Foreground = Theme.Colors.InkBrush,
         };
-        var copy = new SelfUIButton { Text = Label, Variant = SelfUIButtonVariant.Secondary, Size = SelfUIControlSize.Small };
+        var copy = new SelfUIButton
+        {
+            Text = Label,
+            LeadingIcon = SelfUIIconKind.Copy,
+            IconOnly = true,
+            Variant = SelfUIButtonVariant.Ghost,
+            Size = SelfUIControlSize.Small,
+        };
         copy.Clicked += (_, _) => SelfUICodeBlock.CopyText(Value, OnCopy);
         Grid.SetColumn(copy, 1);
         grid.Children.Add(value);

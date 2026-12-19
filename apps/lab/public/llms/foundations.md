@@ -163,6 +163,91 @@ Contract version: `1.0.0` (source `1.1.45`).
 | `warning` | `#88601b` |
 | `warningSoft` | `#fff7e6` |
 
+### `darkColors`
+
+| Key | Value |
+| --- | --- |
+| `canvas` | `#121212` |
+| `surface` | `#1a1a1a` |
+| `surfaceSoft` | `#232323` |
+| `ink` | `#f0f0f0` |
+| `muted` | `#a3a3a3` |
+| `line` | `#2e2e2e` |
+| `lineStrong` | `#4a4a4a` |
+| `accent` | `#f0f0f0` |
+| `accentHover` | `#ffffff` |
+| `accentSoft` | `#2a2a2a` |
+| `accentInk` | `#f0f0f0` |
+| `onAccent` | `#141414` |
+| `success` | `#79d4ac` |
+| `successSoft` | `#193227` |
+| `danger` | `#f09b91` |
+| `dangerSoft` | `#3b2321` |
+| `warning` | `#ddb877` |
+| `warningSoft` | `#3a301e` |
+
+### `agentLightColors`
+
+| Key | Value |
+| --- | --- |
+| `canvas` | `#ffffff` |
+| `surface` | `#ffffff` |
+| `surfaceSoft` | `#f9f9f9` |
+| `bubble` | `#f3f3f3` |
+| `subtle` | `#efefef` |
+| `composerSurface` | `#ffffff` |
+| `sidebarSurface` | `#f6f8fa` |
+| `sidebarBorder` | `#dce1e7` |
+| `sidebarText` | `#3d4248` |
+| `sidebarLabel` | `#626b73` |
+| `activityBadge` | `#3566f0` |
+| `ink` | `#1a1c1f` |
+| `muted` | `#707070` |
+| `line` | `#e5e5e5` |
+| `lineStrong` | `#bdbdbd` |
+| `accent` | `#1a1c1f` |
+| `accentHover` | `#333333` |
+| `accentSoft` | `#eef2f5` |
+| `accentInk` | `#303842` |
+| `onAccent` | `#ffffff` |
+| `success` | `#23834c` |
+| `successSoft` | `#eaf5ed` |
+| `danger` | `#b53a33` |
+| `dangerSoft` | `#faeeec` |
+| `warning` | `#88601b` |
+| `warningSoft` | `#fff7e6` |
+
+### `agentDarkColors`
+
+| Key | Value |
+| --- | --- |
+| `canvas` | `#181818` |
+| `surface` | `#181818` |
+| `surfaceSoft` | `#202020` |
+| `bubble` | `#303030` |
+| `subtle` | `#2a2a2a` |
+| `composerSurface` | `#282828` |
+| `sidebarSurface` | `#202225` |
+| `sidebarBorder` | `#36393d` |
+| `sidebarText` | `#dfdfdf` |
+| `sidebarLabel` | `#a2a2a2` |
+| `activityBadge` | `#83a7ff` |
+| `ink` | `#dfdfdf` |
+| `muted` | `#a2a2a2` |
+| `line` | `#373737` |
+| `lineStrong` | `#666666` |
+| `accent` | `#e8e8e8` |
+| `accentHover` | `#d5d5d5` |
+| `accentSoft` | `#333333` |
+| `accentInk` | `#e8e8e8` |
+| `onAccent` | `#181818` |
+| `success` | `#8bd6a3` |
+| `successSoft` | `#203629` |
+| `danger` | `#f09b91` |
+| `dangerSoft` | `#3d2624` |
+| `warning` | `#ddb877` |
+| `warningSoft` | `#42351f` |
+
 ### `spacing`
 
 | Key | Value |
@@ -182,7 +267,12 @@ Contract version: `1.0.0` (source `1.1.45`).
 | `small` | `7` |
 | `control` | `8` |
 | `panel` | `10` |
+| `card` | `12` |
 | `dialog` | `16` |
+| `authCard` | `20` |
+| `composer` | `22` |
+| `composerPanel` | `24` |
+| `pill` | `999` |
 
 ### `size`
 
@@ -203,12 +293,16 @@ Contract version: `1.0.0` (source `1.1.45`).
 | `large` | `14` |
 | `label` | `13` |
 | `body` | `14` |
+| `h3` | `15` |
+| `h2` | `18` |
 | `heading` | `20` |
+| `h1` | `28` |
 
 ### `weight`
 
 | Key | Value |
 | --- | --- |
+| `regular` | `400` |
 | `ui` | `500` |
 | `label` | `520` |
 | `strong` | `590` |

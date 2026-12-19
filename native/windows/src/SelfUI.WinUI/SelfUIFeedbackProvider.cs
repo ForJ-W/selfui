@@ -63,7 +63,7 @@ public sealed class SelfUIFeedbackProvider : UserControl
         if (!IsLoaded || XamlRoot is null || active != null || queue.FirstOrDefault() is not { } request) return;
         var error = new TextBlock { Text = "操作未完成，请重试。", Visibility = Visibility.Collapsed, Foreground = SelfUITheme.Current.Colors.DangerBrush };
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Polite);
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = request.Title, PrimaryButtonText = "确定", SecondaryButtonText = "取消",
+        var dialog = new ContentDialog { XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = request.Title, PrimaryButtonText = "确定", CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Primary,
             Content = new StackPanel { Spacing = SelfUITokens.SpaceSm, Children = { new TextBlock { Text = request.Message, TextWrapping = TextWrapping.Wrap, Foreground = SelfUITheme.Current.Colors.InkBrush }, error } } };
         SelfUIControlStyles.StyleContentDialog(dialog, SelfUITheme.Current);
@@ -72,15 +72,15 @@ public sealed class SelfUIFeedbackProvider : UserControl
         async Task Choose(bool accept)
         {
             if (!Current() || busy) return;
-            busy = true; dialog.IsPrimaryButtonEnabled = dialog.IsSecondaryButtonEnabled = false; error.Visibility = Visibility.Collapsed;
+            busy = true; dialog.IsPrimaryButtonEnabled = false; error.Visibility = Visibility.Collapsed;
             try {
                 await ((accept ? request.Accept : request.Cancel)?.Invoke() ?? Task.CompletedTask);
                 if (Current()) Dismiss(request.Id);
             } catch (Exception) { if (Current()) error.Visibility = Visibility.Visible; }
-            finally { if (Current()) { busy = false; dialog.IsPrimaryButtonEnabled = dialog.IsSecondaryButtonEnabled = true; } }
+            finally { if (Current()) { busy = false; dialog.IsPrimaryButtonEnabled = true; } }
         }
         dialog.PrimaryButtonClick += (sender, a) => { a.Cancel = true; _ = Choose(true); };
-        dialog.SecondaryButtonClick += (sender, a) => { a.Cancel = true; _ = Choose(false); };
+        dialog.CloseButtonClick += (sender, a) => { a.Cancel = true; _ = Choose(false); };
         dialog.Closing += (sender, a) => { if (Current()) { a.Cancel = true; if (!busy) DispatcherQueue.TryEnqueue(() => { _ = Choose(false); }); } };
         try { await dialog.ShowAsync(); }
         catch (System.Runtime.InteropServices.COMException) { // Another host may already own this XamlRoot's modal slot.

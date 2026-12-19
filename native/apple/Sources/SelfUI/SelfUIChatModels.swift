@@ -95,11 +95,13 @@ public struct SelfUIChatSessionGroup: Identifiable {
 public struct SelfUIChatFollowUp: Identifiable {
     public let id: String
     public var label: String
+    public var description: String?
     public var action: () -> Void
 
-    public init(_ label: String, action: @escaping () -> Void = {}) {
+    public init(_ label: String, description: String? = nil, action: @escaping () -> Void = {}) {
         self.id = label
         self.label = label
+        self.description = description
         self.action = action
     }
 }

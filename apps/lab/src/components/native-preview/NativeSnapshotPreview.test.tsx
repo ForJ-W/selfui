@@ -49,7 +49,9 @@ it("switches between light and dark real-device snapshots without redundant foot
     name: /Windows button 原生实机渲染预览（浅色/,
   });
   expect(image).toHaveAttribute("src", "/native-previews/windows/button-light.png");
-  expect(image).toHaveStyle({ aspectRatio: "480 / 280" });
+  expect(image).toHaveStyle({ width: "480px", aspectRatio: "480 / 280" });
+  expect(screen.queryByText(/实机渲染 ·/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/v1\.1\.28/)).not.toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "深色" }));
   const darkImage = screen.getByRole("img", {
@@ -57,11 +59,45 @@ it("switches between light and dark real-device snapshots without redundant foot
   });
   expect(darkImage).not.toBe(image);
   expect(darkImage).toHaveAttribute("src", "/native-previews/windows/button-dark.png");
-  expect(darkImage).toHaveStyle({ aspectRatio: "480 / 280" });
+  expect(darkImage).toHaveStyle({ width: "480px", aspectRatio: "480 / 280" });
 
   expect(
     screen.queryByText("离线实机渲染快照，无远端设备依赖"),
   ).not.toBeInTheDocument();
+});
+
+it("renders full-frame application snapshots at 100% width while keeping component snapshots sized to width", () => {
+  const fullFrame: NativeSnapshotVariant[] = [
+    {
+      id: "default",
+      label: "默认",
+      theme: "light",
+      src: "windows/chat-light.png",
+      width: 1160,
+      height: 720,
+    },
+  ];
+  render(
+    <NativeSnapshotPreview
+      platform="windows"
+      fixture="chat"
+      variants={fullFrame}
+      platformManifest={{
+        version: "1.1.45",
+        toolkit: "WinUI 3",
+        status: "verified",
+        download: {
+          label: "SelfUI WinUI Showcase",
+          format: "WinUI 3 x64",
+          href: "https://for.shenmo.club/ui/selfui/releases",
+          requirements: "Windows 10 1809+ (x64)",
+        },
+        fixtures: { chat: fullFrame },
+      }}
+    />,
+  );
+  const image = screen.getByRole("img", { name: /Windows chat/ });
+  expect(image).toHaveStyle({ width: "100%", aspectRatio: "1160 / 720" });
 });
 
 it("preserves the selected interactive snapshot state when toggling between light and dark themes", async () => {

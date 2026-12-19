@@ -42,11 +42,14 @@ if (windowsVersion !== rootPackage.version) {
   );
 }
 
-for (const [name, value] of Object.entries(tokens.colors)) {
-  if (!/^#[0-9a-f]{6}$/i.test(value)) errors.push(`invalid color token ${name}: ${value}`);
+const colorGroups = ["colors", "darkColors", "agentLightColors", "agentDarkColors"];
+for (const group of colorGroups) {
+  for (const [name, value] of Object.entries(tokens[group] ?? {})) {
+    if (!/^#[0-9a-f]{6}$/i.test(value)) errors.push(`invalid color token ${group}.${name}: ${value}`);
+  }
 }
 for (const [group, values] of Object.entries(tokens)) {
-  if (group.startsWith("$") || ["version", "sourceVersion", "colors"].includes(group)) continue;
+  if (group.startsWith("$") || ["version", "sourceVersion", ...colorGroups].includes(group)) continue;
   for (const [name, value] of Object.entries(values)) {
     if (typeof value !== "number" || value < 0) {
       errors.push(`invalid numeric token ${group}.${name}: ${value}`);
@@ -94,6 +97,68 @@ for (const [tokenName, cssName] of Object.entries(colorPairs)) {
     errors.push(
       `web color token --${cssName} (${cssValue ?? "missing"}) differs from ${tokens.colors[tokenName]}`,
     );
+  }
+}
+const darkRootBlock = css.match(/:root\[data-mode="dark"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+const darkCssVariables = new Map();
+for (const match of darkRootBlock.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+  darkCssVariables.set(match[1], match[2].trim());
+}
+for (const [tokenName, cssName] of Object.entries(colorPairs)) {
+  const cssValue = normalizeHex(darkCssVariables.get(cssName));
+  if (cssValue !== normalizeHex(tokens.darkColors?.[tokenName])) {
+    errors.push(
+      `web dark color token --${cssName} (${cssValue ?? "missing"}) differs from ${tokens.darkColors?.[tokenName]}`,
+    );
+  }
+}
+const agentCss = await existsText("packages/application/src/chat-agent.css");
+const agentSidebarCss = await existsText("packages/application/src/chat-conversation-sidebar.css");
+const parseCssVars = (block) => {
+  const map = new Map();
+  for (const match of block.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/gi)) {
+    map.set(match[1], match[2].trim());
+  }
+  return map;
+};
+const agentLightBlock =
+  (agentCss.match(/\.sf-chat-page\[data-appearance="agent"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "") +
+  "\n" +
+  (agentSidebarCss.match(/\.sf-chat-page\[data-appearance="agent"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "");
+const agentDarkBlock =
+  (agentCss.match(/\.sf-chat-page\[data-appearance="agent"\]\[data-theme="dark"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "") +
+  "\n" +
+  (agentSidebarCss.match(/\.sf-chat-page\[data-appearance="agent"\]\[data-theme="dark"\]\s*\{([\s\S]*?)\}/)?.[1] ?? "");
+const agentLightVars = parseCssVars(agentLightBlock);
+const agentDarkVars = parseCssVars(agentDarkBlock);
+const agentPairs = {
+  canvas: "canvas",
+  surface: "surface",
+  surfaceSoft: "surface-soft",
+  bubble: "sf-chat-bubble",
+  subtle: "sf-chat-subtle",
+  sidebarSurface: "sf-chat-sidebar-surface",
+  sidebarBorder: "sf-chat-sidebar-border",
+  ink: "ink",
+  muted: "muted",
+  line: "line",
+  lineStrong: "line-strong",
+  accent: "accent",
+  accentHover: "accent-hover",
+  onAccent: "on-accent",
+  success: "success",
+  successSoft: "success-soft",
+  danger: "danger",
+  dangerSoft: "danger-soft",
+};
+for (const [tokenName, cssName] of Object.entries(agentPairs)) {
+  const lightCss = normalizeHex(agentLightVars.get(cssName));
+  if (lightCss !== normalizeHex(tokens.agentLightColors?.[tokenName])) {
+    errors.push(`web agent light --${cssName} (${lightCss ?? "missing"}) differs from ${tokens.agentLightColors?.[tokenName]}`);
+  }
+  const darkCss = normalizeHex(agentDarkVars.get(cssName));
+  if (darkCss !== normalizeHex(tokens.agentDarkColors?.[tokenName])) {
+    errors.push(`web agent dark --${cssName} (${darkCss ?? "missing"}) differs from ${tokens.agentDarkColors?.[tokenName]}`);
   }
 }
 const motionPairs = {

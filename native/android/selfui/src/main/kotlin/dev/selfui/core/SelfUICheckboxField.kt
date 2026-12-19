@@ -52,7 +52,7 @@ public fun SelfUICheckboxField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 32.dp)
+            .heightIn(min = SelfUITokens.sizeTouchTarget)
             .triStateToggleable(
                 state = state,
                 enabled = enabled,

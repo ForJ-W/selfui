@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +72,7 @@ public fun SelfUIButton(
     busy: Boolean = false,
     busyLabel: String = "正在加载",
     leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
     iconOnly: Boolean = false,
 ): Unit {
     val metrics = size.buttonMetrics()
@@ -111,7 +113,10 @@ public fun SelfUIButton(
                 else it
             }
             .clickable(enabled = active, role = Role.Button, onClick = onClick)
-            .semantics { if (busy) stateDescription = busyLabel }
+            .semantics {
+                if (busy) stateDescription = busyLabel
+                if (iconOnly && text.isNotEmpty()) contentDescription = text
+            }
             .padding(contentPadding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -127,13 +132,17 @@ public fun SelfUIButton(
             leadingIcon()
             if (!iconOnly && text.isNotEmpty()) Spacer(Modifier.width(8.dp))
         }
-        if (text.isNotEmpty()) {
+        if ((!iconOnly || (leadingIcon == null && !busy)) && text.isNotEmpty()) {
             Text(
                 text = text,
                 color = contentColor,
                 fontSize = metrics.fontSize,
                 fontWeight = FontWeight(SelfUITokens.weightUi),
             )
+        }
+        if (!iconOnly && trailingIcon != null) {
+            if (text.isNotEmpty() || leadingIcon != null || busy) Spacer(Modifier.width(8.dp))
+            trailingIcon()
         }
     }
 }

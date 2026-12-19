@@ -34,22 +34,27 @@ internal sealed partial class PreviewScene
                 picker.ProjectSelected += (_, value) => Show($"当前项目：{DemoProjects.First(item => item.Value == value).Label}");
                 surface.Child = picker;
                 if (stateId == "open") pendingStateAction = async () => { popupAnchor = null; _ = picker.ShowAsync(); await Task.Delay(260); };
-                panel.Children.Add(Button("选择演示项目", async () =>
+                var addProjectBtn = Button("添加示例项目", async () =>
                 {
                     popupAnchor = null;
-                    if (await picker.ShowAsync() is null)
-                        Show($"已取消。当前项目：{DemoProjects.First(item => item.Value == picker.SelectedValue).Label}");
-                }));
-                Show("当前项目：组件文档");
+                    await picker.ShowAsync();
+                });
+                addProjectBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                panel.Children.Add(addProjectBtn);
                 break;
             case "chat-composer-select" or "chat-composer-speed-picker" or "chat-composer-model-picker":
                 var options = fixture switch
                 {
-                    "chat-composer-speed-picker" => new SelfUIChatChoice[] { new("normal", "均衡"), new("fast", "快速") },
-                    "chat-composer-model-picker" => [new("brief", "快速摘要"), new("detail", "深入说明")],
-                    _ => DemoProjects,
+                    "chat-composer-speed-picker" => new SelfUIChatChoice[]
+                    {
+                        new("Standard", "Standard", "平衡质量与等待"),
+                        new("Fast", "Fast", "更快响应"),
+                        new("Ultrafast", "Ultrafast", "最低等待"),
+                    },
+                    "chat-composer-model-picker" => [new("std", "标准模型 均衡"), new("SelfUI", "SelfUI"), new("Assistant", "Assistant")],
+                    _ => [new("local", "本机"), new("worktree", "示例工作树")],
                 };
-                void Select(string value) => Show($"当前选项：{options.First(item => item.Value == value).Label}");
+                void Select(string value) { }
                 switch (fixture)
                 {
                     case "chat-composer-speed-picker":
@@ -65,7 +70,7 @@ internal sealed partial class PreviewScene
                         surface.Child = model;
                         break;
                     default:
-                        var context = new SelfUIChatComposerSelect { Label = "上下文", SelectedValue = options[0].Value };
+                        var context = new SelfUIChatComposerSelect { Label = "选择工作环境", SelectedValue = options[0].Value };
                         context.SelectionChanged += (_, value) => Select(value);
                         foreach (var option in options) context.Options.Add(option);
                         surface.Child = context;
@@ -73,24 +78,20 @@ internal sealed partial class PreviewScene
                 }
                 ComboBox? Combo() => Descendant<ComboBox>(surface.Child);
                 HitArea(Combo, () => { if (Combo() is { } combo) OpenAnchored(combo, () => combo.IsDropDownOpen = true); });
-                Select(options[0].Value);
                 break;
             case "chat-attachments":
-                var allFiles = DemoAttachments();
-                var kept = allFiles.ToList();
+                var keptCovers = new List<string> { "layout", "changes" };
                 void Attachments()
                 {
                     var attachments = new SelfUIChatAttachments { Removable = true };
-                    foreach (var file in kept) attachments.Files.Add(file);
-                    attachments.RemoveRequested += (_, file) => { kept.Remove(file); Show($"已移除 {file.Name}（演示附件）"); Attachments(); };
-                    attachments.FileInvoked += (_, file) => Show($"已选择 {file.Name}（演示附件）");
+                    foreach (var kind in keptCovers) attachments.SampleCovers.Add(kind);
+                    attachments.SampleCoverRemoveRequested += (_, kind) => { keptCovers.Remove(kind); Attachments(); };
                     surface.Child = attachments;
                 }
+                var addImgBtn = Button("添加示例图片", () => { if (keptCovers.Count < 2) { keptCovers.Add("layout"); Attachments(); } });
+                addImgBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                panel.Children.Add(addImgBtn);
                 Attachments();
-                TrackNamedRows(surface, allFiles.Select(file => file.Name));
-                foreach (var file in allFiles)
-                    NativeClick(() => Descendants<NativeButton>(surface.Child).FirstOrDefault(button => AutomationProperties.GetName(button) == $"移除 {file.Name}"));
-                panel.Children.Add(Button("还原演示附件", () => { kept = allFiles.ToList(); Show(""); Attachments(); }));
                 break;
             case "chat-attachment-preview":
                 var cover = DemoAttachments()[1];
@@ -100,12 +101,15 @@ internal sealed partial class PreviewScene
                     preview.RemoveRequested += (_, _) => { surface.Child = null; Show("已移除内置封面，没有修改本地文件。"); };
                     surface.Child = preview;
                 }
-                Cover();
-                TrackButtons(surface, "移除");
-                panel.Children.Add(Button("还原演示附件", () => { Show(""); Cover(); }));
+                panel.Children.Add(Button("打开图片预览", () =>
+                {
+                    Show("");
+                    if (surface.Child is null) Cover();
+                    else surface.Child = null;
+                    TrackButtons(surface, "移除");
+                }));
                 break;
             case "chat-voice-session" or "chat-voice-button" or "chat-voice-controls" or "chat-composer-dictation-button":
-                panel.Children.Add(Text("使用合成样本，不调用麦克风。"));
                 VoiceInteractionFixture(panel, surface, report);
                 break;
             case "chat-composer-attachments-menu":
@@ -140,7 +144,7 @@ internal sealed partial class PreviewScene
                 TrackButtons(surface, "发送", "停止", "重试");
                 break;
             case "chat-inline-message-edit":
-                var message = InitialMessage;
+                var message = "等待编辑的示例消息。";
                 void Edit()
                 {
                     var edit = new SelfUIChatInlineMessageEdit { Value = message };
@@ -158,36 +162,30 @@ internal sealed partial class PreviewScene
                 if (stateId == "saved") { Focus(null); surface.Child = new SelfUIChatUserMessage { Message = message }; Show("已保存演示消息。"); }
                 HitArea(() => Descendant<TextBox>(surface.Child), () => Focus(Descendant<TextBox>(surface.Child)));
                 TrackButtons(surface, "保存", "取消");
-                panel.Children.Add(Button("重新进入编辑", () => { Show(""); Edit(); }));
                 break;
             case "chat-landing":
                 surface.Child = new SelfUIChatLanding
                 {
-                    Description = "选择一个起始问题，不调用模型。",
-                    Prompts = { new("打开示例", () => Show("已选起始问题：打开示例。")), new("查看摘要", () => Show("已选起始问题：查看摘要。")) },
+                    Title = "ChatLanding",
+                    Description = "聊天记录在第一条消息之后创建。",
+                    Prompts = { new("开始聊天", () => Show("已开始聊天")) },
                 };
-                TrackButtons(surface, "打开示例", "查看摘要");
+                TrackButtons(surface, "开始聊天");
                 break;
             case "chat-message-actions":
                 void MessageActions()
                 {
-                    var actions = new SelfUIChatMessageActions { Message = new("demo", SelfUIChatRole.User, InitialMessage) };
-                    actions.CopyRequested += (_, data) => Show($"已复制到当前演示：{data.Content}");
-                    actions.EditRequested += (_, _) => Show("已选择编辑这条示例消息。");
-                    actions.DeleteRequested += (_, _) => { surface.Child = null; Show("已从当前演示移除消息。"); };
-                    surface.Child = new StackPanel { Spacing = 8, Children = { new SelfUIChatUserMessage { Message = InitialMessage }, actions } };
+                    var actions = new SelfUIChatMessageActions { CompactFeedbackOnly = true, Message = new("demo", SelfUIChatRole.User, "ChatMessageActions") };
+                    actions.CopyRequested += (_, data) => Show($"已复制：{data.Content}");
+                    surface.Child = new StackPanel { Spacing = 8, Children = { Text("ChatMessageActions"), actions } };
                 }
                 MessageActions();
-                panel.Children.Add(Button("还原演示消息", () => { Show(""); MessageActions(); }));
                 TrackButtons(surface, "复制", "编辑", "删除");
                 break;
             case "chat-artifact-panel":
-                var content = Text("点击打开查看内置产物。");
-                var artifact = new SelfUIChatArtifactPanel { Title = "发布摘要", Meta = "本机演示 · 文本产物", Preview = content };
-                artifact.OpenRequested += (_, _) => content.Text = "检查 3 项 · 通过 3 项 · 等待人工验收";
-                artifact.DownloadRequested += (_, _) => Show("演示中未保存文件。");
+                var content = Text("独立的产物展示，不加载外部资源。");
+                var artifact = new SelfUIChatArtifactPanel { Title = "ChatArtifactPanel", ShowActions = false, Preview = content };
                 surface.Child = artifact;
-                TrackButtons(surface, "打开", "保存副本");
                 break;
             case "chat-session-navigation" or "chat-history-sidebar" or "chat-conversation-sidebar":
                 SessionNavigationFixture(surface, Show);
@@ -196,20 +194,31 @@ internal sealed partial class PreviewScene
                 var activityOpen = false;
                 void Activity()
                 {
-                    var button = new SelfUIChatActivityViewButton { IsOpen = activityOpen };
+                    var button = new SelfUIChatActivityViewButton { IsOpen = activityOpen, HasUnread = true, HorizontalAlignment = HorizontalAlignment.Center };
                     button.ToggleRequested += (_, _) => { activityOpen = !activityOpen; Activity(); };
-                    surface.Child = button;
-                    Show(activityOpen ? "活动：已核对 3 项演示清单。" : "对话：请查看演示清单。");
+                    surface.Child = new StackPanel
+                    {
+                        Spacing = 6,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        Children =
+                        {
+                            button,
+                            Text(activityOpen ? "" : "有待处理聊天", 12),
+                        },
+                    };
                 }
                 Activity();
                 TrackButtons(surface, "返回对话", "查看活动");
                 break;
             case "chat-file-list":
-                var demoFiles = DemoAttachments();
-                var list = new SelfUIChatFileList { Files = { demoFiles[0], demoFiles[1] } };
-                list.FileInvoked += (_, file) => Show($"已选择 {file.Name}（演示文件）");
+                var fileListItems = new SelfUIChatAttachment[]
+                {
+                    new("ChatFileList.tsx", 2048, "text/tsx"),
+                    new("example.test.tsx", 1024, "text/tsx"),
+                };
+                var list = new SelfUIChatFileList { Files = { fileListItems[0], fileListItems[1] }, Subtexts = { "已检查", "" } };
                 surface.Child = list;
-                TrackNamedRows(surface, demoFiles.Select(file => file.Name));
+                TrackNamedRows(surface, fileListItems.Select(file => file.Name));
                 break;
             default: return false;
         }
@@ -225,33 +234,60 @@ internal sealed partial class PreviewScene
         void StartNew() { selected = ""; report("已打开空白演示会话。"); Render(); }
         void Render()
         {
-            var current = new SelfUIChatSession("overview", "工作区摘要", "今天 · 10:42", Active: selected == "overview");
-            var release = new SelfUIChatSession("release", "发布验收", "今天 · 09:20", Active: selected == "release", Unread: selected == "release" ? 0 : 1);
-            var group = new SelfUIChatSessionGroup("今天", [current, release]);
+            var s1 = new SelfUIChatSession("1", "ChatSessionNavigation 1", Active: selected == "1" || selected == "overview");
+            var s2 = new SelfUIChatSession("2", "ChatSessionNavigation 2", Active: selected == "2");
+            var p1 = new SelfUIChatSession("build-pipeline", "构建流水线排查示例", Subtitle: "检查打包失败原因和缓存命中", Meta: "web", Active: selected == "build-pipeline");
+            var p2 = new SelfUIChatSession("current", "多行输入布局示例", Subtitle: "保持草稿、附件和发送行为", Meta: "web", Active: selected == "current");
+            var w1 = new SelfUIChatSession("focus-order", "键盘焦点顺序检查", Active: selected == "focus-order", Unread: 1);
+            var w2 = new SelfUIChatSession("narrow-drawer", "窄屏会话抽屉适配", Active: selected == "narrow-drawer");
+            var w3 = new SelfUIChatSession("release-draft", "版本变更说明草稿", Active: selected == "release-draft");
+            var d1 = new SelfUIChatSession("docs-assets", "文档站资源清单核对", Active: selected == "docs-assets");
             switch (fixture)
             {
                 case "chat-session-navigation":
-                    var navigation = new SelfUIChatSessionNavigation { Sessions = { current, release } };
+                    var navigation = new SelfUIChatSessionNavigation { ShowNewChat = true, Sessions = { s1, s2 } };
+                    navigation.NewChatRequested += (_, _) => StartNew();
                     navigation.SessionInvoked += (_, session) => Select(session);
                     surface.Child = navigation;
                     break;
                 case "chat-history-sidebar":
-                    var history = new SelfUIChatHistorySidebar { Groups = { group } };
+                    var history = new SelfUIChatHistorySidebar
+                    {
+                        BrandName = "SelfUI",
+                        Width = 260,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        Groups =
+                        {
+                            new("优先事项", [p1, p2]),
+                            new("web", [w1, w2, w3]),
+                            new("docs", [d1]),
+                        },
+                    };
                     history.SessionInvoked += (_, session) => Select(session);
                     history.NewChatRequested += (_, _) => StartNew();
                     surface.Child = history;
                     break;
                 default:
-                    var sidebar = new SelfUIChatConversationSidebar { Groups = { group } };
+                    var sidebar = new SelfUIChatConversationSidebar
+                    {
+                        BorderedCard = true,
+                        Width = 260,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        Groups =
+                        {
+                            new("已置顶", [new("pinned", "已置顶的聊天", Meta: "项目示例")]),
+                            new("项目 · 项目示例", [new("pending", "待查看的聊天", Meta: "项目示例", Active: true, Unread: 1)]),
+                            new("已归档", [new("empty-archived", "暂无已归档聊天")]),
+                        },
+                    };
                     sidebar.SessionInvoked += (_, session) => Select(session);
                     sidebar.NewChatRequested += (_, _) => StartNew();
-                    sidebar.SearchRequested += (_, _) => report("本地会话：工作区摘要、发布验收");
                     surface.Child = sidebar;
                     break;
             }
         }
         Render();
-        TrackNamedRows(surface, ["工作区摘要", "发布验收"]);
+        TrackNamedRows(surface, ["ChatSessionNavigation 1", "ChatSessionNavigation 2", "多行输入布局示例", "已置顶的聊天"]);
         TrackButtons(surface, "新对话", "搜索");
     }
 
@@ -268,7 +304,8 @@ internal sealed partial class PreviewScene
         void Render()
         {
             var levels = recording && !paused ? new[] { .2f, .7f, .4f, .95f, .6f, .2f, .35f, .7f } : Enumerable.Repeat(.08f, 8).ToArray();
-            var state = new SelfUIChatVoiceState(Recording: recording, Paused: paused, DurationMs: recording || completed ? 7000 : 0, Levels: levels);
+            var durationMs = fixture == "chat-voice-controls" ? 65200 : (recording || completed ? 7000 : 0);
+            var state = new SelfUIChatVoiceState(Recording: recording, Paused: paused, DurationMs: durationMs, Levels: levels);
             switch (fixture)
             {
                 case "chat-voice-session":
@@ -289,7 +326,8 @@ internal sealed partial class PreviewScene
                 case "chat-voice-button":
                     var voice = new SelfUIChatVoiceButton { State = state };
                     voice.ToggleRequested += (_, _) => Toggle();
-                    surface.Child = voice;
+                    var stageBtn = Button("切换启动阶段", () => { if (recording) Stop(); else Start(); });
+                    surface.Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { voice, stageBtn } };
                     break;
                 default:
                     var dictation = new SelfUIChatComposerDictationButton { Recording = recording };
@@ -297,11 +335,12 @@ internal sealed partial class PreviewScene
                     surface.Child = dictation;
                     break;
             }
-            report.Text = completed && fixture == "chat-composer-dictation-button" ? "演示转写：预检通过，等待验收。"
-                : completed ? "合成样本已结束。" : paused ? "合成样本已暂停。" : recording ? "正在演示语音。" : "尚未开始。";
+            if (fixture == "chat-composer-dictation-button")
+            {
+                report.Text = completed ? "示例转写：整理工作区摘要。" : "idle · 示例转写：尚未开始";
+            }
         }
         Render();
-        if (fixture == "chat-voice-controls") panel.Children.Add(Button("重新播放样本", Start));
         TrackButtons(surface, "开始语音", "停止录音", "继续录音", "暂停", "继续", "完成", "取消", "语音输入", "停止听写");
     }
 }

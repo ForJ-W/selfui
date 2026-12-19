@@ -2,15 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "SelfUI shared design tokens",
   "type": "object",
-  "required": ["version", "sourceVersion", "colors", "spacing", "radius", "size", "typography", "weight", "motion", "border"],
+  "required": ["version", "sourceVersion", "colors", "darkColors", "agentLightColors", "agentDarkColors", "spacing", "radius", "size", "typography", "weight", "motion", "border"],
   "properties": {
     "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
     "sourceVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
-    "colors": {
-      "type": "object",
-      "minProperties": 1,
-      "additionalProperties": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
-    },
+    "colors": { "$ref": "#/$defs/colorMap" },
+    "darkColors": { "$ref": "#/$defs/colorMap" },
+    "agentLightColors": { "$ref": "#/$defs/colorMap" },
+    "agentDarkColors": { "$ref": "#/$defs/colorMap" },
     "spacing": { "$ref": "#/$defs/positiveNumbers" },
     "radius": { "$ref": "#/$defs/nonNegativeNumbers" },
     "size": { "$ref": "#/$defs/positiveNumbers" },
@@ -20,6 +19,11 @@
     "border": { "$ref": "#/$defs/positiveNumbers" }
   },
   "$defs": {
+    "colorMap": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+    },
     "positiveNumbers": {
       "type": "object",
       "minProperties": 1,

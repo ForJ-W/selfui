@@ -9,22 +9,33 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.selfui.core.SelfUIBadge
 import dev.selfui.core.SelfUIBreadcrumbItem
 import dev.selfui.core.SelfUIBreadcrumbs
 import dev.selfui.core.SelfUIButton
 import dev.selfui.core.SelfUICheckboxGroup
 import dev.selfui.core.SelfUICheckboxOption
+import dev.selfui.core.SelfUICopyValue
 import dev.selfui.core.SelfUIErrorBoundary
+import dev.selfui.core.SelfUIKeyValue
+import dev.selfui.core.SelfUIKeyValueItem
 import dev.selfui.core.SelfUINavGroup
 import dev.selfui.core.SelfUIPageTransition
 import dev.selfui.core.SelfUIPagination
 import dev.selfui.core.SelfUIResourceItem
 import dev.selfui.core.SelfUIResourceList
 import dev.selfui.core.SelfUISegmentedControl
+import dev.selfui.core.SelfUISurface
 import dev.selfui.core.SelfUITabItem
 import dev.selfui.core.SelfUITabs
+import dev.selfui.core.SelfUITextField
+import dev.selfui.core.SelfUIThemeColors
+import dev.selfui.core.generated.SelfUIButtonVariant
+import dev.selfui.core.generated.SelfUIControlSize
+import dev.selfui.core.generated.SelfUITokens
 import dev.selfui.core.generated.SelfUITone
 
 @Composable
@@ -50,11 +61,11 @@ internal fun NavigationFixture(fixture: PreviewFixture, stateId: String = "defau
             SelfUICheckboxGroup(
                 "通知方式",
                 listOf(
-                    SelfUICheckboxOption("email", "邮件", "接收安全告警与发布摘要"),
-                    SelfUICheckboxOption("webhook", "Webhook", "向内部事件总线推送事件"),
-                    SelfUICheckboxOption("sms", "短信", "暂未启用", disabled = true),
+                    SelfUICheckboxOption("email", "邮件", "发送到账户当前邮箱。"),
+                    SelfUICheckboxOption("webhook", "Webhook", "推送到自定义 HTTPS 地址。"),
+                    SelfUICheckboxOption("sms", "短信", disabled = true),
                 ),
-                checked, { checked = it }, description = "已选择 ${checked.size} 项",
+                checked, { checked = it }, description = "可以选择多种渠道。", required = true,
             )
         }
         PreviewFixture.Breadcrumbs -> {
@@ -67,21 +78,20 @@ internal fun NavigationFixture(fixture: PreviewFixture, stateId: String = "defau
                 )
             }
             SelfUIBreadcrumbs(crumbItems)
-            Text(if (active) "已返回根目录" else "当前目录")
+            Text(if (active) "已返回根目录" else "当前目录", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
         }
         PreviewFixture.Pagination -> {
-            SelfUIPagination(page, 12, { page = it })
-            Text("共 118 条 · 第 $page / 12 页")
+            SelfUIPagination(page, 12, { page = it }, pageSize = 10, totalItems = 118)
         }
         PreviewFixture.NavGroup -> {
-            SelfUINavGroup("基础组件", initiallyExpanded = (stateId != "collapsed")) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SelfUIButton("概览", { value = "alpha" })
-                    SelfUIButton("成员", { value = "beta" })
-                    SelfUIButton("设置", { value = "gamma" })
+            SelfUINavGroup("基础组件", meta = "@selfui/core", count = 3, overviewLabel = "查看全部分类", initiallyExpanded = (stateId != "collapsed")) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    listOf("概览", "成员", "设置").forEach { name ->
+                        SelfUIButton(name, { value = name }, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL)
+                    }
                 }
             }
-            Text("查看全部分类 · @selfui/core")
+            Text("整行都能展开收起；进入「基础组件」这一层的是面板第一行。", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
         }
         PreviewFixture.SegmentedControl -> {
             val segmentedOptions = listOf(
@@ -89,30 +99,50 @@ internal fun NavigationFixture(fixture: PreviewFixture, stateId: String = "defau
                 SelfUITabItem("active", "有效"),
                 SelfUITabItem("disabled", "不可用", disabled = true),
             )
-            SelfUISegmentedControl(value, { value = it }, segmentedOptions, label = "资源状态")
+            SelfUISegmentedControl(value, { value = it }, segmentedOptions, label = null)
         }
         PreviewFixture.Tabs -> SelfUITabs(value, { value = it }, options) {
-            Text(if (value == "access") "https://example.com/resource-01" else "标识：resource-01 · 状态：正常")
+            if (value == "access") {
+                SelfUICopyValue("https://example.com/resource-01", label = "复制链接")
+            } else {
+                SelfUIKeyValue(listOf(
+                    SelfUIKeyValueItem("标识", "resource-01"),
+                    SelfUIKeyValueItem("状态", "正常", badgeTone = SelfUITone.SUCCESS, badgeDot = true),
+                ))
+            }
         }
         PreviewFixture.ResourceList -> {
             SelfUIResourceList(
                 listOf(
-                    SelfUIResourceItem("alpha", "API 网关", "核心网关节点", "正常"),
-                    SelfUIResourceItem("beta", "主数据库", "高可用主从集群", "正常"),
-                    SelfUIResourceItem("gamma", "对象存储", "静态资产存储", "就绪"),
+                    SelfUIResourceItem("gateway", "API 网关", "ap-southeast-1", "运行中", badgeTone = SelfUITone.SUCCESS, tagText = "公开入口", tagTone = SelfUITone.INFO, statusDot = true, actionLabel = "管理", showAvatar = false),
+                    SelfUIResourceItem("db", "主数据库", "8 vCPU · 32 GB", "维护中", badgeTone = SelfUITone.WARNING, tagText = "内部", tagTone = SelfUITone.NEUTRAL, statusDot = true, actionLabel = "查看", showAvatar = false),
+                    SelfUIResourceItem("storage", "对象存储", "1.8 TB / 5 TB", "同步中", badgeTone = SelfUITone.INFO, tagText = "归档", tagTone = SelfUITone.NEUTRAL, statusDot = true, actionLabel = "详情", showAvatar = false),
                 ),
                 onSelect = { value = it.id },
             )
         }
         PreviewFixture.PageTransition -> {
-            SelfUIButton("播放切换动画", { value = if (value == "step-1") "step-2" else "step-1" })
+            SelfUIButton("播放切换动画", { value = if (value == "step-1") "step-2" else "step-1" }, variant = SelfUIButtonVariant.PRIMARY)
             SelfUIPageTransition(value) {
-                SelfUIBadge(if (value == "step-2") "第 2 次进入" else "第 1 次进入", tone = SelfUITone.INFO)
+                SelfUISurface {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SelfUIBadge(if (value == "step-2") "第 2 次进入" else "第 1 次进入", tone = SelfUITone.INFO)
+                        Text("页面内容已切换", color = SelfUIThemeColors.colorInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
+                    }
+                }
             }
         }
         PreviewFixture.ErrorBoundary -> {
-            SelfUIButton("触发渲染错误", { active = true })
-            SelfUIErrorBoundary(active, onRetry = { active = false }) { SelfUIBadge("工作区正常", tone = SelfUITone.SUCCESS) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("点击后子组件会抛出渲染错误，由 ErrorBoundary 显示恢复界面。", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontUi)
+                SelfUIErrorBoundary(active, onRetry = { active = false }) {
+                    SelfUITextField("子组件渲染正常", {}, label = "安全内容", readOnly = true)
+                }
+                if (!active) {
+                    SelfUIButton("触发渲染错误", { active = true }, variant = SelfUIButtonVariant.DANGER)
+                }
+            }
         }
         else -> error("Not a navigation fixture: $fixture")
     }

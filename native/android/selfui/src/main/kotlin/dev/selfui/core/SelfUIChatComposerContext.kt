@@ -30,21 +30,30 @@ public fun SelfUIChatComposerReferences(
     label: String = "引用的会话", onRemove: ((String) -> Unit)? = null,
 ): Unit {
     if (items.isEmpty()) return
-    Column(modifier.fillMaxWidth().semantics { contentDescription = label }) {
+    Row(modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (item in items) key(item.id) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
-                    item.description?.let { Text(it, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall) }
-                }
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(SelfUIThemeColors.colorSurfaceSoft)
+                    .border(SelfUITokens.borderWidth, SelfUIThemeColors.colorLine, CircleShape)
+                    .padding(start = 10.dp, end = if (onRemove != null) 4.dp else 10.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SelfUIIcon(SelfUIIconKind.FileText, contentDescription = null, size = 12.dp, tint = SelfUIThemeColors.colorMuted)
+                Text(item.title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
                 if (onRemove != null) {
-                    SelfUIButton(
-                        text = "移除",
-                        onClick = { onRemove(item.id) },
-                        modifier = Modifier.semantics { contentDescription = "移除引用 " + item.title },
-                        variant = SelfUIButtonVariant.GHOST,
-                        size = SelfUIControlSize.SMALL,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button) { onRemove(item.id) }
+                            .semantics { contentDescription = "移除引用 " + item.title },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SelfUIIcon(SelfUIIconKind.X, contentDescription = null, size = 11.dp, tint = SelfUIThemeColors.colorMuted)
+                    }
                 }
             }
         }
@@ -54,20 +63,17 @@ public fun SelfUIChatComposerReferences(
 @Composable
 public fun SelfUIChatComposerPlanButton(active: Boolean, onActiveChange: (Boolean) -> Unit, modifier: Modifier = Modifier): Unit {
     if (active) {
-        Row(
+        Box(
             modifier = modifier
-                .heightIn(min = 32.dp)
+                .size(30.dp)
                 .clip(CircleShape)
                 .background(SelfUIThemeColors.colorAccentSoft)
-                .border(SelfUITokens.borderWidth, SelfUIThemeColors.colorLineStrong, CircleShape)
+                .border(SelfUITokens.borderWidth, SelfUIThemeColors.colorLine, CircleShape)
                 .clickable(role = Role.Button) { onActiveChange(false) }
-                .semantics { selected = true; contentDescription = "关闭计划模式" }
-                .padding(horizontal = 12.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .semantics { selected = true; contentDescription = "关闭计划模式" },
+            contentAlignment = Alignment.Center,
         ) {
-            Text("✓", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightStrong))
-            Text("计划", color = SelfUIThemeColors.colorAccentInk, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            SelfUIIcon(SelfUIIconKind.ListChecks, contentDescription = null, size = 15.dp, tint = SelfUIThemeColors.colorAccentInk)
         }
     }
 }

@@ -67,6 +67,216 @@ public static class SelfUITokens
     public static Color WarningSoft { get; } = Color.FromArgb(255, 0xFF, 0xF7, 0xE6);
     public static SolidColorBrush WarningSoftBrush { get; } = new(WarningSoft);
 
+    public static Color DarkCanvas { get; } = Color.FromArgb(255, 0x12, 0x12, 0x12);
+    public static SolidColorBrush DarkCanvasBrush { get; } = new(DarkCanvas);
+
+    public static Color DarkSurface { get; } = Color.FromArgb(255, 0x1A, 0x1A, 0x1A);
+    public static SolidColorBrush DarkSurfaceBrush { get; } = new(DarkSurface);
+
+    public static Color DarkSurfaceSoft { get; } = Color.FromArgb(255, 0x23, 0x23, 0x23);
+    public static SolidColorBrush DarkSurfaceSoftBrush { get; } = new(DarkSurfaceSoft);
+
+    public static Color DarkInk { get; } = Color.FromArgb(255, 0xF0, 0xF0, 0xF0);
+    public static SolidColorBrush DarkInkBrush { get; } = new(DarkInk);
+
+    public static Color DarkMuted { get; } = Color.FromArgb(255, 0xA3, 0xA3, 0xA3);
+    public static SolidColorBrush DarkMutedBrush { get; } = new(DarkMuted);
+
+    public static Color DarkLine { get; } = Color.FromArgb(255, 0x2E, 0x2E, 0x2E);
+    public static SolidColorBrush DarkLineBrush { get; } = new(DarkLine);
+
+    public static Color DarkLineStrong { get; } = Color.FromArgb(255, 0x4A, 0x4A, 0x4A);
+    public static SolidColorBrush DarkLineStrongBrush { get; } = new(DarkLineStrong);
+
+    public static Color DarkAccent { get; } = Color.FromArgb(255, 0xF0, 0xF0, 0xF0);
+    public static SolidColorBrush DarkAccentBrush { get; } = new(DarkAccent);
+
+    public static Color DarkAccentHover { get; } = Color.FromArgb(255, 0xFF, 0xFF, 0xFF);
+    public static SolidColorBrush DarkAccentHoverBrush { get; } = new(DarkAccentHover);
+
+    public static Color DarkAccentSoft { get; } = Color.FromArgb(255, 0x2A, 0x2A, 0x2A);
+    public static SolidColorBrush DarkAccentSoftBrush { get; } = new(DarkAccentSoft);
+
+    public static Color DarkAccentInk { get; } = Color.FromArgb(255, 0xF0, 0xF0, 0xF0);
+    public static SolidColorBrush DarkAccentInkBrush { get; } = new(DarkAccentInk);
+
+    public static Color DarkOnAccent { get; } = Color.FromArgb(255, 0x14, 0x14, 0x14);
+    public static SolidColorBrush DarkOnAccentBrush { get; } = new(DarkOnAccent);
+
+    public static Color DarkSuccess { get; } = Color.FromArgb(255, 0x79, 0xD4, 0xAC);
+    public static SolidColorBrush DarkSuccessBrush { get; } = new(DarkSuccess);
+
+    public static Color DarkSuccessSoft { get; } = Color.FromArgb(255, 0x19, 0x32, 0x27);
+    public static SolidColorBrush DarkSuccessSoftBrush { get; } = new(DarkSuccessSoft);
+
+    public static Color DarkDanger { get; } = Color.FromArgb(255, 0xF0, 0x9B, 0x91);
+    public static SolidColorBrush DarkDangerBrush { get; } = new(DarkDanger);
+
+    public static Color DarkDangerSoft { get; } = Color.FromArgb(255, 0x3B, 0x23, 0x21);
+    public static SolidColorBrush DarkDangerSoftBrush { get; } = new(DarkDangerSoft);
+
+    public static Color DarkWarning { get; } = Color.FromArgb(255, 0xDD, 0xB8, 0x77);
+    public static SolidColorBrush DarkWarningBrush { get; } = new(DarkWarning);
+
+    public static Color DarkWarningSoft { get; } = Color.FromArgb(255, 0x3A, 0x30, 0x1E);
+    public static SolidColorBrush DarkWarningSoftBrush { get; } = new(DarkWarningSoft);
+
+    public static Color AgentLightCanvas { get; } = Color.FromArgb(255, 0xFF, 0xFF, 0xFF);
+    public static SolidColorBrush AgentLightCanvasBrush { get; } = new(AgentLightCanvas);
+
+    public static Color AgentLightSurface { get; } = Color.FromArgb(255, 0xFF, 0xFF, 0xFF);
+    public static SolidColorBrush AgentLightSurfaceBrush { get; } = new(AgentLightSurface);
+
+    public static Color AgentLightSurfaceSoft { get; } = Color.FromArgb(255, 0xF9, 0xF9, 0xF9);
+    public static SolidColorBrush AgentLightSurfaceSoftBrush { get; } = new(AgentLightSurfaceSoft);
+
+    public static Color AgentLightBubble { get; } = Color.FromArgb(255, 0xF3, 0xF3, 0xF3);
+    public static SolidColorBrush AgentLightBubbleBrush { get; } = new(AgentLightBubble);
+
+    public static Color AgentLightSubtle { get; } = Color.FromArgb(255, 0xEF, 0xEF, 0xEF);
+    public static SolidColorBrush AgentLightSubtleBrush { get; } = new(AgentLightSubtle);
+
+    public static Color AgentLightComposerSurface { get; } = Color.FromArgb(255, 0xFF, 0xFF, 0xFF);
+    public static SolidColorBrush AgentLightComposerSurfaceBrush { get; } = new(AgentLightComposerSurface);
+
+    public static Color AgentLightSidebarSurface { get; } = Color.FromArgb(255, 0xF6, 0xF8, 0xFA);
+    public static SolidColorBrush AgentLightSidebarSurfaceBrush { get; } = new(AgentLightSidebarSurface);
+
+    public static Color AgentLightSidebarBorder { get; } = Color.FromArgb(255, 0xDC, 0xE1, 0xE7);
+    public static SolidColorBrush AgentLightSidebarBorderBrush { get; } = new(AgentLightSidebarBorder);
+
+    public static Color AgentLightSidebarText { get; } = Color.FromArgb(255, 0x3D, 0x42, 0x48);
+    public static SolidColorBrush AgentLightSidebarTextBrush { get; } = new(AgentLightSidebarText);
+
+    public static Color AgentLightSidebarLabel { get; } = Color.FromArgb(255, 0x62, 0x6B, 0x73);
+    public static SolidColorBrush AgentLightSidebarLabelBrush { get; } = new(AgentLightSidebarLabel);
+
+    public static Color AgentLightActivityBadge { get; } = Color.FromArgb(255, 0x35, 0x66, 0xF0);
+    public static SolidColorBrush AgentLightActivityBadgeBrush { get; } = new(AgentLightActivityBadge);
+
+    public static Color AgentLightInk { get; } = Color.FromArgb(255, 0x1A, 0x1C, 0x1F);
+    public static SolidColorBrush AgentLightInkBrush { get; } = new(AgentLightInk);
+
+    public static Color AgentLightMuted { get; } = Color.FromArgb(255, 0x70, 0x70, 0x70);
+    public static SolidColorBrush AgentLightMutedBrush { get; } = new(AgentLightMuted);
+
+    public static Color AgentLightLine { get; } = Color.FromArgb(255, 0xE5, 0xE5, 0xE5);
+    public static SolidColorBrush AgentLightLineBrush { get; } = new(AgentLightLine);
+
+    public static Color AgentLightLineStrong { get; } = Color.FromArgb(255, 0xBD, 0xBD, 0xBD);
+    public static SolidColorBrush AgentLightLineStrongBrush { get; } = new(AgentLightLineStrong);
+
+    public static Color AgentLightAccent { get; } = Color.FromArgb(255, 0x1A, 0x1C, 0x1F);
+    public static SolidColorBrush AgentLightAccentBrush { get; } = new(AgentLightAccent);
+
+    public static Color AgentLightAccentHover { get; } = Color.FromArgb(255, 0x33, 0x33, 0x33);
+    public static SolidColorBrush AgentLightAccentHoverBrush { get; } = new(AgentLightAccentHover);
+
+    public static Color AgentLightAccentSoft { get; } = Color.FromArgb(255, 0xEE, 0xF2, 0xF5);
+    public static SolidColorBrush AgentLightAccentSoftBrush { get; } = new(AgentLightAccentSoft);
+
+    public static Color AgentLightAccentInk { get; } = Color.FromArgb(255, 0x30, 0x38, 0x42);
+    public static SolidColorBrush AgentLightAccentInkBrush { get; } = new(AgentLightAccentInk);
+
+    public static Color AgentLightOnAccent { get; } = Color.FromArgb(255, 0xFF, 0xFF, 0xFF);
+    public static SolidColorBrush AgentLightOnAccentBrush { get; } = new(AgentLightOnAccent);
+
+    public static Color AgentLightSuccess { get; } = Color.FromArgb(255, 0x23, 0x83, 0x4C);
+    public static SolidColorBrush AgentLightSuccessBrush { get; } = new(AgentLightSuccess);
+
+    public static Color AgentLightSuccessSoft { get; } = Color.FromArgb(255, 0xEA, 0xF5, 0xED);
+    public static SolidColorBrush AgentLightSuccessSoftBrush { get; } = new(AgentLightSuccessSoft);
+
+    public static Color AgentLightDanger { get; } = Color.FromArgb(255, 0xB5, 0x3A, 0x33);
+    public static SolidColorBrush AgentLightDangerBrush { get; } = new(AgentLightDanger);
+
+    public static Color AgentLightDangerSoft { get; } = Color.FromArgb(255, 0xFA, 0xEE, 0xEC);
+    public static SolidColorBrush AgentLightDangerSoftBrush { get; } = new(AgentLightDangerSoft);
+
+    public static Color AgentLightWarning { get; } = Color.FromArgb(255, 0x88, 0x60, 0x1B);
+    public static SolidColorBrush AgentLightWarningBrush { get; } = new(AgentLightWarning);
+
+    public static Color AgentLightWarningSoft { get; } = Color.FromArgb(255, 0xFF, 0xF7, 0xE6);
+    public static SolidColorBrush AgentLightWarningSoftBrush { get; } = new(AgentLightWarningSoft);
+
+    public static Color AgentDarkCanvas { get; } = Color.FromArgb(255, 0x18, 0x18, 0x18);
+    public static SolidColorBrush AgentDarkCanvasBrush { get; } = new(AgentDarkCanvas);
+
+    public static Color AgentDarkSurface { get; } = Color.FromArgb(255, 0x18, 0x18, 0x18);
+    public static SolidColorBrush AgentDarkSurfaceBrush { get; } = new(AgentDarkSurface);
+
+    public static Color AgentDarkSurfaceSoft { get; } = Color.FromArgb(255, 0x20, 0x20, 0x20);
+    public static SolidColorBrush AgentDarkSurfaceSoftBrush { get; } = new(AgentDarkSurfaceSoft);
+
+    public static Color AgentDarkBubble { get; } = Color.FromArgb(255, 0x30, 0x30, 0x30);
+    public static SolidColorBrush AgentDarkBubbleBrush { get; } = new(AgentDarkBubble);
+
+    public static Color AgentDarkSubtle { get; } = Color.FromArgb(255, 0x2A, 0x2A, 0x2A);
+    public static SolidColorBrush AgentDarkSubtleBrush { get; } = new(AgentDarkSubtle);
+
+    public static Color AgentDarkComposerSurface { get; } = Color.FromArgb(255, 0x28, 0x28, 0x28);
+    public static SolidColorBrush AgentDarkComposerSurfaceBrush { get; } = new(AgentDarkComposerSurface);
+
+    public static Color AgentDarkSidebarSurface { get; } = Color.FromArgb(255, 0x20, 0x22, 0x25);
+    public static SolidColorBrush AgentDarkSidebarSurfaceBrush { get; } = new(AgentDarkSidebarSurface);
+
+    public static Color AgentDarkSidebarBorder { get; } = Color.FromArgb(255, 0x36, 0x39, 0x3D);
+    public static SolidColorBrush AgentDarkSidebarBorderBrush { get; } = new(AgentDarkSidebarBorder);
+
+    public static Color AgentDarkSidebarText { get; } = Color.FromArgb(255, 0xDF, 0xDF, 0xDF);
+    public static SolidColorBrush AgentDarkSidebarTextBrush { get; } = new(AgentDarkSidebarText);
+
+    public static Color AgentDarkSidebarLabel { get; } = Color.FromArgb(255, 0xA2, 0xA2, 0xA2);
+    public static SolidColorBrush AgentDarkSidebarLabelBrush { get; } = new(AgentDarkSidebarLabel);
+
+    public static Color AgentDarkActivityBadge { get; } = Color.FromArgb(255, 0x83, 0xA7, 0xFF);
+    public static SolidColorBrush AgentDarkActivityBadgeBrush { get; } = new(AgentDarkActivityBadge);
+
+    public static Color AgentDarkInk { get; } = Color.FromArgb(255, 0xDF, 0xDF, 0xDF);
+    public static SolidColorBrush AgentDarkInkBrush { get; } = new(AgentDarkInk);
+
+    public static Color AgentDarkMuted { get; } = Color.FromArgb(255, 0xA2, 0xA2, 0xA2);
+    public static SolidColorBrush AgentDarkMutedBrush { get; } = new(AgentDarkMuted);
+
+    public static Color AgentDarkLine { get; } = Color.FromArgb(255, 0x37, 0x37, 0x37);
+    public static SolidColorBrush AgentDarkLineBrush { get; } = new(AgentDarkLine);
+
+    public static Color AgentDarkLineStrong { get; } = Color.FromArgb(255, 0x66, 0x66, 0x66);
+    public static SolidColorBrush AgentDarkLineStrongBrush { get; } = new(AgentDarkLineStrong);
+
+    public static Color AgentDarkAccent { get; } = Color.FromArgb(255, 0xE8, 0xE8, 0xE8);
+    public static SolidColorBrush AgentDarkAccentBrush { get; } = new(AgentDarkAccent);
+
+    public static Color AgentDarkAccentHover { get; } = Color.FromArgb(255, 0xD5, 0xD5, 0xD5);
+    public static SolidColorBrush AgentDarkAccentHoverBrush { get; } = new(AgentDarkAccentHover);
+
+    public static Color AgentDarkAccentSoft { get; } = Color.FromArgb(255, 0x33, 0x33, 0x33);
+    public static SolidColorBrush AgentDarkAccentSoftBrush { get; } = new(AgentDarkAccentSoft);
+
+    public static Color AgentDarkAccentInk { get; } = Color.FromArgb(255, 0xE8, 0xE8, 0xE8);
+    public static SolidColorBrush AgentDarkAccentInkBrush { get; } = new(AgentDarkAccentInk);
+
+    public static Color AgentDarkOnAccent { get; } = Color.FromArgb(255, 0x18, 0x18, 0x18);
+    public static SolidColorBrush AgentDarkOnAccentBrush { get; } = new(AgentDarkOnAccent);
+
+    public static Color AgentDarkSuccess { get; } = Color.FromArgb(255, 0x8B, 0xD6, 0xA3);
+    public static SolidColorBrush AgentDarkSuccessBrush { get; } = new(AgentDarkSuccess);
+
+    public static Color AgentDarkSuccessSoft { get; } = Color.FromArgb(255, 0x20, 0x36, 0x29);
+    public static SolidColorBrush AgentDarkSuccessSoftBrush { get; } = new(AgentDarkSuccessSoft);
+
+    public static Color AgentDarkDanger { get; } = Color.FromArgb(255, 0xF0, 0x9B, 0x91);
+    public static SolidColorBrush AgentDarkDangerBrush { get; } = new(AgentDarkDanger);
+
+    public static Color AgentDarkDangerSoft { get; } = Color.FromArgb(255, 0x3D, 0x26, 0x24);
+    public static SolidColorBrush AgentDarkDangerSoftBrush { get; } = new(AgentDarkDangerSoft);
+
+    public static Color AgentDarkWarning { get; } = Color.FromArgb(255, 0xDD, 0xB8, 0x77);
+    public static SolidColorBrush AgentDarkWarningBrush { get; } = new(AgentDarkWarning);
+
+    public static Color AgentDarkWarningSoft { get; } = Color.FromArgb(255, 0x42, 0x35, 0x1F);
+    public static SolidColorBrush AgentDarkWarningSoftBrush { get; } = new(AgentDarkWarningSoft);
+
     public const double SpaceXxs = 2;
     public const double SpaceXs = 4;
     public const double SpaceSm = 8;
@@ -78,7 +288,12 @@ public static class SelfUITokens
     public const double RadiusSmall = 7;
     public const double RadiusControl = 8;
     public const double RadiusPanel = 10;
+    public const double RadiusCard = 12;
     public const double RadiusDialog = 16;
+    public const double RadiusAuthCard = 20;
+    public const double RadiusComposer = 22;
+    public const double RadiusComposerPanel = 24;
+    public const double RadiusPill = 999;
 
     public const double SizeControlSmall = 32;
     public const double SizeControlDefault = 40;
@@ -91,8 +306,12 @@ public static class SelfUITokens
     public const double FontLarge = 14;
     public const double FontLabel = 13;
     public const double FontBody = 14;
+    public const double FontH3 = 15;
+    public const double FontH2 = 18;
     public const double FontHeading = 20;
+    public const double FontH1 = 28;
 
+    public const int WeightRegular = 400;
     public const int WeightUi = 500;
     public const int WeightLabel = 520;
     public const int WeightStrong = 590;
