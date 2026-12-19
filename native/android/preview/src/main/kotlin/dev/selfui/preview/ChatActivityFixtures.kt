@@ -147,11 +147,13 @@ internal fun ChatActivityFixture(fixture: PreviewFixture, stateId: String = "def
         }
         PreviewFixture.ChatToolCall -> SelfUIChatToolCall("ChatToolCall npm test", detail = "Synthetic output only", meta = "in 0.2s")
         PreviewFixture.ChatExploration -> SelfUIChatExploration(listOf("ChatExploration", "src/example.ts"), title = "ChatExploration")
-        PreviewFixture.ChatToolDetails -> SelfUIChatToolDetails(listOf(
-            SelfUIChatToolDetail("ChatToolDetails", "{\"limit\": 2}"),
-            SelfUIChatToolDetail("结果", "找到 2 项"),
-            SelfUIChatToolDetail("工具", "search"),
-        ))
+        PreviewFixture.ChatToolDetails -> SelfUIChatToolDetails(
+            details = listOf(
+                SelfUIChatToolDetail("ChatToolDetails", "{\"limit\": 2}"),
+                SelfUIChatToolDetail("结果", "找到 2 项"),
+            ),
+            metadata = listOf(SelfUIChatToolDetail("工具", "search")),
+        )
         PreviewFixture.ChatFileDiff -> SelfUIChatFileDiff(
             SelfUIChatFileChange("ChatFileDiff", additions = 1, deletions = 1, patch = "- const ready = false;\n+ const ready = true;"),
         )
@@ -196,7 +198,6 @@ internal object SampleCover : Painter() {
         drawRoundRect(Color(0xFFE5E8EE), Offset(w * 0.1f, h * 0.34f), Size(w * 0.56f, h * 0.10f), androidx.compose.ui.geometry.CornerRadius(4f, 4f))
         drawRoundRect(Color(0xFFECEFF4), Offset(w * 0.1f, h * 0.50f), Size(w * 0.42f, h * 0.10f), androidx.compose.ui.geometry.CornerRadius(4f, 4f))
         drawRoundRect(Color(0xFFD8DEE9), Offset(w * 0.1f, h * 0.70f), Size(w * 0.8f, h * 0.16f), androidx.compose.ui.geometry.CornerRadius(6f, 6f))
-        drawCircle(Color(0xFF2B313B), w * 0.06f, Offset(w * 0.81f, h * 0.78f))
     }
 }
 

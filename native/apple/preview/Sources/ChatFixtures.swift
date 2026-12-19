@@ -40,6 +40,18 @@ extension FixtureView {
         let leadingView: AnyView? = state.target == .chat
             ? AnyView(HStack(spacing: 4) {
                 SelfUIButton("添加", variant: .ghost, size: .small, leadingIcon: .plus, iconOnly: true) {}
+                SelfUIChatComposerSelect(
+                    label: "权限",
+                    options: [
+                        .init("ask", label: "请求批准"),
+                        .init("approve", label: "替我审批"),
+                        .init("full-access", label: "完全访问"),
+                    ],
+                    selection: .constant("ask"),
+                    icon: .shieldCheck,
+                    borderless: true,
+                    showChevron: false
+                )
                 SelfUIChatComposerPlanButton(active: state.composerPlan) { state.composerPlan = $0 }
             })
             : standalone
@@ -48,16 +60,17 @@ extension FixtureView {
         let actionsView: AnyView? = state.target == .chat
             ? AnyView(SelfUIChatComposerModelPicker(
                 options: [
-                    .init("selfui-high", label: "SelfUI High"),
-                    .init("selfui-std", label: "SelfUI Standard"),
+                    .init("selfui-high", label: "SelfUI"),
                     .init("assistant", label: "Assistant"),
                 ],
-                selection: Binding(get: { Optional(state.chatModel) }, set: { if let v = $0 { state.chatModel = v } })
+                selection: Binding(get: { Optional(state.chatModel) }, set: { if let v = $0 { state.chatModel = v } }),
+                effortLabel: "High"
             ))
             : standalone
                 ? AnyView(SelfUIChatComposerModelPicker(
-                    options: [.init("std", label: "标准模型 均衡")],
-                    selection: .constant("std")
+                    options: [.init("std", label: "标准模型")],
+                    selection: .constant("std"),
+                    effortLabel: "均衡"
                 ))
                 : nil
         return SelfUIChatComposer(
@@ -74,19 +87,14 @@ extension FixtureView {
     }
 
     private var chatAttachmentBar: some View {
-        HStack(spacing: 8) {
-            ForEach(["layout", "changes"], id: \.self) { kind in
-                SelfUISampleCover(kind: kind)
-                    .frame(width: 52, height: 52)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .padding(2)
-                    .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(theme.colors.line, lineWidth: 1)
-                    }
-            }
-        }
+        SelfUIChatAttachments(
+            files: [
+                .init(name: "chat-composer-attachment-reference-desktop.png", mimeType: "image/png", sampleCover: "layout"),
+                .init(name: "chat-composer-attachment-changes-desktop.png", mimeType: "image/png", sampleCover: "changes"),
+            ],
+            isRemovable: true,
+            onRemove: { _ in }
+        )
     }
 
     private var chatSidebarGroups: [SelfUIChatSessionGroup] {
@@ -270,9 +278,9 @@ extension FixtureView {
                 SelfUIChatTurn(label: "演示对话") {
                     SelfUIChatThread(messages: state.messages)
                 }
-                HStack(spacing: 8) {
-                    button("在此聊天中查找", .toggleDemo)
-                    button("追加示例消息", .count)
+                VStack(spacing: 4) {
+                    button("在此聊天中查找", .toggleDemo, fullWidth: true)
+                    button("追加示例消息", .count, fullWidth: true)
                 }
             }
         case .chatMessage:
@@ -298,8 +306,13 @@ extension FixtureView {
                 state.activate(.toggleDemo)
             }
         case .chatVoiceWaveform:
-            SelfUIChatVoiceWaveform(levels: state.demoActive ? Array(repeating: 0.12, count: 7) : [0.25, 0.55, 0.38, 0.78, 0.44, 0.62, 0.28])
-            button("切换音量等级", .toggleDemo)
+            SelfUIChatVoiceWaveform(
+                levels: state.demoActive ? [0.75, 0.92, 0.65, 1.0, 0.8, 0.88, 0.68] : Array(repeating: 0.25, count: 7),
+                height: 18,
+                barWidth: 2
+            )
+            .frame(maxWidth: .infinity, alignment: .center)
+            button("切换音量等级", .toggleDemo, fullWidth: true)
         case .chatApproval:
             if state.chatPhase == .pending { approval }
             else {

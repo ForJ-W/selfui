@@ -658,8 +658,16 @@ public sealed class SelfUIFormGrid : SelfUIBaseControl
         if (Items.Count > 0)
         {
             var cols = Math.Max(1, Columns);
-            var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceMd, RowSpacing = SelfUITokens.SpaceMd };
-            for (var c = 0; c < cols; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var grid = new Grid { ColumnSpacing = 14, RowSpacing = 14 };
+            if (cols == 2)
+            {
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.6, GridUnitType.Star), MinWidth = 120 });
+            }
+            else
+            {
+                for (var c = 0; c < cols; c++) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            }
             var rowCount = (int)Math.Ceiling(Items.Count / (double)cols);
             for (var r = 0; r < rowCount; r++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             for (var i = 0; i < Items.Count; i++)

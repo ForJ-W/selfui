@@ -192,7 +192,12 @@ public fun SelfUIChatPage(
                 Box(modifier = Modifier.width(260.dp).fillMaxHeight().background(SelfUIThemeColors.colorSidebarSurface)) { sidebar() }
                 Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorSidebarBorder))
                 Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    SelfUIChatHeader(title, subtitle = subtitle, leading = null, actions = headerActions)
+                    SelfUIChatHeader(
+                        title,
+                        subtitle = subtitle,
+                        leading = { onSidebarOpenChange(!sidebarOpen) },
+                        actions = headerActions,
+                    )
                     Box(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = SelfUITokens.spaceXl)) { content() }
                     composer?.let {
                         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = SelfUITokens.spaceXl, vertical = SelfUITokens.spaceMd)) {
@@ -880,8 +885,43 @@ public fun SelfUIChatExploration(
 
 /** Native lazily expanded tool details. */
 @Composable
-public fun SelfUIChatToolDetails(details: List<SelfUIChatToolDetail>, modifier: Modifier = Modifier, initiallyExpanded: Boolean = true): Unit = Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-    details.forEach { SelfUIDisclosure(summary = it.title, initiallyExpanded = initiallyExpanded) { SelfUIChatCommandOutput(it.detail) } }
+public fun SelfUIChatToolDetails(
+    details: List<SelfUIChatToolDetail>,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = true,
+    metadata: List<SelfUIChatToolDetail> = emptyList(),
+): Unit = Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (details.isNotEmpty()) {
+        val shape = RoundedCornerShape(9.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(SelfUIThemeColors.colorSurfaceSoft)
+                .border(1.dp, SelfUIThemeColors.colorLine, shape),
+        ) {
+            details.forEachIndexed { index, item ->
+                if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(item.title, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    Text(item.detail, color = SelfUIThemeColors.colorInk, fontFamily = FontFamily.Monospace, fontSize = SelfUITokens.fontSmall)
+                }
+            }
+        }
+    }
+    if (metadata.isNotEmpty()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            metadata.forEach { item ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.title, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                    Text(item.detail, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontSmall)
+                }
+            }
+        }
+    }
 }
 
 /** Native command output block. */
@@ -1259,17 +1299,17 @@ public fun SelfUIChatVoiceSession(
 /** Native voice action button. */
 @Composable
 public fun SelfUIChatVoiceButton(recording: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true): Unit = SelfUIButton(
-    text = if (recording) "结束通话" else "语音通话",
+    text = if (recording) "结束" else "语音",
     onClick = onClick,
     modifier = modifier,
-    variant = if (recording) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.SECONDARY,
+    variant = if (recording) SelfUIButtonVariant.DANGER else SelfUIButtonVariant.GHOST,
     size = SelfUIControlSize.SMALL,
     enabled = enabled,
     leadingIcon = {
         SelfUIIcon(
             kind = if (recording) SelfUIIconKind.Square else SelfUIIconKind.AudioLines,
             size = 14.dp,
-            tint = if (recording) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorInk,
+            tint = if (recording) SelfUIThemeColors.colorDanger else SelfUIThemeColors.colorMuted,
         )
     },
 )
@@ -1312,9 +1352,9 @@ public fun SelfUIChatVoiceControls(
 
 /** Native amplitude waveform. */
 @Composable
-public fun SelfUIChatVoiceWaveform(levels: List<Float>, modifier: Modifier = Modifier, barWidth: Float = 3f): Unit = Row(modifier = modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-    val active = if (levels.isNotEmpty()) levels.take(32) else listOf(0.35f, 0.65f, 0.45f, 0.85f, 0.55f, 0.9f, 0.4f, 0.7f, 0.5f, 0.3f)
-    active.forEach { level -> Box(Modifier.width(barWidth.dp).height((4 + level.coerceIn(0f, 1f) * 18).dp).clip(RoundedCornerShape(999.dp)).background(SelfUIThemeColors.colorInk)) }
+public fun SelfUIChatVoiceWaveform(levels: List<Float>, modifier: Modifier = Modifier, barWidth: Float = 2f): Unit = Row(modifier = modifier.height(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    val active = if (levels.isNotEmpty()) levels.take(32) else listOf(0.25f, 0.25f, 0.25f, 0.25f, 0.25f, 0.25f, 0.25f)
+    active.forEach { level -> Box(Modifier.width(barWidth.dp).height((4 + level.coerceIn(0f, 1f) * 9).dp).clip(RoundedCornerShape(999.dp)).background(SelfUIThemeColors.colorInk.copy(alpha = 0.62f))) }
 }
 
 /** Native composer dictation action. */
@@ -1353,8 +1393,9 @@ public fun SelfUIChatComposer(
     onStop: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     singleRowPill: Boolean = false,
+    onRemoveAttachment: ((Int) -> Unit)? = null,
 ): Unit = SelfUIChatComposer(value, onValueChange, onSend, emptyList(), modifier = modifier, placeholder = placeholder,
-    attachments = attachments, busy = busy, modelLabel = modelLabel, tools = tools, onStop = onStop, leading = leading, singleRowPill = singleRowPill)
+    attachments = attachments, busy = busy, modelLabel = modelLabel, tools = tools, onStop = onStop, leading = leading, singleRowPill = singleRowPill, onRemoveAttachment = onRemoveAttachment)
 
 @Composable
 public fun SelfUIChatComposer(
@@ -1372,6 +1413,7 @@ public fun SelfUIChatComposer(
     onStop: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     singleRowPill: Boolean = false,
+    onRemoveAttachment: ((Int) -> Unit)? = null,
 ): Unit {
     val canAct = busy || value.isNotBlank()
     if (singleRowPill) {
@@ -1411,7 +1453,7 @@ public fun SelfUIChatComposer(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(if (canAct) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorSurfaceSoft)
+                    .background(SelfUIThemeColors.colorAccent)
                     .clickable(enabled = canAct, role = Role.Button) {
                         if (busy) onStop?.invoke() else onSend()
                     }
@@ -1422,7 +1464,7 @@ public fun SelfUIChatComposer(
                     kind = if (busy) SelfUIIconKind.Square else SelfUIIconKind.ArrowUp,
                     contentDescription = null,
                     size = 14.dp,
-                    tint = if (canAct) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorMuted,
+                    tint = SelfUIThemeColors.colorOnAccent,
                 )
             }
         }
@@ -1440,7 +1482,7 @@ public fun SelfUIChatComposer(
         verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
         SelfUIChatComposerReferences(references, onRemove = onRemoveReference)
-        if (attachments.isNotEmpty()) SelfUIChatAttachments(attachments)
+        if (attachments.isNotEmpty()) SelfUIChatAttachments(attachments, onRemove = onRemoveAttachment)
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -1472,7 +1514,7 @@ public fun SelfUIChatComposer(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(if (canAct) SelfUIThemeColors.colorAccent else SelfUIThemeColors.colorSurfaceSoft)
+                    .background(SelfUIThemeColors.colorAccent)
                     .clickable(enabled = canAct, role = Role.Button) {
                         if (busy) onStop?.invoke() else onSend()
                     }
@@ -1483,7 +1525,7 @@ public fun SelfUIChatComposer(
                     kind = if (busy) SelfUIIconKind.Square else SelfUIIconKind.ArrowUp,
                     contentDescription = null,
                     size = 15.dp,
-                    tint = if (canAct) SelfUIThemeColors.colorOnAccent else SelfUIThemeColors.colorMuted,
+                    tint = SelfUIThemeColors.colorOnAccent,
                 )
             }
         }
@@ -1698,20 +1740,26 @@ public fun SelfUIChatHistorySidebar(groups: List<SelfUIChatSessionGroup>, onSele
                         Text(brandName, color = SelfUIThemeColors.colorSidebarText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         SelfUIIcon(SelfUIIconKind.ChevronDown, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
                     }
-                    SelfUIIcon(SelfUIIconKind.Bell, size = 14.dp, tint = SelfUIThemeColors.colorSidebarLabel)
-                    Spacer(Modifier.width(8.dp))
+                    val hasAnyUnread = groups.any { g -> g.sessions.any { it.unread > 0 } }
+                    SelfUIChatActivityViewButton(open = true, onToggle = {}, hasUnread = hasAnyUnread)
+                    Spacer(Modifier.width(4.dp))
                     SelfUIIcon(SelfUIIconKind.Search, size = 14.dp, tint = SelfUIThemeColors.colorSidebarLabel)
                 }
             }
             onNewChat?.let {
-                SelfUIButton(
-                    text = "新对话",
-                    onClick = it,
-                    modifier = Modifier.fillMaxWidth(),
-                    variant = SelfUIButtonVariant.GHOST,
-                    size = SelfUIControlSize.SMALL,
-                    leadingIcon = { SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText) },
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(SelfUITokens.radiusControl))
+                        .clickable { it() }
+                        .heightIn(min = 34.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SelfUIIcon(SelfUIIconKind.SquarePen, size = 14.dp, tint = SelfUIThemeColors.colorSidebarText)
+                    Text("新对话", color = SelfUIThemeColors.colorSidebarText, fontSize = SelfUITokens.fontSmall, fontWeight = FontWeight(SelfUITokens.weightLabel))
+                }
             }
             groups.forEach { group ->
                 val isProject = group.title.contains("项目") || group.title == "web" || group.title == "docs"
@@ -1727,7 +1775,7 @@ public fun SelfUIChatHistorySidebar(groups: List<SelfUIChatSessionGroup>, onSele
                     if (group.title == "优先事项") {
                         SelfUIIcon(SelfUIIconKind.SlidersHorizontal, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
                         Spacer(Modifier.width(4.dp))
-                        SelfUIIcon(SelfUIIconKind.Plus, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
+                        SelfUIIcon(SelfUIIconKind.Eraser, size = 12.dp, tint = SelfUIThemeColors.colorSidebarLabel)
                     }
                 }
                 if (group.sessions.isEmpty() && !group.emptyLabel.isNullOrBlank()) {
@@ -1758,38 +1806,53 @@ private fun SelfUIChatConversationSidebarItem(session: SelfUIChatSession, onSele
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (session.active) SelfUIThemeColors.colorSurfaceSoft else Color.Transparent)
+            .background(if (session.active) SelfUIThemeColors.colorInk.copy(alpha = 0.08f) else Color.Transparent)
             .clickable { onSelect(session) }
             .heightIn(min = 38.dp)
             .padding(horizontal = SelfUITokens.spaceSm, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(session.title, color = SelfUIThemeColors.colorSidebarText, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(if (session.active) SelfUITokens.weightLabel else SelfUITokens.weightUi))
-            session.subtitle?.let { Text(it, color = SelfUIThemeColors.colorSidebarLabel, fontSize = SelfUITokens.fontSmall) }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(session.title, modifier = Modifier.weight(1f), color = SelfUIThemeColors.colorSidebarText, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(if (session.active) SelfUITokens.weightLabel else SelfUITokens.weightUi), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                session.meta?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = SelfUIThemeColors.colorSidebarLabel, fontSize = SelfUITokens.fontSmall)
+                }
+                if (session.unread > 0) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(SelfUIThemeColors.colorSidebarText))
+                }
+            }
+            session.subtitle?.let {
+                Text(it, color = SelfUIThemeColors.colorSidebarLabel, fontSize = SelfUITokens.fontSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
-        if (session.unread > 0) SelfUIBadge(session.unread.toString(), tone = SelfUITone.INFO)
     }
 }
 
 /** Native activity view toggle. */
 @Composable
-public fun SelfUIChatActivityViewButton(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, hasUnread: Boolean = false): Unit = SelfUIButton(
-    text = if (open) "返回对话" else "查看活动",
-    onClick = onToggle,
-    modifier = modifier,
-    variant = SelfUIButtonVariant.GHOST,
-    size = SelfUIControlSize.SMALL,
-    iconOnly = !open,
-    leadingIcon = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            SelfUIIcon(SelfUIIconKind.Bell, size = 16.dp, tint = SelfUIThemeColors.colorInk)
-            if (hasUnread && !open) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(SelfUIThemeColors.colorActivityBadge))
-            }
+public fun SelfUIChatActivityViewButton(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, hasUnread: Boolean = false): Unit = Box(
+    modifier = modifier
+        .size(30.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .background(if (open) SelfUIThemeColors.colorInk.copy(alpha = 0.09f) else Color.Transparent)
+        .clickable(role = Role.Button) { onToggle() }
+        .semantics { contentDescription = if (open) "关闭活动视图" else if (hasUnread) "查看活动，有聊天需要处理" else "查看活动" },
+    contentAlignment = Alignment.Center,
+) {
+    Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        SelfUIIcon(SelfUIIconKind.Bell, size = 15.dp, tint = if (open) SelfUIThemeColors.colorInk else SelfUIThemeColors.colorMuted)
+        if (hasUnread) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .background(SelfUIThemeColors.colorActivityBadge),
+            )
         }
-    },
-)
+    }
+}
 
 /** Native conversation sidebar. */
 @Composable

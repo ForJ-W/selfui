@@ -50,7 +50,9 @@ public sealed class SelfUIChatSessionNavigation : SelfUIBaseControl
             MinHeight = 36,
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10, 6, 10, 6),
-            Background = session.Active ? Theme.Colors.SurfaceSoftBrush : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            Background = session.Active
+                ? new SolidColorBrush(Windows.UI.Color.FromArgb(20, Theme.Colors.Ink.R, Theme.Colors.Ink.G, Theme.Colors.Ink.B))
+                : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)),
             BorderThickness = new Thickness(0),
         };
         var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
@@ -58,20 +60,34 @@ public sealed class SelfUIChatSessionNavigation : SelfUIBaseControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var copy = new StackPanel { Spacing = 1 };
         copy.Children.Add(MakeText(session.Title, SelfUITokens.FontSmall, session.Active ? SelfUITokens.WeightStrong : SelfUITokens.WeightUi));
-        if (!string.IsNullOrWhiteSpace(session.Subtitle)) copy.Children.Add(MakeText(session.Subtitle, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        row.Children.Add(copy);
-        if (session.Unread > 0)
+        if (!string.IsNullOrWhiteSpace(session.Subtitle))
         {
-            var badge = new SelfUIBadge { Text = session.Unread.ToString(), Tone = SelfUITone.Info };
-            Grid.SetColumn(badge, 1);
-            row.Children.Add(badge);
+            var sub = MakeText(session.Subtitle, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
+            sub.MaxLines = 1;
+            sub.TextTrimming = TextTrimming.CharacterEllipsis;
+            copy.Children.Add(sub);
         }
-        else if (!string.IsNullOrWhiteSpace(session.Meta))
+        row.Children.Add(copy);
+        if (session.Unread > 0 || !string.IsNullOrWhiteSpace(session.Meta))
         {
-            var meta = MakeText(session.Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush);
-            meta.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(meta, 1);
-            row.Children.Add(meta);
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+            if (!string.IsNullOrWhiteSpace(session.Meta))
+            {
+                right.Children.Add(MakeText(session.Meta, SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
+            }
+            if (session.Unread > 0)
+            {
+                right.Children.Add(new Border
+                {
+                    Width = 6,
+                    Height = 6,
+                    CornerRadius = new CornerRadius(3),
+                    Background = Theme.Colors.InkBrush,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+            }
+            Grid.SetColumn(right, 1);
+            row.Children.Add(right);
         }
         button.Content = row;
         AutomationProperties.SetName(button, session.Title);
@@ -103,7 +119,7 @@ public sealed class SelfUIChatHistorySidebar : SelfUIBaseControl
             brandLeft.Children.Add(SelfUIIcons.Create(SelfUIIconKind.ChevronDown, 12, Theme.Colors.MutedBrush));
             brandBar.Children.Add(brandLeft);
             var brandIcons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-            brandIcons.Children.Add(new SelfUIButton { Text = "活动", LeadingIcon = SelfUIIconKind.Bell, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small });
+            brandIcons.Children.Add(new SelfUIChatActivityViewButton { IsOpen = true, HasUnread = Groups.Any(g => g.Sessions.Any(s => s.Unread > 0)) });
             brandIcons.Children.Add(new SelfUIButton { Text = "搜索", LeadingIcon = SelfUIIconKind.Search, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small });
             Grid.SetColumn(brandIcons, 1);
             brandBar.Children.Add(brandIcons);
@@ -143,7 +159,7 @@ public sealed class SelfUIChatHistorySidebar : SelfUIBaseControl
             {
                 var icons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
                 icons.Children.Add(SelfUIIcons.Create(SelfUIIconKind.SlidersHorizontal, 12, Theme.Colors.SidebarLabelBrush));
-                icons.Children.Add(SelfUIIcons.Create(SelfUIIconKind.Plus, 12, Theme.Colors.SidebarLabelBrush));
+                icons.Children.Add(SelfUIIcons.Create(SelfUIIconKind.Eraser, 12, Theme.Colors.SidebarLabelBrush));
                 Grid.SetColumn(icons, 1);
                 headerRow.Children.Add(icons);
             }

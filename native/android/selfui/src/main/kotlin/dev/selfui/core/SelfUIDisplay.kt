@@ -916,16 +916,18 @@ public fun SelfUITimeline(
                     modifier = Modifier.fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    val markerBorder = if (item.tone == SelfUITone.NEUTRAL) SelfUIThemeColors.colorLineStrong else item.tone.themedForeground()
+                    val markerDot = if (item.tone == SelfUITone.NEUTRAL) SelfUIThemeColors.colorMuted else item.tone.themedForeground()
                     Box(
                         modifier = Modifier
                             .padding(top = 2.dp)
                             .size(16.dp)
                             .clip(CircleShape)
                             .background(SelfUIThemeColors.colorSurface)
-                            .border(1.5.dp, item.tone.themedForeground(), CircleShape),
+                            .border(1.5.dp, markerBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(item.tone.themedForeground()))
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(markerDot))
                     }
                     if (index < items.lastIndex) {
                         Box(

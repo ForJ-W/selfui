@@ -1,7 +1,15 @@
 package dev.selfui.preview
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,6 +17,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,7 +138,25 @@ internal fun NavigationFixture(fixture: PreviewFixture, stateId: String = "defau
         PreviewFixture.PageTransition -> {
             SelfUIButton("播放切换动画", { value = if (value == "step-1") "step-2" else "step-1" }, variant = SelfUIButtonVariant.PRIMARY)
             SelfUIPageTransition(value) {
-                SelfUISurface {
+                val cardShape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 132.dp)
+                        .shadow(10.dp, cardShape, ambientColor = Color(0x1414213D), spotColor = Color(0x1414213D), clip = false)
+                        .clip(cardShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(SelfUIThemeColors.colorSurface, SelfUIThemeColors.colorAccentSoft),
+                                start = androidx.compose.ui.geometry.Offset(0f, 900f),
+                                end = androidx.compose.ui.geometry.Offset(900f, 0f),
+                            ),
+                        )
+                        .border(1.dp, SelfUIThemeColors.colorLine, cardShape)
+                        .padding(22.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         SelfUIBadge(if (value == "step-2") "第 2 次进入" else "第 1 次进入", tone = SelfUITone.INFO)
                         Text("页面内容已切换", color = SelfUIThemeColors.colorInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

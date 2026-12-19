@@ -252,22 +252,35 @@ public struct SelfUIDataWorkspace<Content: View>: View {
     }
 
     public var body: some View {
-        let mainPane = VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-            HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
-                SelfUIPageHeader(title: title, subtitle: subtitle)
-                Spacer(minLength: SelfUITokens.Spacing.sm)
-                if !actions.isEmpty {
-                    SelfUIToolbar(items: actions)
+        let header = HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                if !title.isEmpty {
+                    Text(title)
+                        .font(.system(size: SelfUITokens.Typography.h3, weight: selfUIFontWeight(SelfUITokens.Weight.heading)))
+                        .foregroundStyle(theme.colors.ink)
+                }
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
                 }
             }
-            ScrollView {
-                content.frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: SelfUITokens.Spacing.sm)
+            if !actions.isEmpty {
+                SelfUIToolbar(items: actions)
             }
         }
-        .padding(SelfUITokens.Spacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
         if let inspector {
+            let mainPane = VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
+                header
+                ScrollView {
+                    content.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(SelfUITokens.Spacing.lg)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) {
                     mainPane.frame(minWidth: 320, maxWidth: .infinity, alignment: .topLeading)
@@ -287,8 +300,25 @@ public struct SelfUIDataWorkspace<Content: View>: View {
                         .overlay(alignment: .top) { Rectangle().fill(theme.colors.line).frame(height: 1) }
                 }
             }
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
         } else {
-            mainPane
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+                header
+                content.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(SelfUITokens.Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
         }
     }
 }
@@ -448,39 +478,83 @@ public struct SelfUIFormGrid: View {
     }
 
     public var body: some View {
-        #if os(macOS)
-        let gridColumns: [GridItem] = Array(
-            repeating: GridItem(.flexible(minimum: 0), spacing: SelfUITokens.Spacing.md, alignment: .top),
-            count: columns
-        )
-        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+        SelfUIFormGridLayout(columns: columns, spacing: 14) {
             ForEach(fields) { field in
                 SelfUIFormEditor(field: field, values: $values)
             }
         }
-        #else
-        ViewThatFits(in: .horizontal) {
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: SelfUITokens.Spacing.md, alignment: .top), count: columns),
-                alignment: .leading,
-                spacing: SelfUITokens.Spacing.md
-            ) {
-                ForEach(fields) { field in
-                    SelfUIFormEditor(field: field, values: $values)
-                }
-            }
-            .frame(minWidth: 520)
-            LazyVGrid(
-                columns: [GridItem(.flexible(minimum: 0), alignment: .topLeading)],
-                alignment: .leading,
-                spacing: SelfUITokens.Spacing.md
-            ) {
-                ForEach(fields) { field in
-                    SelfUIFormEditor(field: field, values: $values)
-                }
-            }
+    }
+}
+
+private struct SelfUIFormGridLayout: Layout, Sendable {
+    var columns: Int
+    var spacing: CGFloat = 14
+    var compactBreakpoint: CGFloat = 520
+
+    private func columnWidths(for width: CGFloat, count: Int) -> [CGFloat] {
+        let cols = (width < compactBreakpoint) ? 1 : max(1, min(columns, max(1, count)))
+        if cols == 1 { return [max(0, width)] }
+        let usable = max(0, width - spacing * CGFloat(cols - 1))
+        if cols == 2 {
+            let rightWidth = min(usable, max(120, usable * (0.6 / 1.6)))
+            let leftWidth = max(0, usable - rightWidth)
+            return [leftWidth, rightWidth]
         }
-        #endif
+        let w = usable / CGFloat(cols)
+        return Array(repeating: w, count: cols)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let width = proposal.width ?? 600
+        let widths = columnWidths(for: width, count: subviews.count)
+        let cols = widths.count
+        var totalHeight: CGFloat = 0
+        var rowIndex = 0
+        while rowIndex * cols < subviews.count {
+            if rowIndex > 0 { totalHeight += spacing }
+            var rowHeight: CGFloat = 0
+            for c in 0..<cols {
+                let idx = rowIndex * cols + c
+                guard idx < subviews.count else { break }
+                let size = subviews[idx].sizeThatFits(ProposedViewSize(width: widths[c], height: nil))
+                rowHeight = max(rowHeight, size.height)
+            }
+            totalHeight += rowHeight
+            rowIndex += 1
+        }
+        return CGSize(width: width, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let widths = columnWidths(for: bounds.width, count: subviews.count)
+        let cols = widths.count
+        var y = bounds.minY
+        var rowIndex = 0
+        while rowIndex * cols < subviews.count {
+            if rowIndex > 0 { y += spacing }
+            var rowHeight: CGFloat = 0
+            for c in 0..<cols {
+                let idx = rowIndex * cols + c
+                guard idx < subviews.count else { break }
+                let size = subviews[idx].sizeThatFits(ProposedViewSize(width: widths[c], height: nil))
+                rowHeight = max(rowHeight, size.height)
+            }
+            var x = bounds.minX
+            for c in 0..<cols {
+                let idx = rowIndex * cols + c
+                guard idx < subviews.count else { break }
+                subviews[idx].place(
+                    at: CGPoint(x: x, y: y),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: widths[c], height: rowHeight)
+                )
+                x += widths[c] + spacing
+            }
+            y += rowHeight
+            rowIndex += 1
+        }
     }
 }
 
@@ -617,6 +691,7 @@ public struct SelfUIRecordList: View {
     public var selectedID: String?
     public var onSelect: (SelfUIRecord) -> Void
     public var emptyTitle: String
+    @Environment(\.selfUITheme) private var theme
 
     public init(
         records: [SelfUIRecord],
@@ -637,7 +712,9 @@ public struct SelfUIRecordList: View {
             VStack(spacing: 0) {
                 ForEach(records) { record in
                     SelfUIRecordRow(record: record, isSelected: record.id == selectedID, onSelect: onSelect)
-                    Divider().overlay(Color.secondary.opacity(0.2))
+                    if record.id != records.last?.id {
+                        Divider().overlay(theme.colors.line)
+                    }
                 }
             }
         }

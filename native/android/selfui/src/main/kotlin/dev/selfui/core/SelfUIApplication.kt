@@ -600,7 +600,7 @@ public fun SelfUIDataWorkspace(
 public fun SelfUIFormGrid(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
-): Unit = Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) { content() }
+): Unit = Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) { content() }
 
 /** Inline note for data workspaces. */
 @Composable
@@ -725,6 +725,7 @@ public fun SelfUIPasswordInput(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     label: String = "密码",
+    placeholder: String? = null,
     error: String? = null,
     enabled: Boolean = true,
     initialVisible: Boolean = false,
@@ -734,6 +735,7 @@ public fun SelfUIPasswordInput(
         value = value,
         onValueChange = onValueChange,
         label = label,
+        placeholder = placeholder,
         modifier = modifier,
         error = error,
         enabled = enabled,
@@ -855,7 +857,7 @@ public fun SelfUIAuthenticationSettings(
     SelfUICard(
         modifier = Modifier.widthIn(max = 900.dp),
         title = title,
-        icon = SelfUIIconKind.Shield,
+        icon = SelfUIIconKind.ShieldCheck,
         description = if (enabled) "管理当前账户的登录方式、OIDC 身份源与安全验证。" else "认证设置当前不可用。",
         actions = { SelfUIBadge(if (enabled) "已启用" else "已停用", tone = if (enabled) SelfUITone.SUCCESS else SelfUITone.NEUTRAL) },
     ) {

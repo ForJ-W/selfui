@@ -95,8 +95,8 @@ public enum SelfUIIconKind: String, CaseIterable, Sendable {
         case .ellipsis: return "ellipsis"
         case .eye: return "eye"
         case .eyeOff: return "eye.slash"
-        case .copy: return "doc.on.doc"
-        case .download: return "arrow.down.circle"
+        case .copy: return "square.on.square"
+        case .download: return "arrow.down.to.line"
         case .textWrap: return "text.alignleft"
         case .upload: return "arrow.up.circle"
         case .fileText: return "doc.text"
@@ -157,6 +157,45 @@ public enum SelfUIIconKind: String, CaseIterable, Sendable {
         case .circle: return "circle"
         case .laptop: return "laptopcomputer"
         }
+    }
+}
+
+/// Lucide WrapText icon rendered with pure SwiftUI Path (zero Canvas).
+public struct SelfUIWrapTextIcon: View {
+    public var size: CGFloat
+    public var color: Color
+
+    public init(size: CGFloat = 13, color: Color = .primary) {
+        self.size = size
+        self.color = color
+    }
+
+    public var body: some View {
+        GeometryReader { proxy in
+            let s = min(proxy.size.width, proxy.size.height) / 24
+            Path { p in
+                p.move(to: CGPoint(x: 3 * s, y: 6 * s))
+                p.addLine(to: CGPoint(x: 21 * s, y: 6 * s))
+                p.move(to: CGPoint(x: 3 * s, y: 12 * s))
+                p.addLine(to: CGPoint(x: 18 * s, y: 12 * s))
+                p.addArc(
+                    center: CGPoint(x: 18 * s, y: 15 * s),
+                    radius: 3 * s,
+                    startAngle: .degrees(-90),
+                    endAngle: .degrees(90),
+                    clockwise: false
+                )
+                p.addLine(to: CGPoint(x: 14 * s, y: 18 * s))
+                p.move(to: CGPoint(x: 16 * s, y: 16 * s))
+                p.addLine(to: CGPoint(x: 14 * s, y: 18 * s))
+                p.addLine(to: CGPoint(x: 16 * s, y: 20 * s))
+                p.move(to: CGPoint(x: 3 * s, y: 18 * s))
+                p.addLine(to: CGPoint(x: 10 * s, y: 18 * s))
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: max(1.2, 2 * s), lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

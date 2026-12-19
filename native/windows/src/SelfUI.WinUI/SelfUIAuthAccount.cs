@@ -399,7 +399,7 @@ public sealed class SelfUIAuthenticationSettings : SelfUIBaseControl
         var card = new SelfUICard
         {
             Title = Title,
-            IconKind = SelfUIIconKind.Shield,
+            IconKind = SelfUIIconKind.ShieldCheck,
             Description = Description ?? (IsEnabledValue ? "管理当前账户的登录方式、OIDC 身份源与安全验证。" : "认证设置当前不可用。"),
             Actions = new SelfUIBadge { Text = IsEnabledValue ? "已启用" : "已停用", Tone = IsEnabledValue ? SelfUITone.Success : SelfUITone.Neutral },
             Body = inner,

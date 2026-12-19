@@ -71,8 +71,8 @@ enum SnapshotStates {
             SnapshotStateSpec("plan", "执行计划", fullHeight: true),
         ],
         "chat-workspace": [
-            SnapshotStateSpec("default", "默认", fullHeight: true),
-            SnapshotStateSpec("artifact-open", "展开产物", fullHeight: true),
+            SnapshotStateSpec("default", "默认"),
+            SnapshotStateSpec("artifact-open", "展开产物"),
         ],
         "chat-inline-message-edit": [SnapshotStateSpec("default", "默认"), SnapshotStateSpec("saved", "已保存")],
 

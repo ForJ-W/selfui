@@ -213,26 +213,43 @@ struct SelfUIConfinedOptions<Options: View>: View {
     let id: String
     let title: String
     let systemImage: String
+    let showsLabel: Bool
     let options: (Binding<Bool>) -> Options
 
     init(id: String, title: String, systemImage: String = "chevron.up.chevron.down",
+         showsLabel: Bool = true,
          initialOpen: Bool = false,
          @ViewBuilder options: @escaping (Binding<Bool>) -> Options) {
         self.id = id
         self.title = title
         self.systemImage = systemImage
+        self.showsLabel = showsLabel
         self.options = options
         _isOpen = State(initialValue: initialOpen)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-            Button(action: toggle) {
-                Label(title, systemImage: systemImage)
+        VStack(alignment: showsLabel ? .leading : .trailing, spacing: SelfUITokens.Spacing.xs) {
+            if showsLabel {
+                Button(action: toggle) {
+                    Label(title, systemImage: systemImage)
+                }
+                .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                .accessibilityValue(isOpen ? "已展开" : "已收起")
+                .selfUIPreviewAction("options:\(id)", toggle)
+            } else {
+                Button(action: toggle) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(theme.colors.muted)
+                        .frame(width: 32, height: 32)
+                        .contentShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .accessibilityValue(isOpen ? "已展开" : "已收起")
+                .selfUIPreviewAction("options:\(id)", toggle)
             }
-            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-            .accessibilityValue(isOpen ? "已展开" : "已收起")
-            .selfUIPreviewAction("options:\(id)", toggle)
             if isOpen {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) { options($isOpen) }
                     .padding(SelfUITokens.Spacing.sm)
@@ -257,6 +274,9 @@ struct SelfUIConfinedSelect: View {
     let placeholder: String
     let compact: Bool
     let icon: SelfUIIconKind?
+    let borderless: Bool
+    let showChevron: Bool
+    let secondaryLabel: String?
 
     init(
         label: String,
@@ -265,7 +285,10 @@ struct SelfUIConfinedSelect: View {
         placeholder: String = "请选择",
         compact: Bool = false,
         initialOpen: Bool = false,
-        icon: SelfUIIconKind? = nil
+        icon: SelfUIIconKind? = nil,
+        borderless: Bool = false,
+        showChevron: Bool = true,
+        secondaryLabel: String? = nil
     ) {
         self.label = label
         self.options = options
@@ -274,6 +297,9 @@ struct SelfUIConfinedSelect: View {
         self.compact = compact
         _isOpen = State(initialValue: initialOpen)
         self.icon = icon
+        self.borderless = borderless
+        self.showChevron = showChevron
+        self.secondaryLabel = secondaryLabel
     }
 
     var body: some View {
@@ -285,25 +311,35 @@ struct SelfUIConfinedSelect: View {
                     .foregroundStyle(theme.colors.ink)
             }
             Button(action: { isOpen.toggle() }) {
-                HStack(spacing: SelfUITokens.Spacing.sm) {
+                HStack(spacing: borderless ? 4 : SelfUITokens.Spacing.sm) {
                     if let icon {
                         SelfUIIcon(kind: icon, color: theme.colors.muted, size: 14)
                     }
                     Text(selectedLabel)
-                        .font(.system(size: SelfUITokens.Typography.ui))
+                        .font(.system(size: SelfUITokens.Typography.ui, weight: secondaryLabel != nil ? .medium : .regular))
                         .foregroundStyle(selection == nil ? theme.colors.muted : theme.colors.ink)
                         .lineLimit(1)
+                    if let secondaryLabel, !secondaryLabel.isEmpty {
+                        Text(secondaryLabel)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                            .lineLimit(1)
+                    }
                     if !compact { Spacer(minLength: SelfUITokens.Spacing.sm) }
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(theme.colors.muted)
+                    if showChevron {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(theme.colors.muted)
+                    }
                 }
-                .padding(.horizontal, 12)
-                .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 36 : SelfUITokens.Size.controlDefault, alignment: .leading)
-                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .padding(.horizontal, borderless ? 6 : 12)
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: borderless ? 30 : (compact ? 36 : SelfUITokens.Size.controlDefault), alignment: .leading)
+                .background(borderless ? (isOpen ? theme.colors.surfaceSoft : Color.clear) : theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
                 .overlay {
-                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
-                        .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                    if !borderless {
+                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                            .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                    }
                 }
             }
             .buttonStyle(.plain)

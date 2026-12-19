@@ -242,6 +242,9 @@ final class PreviewState: ObservableObject {
         if target == .chatActivity {
             demoActive = stateId != "collapsed"
         }
+        if target == .chatActivityViewButton {
+            demoActive = true
+        }
         if target == .chatComposer && stateId == "draft" {
             draft = "请核对多端组件对齐状态。"
         }

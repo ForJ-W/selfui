@@ -254,31 +254,31 @@ internal fun AuthSettingsFixture(stateId: String = "default") {
     var invalid by remember { mutableStateOf(false) }
     fun check() = runCatching { URI(issuer) }.getOrNull()?.let { it.scheme == "https" && it.host != null } == true && client.isNotBlank()
     Box(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(28.dp), contentAlignment = Alignment.TopStart) {
-        Column(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 900.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+    Column(
+        modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        SelfUIPageHeader(
+            eyebrow = "AUTH SETTINGS",
+            title = "统一认证配置",
+            subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
+        )
+        SelfUICard(
+            title = "统一认证",
+            icon = SelfUIIconKind.ShieldCheck,
+            description = "保存后生效，无需重启。",
+            actions = { SelfUIBadge(if (enabled) "已启用" else "未启用", tone = if (enabled) SelfUITone.SUCCESS else SelfUITone.NEUTRAL, dot = true) },
         ) {
-            SelfUIPageHeader(
-                eyebrow = "AUTH SETTINGS",
-                title = "统一认证配置",
-                subtitle = "组件只接收加载、保存和连接测试回调，不持有身份服务会话。",
-            )
-            SelfUICard(
-                title = "统一认证",
-                icon = SelfUIIconKind.Shield,
-                description = "保存后生效，无需重启。",
-                status = { SelfUIBadge(if (enabled) "已启用" else "未启用", tone = if (enabled) SelfUITone.SUCCESS else SelfUITone.NEUTRAL, dot = true) },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(modifier = Modifier.fillMaxWidth().background(SelfUIThemeColors.colorWarningSoft, RoundedCornerShape(SelfUITokens.radiusControl)).padding(12.dp)) {
-                        Text("当前使用内存存储，重启会丢失配置。生产环境请使用持久化存储。", color = SelfUIThemeColors.colorWarning, fontSize = 13.sp)
-                    }
-                    SelfUICheckbox(enabled, { enabled = it; feedback = "" }, label = "启用统一认证")
-                    SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "发现地址", modifier = Modifier.fillMaxWidth(), enabled = enabled, keyboardOptions = editorOptions)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        SelfUITextField(client, { client = it.take(128); feedback = "" }, label = "客户端 ID", modifier = Modifier.weight(1f), enabled = enabled, keyboardOptions = editorOptions)
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SelfUIPasswordInput(secret, { secret = it.take(128) }, label = "客户端密钥", enabled = enabled)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().background(SelfUIThemeColors.colorWarningSoft, RoundedCornerShape(SelfUITokens.radiusControl)).padding(12.dp)) {
+                    Text("当前使用内存存储，重启会丢失配置。生产环境请使用持久化存储。", color = SelfUIThemeColors.colorWarning, fontSize = 13.sp)
+                }
+                SelfUICheckbox(enabled, { enabled = it; feedback = "" }, label = "启用统一认证")
+                SelfUITextField(issuer, { issuer = it.take(128); feedback = "" }, label = "发现地址", modifier = Modifier.fillMaxWidth(), enabled = enabled, keyboardOptions = editorOptions)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SelfUITextField(client, { client = it.take(128); feedback = "" }, label = "客户端 ID", modifier = Modifier.weight(1f), enabled = enabled, keyboardOptions = editorOptions)
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SelfUIPasswordInput(secret, { secret = it.take(128) }, label = "客户端密钥", placeholder = "输入以替换密钥", enabled = enabled)
                             Text("已保存；留空保留原密钥。", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
                         }
                     }

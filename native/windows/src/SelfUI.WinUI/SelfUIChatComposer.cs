@@ -16,50 +16,41 @@ public sealed class SelfUIChatActivityViewButton : SelfUIBaseControl
     public event EventHandler? ToggleRequested;
     protected override void Build()
     {
-        var label = IsOpen ? "返回对话" : "查看活动";
-        if (!IsOpen)
+        var label = IsOpen ? "关闭活动视图" : (HasUnread ? "查看活动，有聊天需要处理" : "查看活动");
+        var iconGrid = new Grid { Width = 20, Height = 20 };
+        iconGrid.Children.Add(SelfUIIcons.Create(SelfUIIconKind.Bell, 15, IsOpen ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush));
+        if (HasUnread)
         {
-            var iconGrid = new Grid { Width = 20, Height = 20 };
-            iconGrid.Children.Add(SelfUIIcons.Create(SelfUIIconKind.Bell, 16, Theme.Colors.InkBrush));
-            if (HasUnread)
+            iconGrid.Children.Add(new Border
             {
-                iconGrid.Children.Add(new Border
-                {
-                    Width = 6,
-                    Height = 6,
-                    CornerRadius = new CornerRadius(3),
-                    Background = Theme.Colors.ActivityBadgeBrush,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    VerticalAlignment = VerticalAlignment.Top,
-                });
-            }
-            var iconBtn = new Button
-            {
-                Content = iconGrid,
-                Width = 32,
-                Height = 32,
-                MinWidth = 32,
-                MinHeight = 32,
-                Padding = new Thickness(0),
-                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                BorderThickness = new Thickness(0),
-                CornerRadius = new CornerRadius(8),
-                HorizontalAlignment = HorizontalAlignment.Center,
-            };
-            AutomationProperties.SetName(iconBtn, label);
-            iconBtn.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
-            Root.Children.Add(iconBtn);
-            return;
+                Width = 6,
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Background = Theme.Colors.ActivityBadgeBrush,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+            });
         }
-        var fg = Theme.Colors.OnAccentBrush;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(SelfUIIcons.Create(SelfUIIconKind.Bell, 14, fg));
-        row.Children.Add(MakeText(label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, fg));
-        var button = new Button { Content = row };
-        SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
-        AutomationProperties.SetName(button, label);
-        button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
-        Root.Children.Add(button);
+        var activeColor = Theme.Colors.Ink;
+        var bg = IsOpen
+            ? new SolidColorBrush(Windows.UI.Color.FromArgb(23, activeColor.R, activeColor.G, activeColor.B))
+            : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        var iconBtn = new Button
+        {
+            Content = iconGrid,
+            Width = 30,
+            Height = 30,
+            MinWidth = 30,
+            MinHeight = 30,
+            Padding = new Thickness(0),
+            Background = bg,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(8),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        AutomationProperties.SetName(iconBtn, label);
+        iconBtn.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
+        Root.Children.Add(iconBtn);
     }
 }
 
@@ -175,11 +166,14 @@ public sealed class SelfUIChatVoiceWaveform : SelfUIBaseControl
     protected override bool UsesAgentTheme => true;
     public SelfUIChatVoiceWaveform() => Refresh();
     public IList<float> Levels { get; } = new List<float>();
-    public double BarWidth { get; set; } = 3;
+    public double BarWidth { get; set; } = 2;
     public double HeightValue { get; set; } = 24;
     protected override void Build()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Height = HeightValue, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        VerticalContentAlignment = VerticalAlignment.Center;
+        Root.VerticalAlignment = VerticalAlignment.Center;
+        Root.HorizontalAlignment = HorizontalAlignment.Center;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Height = HeightValue, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0.62 };
         foreach (var level in Levels.TakeLast(32))
         {
             var normalized = Math.Clamp(level, 0f, 1f);
@@ -194,7 +188,7 @@ public sealed class SelfUIChatVoiceWaveform : SelfUIBaseControl
         }
         if (Levels.Count == 0)
         {
-            var fallback = new[] { 0.35, 0.65, 0.45, 0.85, 0.55, 0.9, 0.4, 0.7, 0.5, 0.3 };
+            var fallback = new[] { 0.35, 0.65, 0.45, 0.85, 0.55, 0.9, 0.4 };
             foreach (var normalized in fallback)
             {
                 row.Children.Add(new Border
@@ -220,15 +214,16 @@ public sealed class SelfUIChatVoiceButton : SelfUIBaseControl
     public event EventHandler? ToggleRequested;
     protected override void Build()
     {
-        var label = !State.Available ? "语音不可用" : State.Recording ? (State.Paused ? "继续通话" : "结束通话") : "语音通话";
+        var label = !State.Available ? "语音不可用" : State.Recording ? (State.Paused ? "取消" : "结束") : "语音";
+        var fg = State.Recording && !State.Paused ? Theme.Colors.DangerBrush : Theme.Colors.MutedBrush;
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceXs };
         row.Children.Add(SelfUIIcons.Create(
-            State.Recording ? SelfUIIconKind.Square : SelfUIIconKind.AudioLines,
-            15,
-            State.Recording ? Theme.Colors.DangerBrush : State.Available ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush));
-        row.Children.Add(MakeText(label, SelfUITokens.FontUi, SelfUITokens.WeightLabel, State.Recording ? Theme.Colors.DangerBrush : State.Available ? Theme.Colors.InkBrush : Theme.Colors.MutedBrush));
+            State.Recording ? (State.Paused ? SelfUIIconKind.X : SelfUIIconKind.Square) : SelfUIIconKind.AudioLines,
+            14,
+            fg));
+        row.Children.Add(MakeText(label, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, fg));
         var button = new Button { Content = row, IsEnabled = State.Available };
-        SelfUIControlStyles.StyleButton(button, Theme, State.Recording ? SelfUIButtonVariant.Danger : SelfUIButtonVariant.Secondary, SelfUIControlSize.Default);
+        SelfUIControlStyles.StyleButton(button, Theme, State.Recording && !State.Paused ? SelfUIButtonVariant.Danger : SelfUIButtonVariant.Ghost, SelfUIControlSize.Small);
         AutomationProperties.SetName(button, label);
         button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
@@ -324,6 +319,7 @@ public sealed class SelfUIChatVoiceSession : SelfUIBaseControl
         Grid.SetColumn(close, 2);
         topRow.Children.Add(close);
         panel.Children.Add(topRow);
+        panel.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
 
         var center = new StackPanel { Spacing = SelfUITokens.SpaceSm, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 10) };
         var orb = new Border
@@ -343,7 +339,7 @@ public sealed class SelfUIChatVoiceSession : SelfUIBaseControl
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new SelfUIChatVoiceWaveform { BarWidth = 3, HeightValue = 22 },
+                Child = new SelfUIChatVoiceWaveform { BarWidth = 2, HeightValue = 22, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             },
         };
         center.Children.Add(orb);
@@ -371,21 +367,24 @@ public sealed class SelfUIChatVoiceSession : SelfUIBaseControl
         {
             PlaceholderText = "在语音聊天中发送文字…",
             AcceptsReturn = true,
-            MinHeight = 36,
-            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 84,
+            VerticalAlignment = VerticalAlignment.Stretch,
         };
         SelfUIControlStyles.StyleTransparentComposerTextBox(textInput, Theme);
         textInputGrid.Children.Add(textInput);
-        var send = new SelfUIButton { Text = "发送", LeadingIcon = SelfUIIconKind.ArrowUp, IconOnly = true, Variant = SelfUIButtonVariant.Primary, Size = SelfUIControlSize.Small, VerticalAlignment = VerticalAlignment.Bottom };
+        var send = new SelfUIButton { Text = "发送", LeadingIcon = SelfUIIconKind.ArrowUp, IconOnly = true, Variant = SelfUIButtonVariant.Secondary, Size = SelfUIControlSize.Small, IsEnabled = false, VerticalAlignment = VerticalAlignment.Bottom };
         Grid.SetColumn(send, 1);
         textInputGrid.Children.Add(send);
         panel.Children.Add(new Border
         {
+            MaxWidth = 704,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = Theme.Colors.SurfaceBrush,
             BorderBrush = Theme.Colors.LineBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(12, 6, 8, 6),
+            CornerRadius = new CornerRadius(18),
+            Padding = new Thickness(14, 10, 10, 10),
             Child = textInputGrid,
         });
 
@@ -488,7 +487,7 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         if (Leading is not null) { Leading.VerticalAlignment = VerticalAlignment.Center; footer.Children.Add(Leading); }
-        if (Actions is not null) { Actions.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(Actions, 1); footer.Children.Add(Actions); }
+        if (Actions is not null) { Actions.HorizontalAlignment = HorizontalAlignment.Right; Actions.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(Actions, 1); footer.Children.Add(Actions); }
         Grid.SetColumn(send, 2);
         footer.Children.Add(send);
         entity.Children.Add(footer);

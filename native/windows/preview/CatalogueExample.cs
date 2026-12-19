@@ -133,7 +133,9 @@ internal sealed partial class PreviewScene
                 };
                 break;
             case "file-picker":
-                box.Child = RowOf(new SelfUIFilePicker { Label = "选择文档" }, Text("发布清单.txt", 13));
+                var filePickerLabel = Text("发布清单.txt", 13);
+                filePickerLabel.VerticalAlignment = VerticalAlignment.Center;
+                box.Child = RowOf(new SelfUIFilePicker { Label = "选择文档" }, filePickerLabel);
                 break;
             case "gradient-text": box.Child = new SelfUIGradientText { Text = "工作区指南" }; break;
             case "icon": box.Child = new SelfUIIcon { Kind = SelfUIIconKind.Star, Size = 20, Label = "收藏", Filled = true, HorizontalAlignment = HorizontalAlignment.Left }; break;

@@ -1,6 +1,7 @@
 package dev.selfui.preview
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.selfui.core.SelfUIBadge
@@ -160,7 +162,9 @@ internal fun ChatComponentFixture(fixture: PreviewFixture, stateId: String = "de
             SelfUIChatRunNotice("ChatRunNotice", status = SelfUIActivityStatus.FAILED, actionLabel = "重试回调", onAction = {})
         }
         PreviewFixture.ChatVoiceWaveform -> {
-            SelfUIChatVoiceWaveform(if (active) List(7) { .12f } else listOf(.25f, .55f, .38f, .78f, .44f, .62f, .28f))
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                SelfUIChatVoiceWaveform(if (active) listOf(.75f, .92f, .65f, 1f, .8f, .88f, .68f) else List(7) { .25f })
+            }
             SelfUIButton("切换音量等级", { active = !active }, modifier = Modifier.fillMaxWidth())
         }
         PreviewFixture.ChatApproval -> {
@@ -244,10 +248,12 @@ internal fun ChatFixture(stateId: String = "default") {
             ),
         )
     }
-    val previewAttachments = remember {
-        listOf(
-            SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
-            SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
+    var previewAttachments by remember {
+        mutableStateOf(
+            listOf(
+                SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
+                SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
+            ),
         )
     }
     fun submit() {
@@ -299,10 +305,12 @@ internal fun ChatFixture(stateId: String = "default") {
                     ::submit,
                     placeholder = "和 SelfUI 一起工作",
                     attachments = previewAttachments,
+                    onRemoveAttachment = { index -> previewAttachments = previewAttachments.filterIndexed { i, _ -> i != index } },
                     modelLabel = if (phase == SelfUIActivityStatus.BLOCKED) "等待确认 · 可排队" else "SelfUI High",
                     leading = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             SelfUIButton("添加", {}, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.Plus, size = 15.dp) }, iconOnly = true)
+                            SelfUIButton("请求批准", {}, variant = SelfUIButtonVariant.GHOST, size = SelfUIControlSize.SMALL, leadingIcon = { SelfUIIcon(SelfUIIconKind.ShieldCheck, size = 14.dp, tint = SelfUIThemeColors.colorMuted) })
                             SelfUIChatComposerPlanButton(planEnabled, { planEnabled = it })
                         }
                     },
@@ -327,7 +335,7 @@ internal fun ChatFixture(stateId: String = "default") {
                 )
             } else {
                 SelfUIChatResponse(
-                    "## 验证\n\n`pnpm test -- composer`：**4 项测试通过**。",
+                    "```tsx\n<ComposerLayout expanded={hasMultipleLines}>\n  <StableEditor value={draft} onChange={setDraft} />\n  <ComposerActions onSend={sendMessage} />\n</ComposerLayout>\n```\n\n## 验证\n\n`pnpm test -- composer`：**4 项测试通过**。",
                     status = SelfUIActivityStatus.COMPLETE,
                 )
                 SelfUIChatChangeSummary(
@@ -347,7 +355,7 @@ internal fun ChatFixture(stateId: String = "default") {
                     ),
                     title = "继续追问",
                 )
-                SelfUIChatReplyActions(timestamp = "20:17")
+                SelfUIChatReplyActions(timestamp = "20:17", onCopy = {}, onFeedback = {}, onRetry = {})
                 if (sequence > 0 || phase != SelfUIActivityStatus.PENDING) {
                     SelfUIChatThread(messages)
                 }

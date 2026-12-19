@@ -115,7 +115,7 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.GradientText -> SelfUIGradientText("工作区指南")
         PreviewFixture.Icon -> SelfUIIcon(dev.selfui.core.SelfUIIconKind.Star, contentDescription = "收藏", size = 20.dp, filled = true)
         PreviewFixture.ImageViewer -> { SelfUIButton("查看封面", { active = true }); SelfUIImageViewer(active, { active = it }, "蓝色圆形封面", images = listOf(BlueCircleCover)) }
-        PreviewFixture.InfiniteList -> SelfUIInfiniteList((1..size).toList(), modifier = Modifier.height(160.dp), onLoadMore = if (size < 60) ({ size += 4 }) else null) { Text("记录 $it") }
+        PreviewFixture.InfiniteList -> SelfUIInfiniteList((1..size).toList(), modifier = Modifier.height(150.dp), onLoadMore = if (size < 60) ({ size += 4 }) else null) { Text("记录 $it", color = SelfUIThemeColors.colorInk, fontSize = 14.sp, lineHeight = 23.sp) }
         PreviewFixture.InlineAlert -> SelfUIInlineAlert(title = "待核对", message = "发布前请检查清单。", tone = SelfUITone.WARNING)
         PreviewFixture.NumberField -> SelfUINumberField(value, { value = it }, label = null, min = 0.0, max = 100.0)
         PreviewFixture.PageLoading -> SelfUIPageLoading(modifier = Modifier.height(180.dp), label = "正在整理工作区…")
@@ -170,9 +170,9 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
             },
         ) { SelfUIRecordList(documents, selectedId = choice, onSelect = { choice = it.id }) }
         PreviewFixture.FormGrid -> SelfUIFormGrid {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SelfUITextField(text, { text = it }, "名称", modifier = Modifier.weight(1f), keyboardOptions = editorOptions)
-                SelfUITextField("", {}, "说明", modifier = Modifier.weight(1f), keyboardOptions = editorOptions)
+                SelfUITextField("", {}, "说明", modifier = Modifier.weight(0.6f), keyboardOptions = editorOptions)
             }
         }
         PreviewFixture.InlineNote -> SelfUIInlineNote("草稿只保存在本次演示中。")

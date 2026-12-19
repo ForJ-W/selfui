@@ -151,17 +151,22 @@ private struct CatalogueExample: View {
         case .resultState: SelfUIResultState(title: "核对完成", description: "所有示例记录已就绪。", tone: .success) { EmptyView() }
         case .selectedFiles: SelfUISelectedFiles(files: files) { file in files.removeAll { $0.id == file.id } }
         case .skeleton:
-            VStack(alignment: .leading, spacing: 8) {
-                SelfUISkeleton(width: 220, height: 18)
-                SelfUISkeleton(width: 150, height: 14)
-            }
+            SelfUISkeleton(width: 180, height: 18)
         case .slider: SelfUISlider(label: "不透明度", value: $number, range: 0...100)
         case .spinner: SelfUISpinner(label: "正在同步")
         case .surface: SelfUISurface { Text("预览区 · 工作区指南") }
         case .tagInput: SelfUITagInput(tags: $tags, label: "标签")
         case .textField: SelfUITextField(text: $text, label: "文档标题", placeholder: "输入标题")
         case .themeModeButton: SelfUIThemeModeButton(isDark: $active)
-        case .toastProvider: SelfUIToastProvider(state: toast) { NativeFixtureButton("显示提示", "example:toast") { toast.show("已保存清单") } }.frame(height: 140)
+        case .toastProvider:
+            SelfUIToastProvider(state: toast) {
+                NativeFixtureButton("显示提示", "example:toast") { toast.show("已保存清单") }
+                    .frame(
+                        maxWidth: stateId == "visible" ? .infinity : nil,
+                        minHeight: stateId == "visible" ? 110 : nil,
+                        alignment: .topLeading
+                    )
+            }
         case .tooltip: SelfUITooltip("保存到当前演示", isOpen: stateId == "open") { SelfUIButton("保存说明", variant: .secondary) {} }
         case .feedbackProvider:
             SelfUIFeedbackProvider(state: feedback) {

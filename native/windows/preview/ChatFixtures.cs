@@ -251,9 +251,8 @@ internal sealed partial class PreviewScene
             var stack = new StackPanel { Spacing = 8 };
             stack.Children.Add(new SelfUIChatResponse
             {
-                Body = "## 验证\n\n`pnpm test -- composer`：**4 项测试通过**。",
+                Body = "```tsx\n<ComposerLayout expanded={hasMultipleLines}>\n  <StableEditor value={draft} onChange={setDraft} />\n  <ComposerActions onSend={sendMessage} />\n</ComposerLayout>\n```\n\n## 验证\n\n`pnpm test -- composer`：**4 项测试通过**。",
                 Status = SelfUIActivityStatus.Complete,
-                Timestamp = "20:17",
             });
             var changes = new SelfUIChatChangeSummary
             {
@@ -325,30 +324,20 @@ internal sealed partial class PreviewScene
             return sidebar;
         }
 
-        FrameworkElement BuildComposerAttachments()
+        FrameworkElement BuildComposerAttachments() => new SelfUIChatAttachments
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            foreach (var kind in new[] { "layout", "changes" })
-            {
-                row.Children.Add(new Border
-                {
-                    CornerRadius = new CornerRadius(8),
-                    BorderBrush = SelfUITheme.CurrentAgent.Colors.LineBrush,
-                    BorderThickness = new Thickness(1),
-                    Padding = new Thickness(2),
-                    Child = SelfUIIcons.CreateSampleCover(kind, 52, 52),
-                });
-            }
-            return row;
-        }
+            Removable = true,
+            SampleCovers = { "layout", "changes" },
+        };
 
         var composerControl = ComposerFor(Submit, () => phase != SelfUIActivityStatus.Blocked || queued.Count < 2);
         composerControl.Placeholder = "和 SelfUI 一起工作";
         composerControl.Attachments = BuildComposerAttachments();
         var plusBtn = new SelfUIButton { Text = "添加", LeadingIcon = SelfUIIconKind.Plus, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
+        var approveBtn = new SelfUIButton { Text = "请求批准", LeadingIcon = SelfUIIconKind.ShieldCheck, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small };
         var planToggle = new SelfUIChatComposerPlanButton { Active = false };
         planToggle.ActiveChangeRequested += (_, next) => planToggle.Active = next;
-        composerControl.Leading = RowOf(plusBtn, planToggle);
+        composerControl.Leading = RowOf(plusBtn, approveBtn, planToggle);
         var modelPicker = new SelfUIChatComposerModelPicker { SelectedValue = "selfui-high" };
         modelPicker.Options.Add(new("selfui-high", "SelfUI High"));
         modelPicker.Options.Add(new("selfui-std", "SelfUI Standard"));

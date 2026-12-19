@@ -444,7 +444,7 @@ internal sealed partial class PreviewScene
         page.Children.Add(new SelfUICard
         {
             Title = "统一认证",
-            IconKind = SelfUIIconKind.Shield,
+            IconKind = SelfUIIconKind.ShieldCheck,
             Description = "保存后生效，无需重启。",
             Actions = new SelfUIBadge { Text = "已启用", Tone = SelfUITone.Success, Dot = true },
             Body = body,

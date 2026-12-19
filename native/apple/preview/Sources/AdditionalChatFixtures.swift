@@ -21,6 +21,7 @@ struct AdditionalChatFixture: View {
     @State private var draftProject: String?
     @State private var editingText = "等待编辑的示例消息。"
     @State private var committedText = "等待编辑的示例消息。"
+    @State private var composerDraft = ""
     @State private var missingFiles: Set<String> = []
 
     init(target: PreviewTarget, platform: String, stateId: String = "default") {
@@ -99,7 +100,7 @@ struct AdditionalChatFixture: View {
         switch target {
         case .chatWorkspace:
             VStack(alignment: .leading, spacing: 10) {
-                SelfUIButton(active ? "关闭产物面板" : "打开产物面板", variant: .secondary) {
+                SelfUIButton(active ? "关闭产物面板" : "打开产物面板", variant: .secondary, fullWidth: true) {
                     active.toggle()
                 }
                 SelfUIChatWorkspace(
@@ -111,9 +112,7 @@ struct AdditionalChatFixture: View {
                         .padding(12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .frame(height: 180)
-                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).stroke(theme.colors.line, lineWidth: 1) }
+                .frame(height: 150)
             }
         case .chatHeaderActions:
             SelfUIChatHeader(
@@ -192,14 +191,21 @@ struct AdditionalChatFixture: View {
             SelfUIChatComposerSelect(label: "选择工作环境", options: choices, selection: $selected, icon: selected == "worktree" ? .gitFork : .laptop)
         case .chatAttachments:
             let remaining = files.filter { !missingFiles.contains($0.id) }
-            NativeFixtureButton("添加示例图片", "attachments:reset") { missingFiles.removeAll() }
+            NativeFixtureButton("添加示例图片", "attachments:reset", fullWidth: true) { missingFiles.removeAll() }
             SelfUIChatAttachments(files: remaining, isRemovable: true,
                 onRemove: { missingFiles.insert($0.id) })
         case .chatAttachmentPreview:
-            if removed {
-                NativeFixtureButton("打开图片预览", "image:reset") { removed = false }
-            } else {
-                NativeFixtureButton("打开图片预览", "image:reset") { removed = true }
+            VStack(alignment: .leading, spacing: 12) {
+                NativeFixtureButton("打开图片预览", "image:reset", fullWidth: true) {
+                    removed.toggle()
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
             }
         case .chatVoiceSession:
             SelfUIChatVoiceSession(state: voice, onToggle: { toggleVoice() }, onPause: { pauseVoice() },
@@ -247,13 +253,14 @@ struct AdditionalChatFixture: View {
             SelfUIChatComposerModelPicker(options: models, selection: $selected, effortLabel: "均衡")
         case .chatComposerRunActions:
             SelfUIChatComposer(
-                text: $editingText,
-                placeholder: "消息",
+                text: $composerDraft,
+                placeholder: "",
                 singleRowPill: true,
                 primaryAction: AnyView(
                     SelfUIChatComposerRunActions(
                         isRunning: active,
                         canRetry: !active && attempts > 0,
+                        canSubmit: !composerDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                         onSend: { active = true; report = "已启动。" },
                         onStop: { active = false; attempts += 1; report = "已停止。" },
                         onRetry: { active = true; report = "已重启。" }
@@ -299,10 +306,9 @@ struct AdditionalChatFixture: View {
         switch target {
         case .chatInlineMessageEdit:
             if editing {
-                SelfUIChatInlineMessageEdit(text: $editingText, onSave: { newText in
+                SelfUIChatInlineMessageEdit(text: $editingText, initialValue: committedText, onSave: { newText in
                     committedText = newText; editing = false; report = "已保存当前演示消息。"
                 }, onCancel: { editing = false })
-                .frame(minHeight: 110)
             } else {
                 SelfUIChatUserMessage(message: committedText)
             }
@@ -315,8 +321,7 @@ struct AdditionalChatFixture: View {
             SelfUIChatMessageActions(
                 message: .init(id: "demo", role: .user, content: "ChatMessageActions"),
                 isLiked: active,
-                onLike: { _ in active.toggle() },
-                onCopy: { _ in report = "已复制" }
+                onLike: { _ in active.toggle() }
             )
         case .chatArtifactPanel:
             SelfUIChatArtifactPanel(title: "ChatArtifactPanel") {
@@ -343,7 +348,7 @@ struct AdditionalChatFixture: View {
             )
             .frame(width: 280, alignment: .leading)
         case .chatConversationSidebar:
-            SelfUIChatConversationSidebar(groups: sessionGroups, hasUnreadActivity: true, onSelect: { selectSession($0) }, onNewChat: { newSession() }, onSearch: {})
+            SelfUIChatConversationSidebar(groups: sessionGroups, hasUnreadActivity: true, onSelect: { selectSession($0) }, onSearch: {})
                 .frame(width: 280, height: 320, alignment: .leading)
         case .chatFileList:
             SelfUIChatFileList(files: [
@@ -374,9 +379,28 @@ struct AdditionalChatFixture: View {
 
     private var sessionGroups: [SelfUIChatSessionGroup] {
         [
-            .init(title: "已置顶", sessions: [.init(id: "pinned", title: "已置顶的聊天", subtitle: "项目示例", isActive: selected == "pinned")]),
-            .init(title: "项目 · 项目示例", sessions: [.init(id: "pending", title: "待查看的聊天", subtitle: "项目示例", isActive: selected == "pending", unread: 1)]),
-            .init(title: "已归档", sessions: [], emptyLabel: "暂无已归档聊天"),
+            .init(
+                title: "已置顶",
+                sessions: [.init(id: "pinned", title: "已置顶的聊天", meta: "项目示例", isActive: selected == "pinned")],
+                trailingIcons: [.slidersHorizontal],
+                collapsible: true
+            ),
+            .init(
+                title: "项目",
+                sessions: [],
+                trailingIcons: [.slidersHorizontal],
+                collapsible: true,
+                subgroups: [
+                    .init(
+                        title: "项目示例",
+                        sessions: [.init(id: "pending", title: "待查看的聊天", meta: "项目示例", isActive: selected == "pending")],
+                        icon: .folder,
+                        trailingIcons: [.slidersHorizontal],
+                        collapsible: true
+                    ),
+                ]
+            ),
+            .init(title: "已归档", sessions: [], emptyLabel: "暂无已归档聊天", collapsible: true),
         ]
     }
 

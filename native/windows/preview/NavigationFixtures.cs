@@ -164,19 +164,42 @@ internal sealed partial class PreviewScene
                 return;
             case "page-transition":
                 var next = stateId == "step-2";
-                FrameworkElement RouteCard() => new SelfUISurface
+                FrameworkElement RouteCard()
                 {
-                    Child = new StackPanel
+                    var colors = SelfUITheme.Current.Colors;
+                    var grad = new LinearGradientBrush
                     {
-                        Spacing = 6,
-                        Children =
+                        StartPoint = new Windows.Foundation.Point(1, 0),
+                        EndPoint = new Windows.Foundation.Point(0.45, 0.75),
+                    };
+                    grad.GradientStops.Add(new GradientStop { Color = colors.AccentSoft, Offset = 0 });
+                    grad.GradientStops.Add(new GradientStop { Color = colors.Surface, Offset = 1 });
+                    var card = new Border
+                    {
+                        MaxWidth = 600,
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        MinHeight = 132,
+                        Padding = new Thickness(22),
+                        CornerRadius = new CornerRadius(12),
+                        Background = grad,
+                        BorderBrush = colors.LineBrush,
+                        BorderThickness = new Thickness(1),
+                        Shadow = new ThemeShadow(),
+                        Translation = new System.Numerics.Vector3(0, 0, 16),
+                        Child = new StackPanel
                         {
-                            new SelfUIBadge { Text = next ? "第 2 次进入" : "第 1 次进入", Tone = SelfUITone.Info },
-                            Text("页面内容已切换", 15),
-                            Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。"),
+                            Spacing = 6,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Children =
+                            {
+                                new SelfUIBadge { Text = next ? "第 2 次进入" : "第 1 次进入", Tone = SelfUITone.Info },
+                                Text("页面内容已切换", 15),
+                                Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。"),
+                            },
                         },
-                    },
-                };
+                    };
+                    return card;
+                }
                 void Transition() => local.Child = new SelfUIPageTransition { TransitionKey = next ? "step-2" : "step-1", Child = RouteCard() };
                 Transition();
                 panel.Children.Insert(panel.Children.IndexOf(local), Button("播放切换动画", () => { next = !next; Transition(); }, SelfUIButtonVariant.Primary));

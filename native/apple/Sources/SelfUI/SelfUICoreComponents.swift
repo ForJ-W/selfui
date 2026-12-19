@@ -20,21 +20,23 @@ func selfUICopyToPasteboard(_ value: String) {
 public struct SelfUIActionMenu: View {
     public var label: String
     public var systemImage: String
+    public var showsLabel: Bool
     public var items: [SelfUIActionItem]
     public var initialOpen: Bool
     @Environment(\.selfUITracksPreviewControls) private var confinesPreview
     @Environment(\.selfUITheme) private var theme
 
-    public init(label: String = "更多", systemImage: String = "ellipsis.circle", items: [SelfUIActionItem], initialOpen: Bool = false) {
+    public init(label: String = "更多", systemImage: String = "ellipsis", showsLabel: Bool = false, items: [SelfUIActionItem], initialOpen: Bool = false) {
         self.label = label
         self.systemImage = systemImage
+        self.showsLabel = showsLabel
         self.items = items
         self.initialOpen = initialOpen
     }
 
     public var body: some View {
         if confinesPreview {
-            SelfUIConfinedOptions(id: "menu:\(label)", title: label, systemImage: systemImage, initialOpen: initialOpen) { isOpen in
+            SelfUIConfinedOptions(id: "menu:\(label)", title: label, systemImage: systemImage, showsLabel: showsLabel, initialOpen: initialOpen) { isOpen in
                 ForEach(items) { item in
                     switch item.kind {
                     case .separator: Divider()
@@ -93,8 +95,19 @@ public struct SelfUIActionMenu: View {
                 }
             }
         } label: {
-            Label(label, systemImage: systemImage)
+            if showsLabel {
+                Label(label, systemImage: systemImage)
+            } else {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(theme.colors.muted)
+                    .frame(width: 32, height: 32)
+            }
         }
+        #if os(macOS)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        #endif
         .accessibilityLabel(label)
     }
 }
@@ -643,16 +656,22 @@ public struct SelfUICodeBlock: View {
     public var customActionLabel: String?
     public var lightSnippet: Bool
     public var onCopy: ((String) -> Void)?
+    @State private var isWrapped: Bool
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(_ code: String, language: String? = nil, filename: String? = nil, customActionLabel: String? = nil, lightSnippet: Bool = false, onCopy: ((String) -> Void)? = nil) {
+    public init(_ code: String, language: String? = nil, filename: String? = nil, customActionLabel: String? = nil, lightSnippet: Bool = false, wrap: Bool = false, onCopy: ((String) -> Void)? = nil) {
         self.code = code
         self.languageLabel = language
         self.filename = filename
         self.customActionLabel = customActionLabel
         self.lightSnippet = lightSnippet
         self.onCopy = onCopy
+        #if os(iOS)
+        _isWrapped = State(initialValue: wrap || lightSnippet)
+        #else
+        _isWrapped = State(initialValue: wrap)
+        #endif
     }
 
     public var body: some View {
@@ -667,8 +686,8 @@ public struct SelfUICodeBlock: View {
             if let filename, !filename.isEmpty {
                 HStack(spacing: 8) {
                     Text(filename)
-                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                        .foregroundStyle(textCol)
+                        .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
+                        .foregroundStyle(textCol.opacity(0.9))
                         .lineLimit(1)
                     Text(languageLabel ?? "代码")
                         .font(.system(size: 11))
@@ -688,7 +707,11 @@ public struct SelfUICodeBlock: View {
         let headerTrailing = Group {
             if lightSnippet {
                 HStack(spacing: 8) {
-                    SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
+                    Button { isWrapped.toggle() } label: {
+                        SelfUIWrapTextIcon(size: 13, color: isWrapped ? textCol : labelCol)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("切换换行")
                     Button {
                         if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
                     } label: {
@@ -710,7 +733,11 @@ public struct SelfUICodeBlock: View {
                             .overlay { RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1) }
                             .fixedSize()
                     }
-                    SelfUIIcon(kind: .textWrap, label: "换行", color: labelCol, size: 13)
+                    Button { isWrapped.toggle() } label: {
+                        SelfUIWrapTextIcon(size: 13, color: isWrapped ? textCol : labelCol)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("切换换行")
                     Button {
                         if let onCopy { onCopy(code) } else { selfUICopyToPasteboard(code) }
                     } label: {
@@ -763,12 +790,30 @@ public struct SelfUICodeBlock: View {
             .overlay(alignment: .bottom) {
                 Rectangle().fill(border).frame(height: 1)
             }
-            ScrollView(.horizontal, showsIndicators: true) {
-                let text = Text(code).font(.system(size: SelfUITokens.Typography.ui, design: .monospaced)).foregroundStyle(textCol)
-                if onCopy == nil { text.textSelection(.enabled) } else { text }
+            let codeFontSize: CGFloat = {
+                #if os(iOS)
+                return 11.5
+                #else
+                return SelfUITokens.Typography.small
+                #endif
+            }()
+            let codeText = Text(code).font(.system(size: codeFontSize, design: .monospaced)).foregroundStyle(textCol)
+            if isWrapped {
+                Group {
+                    if onCopy == nil { codeText.textSelection(.enabled) } else { codeText }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal, showsIndicators: true) {
+                    Group {
+                        if onCopy == nil { codeText.textSelection(.enabled) } else { codeText }
+                    }
+                    .padding(12)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
         .overlay {
@@ -922,7 +967,7 @@ public struct SelfUICollapse: View {
     }
 
     public var body: some View {
-        VStack(spacing: SelfUITokens.Spacing.sm) {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
             ForEach(items) { item in
                 let isOpen = expanded.contains(item.id)
                 VStack(alignment: .leading, spacing: 0) {
@@ -932,8 +977,8 @@ public struct SelfUICollapse: View {
                         HStack(spacing: SelfUITokens.Spacing.sm) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
-                                    .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
-                                    .foregroundStyle(item.isDisabled ? theme.colors.muted : theme.colors.ink)
+                                    .font(.system(size: SelfUITokens.Typography.small))
+                                    .foregroundStyle(theme.colors.muted)
                                 if let meta = item.meta {
                                     Text(meta)
                                         .font(.system(size: SelfUITokens.Typography.small))
@@ -942,29 +987,24 @@ public struct SelfUICollapse: View {
                             }
                             Spacer(minLength: SelfUITokens.Spacing.sm)
                             SelfUIIcon(
-                                kind: isOpen ? .chevronDown : .chevronRight,
+                                kind: isOpen ? .chevronUp : .chevronDown,
                                 label: isOpen ? "收起 \(item.title)" : "展开 \(item.title)",
                                 color: theme.colors.muted,
                                 size: 14
                             )
                         }
-                        .padding(.horizontal, SelfUITokens.Spacing.md)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 6)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(item.isDisabled)
 
                     if isOpen {
-                        Divider().overlay(theme.colors.line)
                         item.content
-                            .padding(SelfUITokens.Spacing.md)
+                            .font(.system(size: SelfUITokens.Typography.small))
+                            .foregroundStyle(theme.colors.muted)
+                            .padding(.top, SelfUITokens.Spacing.md)
                     }
-                }
-                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
-                .overlay {
-                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
-                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                 }
             }
         }

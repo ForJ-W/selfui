@@ -2,8 +2,11 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using SelfUI.WinUI.Generated;
+using System.Runtime.CompilerServices;
 using Windows.UI;
 
 namespace SelfUI.WinUI;
@@ -233,6 +236,14 @@ internal static class SelfUIControlStyles
         SelfUITheme.SetResourceBrush(r, "ComboBoxItemPillFillBrush", Colors.Transparent);
     }
 
+    private sealed class CheckBoxThemeBox(SelfUITheme theme)
+    {
+        public SelfUITheme Theme { get; set; } = theme;
+    }
+
+    private static readonly ConditionalWeakTable<CheckBox, CheckBoxThemeBox> CheckBoxThemes = new();
+    private static ControlTemplate? _staticCheckBoxTemplate;
+
     internal static void StyleCheckBox(CheckBox box, SelfUITheme theme, SelfUIControlSize size = SelfUIControlSize.Default)
     {
         var colors = theme.Colors;
@@ -277,6 +288,134 @@ internal static class SelfUIControlStyles
         SelfUITheme.SetResourceBrush(r, "CheckBoxCheckBackgroundFillIndeterminate", colors.Accent);
         SelfUITheme.SetResourceBrush(r, "CheckBoxCheckBackgroundFillIndeterminatePointerOver", colors.AccentHover);
         SelfUITheme.SetResourceBrush(r, "CheckBoxCheckBackgroundStrokeIndeterminate", colors.Accent);
+
+        // Drive visual states in C# without VisualStateManager setters so WinUI 3 never
+        // crashes on XamlReader-loaded ThemeResource setters (notably UncheckedDisabled).
+        const string staticCheckBoxTemplate = """
+            <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                             TargetType="CheckBox">
+                <Grid x:Name="RootGrid" Background="Transparent" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border x:Name="CheckBorder"
+                            Width="18" Height="18"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <Grid>
+                            <Path x:Name="CheckPath"
+                                  Data="M 3.5,9 L 7,12.5 L 13.5,5.5"
+                                  StrokeThickness="1.8"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Visibility="Collapsed"/>
+                            <Rectangle x:Name="IndeterminateRect"
+                                       Width="9" Height="2" RadiusX="1" RadiusY="1"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="Collapsed"/>
+                        </Grid>
+                    </Border>
+                    <ContentPresenter x:Name="LabelPresenter"
+                                      Grid.Column="1"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      FontSize="{TemplateBinding FontSize}"
+                                      VerticalAlignment="Center"/>
+                </Grid>
+            </ControlTemplate>
+            """;
+        _staticCheckBoxTemplate ??= (ControlTemplate)XamlReader.Load(staticCheckBoxTemplate);
+        if (!ReferenceEquals(box.Template, _staticCheckBoxTemplate))
+        {
+            box.Template = _staticCheckBoxTemplate;
+        }
+
+        if (CheckBoxThemes.TryGetValue(box, out var state))
+        {
+            state.Theme = theme;
+        }
+        else
+        {
+            state = new CheckBoxThemeBox(theme);
+            CheckBoxThemes.Add(box, state);
+            box.Loaded += (s, _) =>
+            {
+                if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st))
+                {
+                    cb.ApplyTemplate();
+                    UpdateCheckBoxVisualState(cb, st.Theme);
+                }
+            };
+            box.SizeChanged += (s, _) =>
+            {
+                if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st))
+                {
+                    UpdateCheckBoxVisualState(cb, st.Theme);
+                }
+            };
+            box.Checked += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
+            box.Unchecked += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
+            box.Indeterminate += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
+            box.IsEnabledChanged += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
+        }
+        UpdateCheckBoxVisualState(box, theme);
+    }
+
+    private static void UpdateCheckBoxVisualState(CheckBox box, SelfUITheme theme)
+    {
+        var colors = theme.Colors;
+        var enabled = box.IsEnabled;
+        var isChecked = box.IsChecked == true;
+        var isIndeterminate = box.IsChecked is null;
+
+        var labelFg = enabled ? colors.Ink : colors.Muted;
+        box.Foreground = SelfUITheme.Brush(labelFg);
+
+        var border = FindVisualChild<Border>(box, "CheckBorder");
+        if (border is null && box.IsLoaded)
+        {
+            box.ApplyTemplate();
+            border = FindVisualChild<Border>(box, "CheckBorder");
+        }
+        if (border is null) return;
+
+        Color bg;
+        Color stroke;
+        Color glyph = enabled ? colors.OnAccent : colors.Muted;
+        if (isChecked || isIndeterminate)
+        {
+            bg = enabled ? colors.Accent : colors.AccentSoft;
+            stroke = enabled ? colors.Accent : colors.Line;
+        }
+        else
+        {
+            bg = enabled ? colors.Surface : colors.SurfaceSoft;
+            stroke = enabled ? colors.LineStrong : colors.Line;
+        }
+
+        border.Background = SelfUITheme.Brush(bg);
+        border.BorderBrush = SelfUITheme.Brush(stroke);
+
+        if (FindVisualChild<Microsoft.UI.Xaml.Shapes.Path>(border, "CheckPath") is { } checkPath)
+        {
+            checkPath.Stroke = SelfUITheme.Brush(glyph);
+            checkPath.Opacity = enabled ? 1.0 : 0.45;
+            checkPath.Visibility = isChecked ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (FindVisualChild<Rectangle>(border, "IndeterminateRect") is { } rect)
+        {
+            rect.Fill = SelfUITheme.Brush(glyph);
+            rect.Visibility = isIndeterminate ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (FindVisualChild<ContentPresenter>(box, "LabelPresenter") is { } label)
+        {
+            label.Foreground = SelfUITheme.Brush(labelFg);
+        }
     }
 
     internal static void StyleRadioButton(RadioButton radio, SelfUITheme theme)

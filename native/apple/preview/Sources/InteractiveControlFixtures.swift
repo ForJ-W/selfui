@@ -27,16 +27,18 @@ struct NativeFixturePage<Content: View>: View {
 struct NativeFixtureButton: View {
     let title: String
     let id: String
+    let fullWidth: Bool
     let action: @MainActor () -> Void
 
-    init(_ title: String, _ id: String, action: @escaping @MainActor () -> Void) {
+    init(_ title: String, _ id: String, fullWidth: Bool = false, action: @escaping @MainActor () -> Void) {
         self.title = title
         self.id = id
+        self.fullWidth = fullWidth
         self.action = action
     }
 
     var body: some View {
-        SelfUIButton(title) { action() }
+        SelfUIButton(title, fullWidth: fullWidth) { action() }
             .selfUIPreviewAction("fixture:\(id)", action)
     }
 }
@@ -124,11 +126,11 @@ struct InteractiveControlFixture: View {
                         ], initialOpen: stateId == "open")
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: 360)
-                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: 320)
+                    .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 9))
                     .overlay {
-                        RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                        RoundedRectangle(cornerRadius: 9)
                             .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                     }
                 case .formDialog:

@@ -93,13 +93,17 @@ public struct SelfUIChatSessionGroup: Identifiable {
     public var emptyLabel: String?
     public var icon: SelfUIIconKind?
     public var trailingIcons: [SelfUIIconKind]
+    public var collapsible: Bool
+    public var subgroups: [SelfUIChatSessionGroup]
 
     public init(
         title: String,
         sessions: [SelfUIChatSession],
         emptyLabel: String? = nil,
         icon: SelfUIIconKind? = nil,
-        trailingIcons: [SelfUIIconKind] = []
+        trailingIcons: [SelfUIIconKind] = [],
+        collapsible: Bool = false,
+        subgroups: [SelfUIChatSessionGroup] = []
     ) {
         self.id = title
         self.title = title
@@ -107,6 +111,8 @@ public struct SelfUIChatSessionGroup: Identifiable {
         self.emptyLabel = emptyLabel
         self.icon = icon
         self.trailingIcons = trailingIcons
+        self.collapsible = collapsible
+        self.subgroups = subgroups
     }
 }
 

@@ -27,10 +27,20 @@ public struct SelfUIToastProvider<Content: View>: View {
         content.environmentObject(state)
             .overlay(alignment: position == .top ? .top : .bottom) {
                 if let entry = state.current {
-                    Text(entry.text).foregroundStyle(theme.colors.surface).padding(SelfUITokens.Spacing.sm)
-                        .background(theme.colors.ink, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
-                        .padding(SelfUITokens.Spacing.md).allowsHitTesting(false)
-                        .onAppear { selfUIAnnounce(entry.text) }.id(entry.id)
+                    HStack(spacing: 6) {
+                        SelfUIIcon(kind: .check, label: "", color: theme.colors.surface, size: 13)
+                        Text(entry.text)
+                            .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                            .foregroundStyle(theme.colors.surface)
+                    }
+                    .fixedSize()
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(theme.colors.ink, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                    .padding(SelfUITokens.Spacing.md)
+                    .allowsHitTesting(false)
+                    .onAppear { selfUIAnnounce(entry.text) }
+                    .id(entry.id)
                 }
             }
             .task(id: state.current?.id) {

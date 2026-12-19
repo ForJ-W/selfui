@@ -494,17 +494,39 @@ extension FixtureView {
         case .pageTransition:
             button("播放切换动画", .toggleDemo, variant: .primary)
             SelfUIPageTransition(isVisible: true) {
-                SelfUISurface {
-                    VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
-                        SelfUIBadge(state.demoActive ? "第 2 次进入" : "第 1 次进入", tone: .info)
-                        Text("页面内容已切换")
-                            .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
-                            .foregroundStyle(theme.colors.ink)
-                        Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。")
-                            .font(.caption)
-                            .foregroundStyle(theme.colors.muted)
-                    }
+                VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                    SelfUIBadge(state.demoActive ? "第 2 次进入" : "第 1 次进入", tone: .info)
+                    Text("页面内容已切换")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(theme.colors.ink)
+                    Text("transitionKey 变化时只重放视觉过渡，不接管路由状态。")
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
                 }
+                .padding(22)
+                .frame(maxWidth: platform == "macos" ? 600 : 330, minHeight: 132, alignment: .leading)
+                .background {
+                    ZStack {
+                        theme.colors.surface
+                        RadialGradient(
+                            colors: [theme.colors.accentSoft, .clear],
+                            center: .topTrailing,
+                            startRadius: 0,
+                            endRadius: 260
+                        )
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
+                .shadow(
+                    color: Color(red: 20 / 255, green: 33 / 255, blue: 61 / 255).opacity(theme.isDark ? 0.32 : 0.08),
+                    radius: 15,
+                    x: 0,
+                    y: 10
+                )
             }
             .id(state.demoActive ? "step-2" : "step-1")
         case .errorBoundary:

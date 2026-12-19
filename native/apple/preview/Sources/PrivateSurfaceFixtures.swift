@@ -2,7 +2,7 @@ import SwiftUI
 @_spi(Preview) import SelfUI
 
 let previewCopyValue = "selfui-demo:release-024"
-let previewCodeValue = "export function Example() {\n  return <Button variant=\"primary\">保存</Button>;\n}"
+let previewCodeValue = "export const message = \"完整原文不会被换行或下载改变\";"
 
 extension FixtureView {
     var clipboardFixture: some View {
@@ -166,7 +166,7 @@ extension FixtureView {
                         .init("补充回归测试", description: "覆盖输入法状态与窄屏触控") { state.activate(.pickPreviewSummary) },
                         .init("解释修改差异", description: "按文件说明布局调整") { state.activate(.pickPreviewExample) },
                     ],
-                    title: "继续追问"
+                    title: "ChatFollowUps"
                 )
             case .chatFileDiff:
                 SelfUIChatFileDiff(change: .init(path: "ChatFileDiff", additions: 1, deletions: 1, patch: "- const ready = false;\n+ const ready = true;"))
@@ -182,15 +182,15 @@ extension FixtureView {
                     }
                     : [
                         .init(path: "src/example.ts", additions: 1, deletions: 1),
-                        .init(path: "src/useComposerLayout.ts", additions: 1),
-                        .init(path: "src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", additions: 2),
-                        .init(path: "tests/example.ts", status: "added", additions: 1),
+                        .init(path: "src/useComposerLayout.ts", additions: 1, deletions: 1),
+                        .init(path: "src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", additions: 1, deletions: 1),
+                        .init(path: "tests/example.ts", status: "added", additions: 1, deletions: 1),
                     ]
                 VStack(alignment: .leading, spacing: 10) {
-                    SelfUIButton("大量文件（32）", variant: state.demoActive ? .primary : .secondary, size: .small) {
+                    SelfUIButton("大量文件（32）", variant: state.demoActive ? .primary : .secondary, size: .small, fullWidth: true) {
                         state.activate(.toggleDemo)
                     }
-                    SelfUIChatChangeSummary(changes: items)
+                    SelfUIChatChangeSummary(changes: items, title: "ChatChangeSummary")
                 }
             case .chatFileReview:
                 if state.demoActive {
@@ -200,9 +200,9 @@ extension FixtureView {
                     button("打开只读文件审阅", .toggleDemo)
                 }
             default:
-                HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 12) {
                     SelfUIChatActivityViewButton(isOpen: state.demoActive, hasUnread: state.checked) { state.activate(.toggleDemo) }
-                    SelfUIButton("有待处理聊天", variant: .ghost) { state.activate(.switchValue) }
+                    SelfUIButton("有待处理聊天", variant: .ghost, fullWidth: true) { state.activate(.switchValue) }
                 }
             }
             if !state.report.isEmpty { Text(state.report) }

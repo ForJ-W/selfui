@@ -1,5 +1,6 @@
 package dev.selfui.preview
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.selfui.core.SelfUIActionItem
+import dev.selfui.core.generated.SelfUIButtonVariant
 import dev.selfui.core.SelfUIButton
 import dev.selfui.core.SelfUIChatActivityViewButton
 import dev.selfui.core.SelfUIChatArtifactPanel
@@ -99,7 +101,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             if (open) {
                 SelfUIChatAttachmentPreview(SelfUIChatAttachment("preview.png", 4096, "image/png", image = SampleCover), onOpen = { open = false })
             } else {
-                SelfUIButton("打开图片预览", { open = true })
+                SelfUIButton("打开图片预览", { open = true }, modifier = Modifier.fillMaxWidth())
             }
         }
         PreviewFixture.ChatVoiceSession, PreviewFixture.ChatVoiceControls, PreviewFixture.ChatVoiceButton, PreviewFixture.ChatComposerDictationButton ->
@@ -145,23 +147,23 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             }
         }
         PreviewFixture.ChatSessionNavigation, PreviewFixture.ChatHistorySidebar, PreviewFixture.ChatConversationSidebar -> {
-            var selected by remember { mutableStateOf("1") }
+            var selected by remember { mutableStateOf(if (fixture == PreviewFixture.ChatHistorySidebar) "build" else "1") }
             val navSessions = listOf(
                 SelfUIChatSession("1", "ChatSessionNavigation 1", active = selected == "1"),
                 SelfUIChatSession("2", "ChatSessionNavigation 2", active = selected == "2"),
             )
             val historyGroups = listOf(
                 SelfUIChatSessionGroup("优先事项", listOf(
-                    SelfUIChatSession("build", "构建流水线排查示例", "检查打包失败原因和缓存命中", active = selected == "build"),
-                    SelfUIChatSession("current", "多行输入布局示例", "保持草稿、附件和发送行为", active = selected == "current"),
+                    SelfUIChatSession("build", "构建流水线排查示例", "演示如何排查构建环境与依赖校验失败的日志输出。", meta = "web", active = selected == "build"),
+                    SelfUIChatSession("current", "多行输入布局示例", "单行保持紧凑，换行后切换上下布局，同时保留草稿和附件状态。", meta = "main", active = selected == "current"),
                 )),
                 SelfUIChatSessionGroup("web", listOf(
-                    SelfUIChatSession("focus", "键盘焦点顺序检查", active = selected == "focus", unread = 1),
-                    SelfUIChatSession("drawer", "窄屏会话抽屉适配", active = selected == "drawer"),
-                    SelfUIChatSession("release", "版本变更说明草稿", active = selected == "release"),
+                    SelfUIChatSession("focus", "键盘焦点顺序检查", "核对抽屉打开、Escape 关闭以及选中会话后的焦点恢复。", meta = "main", active = selected == "focus", unread = 1),
+                    SelfUIChatSession("drawer", "窄屏会话抽屉适配", "窄屏下用左侧抽屉承载示例会话列表，并保留草稿与附件状态。", meta = "main", active = selected == "drawer"),
+                    SelfUIChatSession("release", "版本变更说明草稿", "汇总示例组件的界面与交互调整，按影响范围整理变更说明。", meta = "main", active = selected == "release"),
                 )),
                 SelfUIChatSessionGroup("docs", listOf(
-                    SelfUIChatSession("docs-assets", "文档站资源清单核对", active = selected == "docs-assets"),
+                    SelfUIChatSession("docs-assets", "文档站资源清单核对", "核对示例文档站点的静态资源引用与未使用文件清单。", meta = "docs", active = selected == "docs-assets"),
                 )),
             )
             val convGroups = listOf(
@@ -178,10 +180,11 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             }
         }
         PreviewFixture.ChatActivityViewButton -> {
-            var open by remember { mutableStateOf(false) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                SelfUIChatActivityViewButton(open, { open = !open }, hasUnread = !open)
-                if (!open) Text("有待处理聊天", color = dev.selfui.core.SelfUIThemeColors.colorMuted, fontSize = dev.selfui.core.generated.SelfUITokens.fontSmall)
+            var open by remember { mutableStateOf(true) }
+            var hasUnread by remember { mutableStateOf(false) }
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.Start) {
+                SelfUIChatActivityViewButton(open, { open = !open }, hasUnread = hasUnread)
+                SelfUIButton("有待处理聊天", { hasUnread = !hasUnread }, modifier = Modifier.fillMaxWidth(), variant = SelfUIButtonVariant.GHOST)
             }
         }
         PreviewFixture.ChatFileList -> SelfUIChatFileList(

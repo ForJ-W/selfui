@@ -58,7 +58,9 @@ public sealed class SelfUIChatPage : SelfUIBaseControl
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        main.Children.Add(new SelfUIChatHeader { Title = Title, Subtitle = Subtitle, Actions = HeaderActions });
+        var header = new SelfUIChatHeader { Title = Title, Subtitle = Subtitle, Actions = HeaderActions, SidebarOpen = true };
+        if (Sidebar is not null) header.SidebarToggleRequested += (_, _) => { };
+        main.Children.Add(header);
         var bodyHost = new Border
         {
             MaxWidth = 820,

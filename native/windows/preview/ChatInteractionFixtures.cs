@@ -101,13 +101,15 @@ internal sealed partial class PreviewScene
                     preview.RemoveRequested += (_, _) => { surface.Child = null; Show("已移除内置封面，没有修改本地文件。"); };
                     surface.Child = preview;
                 }
-                panel.Children.Add(Button("打开图片预览", () =>
+                var openPreviewBtn = Button("打开图片预览", () =>
                 {
                     Show("");
                     if (surface.Child is null) Cover();
                     else surface.Child = null;
                     TrackButtons(surface, "移除");
-                }));
+                });
+                openPreviewBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+                panel.Children.Add(openPreviewBtn);
                 break;
             case "chat-voice-session" or "chat-voice-button" or "chat-voice-controls" or "chat-composer-dictation-button":
                 VoiceInteractionFixture(panel, surface, report);
@@ -191,24 +193,32 @@ internal sealed partial class PreviewScene
                 SessionNavigationFixture(surface, Show);
                 break;
             case "chat-activity-view-button":
-                var activityOpen = false;
+                var activityOpen = true;
+                var activityUnread = false;
                 void Activity()
                 {
-                    var button = new SelfUIChatActivityViewButton { IsOpen = activityOpen, HasUnread = true, HorizontalAlignment = HorizontalAlignment.Center };
+                    var button = new SelfUIChatActivityViewButton { IsOpen = activityOpen, HasUnread = activityUnread, HorizontalAlignment = HorizontalAlignment.Left };
                     button.ToggleRequested += (_, _) => { activityOpen = !activityOpen; Activity(); };
+                    var togglePending = new SelfUIButton
+                    {
+                        Text = "有待处理聊天",
+                        Variant = SelfUIButtonVariant.Ghost,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                    };
+                    togglePending.Clicked += (_, _) => { activityUnread = !activityUnread; Activity(); };
                     surface.Child = new StackPanel
                     {
-                        Spacing = 6,
-                        HorizontalAlignment = HorizontalAlignment.Left,
+                        Spacing = 12,
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
                         Children =
                         {
                             button,
-                            Text(activityOpen ? "" : "有待处理聊天", 12),
+                            togglePending,
                         },
                     };
                 }
                 Activity();
-                TrackButtons(surface, "返回对话", "查看活动");
+                TrackButtons(surface, "返回对话", "查看活动", "有待处理聊天");
                 break;
             case "chat-file-list":
                 var fileListItems = new SelfUIChatAttachment[]
@@ -229,19 +239,19 @@ internal sealed partial class PreviewScene
 
     private void SessionNavigationFixture(Border surface, Action<string> report)
     {
-        var selected = "overview";
+        var selected = fixture == "chat-history-sidebar" ? "build-pipeline" : "overview";
         void Select(SelfUIChatSession session) { selected = session.Id; report($"当前会话：{session.Title}"); Render(); }
         void StartNew() { selected = ""; report("已打开空白演示会话。"); Render(); }
         void Render()
         {
             var s1 = new SelfUIChatSession("1", "ChatSessionNavigation 1", Active: selected == "1" || selected == "overview");
             var s2 = new SelfUIChatSession("2", "ChatSessionNavigation 2", Active: selected == "2");
-            var p1 = new SelfUIChatSession("build-pipeline", "构建流水线排查示例", Subtitle: "检查打包失败原因和缓存命中", Meta: "web", Active: selected == "build-pipeline");
-            var p2 = new SelfUIChatSession("current", "多行输入布局示例", Subtitle: "保持草稿、附件和发送行为", Meta: "web", Active: selected == "current");
-            var w1 = new SelfUIChatSession("focus-order", "键盘焦点顺序检查", Active: selected == "focus-order", Unread: 1);
-            var w2 = new SelfUIChatSession("narrow-drawer", "窄屏会话抽屉适配", Active: selected == "narrow-drawer");
-            var w3 = new SelfUIChatSession("release-draft", "版本变更说明草稿", Active: selected == "release-draft");
-            var d1 = new SelfUIChatSession("docs-assets", "文档站资源清单核对", Active: selected == "docs-assets");
+            var p1 = new SelfUIChatSession("build-pipeline", "构建流水线排查示例", Subtitle: "演示如何排查构建环境与依赖校验失败的日志输出。", Meta: "web", Active: selected == "build-pipeline");
+            var p2 = new SelfUIChatSession("current", "多行输入布局示例", Subtitle: "单行保持紧凑，换行后切换上下布局，同时保留草稿和附件状态。", Meta: "main", Active: selected == "current");
+            var w1 = new SelfUIChatSession("focus-order", "键盘焦点顺序检查", Subtitle: "核对抽屉打开、Escape 关闭以及选中会话后的焦点恢复。", Meta: "main", Active: selected == "focus-order", Unread: 1);
+            var w2 = new SelfUIChatSession("narrow-drawer", "窄屏会话抽屉适配", Subtitle: "窄屏下用左侧抽屉承载示例会话列表，并保留草稿与附件状态。", Meta: "main", Active: selected == "narrow-drawer");
+            var w3 = new SelfUIChatSession("release-draft", "版本变更说明草稿", Subtitle: "汇总示例组件的界面与交互调整，按影响范围整理变更说明。", Meta: "main", Active: selected == "release-draft");
+            var d1 = new SelfUIChatSession("docs-assets", "文档站资源清单核对", Subtitle: "核对示例文档站点的静态资源引用与未使用文件清单。", Meta: "docs", Active: selected == "docs-assets");
             switch (fixture)
             {
                 case "chat-session-navigation":
