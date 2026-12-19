@@ -35,8 +35,7 @@ internal sealed partial class PreviewScene
         scrollArea = new SelfUIScrollArea { Child = rows, Height = 180 };
         panel.Children.Add(new Border
         {
-            Width = 420,
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Background = SelfUITheme.Current.Colors.SurfaceBrush,
             BorderBrush = SelfUITheme.Current.Colors.LineBrush,
             BorderThickness = new Thickness(1),

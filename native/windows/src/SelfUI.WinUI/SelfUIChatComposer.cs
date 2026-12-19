@@ -167,7 +167,7 @@ public sealed class SelfUIChatVoiceWaveform : SelfUIBaseControl
     public SelfUIChatVoiceWaveform() => Refresh();
     public IList<float> Levels { get; } = new List<float>();
     public double BarWidth { get; set; } = 2;
-    public double HeightValue { get; set; } = 24;
+    public double HeightValue { get; set; } = 18;
     protected override void Build()
     {
         VerticalContentAlignment = VerticalAlignment.Center;
@@ -180,7 +180,7 @@ public sealed class SelfUIChatVoiceWaveform : SelfUIBaseControl
             row.Children.Add(new Border
             {
                 Width = BarWidth,
-                Height = Math.Max(4, HeightValue * normalized),
+                Height = 4 + normalized * 9,
                 CornerRadius = new CornerRadius(BarWidth / 2),
                 Background = Theme.Colors.InkBrush,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -188,13 +188,13 @@ public sealed class SelfUIChatVoiceWaveform : SelfUIBaseControl
         }
         if (Levels.Count == 0)
         {
-            var fallback = new[] { 0.35, 0.65, 0.45, 0.85, 0.55, 0.9, 0.4 };
+            var fallback = new[] { 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25 };
             foreach (var normalized in fallback)
             {
                 row.Children.Add(new Border
                 {
                     Width = BarWidth,
-                    Height = Math.Max(4, HeightValue * normalized),
+                    Height = 4 + normalized * 9,
                     CornerRadius = new CornerRadius(BarWidth / 2),
                     Background = Theme.Colors.InkBrush,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -322,12 +322,17 @@ public sealed class SelfUIChatVoiceSession : SelfUIBaseControl
         panel.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
 
         var center = new StackPanel { Spacing = SelfUITokens.SpaceSm, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 10) };
+        var waveform = new SelfUIChatVoiceWaveform { BarWidth = 2, HeightValue = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        if (State.Levels is not null)
+        {
+            foreach (var level in State.Levels) waveform.Levels.Add(level);
+        }
         var orb = new Border
         {
             Width = 100,
             Height = 100,
             CornerRadius = new CornerRadius(50),
-            Background = Theme.Colors.AccentSoftBrush,
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(12, Theme.Colors.Ink.R, Theme.Colors.Ink.G, Theme.Colors.Ink.B)),
             HorizontalAlignment = HorizontalAlignment.Center,
             Child = new Border
             {
@@ -339,7 +344,7 @@ public sealed class SelfUIChatVoiceSession : SelfUIBaseControl
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new SelfUIChatVoiceWaveform { BarWidth = 2, HeightValue = 22, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = waveform,
             },
         };
         center.Children.Add(orb);

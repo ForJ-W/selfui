@@ -95,7 +95,7 @@ internal sealed partial class PreviewScene
             case "chat-response":
                 demo.Child = new SelfUIChatResponse
                 {
-                    Body = "## ChatResponse\n\n- 安全的渲染内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。",
+                    Body = "## ChatResponse\n\n- 安全的 React 内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。",
                     Status = SelfUIActivityStatus.Complete,
                 };
                 break;
@@ -106,7 +106,7 @@ internal sealed partial class PreviewScene
                 Toggle(SamplePlan, "标记当前步骤完成", fullWidth: true);
                 break;
             case "chat-activity":
-                var activity = new SelfUIChatActivity { Title = "ChatActivity", Status = SelfUIActivityStatus.Complete, Body = Text("这一段内容可以独立折叠。\n实际状态由宿主提供。"), IsExpanded = stateId != "collapsed" };
+                var activity = new SelfUIChatActivity { Title = "ChatActivity", Framed = true, Status = SelfUIActivityStatus.Complete, Body = Text("这一段内容可以独立折叠。\n实际状态由宿主提供。"), IsExpanded = stateId != "collapsed" };
                 HitArea(() => Descendant<ToggleButton>(Descendant<Expander>(activity)), () => { if (Descendant<Expander>(activity) is { } expander) expander.IsExpanded = !expander.IsExpanded; });
                 demo.Child = activity;
                 break;
@@ -121,8 +121,11 @@ internal sealed partial class PreviewScene
             case "chat-voice-waveform":
                 Toggle(value =>
                 {
-                    var wave = new SelfUIChatVoiceWaveform();
-                    foreach (var level in new[] { .25f, .55f, .38f, .78f, .44f, .62f, .28f }) wave.Levels.Add(value ? .12f : level);
+                    var wave = new SelfUIChatVoiceWaveform { HeightValue = 18, BarWidth = 2 };
+                    var levels = value
+                        ? new[] { .75f, .92f, .65f, 1.0f, .80f, .88f, .68f }
+                        : Enumerable.Repeat(.25f, 7).ToArray();
+                    foreach (var level in levels) wave.Levels.Add(level);
                     return wave;
                 }, "切换音量等级", fullWidth: true);
                 break;

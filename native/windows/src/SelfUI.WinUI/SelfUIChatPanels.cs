@@ -30,6 +30,7 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
     public SelfUIIconKind? IconKind { get; set; }
     public FrameworkElement? Body { get; set; }
     public bool IsExpanded { get; set; } = true;
+    public bool Framed { get; set; } = false;
 
     protected override void Build()
     {
@@ -48,7 +49,7 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
         {
             header.Children.Add(new ProgressRing { IsActive = true, Width = 12, Height = 12, Foreground = Theme.Colors.MutedBrush });
         }
-        var titleText = MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel, Theme.Colors.InkBrush);
+        var titleText = MakeText(Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel, Framed && Status != SelfUIActivityStatus.Running ? Theme.Colors.MutedBrush : Theme.Colors.InkBrush);
         titleText.VerticalAlignment = VerticalAlignment.Center;
         header.Children.Add(titleText);
         if (!string.IsNullOrWhiteSpace(Description))
@@ -77,9 +78,9 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
         var bodyHost = new Border
         {
             BorderBrush = Theme.Colors.LineBrush,
-            BorderThickness = new Thickness(1, 0, 0, 0),
-            Margin = new Thickness(7, 2, 0, 4),
-            Padding = new Thickness(12, 2, 0, 2),
+            BorderThickness = Framed ? new Thickness(0) : new Thickness(1, 0, 0, 0),
+            Margin = Framed ? new Thickness(0, 6, 0, 0) : new Thickness(7, 2, 0, 4),
+            Padding = Framed ? new Thickness(0) : new Thickness(12, 2, 0, 2),
             Visibility = isOpen && Body is not null ? Visibility.Visible : Visibility.Collapsed,
             Child = Body,
         };
@@ -108,7 +109,25 @@ public sealed class SelfUIChatActivity : SelfUIBaseControl
             };
         }
         var container = new StackPanel { Spacing = 0, Children = { trigger } };
+        if (Framed)
+        {
+            container.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush, Margin = new Thickness(0, 8, 0, 0) });
+        }
         if (Body is not null) container.Children.Add(bodyHost);
+        if (Framed)
+        {
+            Root.Children.Add(new Border
+            {
+                Background = Theme.Colors.SurfaceBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(SelfUITokens.RadiusCard),
+                Padding = new Thickness(12),
+                MinHeight = 100,
+                Child = container,
+            });
+            return;
+        }
         Root.Children.Add(container);
     }
 }

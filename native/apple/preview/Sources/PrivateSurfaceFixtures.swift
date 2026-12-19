@@ -108,7 +108,7 @@ extension FixtureView {
     var scrollAreaFixture: some View {
         VStack(alignment: .leading, spacing: 14) {
             ScrollViewReader { proxy in
-                SelfUIScrollArea {
+                SelfUIScrollArea(showsIndicators: false) {
                     LazyVStack(spacing: 8) {
                         ForEach(1..<9) { index in
                             HStack {
@@ -133,7 +133,7 @@ extension FixtureView {
                     .padding(10)
                 }
                 .frame(height: 188)
-                .frame(maxWidth: 460)
+                .frame(maxWidth: .infinity)
                 .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 12))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12)

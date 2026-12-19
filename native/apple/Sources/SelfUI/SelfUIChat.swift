@@ -15,6 +15,7 @@ public struct SelfUIChatActivity<Content: View>: View {
     public var detail: String?
     public var status: SelfUIActivityStatus
     public var iconKind: SelfUIIconKind?
+    public var framed: Bool
     @Binding public var isExpanded: Bool
     public var content: Content
 
@@ -25,6 +26,7 @@ public struct SelfUIChatActivity<Content: View>: View {
         detail: String? = nil,
         status: SelfUIActivityStatus = .pending,
         iconKind: SelfUIIconKind? = nil,
+        framed: Bool = false,
         isExpanded: Binding<Bool>,
         @ViewBuilder content: () -> Content
     ) {
@@ -32,12 +34,13 @@ public struct SelfUIChatActivity<Content: View>: View {
         self.detail = detail
         self.status = status
         self.iconKind = iconKind
+        self.framed = framed
         _isExpanded = isExpanded
         self.content = content()
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let stack = VStack(alignment: .leading, spacing: 4) {
             Button {
                 withAnimation(.easeInOut(duration: 0.15)) {
                     isExpanded.toggle()
@@ -51,7 +54,7 @@ public struct SelfUIChatActivity<Content: View>: View {
                     }
                     Text(title)
                         .font(.system(size: SelfUITokens.Typography.ui, weight: .medium))
-                        .foregroundStyle(theme.colors.ink)
+                        .foregroundStyle(framed && status != .running ? theme.colors.muted : theme.colors.ink)
                     if let detail, !detail.isEmpty {
                         Text(detail)
                             .font(.system(size: SelfUITokens.Typography.small))
@@ -77,18 +80,45 @@ public struct SelfUIChatActivity<Content: View>: View {
             .selfUIPreviewControl("chat-activity-header")
             .selfUIPreviewAction("activity:\(title)") { isExpanded.toggle() }
 
-            if isExpanded && Content.self != EmptyView.self {
-                content
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 20)
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(theme.colors.line)
-                            .frame(width: SelfUITokens.Border.width)
-                            .padding(.leading, 7)
-                    }
-                    .padding(.bottom, 4)
+            if framed {
+                Rectangle()
+                    .fill(theme.colors.line)
+                    .frame(height: SelfUITokens.Border.width)
+                    .padding(.top, 4)
             }
+
+            if isExpanded && Content.self != EmptyView.self {
+                if framed {
+                    content
+                        .font(.system(size: SelfUITokens.Typography.body))
+                        .foregroundStyle(theme.colors.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
+                } else {
+                    content
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 20)
+                        .overlay(alignment: .leading) {
+                            Rectangle()
+                                .fill(theme.colors.line)
+                                .frame(width: SelfUITokens.Border.width)
+                                .padding(.leading, 7)
+                        }
+                        .padding(.bottom, 4)
+                }
+            }
+        }
+        if framed {
+            stack
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: 100, alignment: .topLeading)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
+        } else {
+            stack
         }
     }
 }
@@ -99,9 +129,10 @@ public extension SelfUIChatActivity where Content == EmptyView {
         detail: String? = nil,
         status: SelfUIActivityStatus = .pending,
         iconKind: SelfUIIconKind? = nil,
+        framed: Bool = false,
         isExpanded: Binding<Bool>
     ) {
-        self.init(title: title, detail: detail, status: status, iconKind: iconKind, isExpanded: isExpanded) { EmptyView() }
+        self.init(title: title, detail: detail, status: status, iconKind: iconKind, framed: framed, isExpanded: isExpanded) { EmptyView() }
     }
 }
 
@@ -2231,7 +2262,7 @@ public struct SelfUIChatVoiceSession: View {
             }
             Divider().overlay(theme.colors.line)
             ZStack {
-                Circle().fill(theme.colors.accentSoft).frame(width: 100, height: 100)
+                Circle().fill(theme.colors.ink.opacity(0.05)).frame(width: 100, height: 100)
                 Circle()
                     .fill(theme.colors.surface)
                     .frame(width: 68, height: 68)

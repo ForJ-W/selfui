@@ -184,7 +184,7 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
                 val rowShape = RoundedCornerShape(8.dp)
                 Box(
                     modifier = Modifier
-                        .width(420.dp)
+                        .fillMaxWidth()
                         .height(188.dp)
                         .clip(frameShape)
                         .background(SelfUIThemeColors.colorSurface)

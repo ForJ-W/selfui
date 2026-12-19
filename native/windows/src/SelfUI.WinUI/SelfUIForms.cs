@@ -403,7 +403,7 @@ public sealed class SelfUITagInput : SelfUIBaseControl
 {
     public SelfUITagInput() => Refresh();
     public string Label { get; set; } = string.Empty;
-    public string PlaceholderText { get; set; } = "输入后按回车添加";
+    public string PlaceholderText { get; set; } = string.Empty;
     public IList<string> Values { get; } = new List<string>();
     public int? Maximum { get; set; }
     public event EventHandler? ValuesChanged;
@@ -423,6 +423,14 @@ public sealed class SelfUITagInput : SelfUIBaseControl
         };
         SelfUIControlStyles.StyleTextBox(input, Theme);
         var add = new SelfUIButton { Text = "添加", Variant = SelfUIButtonVariant.Secondary, Size = SelfUIControlSize.Default };
+        void SyncAddState()
+        {
+            var canAdd = !string.IsNullOrWhiteSpace(input.Text) && (Maximum is null || Values.Count < Maximum);
+            add.IsEnabled = canAdd;
+            add.Opacity = canAdd ? 1.0 : 0.5;
+        }
+        input.TextChanged += (_, _) => SyncAddState();
+        SyncAddState();
         void AddValue()
         {
             var value = input.Text.Trim();

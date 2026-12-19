@@ -566,19 +566,21 @@ public struct SelfUICheckboxField: View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xxs) {
             Toggle(sources: sources, isOn: \.self) {
                 Text(label)
+                    .font(.system(size: size == .small ? SelfUITokens.Typography.small : size == .large ? SelfUITokens.Typography.large : SelfUITokens.Typography.ui, weight: selfUIFontWeight(SelfUITokens.Weight.label)))
             }
             .selfUISelectionStyle(indeterminate: isIndeterminate)
             .controlSize(size == .small ? .small : size == .large ? .large : .regular)
             .disabled(!isEnabled)
-            .frame(minHeight: SelfUITokens.Size.touchTarget)
             .accessibilityValue(isIndeterminate ? "部分选中" : (isOn ? "已选中" : "未选中"))
             .accessibilityHint(error ?? description ?? "")
             if let message = error ?? description {
                 Text(message)
                     .font(.system(size: SelfUITokens.Typography.small))
                     .foregroundStyle(error == nil ? theme.colors.muted : theme.colors.danger)
+                    .padding(.leading, 26)
             }
         }
+        .padding(.vertical, 3)
         .onChange(of: error) { if let message = $0 { selfUIAnnounce(message, isError: true) } }
     }
 
@@ -618,26 +620,28 @@ public struct SelfUICheckboxGroup: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
             SelfUISectionLabel(text: label)
             if let description {
                 Text(description)
                     .font(.system(size: SelfUITokens.Typography.small))
                     .foregroundStyle(theme.colors.muted)
             }
-            ForEach(options) { option in
-                SelfUICheckboxField(
-                    isOn: Binding(
-                        get: { selectedValues.contains(option.id) },
-                        set: { selected in
-                            if selected { selectedValues.insert(option.id) } else { selectedValues.remove(option.id) }
-                        }
-                    ),
-                    label: option.label,
-                    description: option.description,
-                    isEnabled: !option.isDisabled
-                )
-                .selfUIPreviewControl("checkbox:\(option.id)")
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.xs) {
+                ForEach(options) { option in
+                    SelfUICheckboxField(
+                        isOn: Binding(
+                            get: { selectedValues.contains(option.id) },
+                            set: { selected in
+                                if selected { selectedValues.insert(option.id) } else { selectedValues.remove(option.id) }
+                            }
+                        ),
+                        label: option.label,
+                        description: option.description,
+                        isEnabled: !option.isDisabled
+                    )
+                    .selfUIPreviewControl("checkbox:\(option.id)")
+                }
             }
             if let error {
                 Text(error)

@@ -679,7 +679,7 @@ public fun SelfUITagInput(
     onValueChange: (List<String>) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    placeholder: String = "输入后按回车添加",
+    placeholder: String = "",
     max: Int? = null,
     enabled: Boolean = true,
 ): Unit {

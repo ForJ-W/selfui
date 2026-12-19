@@ -138,7 +138,7 @@ internal fun ChatComponentFixture(fixture: PreviewFixture, stateId: String = "de
         PreviewFixture.ChatContent -> SelfUIChatContent("ChatContent\n\n```tsx\nconst safe = true;\n```")
         PreviewFixture.ChatResponse -> {
             SelfUIChatResponse(
-                "## ChatResponse\n\n- 安全的渲染内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。",
+                "## ChatResponse\n\n- 安全的 React 内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。",
                 status = SelfUIActivityStatus.COMPLETE,
             )
         }
@@ -152,8 +152,9 @@ internal fun ChatComponentFixture(fixture: PreviewFixture, stateId: String = "de
             "ChatActivity",
             status = SelfUIActivityStatus.COMPLETE,
             initiallyExpanded = (stateId != "collapsed"),
+            framed = true,
         ) {
-            Text("这一段内容可以独立折叠。\n实际状态由宿主提供。")
+            Text("这一段内容可以独立折叠。\n实际状态由宿主提供。", color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontBody)
         }
         PreviewFixture.ChatCommandOutput -> {
             SelfUIChatCommandOutput("检查完成（静态展示，不执行命令）", exitCode = 1, commandText = "ChatCommandOutput")

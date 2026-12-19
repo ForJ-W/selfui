@@ -86,7 +86,9 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                         }
                         else
                         {
-                            row.Children.Add(MakeText(list.IsOrdered ? $"{n}.  " : "•  "));
+                            var marker = MakeText(list.IsOrdered ? $"{n}." : "•");
+                            marker.Margin = new Thickness(8, 0, 8, 0);
+                            row.Children.Add(marker);
                         }
                         n++;
                         var body = new StackPanel(); Grid.SetColumn(body, 1); AddBlocks(body, item); row.Children.Add(body); parent.Children.Add(row);

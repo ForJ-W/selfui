@@ -32,11 +32,13 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -724,11 +726,24 @@ public fun SelfUIChatActivity(
     description: String? = null,
     initiallyExpanded: Boolean = status == SelfUIActivityStatus.RUNNING,
     iconKind: SelfUIIconKind? = null,
+    framed: Boolean = false,
     content: @Composable () -> Unit,
 ): Unit {
     var open by remember { mutableStateOf(initiallyExpanded) }
     val tone = status.uiTone()
-    Column(modifier = modifier.fillMaxWidth()) {
+    val containerMod = if (framed) {
+        val cardShape = RoundedCornerShape(SelfUITokens.radiusCard)
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 100.dp)
+            .clip(cardShape)
+            .background(SelfUIThemeColors.colorSurface)
+            .border(1.dp, SelfUIThemeColors.colorLine, cardShape)
+            .padding(12.dp)
+    } else {
+        modifier.fillMaxWidth()
+    }
+    Column(modifier = containerMod) {
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
@@ -743,7 +758,7 @@ public fun SelfUIChatActivity(
             } else if (status == SelfUIActivityStatus.RUNNING) {
                 CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.6.dp, color = SelfUIThemeColors.colorMuted)
             }
-            Text(title, color = SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
+            Text(title, color = if (framed && status != SelfUIActivityStatus.RUNNING) SelfUIThemeColors.colorMuted else SelfUIThemeColors.colorInk, fontSize = SelfUITokens.fontUi, fontWeight = FontWeight(SelfUITokens.weightLabel))
             if (!description.isNullOrBlank()) {
                 Text(description, color = SelfUIThemeColors.colorMuted, fontSize = SelfUITokens.fontSmall)
             }
@@ -757,14 +772,28 @@ public fun SelfUIChatActivity(
                 tint = SelfUIThemeColors.colorMuted,
             )
         }
+        if (framed) {
+            HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = SelfUIThemeColors.colorLine)
+        }
         if (open) {
-            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 7.dp, top = 2.dp, bottom = 4.dp)) {
-                Box(Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorLine))
+            if (framed) {
                 Column(
-                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
                 ) {
-                    content()
+                    CompositionLocalProvider(LocalContentColor provides SelfUIThemeColors.colorMuted) {
+                        content()
+                    }
+                }
+            } else {
+                Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = 7.dp, top = 2.dp, bottom = 4.dp)) {
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(SelfUIThemeColors.colorLine))
+                    Column(
+                        modifier = Modifier.weight(1f).padding(start = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs),
+                    ) {
+                        content()
+                    }
                 }
             }
         }
@@ -1261,7 +1290,7 @@ public fun SelfUIChatVoiceSession(
             modifier = Modifier
                 .size(100.dp)
                 .clip(CircleShape)
-                .background(SelfUIThemeColors.colorAccentSoft),
+                .background(SelfUIThemeColors.colorInk.copy(alpha = 0.05f)),
             contentAlignment = Alignment.Center,
         ) {
             Box(

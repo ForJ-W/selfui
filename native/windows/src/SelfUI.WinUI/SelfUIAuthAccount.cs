@@ -344,7 +344,7 @@ public sealed class SelfUIAuthLoadingScreen : SelfUIBaseControl
         {
             Spacing = SelfUITokens.SpaceMd,
             HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = CompactDots ? VerticalAlignment.Top : VerticalAlignment.Center,
         };
         if (CompactDots)
         {
@@ -366,7 +366,7 @@ public sealed class SelfUIAuthLoadingScreen : SelfUIBaseControl
             center.Children.Add(SelfUIIcons.CreateBrandMark(40));
             center.Children.Add(new SelfUIPageLoading { Label = Label, HorizontalAlignment = HorizontalAlignment.Center });
         }
-        var page = new Grid { Background = Theme.Colors.CanvasBrush, MinHeight = 160, Padding = new Thickness(SelfUITokens.SpaceXl) };
+        var page = new Grid { Background = Theme.Colors.CanvasBrush, MinHeight = 160, Padding = CompactDots ? new Thickness(SelfUITokens.SpaceXl, 24, SelfUITokens.SpaceXl, SelfUITokens.SpaceXl) : new Thickness(SelfUITokens.SpaceXl) };
         page.Children.Add(center);
         Root.Children.Add(page);
     }

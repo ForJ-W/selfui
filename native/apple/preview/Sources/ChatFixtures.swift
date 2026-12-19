@@ -289,14 +289,14 @@ extension FixtureView {
         case .chatContent:
             SelfUIChatContent("ChatContent\n\n```tsx\nconst safe = true;\n```")
         case .chatResponse:
-            SelfUIChatResponse(content: "## ChatResponse\n\n- 安全的渲染内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。", status: .complete)
+            SelfUIChatResponse(content: "## ChatResponse\n\n- 安全的 React 内容\n- 不解释原始 HTML\n\n> 组件不包含模型运行时。", status: .complete)
         case .chatThinking:
             SelfUIChatThinking(label: "正在思考")
         case .chatPlan:
             samplePlan(state.demoActive)
             button(state.demoActive ? "重置示例进度" : "标记当前步骤完成", .toggleDemo, fullWidth: true)
         case .chatActivity:
-            SelfUIChatActivity(title: "ChatActivity", status: .complete, isExpanded: $state.demoActive) {
+            SelfUIChatActivity(title: "ChatActivity", status: .complete, framed: true, isExpanded: $state.demoActive) {
                 Text("这一段内容可以独立折叠。\n实际状态由宿主提供。")
             }
         case .chatCommandOutput:

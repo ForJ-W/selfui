@@ -831,9 +831,9 @@ public fun SelfUIAuthLoadingScreen(
     modifier: Modifier = Modifier,
     label: String = "正在加载…",
     compactDots: Boolean = true,
-): Unit = Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas), contentAlignment = Alignment.Center) {
+): Unit = Box(modifier = modifier.fillMaxSize().background(SelfUIThemeColors.colorCanvas), contentAlignment = if (compactDots) Alignment.TopCenter else Alignment.Center) {
     if (compactDots) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             repeat(3) { idx ->
                 Box(
                     modifier = Modifier

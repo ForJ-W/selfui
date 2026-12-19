@@ -228,6 +228,7 @@ public struct SelfUIAuthLoadingScreen: View {
                             .frame(width: 8, height: 8)
                     }
                 }
+                .padding(.top, 24)
             } else {
                 VStack(spacing: SelfUITokens.Spacing.md) {
                     ProgressView().controlSize(.large)
@@ -240,7 +241,7 @@ public struct SelfUIAuthLoadingScreen: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: compactDots ? .top : .center)
         .background(theme.colors.canvas)
         .accessibilityLabel(title)
     }

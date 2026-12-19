@@ -27,7 +27,7 @@ public struct SelfUIDisclosure: View {
                         .foregroundStyle(theme.colors.ink)
                     Spacer(minLength: SelfUITokens.Spacing.sm)
                     SelfUIIcon(
-                        kind: isExpanded ? .chevronDown : .chevronRight,
+                        kind: isExpanded ? .chevronUp : .chevronDown,
                         label: isExpanded ? "收起" : "展开",
                         color: theme.colors.muted,
                         size: 14
@@ -1411,6 +1411,7 @@ public struct SelfUIScrollArea<Content: View>: View {
         ScrollView(axes, showsIndicators: showsIndicators) {
             content
         }
+        .scrollIndicators(showsIndicators ? .automatic : .hidden)
     }
 }
 

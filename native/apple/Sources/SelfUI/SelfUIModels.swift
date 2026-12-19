@@ -551,13 +551,13 @@ struct SelfUICheckboxToggleStyle: ToggleStyle {
                             .foregroundStyle(theme.colors.onAccent)
                     }
                 }
+                .opacity(isEnabled ? 1 : 0.55)
                 configuration.label
                     .foregroundStyle(isEnabled ? theme.colors.ink : theme.colors.muted)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.55)
     }
 }
 
