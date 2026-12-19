@@ -124,7 +124,7 @@ internal fun ChatComponentFixture(fixture: PreviewFixture, stateId: String = "de
         }
         PreviewFixture.ChatUserMessage -> SelfUIChatUserMessage(
             "ChatUserMessage",
-            attachments = listOf(SelfUIChatAttachment("", 0, "image/png", image = SampleCover)),
+            attachments = listOf(SelfUIChatAttachment("", 0, "image/png", sampleCover = "layout")),
         )
         PreviewFixture.ChatThread -> {
             SelfUIChatTurn("ChatThread") { SelfUIChatThread(history) }
@@ -220,22 +220,22 @@ internal fun ChatFixture(stateId: String = "default") {
         listOf(
             SelfUIChatSessionGroup(
                 "已置顶",
-                listOf(SelfUIChatSession("current", "多行输入布局示例", "web", active = activeSessionId == "current")),
+                listOf(SelfUIChatSession("current", "多行输入布局示例", meta = "web", active = activeSessionId == "current")),
             ),
             SelfUIChatSessionGroup(
                 "项目 · web",
                 listOf(
-                    SelfUIChatSession("pipeline-check", "构建流水线排查示例", "web", active = activeSessionId == "pipeline-check", unread = 1),
-                    SelfUIChatSession("focus-order", "键盘焦点顺序检查", "web", active = activeSessionId == "focus-order"),
-                    SelfUIChatSession("drawer-adapt", "窄屏会话抽屉适配", "web", active = activeSessionId == "drawer-adapt"),
-                    SelfUIChatSession("release-draft", "版本变更说明草稿", "web", active = activeSessionId == "release-draft"),
+                    SelfUIChatSession("pipeline-check", "构建流水线排查示例", meta = "web", active = activeSessionId == "pipeline-check", unread = 1),
+                    SelfUIChatSession("focus-order", "键盘焦点顺序检查", meta = "web", active = activeSessionId == "focus-order"),
+                    SelfUIChatSession("drawer-adapt", "窄屏会话抽屉适配", meta = "web", active = activeSessionId == "drawer-adapt"),
+                    SelfUIChatSession("release-draft", "版本变更说明草稿", meta = "web", active = activeSessionId == "release-draft"),
                 ),
             ),
             SelfUIChatSessionGroup(
                 "项目 · docs",
                 listOf(
-                    SelfUIChatSession("docs-audit", "文档站资源清单核对", "docs", active = activeSessionId == "docs-audit"),
-                    SelfUIChatSession("form-validation", "表单校验状态演示", "docs", active = activeSessionId == "form-validation"),
+                    SelfUIChatSession("docs-audit", "文档站资源清单核对", meta = "docs", active = activeSessionId == "docs-audit"),
+                    SelfUIChatSession("form-validation", "表单校验状态演示", meta = "docs", active = activeSessionId == "form-validation"),
                 ),
             ),
             SelfUIChatSessionGroup(
@@ -244,15 +244,15 @@ internal fun ChatFixture(stateId: String = "default") {
             ),
             SelfUIChatSessionGroup(
                 "已归档",
-                listOf(SelfUIChatSession("archived-1", "已归档会话示例", "docs", active = activeSessionId == "archived-1")),
+                listOf(SelfUIChatSession("archived-1", "已归档会话示例", meta = "docs", active = activeSessionId == "archived-1")),
             ),
         )
     }
     var previewAttachments by remember {
         mutableStateOf(
             listOf(
-                SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
-                SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
+                SelfUIChatAttachment("", 0, "image/png", sampleCover = "layout"),
+                SelfUIChatAttachment("", 0, "image/png", sampleCover = "changes"),
             ),
         )
     }
@@ -282,6 +282,7 @@ internal fun ChatFixture(stateId: String = "default") {
                 onSelect = { activeSessionId = it.id },
                 onNewChat = {},
                 onSearch = {},
+                hasUnreadActivity = true,
             )
         },
         headerActions = {
@@ -323,7 +324,7 @@ internal fun ChatFixture(stateId: String = "default") {
             }
         },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (details) {
                 SelfUIChatPlan(
                     listOf(

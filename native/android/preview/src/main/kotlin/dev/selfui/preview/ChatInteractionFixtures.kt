@@ -48,10 +48,11 @@ import dev.selfui.core.SelfUIChatVoiceButton
 import dev.selfui.core.SelfUIChatVoiceControls
 import dev.selfui.core.SelfUIChatVoiceSession
 import dev.selfui.core.SelfUIChatVoiceState
+import dev.selfui.core.SelfUIIconKind
 
 private val demoFiles = listOf(
-    SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
-    SelfUIChatAttachment("", 0, "image/png", image = SampleCover),
+    SelfUIChatAttachment("", 0, "image/png", sampleCover = "layout"),
+    SelfUIChatAttachment("", 0, "image/png", sampleCover = "changes"),
 )
 internal val demoProjects = listOf(SelfUIChatChoice("local", "本机"), SelfUIChatChoice("worktree", "示例工作树"))
 private val demoModels = listOf(SelfUIChatChoice("std", "标准模型 均衡"), SelfUIChatChoice("SelfUI", "SelfUI"), SelfUIChatChoice("Assistant", "Assistant"))
@@ -91,7 +92,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
         }
         PreviewFixture.ChatAttachments -> {
             var files by remember { mutableStateOf(demoFiles) }
-            SelfUIButton("添加示例图片", { files = files + SelfUIChatAttachment("", 0, "image/png", image = SampleCover) }, modifier = Modifier.fillMaxWidth())
+            SelfUIButton("添加示例图片", { files = files + SelfUIChatAttachment("", 0, "image/png", sampleCover = if (files.size % 2 == 0) "layout" else "changes") }, modifier = Modifier.fillMaxWidth())
             SelfUIChatAttachments(files, onRemove = { index ->
                 files = files.filterIndexed { i, _ -> i != index }
             })
@@ -129,7 +130,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             if (open) SelfUIChatInlineMessageEdit(
                 draft, { draft = it.take(128) },
                 onSave = { if (draft.isNotBlank()) { message = draft.trim(); open = false; report = "已保存演示消息。" } },
-                onCancel = { open = false }, keyboardOptions = editorOptions,
+                onCancel = { open = false }, keyboardOptions = editorOptions, initialValue = message,
             ) else {
                 SelfUIChatUserMessage(message)
             }
@@ -147,7 +148,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             }
         }
         PreviewFixture.ChatSessionNavigation, PreviewFixture.ChatHistorySidebar, PreviewFixture.ChatConversationSidebar -> {
-            var selected by remember { mutableStateOf(if (fixture == PreviewFixture.ChatHistorySidebar) "build" else "1") }
+            var selected by remember { mutableStateOf(when (fixture) { PreviewFixture.ChatHistorySidebar -> "build"; PreviewFixture.ChatConversationSidebar -> "pending"; else -> "1" }) }
             val navSessions = listOf(
                 SelfUIChatSession("1", "ChatSessionNavigation 1", active = selected == "1"),
                 SelfUIChatSession("2", "ChatSessionNavigation 2", active = selected == "2"),
@@ -167,8 +168,24 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
                 )),
             )
             val convGroups = listOf(
-                SelfUIChatSessionGroup("已置顶", listOf(SelfUIChatSession("pinned", "已置顶的聊天", "项目示例", active = selected == "pinned"))),
-                SelfUIChatSessionGroup("项目 · 项目示例", listOf(SelfUIChatSession("pending", "待查看的聊天", "项目示例", active = true))),
+                SelfUIChatSessionGroup(
+                    "已置顶",
+                    listOf(SelfUIChatSession("pinned", "已置顶的聊天", meta = "项目示例", active = selected == "pinned")),
+                    trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal),
+                ),
+                SelfUIChatSessionGroup(
+                    "项目",
+                    emptyList(),
+                    trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal),
+                    subgroups = listOf(
+                        SelfUIChatSessionGroup(
+                            "项目示例",
+                            listOf(SelfUIChatSession("pending", "待查看的聊天", meta = "项目示例", active = selected == "pending")),
+                            icon = SelfUIIconKind.Folder,
+                            trailingIcons = listOf(SelfUIIconKind.SlidersHorizontal),
+                        ),
+                    ),
+                ),
                 SelfUIChatSessionGroup("已归档", emptyList(), emptyLabel = "暂无已归档聊天"),
             )
             val select: (SelfUIChatSession) -> Unit = { selected = it.id }
@@ -176,7 +193,7 @@ internal fun ChatInteractionFixture(fixture: PreviewFixture, stateId: String = "
             when (fixture) {
                 PreviewFixture.ChatSessionNavigation -> SelfUIChatSessionNavigation(navSessions, select, onNewChat = newChat)
                 PreviewFixture.ChatHistorySidebar -> SelfUIChatHistorySidebar(historyGroups, select, modifier = Modifier.width(260.dp), onNewChat = newChat, brandName = "SelfUI")
-                else -> SelfUIChatConversationSidebar(convGroups, select, Modifier.width(260.dp).height(332.dp), onNewChat = null, onSearch = {}, borderedCard = true)
+                else -> SelfUIChatConversationSidebar(convGroups, select, Modifier.width(260.dp).height(332.dp), onNewChat = null, onSearch = {}, borderedCard = true, hasUnreadActivity = true, showBrandChevron = false)
             }
         }
         PreviewFixture.ChatActivityViewButton -> {

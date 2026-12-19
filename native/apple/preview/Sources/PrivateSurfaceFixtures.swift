@@ -27,24 +27,23 @@ extension FixtureView {
         return SelfUIAppShell(title: "Example", navigation: [
             .init(id: "overview", label: "概览", systemImage: "square.grid.2x2", isSelected: state.demoChoice != "beta", action: { state.activate(.firstChoice) }),
             .init(id: "members", label: "成员", systemImage: "person.2", isSelected: state.demoChoice == "beta", action: { state.activate(.secondChoice) }),
-            .init(id: "settings", label: "设置", systemImage: "gearshape", isDisabled: true),
-        ], account: .init(name: "Example User", description: "账户设置", action: { state.activate(.shellAccount) }, onSignOut: { state.activate(.shellToolbar) })) {
-            let appContentCard = SelfUICard(
-                title: "应用内容",
-                description: "主体 children 仍由宿主页面提供。",
-                status: "运行正常",
-                statusTone: .success
-            ) {
-                Text("导航、账密和退出操作均通过回调委派给宿主。")
-                    .font(.caption)
-                    .foregroundStyle(theme.colors.muted)
+            .init(id: "settings", label: "设置", systemImage: "gearshape", action: {}),
+        ], account: .init(name: "Example User", action: { state.activate(.shellAccount) }, onSignOut: { state.activate(.shellToolbar) })) {
+            let appContentCard = SelfUICard {
+                VStack(alignment: .leading, spacing: 8) {
+                    SelfUIBadge("运行正常", tone: .success, dot: true)
+                    Text("应用内容")
+                        .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                        .foregroundStyle(theme.colors.ink)
+                    Text("主体 children 仍由宿主页面提供。")
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
             }
-            let appMetaCard = SelfUICard {
-                SelfUIKeyValue(items: [
-                    .init("当前用户", "Example User"),
-                    .init("导航状态", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
-                ])
-            }
+            let appMetaCard = SelfUIKeyValue(items: [
+                .init("当前用户", "Example User"),
+                .init("导航状态", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
+            ])
             VStack(alignment: .leading, spacing: 16) {
                 SelfUIPageHeader(title: "工作区概览", subtitle: "AppShell 只接收导航、账户和退出回调。")
                 ViewThatFits(in: .horizontal) {
@@ -197,7 +196,7 @@ extension FixtureView {
                     SelfUIChatFileReview(changes: previewFileChanges, onAccept: { state.activate(.toggleDemo) },
                         onRevert: { state.activate(.toggleDemo) })
                 } else {
-                    button("打开只读文件审阅", .toggleDemo)
+                    button("打开只读文件审阅", .toggleDemo, fullWidth: true)
                 }
             default:
                 VStack(alignment: .leading, spacing: 12) {

@@ -132,7 +132,13 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.Surface -> SelfUISurface(tone = SelfUISurfaceTone.MUTED) { Text("预览区 · 工作区指南") }
         PreviewFixture.TagInput -> SelfUITagInput(tags, { tags = it }, "标签", max = 5)
         PreviewFixture.TextField -> SelfUITextField(text, { text = it }, "文档标题", placeholder = "输入标题", keyboardOptions = editorOptions)
-        PreviewFixture.ThemeModeButton -> SelfUIThemeModeButton(active, { active = !active })
+        PreviewFixture.ThemeModeButton -> Row(
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SelfUIThemeModeButton(active, { active = !active })
+            Text(if (active) "深色" else "浅色", color = SelfUIThemeColors.colorInk, fontSize = dev.selfui.core.generated.SelfUITokens.fontUi)
+        }
         PreviewFixture.ToastProvider -> {
             val toast = rememberSelfUIToastState()
             LaunchedEffect(stateId) { if (stateId == "visible") toast.show("已保存清单") }
@@ -181,20 +187,12 @@ internal fun CatalogueExample(fixture: PreviewFixture, stateId: String = "defaul
         PreviewFixture.RecordRow -> SelfUIRecordRow(documents.first(), selected = active, onSelect = { active = !active })
         PreviewFixture.ResourceBrowserLayout -> SelfUIResourceBrowserLayout(
             list = { SelfUIRecordList(documents, onSelect = { text = it.title }) },
-            detail = {
-                SelfUIResourcePreview(text.ifEmpty { "选择文档以查看详情" }) {
-                    Text("从上方列表中选择一条记录以查看详情。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
-                }
-            },
+            detail = { SelfUIResourcePreview(text.ifEmpty { "选择文档以查看详情" }) {} },
         )
         PreviewFixture.ResourceIcon -> SelfUIResourceIcon("文档")
         PreviewFixture.ResourcePreview -> SelfUIResourcePreview("发布清单 · 版本 2.4") {}
         PreviewFixture.ResourceWorkspace -> SelfUIResourceWorkspace(
-            preview = {
-                SelfUIResourcePreview(text.ifEmpty { "组件指南" }) {
-                    Text("涵盖表单控件、对话框与多端原语边界。", color = SelfUIThemeColors.colorMuted, fontSize = 13.sp)
-                }
-            },
+            preview = { SelfUIResourcePreview(text.ifEmpty { "组件指南" }) {} },
         ) { SelfUIRecordList(documents, onSelect = { text = it.title }) }
         PreviewFixture.AuthLoadingScreen -> SelfUIAuthLoadingScreen(Modifier.height(180.dp), "正在验证演示账户…", compactDots = true)
         PreviewFixture.ChatActivityIcon -> SelfUIChatActivityIcon(active = true)

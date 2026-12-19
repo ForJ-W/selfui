@@ -77,8 +77,8 @@ internal object SnapshotStates {
             SnapshotStateSpec("plan", "执行计划", true),
         ),
         "chat-workspace" to listOf(
-            SnapshotStateSpec("default", "默认", true),
-            SnapshotStateSpec("artifact-open", "展开产物", true),
+            SnapshotStateSpec("default", "默认"),
+            SnapshotStateSpec("artifact-open", "展开产物"),
         ),
         "chat-inline-message-edit" to listOf(SnapshotStateSpec("default", "默认"), SnapshotStateSpec("saved", "已保存")),
 

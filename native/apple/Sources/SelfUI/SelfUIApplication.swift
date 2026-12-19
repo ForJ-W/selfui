@@ -68,6 +68,7 @@ public struct SelfUIAppShell<Content: View>: View {
                                     }
                                     .buttonStyle(.plain)
                                     .selfUIPreviewControl("shell-nav-toggle")
+                                    SelfUIBrandMark(size: 22)
                                     Text(title)
                                         .font(.system(size: SelfUITokens.Typography.large, weight: selfUIFontWeight(SelfUITokens.Weight.strong)))
                                         .foregroundStyle(theme.colors.ink)
@@ -82,6 +83,13 @@ public struct SelfUIAppShell<Content: View>: View {
                             .overlay(alignment: .bottom) { Rectangle().fill(theme.colors.line).frame(height: 1) }
                         }
                         content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        if isCompact, !isMobileMenuOpen, let account {
+                            SelfUIAppShellAccountPanel(account: account, onSettings: {})
+                                .padding(.horizontal, SelfUITokens.Spacing.sm)
+                                .padding(.vertical, 4)
+                                .background(theme.colors.surfaceSoft)
+                                .overlay(alignment: .top) { Rectangle().fill(theme.colors.line).frame(height: 1) }
+                        }
                     }
                 }
 

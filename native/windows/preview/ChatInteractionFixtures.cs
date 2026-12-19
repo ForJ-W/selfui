@@ -163,7 +163,7 @@ internal sealed partial class PreviewScene
                 Edit();
                 if (stateId == "saved") { Focus(null); surface.Child = new SelfUIChatUserMessage { Message = message }; Show("已保存演示消息。"); }
                 HitArea(() => Descendant<TextBox>(surface.Child), () => Focus(Descendant<TextBox>(surface.Child)));
-                TrackButtons(surface, "保存", "取消");
+                TrackButtons(surface, "发送", "保存", "取消");
                 break;
             case "chat-landing":
                 surface.Child = new SelfUIChatLanding
@@ -281,13 +281,18 @@ internal sealed partial class PreviewScene
                     var sidebar = new SelfUIChatConversationSidebar
                     {
                         BorderedCard = true,
+                        ShowBrandChevron = false,
                         ShowNewChat = false,
+                        HasUnread = true,
                         Width = 260,
                         HorizontalAlignment = HorizontalAlignment.Left,
                         Groups =
                         {
-                            new("已置顶", [new("pinned", "已置顶的聊天", Meta: "项目示例")]),
-                            new("项目 · 项目示例", [new("pending", "待查看的聊天", Meta: "项目示例", Active: true)]),
+                            new("已置顶", [new("pinned", "已置顶的聊天", Meta: "项目示例")], TrailingIcons: [SelfUIIconKind.SlidersHorizontal]),
+                            new("项目", [], TrailingIcons: [SelfUIIconKind.SlidersHorizontal], Subgroups:
+                            [
+                                new("项目示例", [new("pending", "待查看的聊天", Meta: "项目示例", Active: true)], Icon: SelfUIIconKind.Folder, TrailingIcons: [SelfUIIconKind.SlidersHorizontal]),
+                            ]),
                             new("已归档", [], EmptyLabel: "暂无已归档聊天"),
                         },
                     };

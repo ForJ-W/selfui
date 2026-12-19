@@ -16,8 +16,7 @@ internal sealed partial class PreviewScene
             panel.Children.Add(new StackPanel
             {
                 Spacing = 12,
-                MaxWidth = 700,
-                HorizontalAlignment = HorizontalAlignment.Left,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 Children = { first, second },
             });
             NativeClick(() => Descendant<ButtonBase>(first));

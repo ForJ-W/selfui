@@ -162,9 +162,9 @@ internal fun ChatActivityFixture(fixture: PreviewFixture, stateId: String = "def
             SelfUIChatChangeSummary(
                 listOf(
                     SelfUIChatFileChange("src/example.ts", additions = 1, deletions = 1),
-                    SelfUIChatFileChange("src/useComposerLayout.ts", additions = 1),
-                    SelfUIChatFileChange("src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", additions = 2),
-                    SelfUIChatFileChange("tests/example.ts", status = "added", additions = 1),
+                    SelfUIChatFileChange("src/useComposerLayout.ts", additions = 1, deletions = 1),
+                    SelfUIChatFileChange("src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", additions = 1, deletions = 1),
+                    SelfUIChatFileChange("tests/example.ts", additions = 1, deletions = 1),
                 ),
                 title = "ChatChangeSummary",
             )

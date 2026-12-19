@@ -17,7 +17,13 @@ public sealed record SelfUIChatMessageData(
     SelfUIActivityStatus Status = SelfUIActivityStatus.Complete,
     IReadOnlyList<SelfUIChatAttachment>? Attachments = null);
 public sealed record SelfUIChatSession(string Id, string Title, string? Subtitle = null, string? Meta = null, bool Active = false, int Unread = 0);
-public sealed record SelfUIChatSessionGroup(string Title, IReadOnlyList<SelfUIChatSession> Sessions, string? EmptyLabel = null);
+public sealed record SelfUIChatSessionGroup(
+    string Title,
+    IReadOnlyList<SelfUIChatSession> Sessions,
+    string? EmptyLabel = null,
+    SelfUIIconKind? Icon = null,
+    IReadOnlyList<SelfUIIconKind>? TrailingIcons = null,
+    IReadOnlyList<SelfUIChatSessionGroup>? Subgroups = null);
 public sealed record SelfUIChatFollowUp(string Label, Action? OnSelect = null, string? Description = null);
 public sealed record SelfUIChatPlanItem(string Title, string? Description = null, SelfUIActivityStatus Status = SelfUIActivityStatus.Pending);
 public sealed record SelfUIChatToolDetail(string Title, string Detail);
@@ -65,7 +71,7 @@ public sealed class SelfUIChatPage : SelfUIBaseControl
         {
             MaxWidth = 820,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Padding = new Thickness(24, 16, 24, 16),
+            Padding = new Thickness(24, 10, 24, 10),
             Child = Body ?? new Grid(),
         };
         var scroll = new ScrollViewer
@@ -88,7 +94,7 @@ public sealed class SelfUIChatPage : SelfUIBaseControl
             {
                 MaxWidth = 820,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(24, 8, 24, 16),
+                Padding = new Thickness(24, 4, 24, 12),
                 Child = Composer,
             };
             Grid.SetRow(composerHost, 2);
@@ -114,7 +120,7 @@ public sealed class SelfUIChatHeader : SelfUIBaseControl
     public event EventHandler? BackRequested;
     protected override void Build()
     {
-        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 52, Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceSm, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm), Background = Theme.Colors.SurfaceBrush };
+        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 48, Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceSm, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm), Background = Theme.Colors.SurfaceBrush };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -415,7 +421,7 @@ public sealed class SelfUIChatFollowUps : SelfUIBaseControl
             Root.Children.Add(stack);
             return;
         }
-        var rootCol = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        var rootCol = new StackPanel { Spacing = 6 };
         if (!string.IsNullOrWhiteSpace(Title))
         {
             rootCol.Children.Add(MakeText(Title, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush));
@@ -446,7 +452,7 @@ public sealed class SelfUIChatFollowUps : SelfUIBaseControl
                     Content = inner,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Padding = new Thickness(SelfUITokens.SpaceMd),
+                    Padding = new Thickness(10, 8, 10, 8),
                     Background = Theme.Colors.SurfaceBrush,
                     BorderBrush = Theme.Colors.LineBrush,
                     BorderThickness = new Thickness(1),

@@ -233,6 +233,9 @@ internal sealed partial class PreviewScene
                     {
                         new("ChatToolDetails", "{\"limit\": 2}"),
                         new("结果", "找到 2 项"),
+                    },
+                    Metadata =
+                    {
                         new("工具", "search"),
                     },
                 };
@@ -253,9 +256,9 @@ internal sealed partial class PreviewScene
                     Changes =
                     {
                         new("src/example.ts", Additions: 1, Deletions: 1),
-                        new("src/useComposerLayout.ts", Additions: 1),
-                        new("src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", Additions: 2),
-                        new("tests/example.ts", Status: "added", Additions: 1),
+                        new("src/useComposerLayout.ts", Additions: 1, Deletions: 1),
+                        new("src/features/chat/attachments/useChatAttachmentImagePreviewLifecycle.ts", Additions: 1, Deletions: 1),
+                        new("tests/example.ts", Additions: 1, Deletions: 1),
                     },
                 };
                 break;

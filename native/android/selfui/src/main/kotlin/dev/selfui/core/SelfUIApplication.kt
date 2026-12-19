@@ -464,7 +464,7 @@ public fun SelfUIResourceWorkspace(
                 Box(modifier = Modifier.widthIn(min = 320.dp, max = 480.dp).fillMaxHeight()) { preview() }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) { content(); if (preview != null) preview() }
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceMd)) { content(); if (preview != null) preview() }
         }
     }
 }
@@ -557,7 +557,7 @@ public fun SelfUIRecordRow(
     onSelect: (() -> Unit)? = null,
 ): Unit {
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).background(if (selected) SelfUIThemeColors.colorAccentSoft else SelfUIThemeColors.colorSurface).clickable(enabled = onSelect != null) { onSelect?.invoke() }.heightIn(min = SelfUITokens.sizeTouchTarget).padding(SelfUITokens.spaceMd),
+        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(SelfUITokens.radiusControl)).background(if (selected) SelfUIThemeColors.colorAccentSoft else Color.Transparent).clickable(enabled = onSelect != null) { onSelect?.invoke() }.heightIn(min = SelfUITokens.sizeTouchTarget).padding(SelfUITokens.spaceMd),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SelfUITokens.spaceSm),
     ) {
@@ -579,8 +579,11 @@ public fun SelfUIRecordList(
     onSelect: ((SelfUIRecord) -> Unit)? = null,
     emptyText: String = "暂无记录",
 ): Unit {
-    if (records.isEmpty()) SelfUIEmptyState(emptyText, modifier) else Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SelfUITokens.spaceXs)) {
-        records.forEach { record -> SelfUIRecordRow(record, selected = record.id == selectedId, onSelect = onSelect?.let { { it(record) } }) }
+    if (records.isEmpty()) SelfUIEmptyState(emptyText, modifier) else Column(modifier = modifier.fillMaxWidth()) {
+        records.forEachIndexed { index, record ->
+            if (index > 0) HorizontalDivider(color = SelfUIThemeColors.colorLine)
+            SelfUIRecordRow(record, selected = record.id == selectedId, onSelect = onSelect?.let { { it(record) } })
+        }
     }
 }
 

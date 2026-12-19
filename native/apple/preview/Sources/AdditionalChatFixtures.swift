@@ -148,7 +148,7 @@ struct AdditionalChatFixture: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("宿主负责执行任务；组件只展示耗时、状态和可折叠内容。")
                     SelfUIChatExecutionGroup(title: "已读取文件", status: .complete, initiallyExpanded: true, content: [
-                        AnyView(SelfUIChatToolCall(title: "已读取 AGENTS.md", detail: "已读取项目约定，继续检查相关文件。", status: .complete, initiallyExpanded: true)),
+                        AnyView(SelfUIChatToolCall(title: "已读取 AGENTS.md", status: .complete, iconKind: .fileText)),
                     ])
                     SelfUIChatExecutionGroup(title: "运行了命令", status: .complete, initiallyExpanded: true, content: [
                         AnyView(SelfUIChatCommandActivity(command: .init("pnpm test -- chat", output: "4 passed (synthetic)", exitCode: 0, status: .complete), initiallyExpanded: true)),
@@ -164,11 +164,15 @@ struct AdditionalChatFixture: View {
         case .chatExploration:
             SelfUIChatExploration(title: "ChatExploration", steps: alternateSteps)
         case .chatToolDetails:
-            SelfUIChatToolDetails(items: [
-                .init("ChatToolDetails", detail: "{\"limit\": 2}"),
-                .init("结果", detail: "找到 2 项"),
-                .init("工具", detail: "search"),
-            ])
+            SelfUIChatToolDetails(
+                items: [
+                    .init("ChatToolDetails", detail: "{\"limit\": 2}"),
+                    .init("结果", detail: "找到 2 项"),
+                ],
+                metadata: [
+                    .init("工具", detail: "search"),
+                ]
+            )
         default:
             EmptyView()
         }
@@ -177,7 +181,7 @@ struct AdditionalChatFixture: View {
     private var projectFixture: some View {
         ZStack {
             NativeFixturePage(platform, "ChatProjectDialog") {
-                NativeFixtureButton("添加示例项目", "project:open") { draftProject = project; active = true }
+                NativeFixtureButton("添加示例项目", "project:open", fullWidth: true) { draftProject = project; active = true }
             }
             .allowsHitTesting(!active)
             .accessibilityHidden(active)
@@ -339,8 +343,9 @@ struct AdditionalChatFixture: View {
                 showBrandChevron: true,
                 headerActions: AnyView(
                     HStack(spacing: 4) {
-                        SelfUIIcon(kind: .bell, label: "", size: 14)
-                        SelfUIIcon(kind: .search, label: "", size: 14)
+                        SelfUIChatActivityViewButton(isOpen: true, hasUnread: true) {}
+                        SelfUIIcon(kind: .search, label: "", color: theme.colors.sidebarLabel, size: 14)
+                            .frame(width: 28, height: 28)
                     }
                 ),
                 onSelect: { selectSession($0) },
@@ -364,16 +369,16 @@ struct AdditionalChatFixture: View {
         [
             .init(title: "优先事项", sessions: [
                 .init(id: "build", title: "构建流水线排查示例", subtitle: "演示如何排查构建环境与依赖校验失败的日志输出。", meta: "web", isActive: selected == "build"),
-                .init(id: "current", title: "多行输入布局示例", subtitle: "说明输入框在换行后的自适应布局与草稿保留。", meta: "main", isActive: selected == "current"),
-            ], trailingIcons: [.slidersHorizontal, .eraser]),
+                .init(id: "current", title: "多行输入布局示例", subtitle: "单行保持紧凑，换行后切换上下布局，同时保留草稿和附件状态。", meta: "main", isActive: selected == "current"),
+            ], trailingIcons: [.slidersHorizontal, .eraser], collapsible: true),
             .init(title: "web", sessions: [
-                .init(id: "focus", title: "键盘焦点顺序检查", isActive: selected == "focus", unread: 1),
-                .init(id: "drawer", title: "窄屏会话抽屉适配", isActive: selected == "drawer"),
-                .init(id: "release", title: "版本变更说明草稿", isActive: selected == "release"),
-            ], icon: .folder),
+                .init(id: "focus", title: "键盘焦点顺序检查", subtitle: "核对抽屉打开、Escape 关闭以及选中会话后的焦点恢复。", meta: "main", isActive: selected == "focus", unread: 1),
+                .init(id: "drawer", title: "窄屏会话抽屉适配", subtitle: "窄屏下用左侧抽屉承载示例会话列表，并保留草稿与附件状态。", meta: "main", isActive: selected == "drawer"),
+                .init(id: "release", title: "版本变更说明草稿", subtitle: "汇总示例组件的界面与交互调整，按影响范围整理变更说明。", meta: "main", isActive: selected == "release"),
+            ], icon: .folder, collapsible: true),
             .init(title: "docs", sessions: [
-                .init(id: "docs-assets", title: "文档站资源清单核对", isActive: selected == "docs-assets"),
-            ], icon: .folder),
+                .init(id: "docs-assets", title: "文档站资源清单核对", subtitle: "核对示例文档站点的静态资源引用与未使用文件清单。", meta: "docs", isActive: selected == "docs-assets"),
+            ], icon: .folder, collapsible: true),
         ]
     }
 

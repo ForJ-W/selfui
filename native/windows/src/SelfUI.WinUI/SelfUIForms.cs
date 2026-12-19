@@ -736,15 +736,15 @@ public sealed class SelfUIThemeModeButton : SelfUIBaseControl
     public event EventHandler? ToggleRequested;
     protected override void Build()
     {
-        var button = new SelfUIButton
+        var button = new Button
         {
-            Text = Dark ? "深色" : "浅色",
-            LeadingIcon = Dark ? SelfUIIconKind.Sun : SelfUIIconKind.Moon,
-            Variant = SelfUIButtonVariant.Secondary,
-            Size = SelfUIControlSize.Small,
+            Content = SelfUIIcons.Create(Dark ? SelfUIIconKind.Sun : SelfUIIconKind.Moon, 16, Theme.Colors.InkBrush),
             HorizontalAlignment = HorizontalAlignment.Left,
         };
-        button.Clicked += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
+        SelfUIControlStyles.StyleButton(button, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Default, iconOnly: true);
+        button.CornerRadius = new CornerRadius(SelfUITokens.RadiusControl);
+        AutomationProperties.SetName(button, "深色模式");
+        button.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
     }
 }

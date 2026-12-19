@@ -467,15 +467,61 @@ public sealed class SelfUIChatToolDetails : SelfUIBaseControl
     protected override bool UsesAgentTheme => true;
     public SelfUIChatToolDetails() => Refresh();
     public IList<SelfUIChatToolDetail> Items { get; } = new List<SelfUIChatToolDetail>();
+    public IList<SelfUIChatToolDetail> Metadata { get; } = new List<SelfUIChatToolDetail>();
     protected override void Build()
     {
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
-        foreach (var item in Items)
+        var outer = new StackPanel { Spacing = 0 };
+        if (Items.Count > 0)
         {
-            panel.Children.Add(MakeText(item.Title, SelfUITokens.FontSmall, SelfUITokens.WeightLabel));
-            panel.Children.Add(new SelfUIChatCommandOutput { Text = item.Detail });
+            var sections = new StackPanel { Spacing = 0 };
+            for (var i = 0; i < Items.Count; i++)
+            {
+                if (i > 0)
+                {
+                    sections.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
+                }
+                var item = Items[i];
+                var section = new StackPanel { Spacing = 3, Padding = new Thickness(10, 8, 10, 8) };
+                section.Children.Add(MakeText(item.Title, SelfUITokens.FontSmall, SelfUITokens.WeightStrong, Theme.Colors.MutedBrush));
+                section.Children.Add(new TextBlock
+                {
+                    Text = item.Detail,
+                    FontFamily = MonoFontFamily,
+                    FontSize = SelfUITokens.FontSmall,
+                    Foreground = Theme.Colors.InkBrush,
+                    TextWrapping = TextWrapping.Wrap,
+                });
+                sections.Children.Add(section);
+            }
+            outer.Children.Add(new Border
+            {
+                Background = Theme.Colors.SurfaceSoftBrush,
+                BorderBrush = Theme.Colors.LineBrush,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(9),
+                Child = sections,
+            });
         }
-        Root.Children.Add(panel);
+        if (Metadata.Count > 0)
+        {
+            var metaRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 5, 0, 0) };
+            foreach (var meta in Metadata)
+            {
+                var entry = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+                entry.Children.Add(MakeText(meta.Title, SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush));
+                entry.Children.Add(new TextBlock
+                {
+                    Text = meta.Detail,
+                    FontFamily = MonoFontFamily,
+                    FontSize = SelfUITokens.FontSmall,
+                    Foreground = Theme.Colors.MutedBrush,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+                metaRow.Children.Add(entry);
+            }
+            outer.Children.Add(metaRow);
+        }
+        Root.Children.Add(outer);
     }
 }
 
@@ -649,7 +695,7 @@ public sealed class SelfUIChatChangeSummary : SelfUIBaseControl
 
     protected override void Build()
     {
-        var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        var panel = new StackPanel { Spacing = 4 };
         var head = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -668,7 +714,7 @@ public sealed class SelfUIChatChangeSummary : SelfUIBaseControl
             var slash = item.Path.LastIndexOf('/');
             var baseName = slash >= 0 ? item.Path[(slash + 1)..] : item.Path;
             var dirName = slash > 0 ? item.Path[..slash] : string.Empty;
-            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 28 };
+            var row = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = 24 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -687,7 +733,7 @@ public sealed class SelfUIChatChangeSummary : SelfUIBaseControl
             panel.Children.Add(row);
         }
         if (Changes.Count == 0) panel.Children.Add(MakeText("没有文件变更", SelfUITokens.FontSmall, SelfUITokens.WeightUi, Theme.Colors.MutedBrush));
-        Root.Children.Add(MakePanel(panel, Theme.Colors.SurfaceBrush, new Thickness(SelfUITokens.SpaceMd), SelfUITokens.RadiusPanel));
+        Root.Children.Add(MakePanel(panel, Theme.Colors.SurfaceBrush, new Thickness(12, 8, 12, 8), SelfUITokens.RadiusPanel));
     }
 }
 

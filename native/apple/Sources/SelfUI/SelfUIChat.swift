@@ -1385,6 +1385,7 @@ public struct SelfUIChatToolCall: View {
     public var detail: String?
     public var status: SelfUIActivityStatus
     public var details: [SelfUIChatToolDetail]
+    public var iconKind: SelfUIIconKind
     @State private var isExpanded: Bool
 
     public init(
@@ -1392,18 +1393,25 @@ public struct SelfUIChatToolCall: View {
         detail: String? = nil,
         status: SelfUIActivityStatus = .running,
         details: [SelfUIChatToolDetail] = [],
-        initiallyExpanded: Bool = false
+        initiallyExpanded: Bool = false,
+        iconKind: SelfUIIconKind = .squareTerminal
     ) {
         self.title = title
         self.detail = detail
         self.status = status
         self.details = details
+        self.iconKind = iconKind
         _isExpanded = State(initialValue: initiallyExpanded)
     }
 
+    @ViewBuilder
     public var body: some View {
-        SelfUIChatActivity(title: title, detail: detail, status: status, iconKind: .squareTerminal, isExpanded: $isExpanded) {
-            SelfUIChatToolDetails(items: details)
+        if details.isEmpty {
+            SelfUIChatActivity(title: title, detail: detail, status: status, iconKind: iconKind, isExpanded: $isExpanded)
+        } else {
+            SelfUIChatActivity(title: title, detail: detail, status: status, iconKind: iconKind, isExpanded: $isExpanded) {
+                SelfUIChatToolDetails(items: details)
+            }
         }
     }
 }
@@ -1446,20 +1454,55 @@ public struct SelfUIChatExploration: View {
 /// Native structured tool detail list.
 public struct SelfUIChatToolDetails: View {
     public var items: [SelfUIChatToolDetail]
+    public var metadata: [SelfUIChatToolDetail]
 
     @Environment(\.selfUITheme) private var theme
 
-    public init(items: [SelfUIChatToolDetail]) {
+    public init(items: [SelfUIChatToolDetail], metadata: [SelfUIChatToolDetail] = []) {
         self.items = items
+        self.metadata = metadata
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
-            ForEach(items) { item in
-                Text(item.title)
-                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                    .foregroundStyle(theme.colors.muted)
-                SelfUIChatCommandOutput(item.detail)
+        VStack(alignment: .leading, spacing: 6) {
+            if !items.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Divider().overlay(theme.colors.line) }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title)
+                                .font(.system(size: SelfUITokens.Typography.small, weight: .semibold))
+                                .foregroundStyle(theme.colors.muted)
+                            Text(item.detail)
+                                .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
+                                .foregroundStyle(theme.colors.ink)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                    }
+                }
+                .background(theme.colors.surfaceSoft, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                }
+            }
+            if !metadata.isEmpty {
+                HStack(spacing: 12) {
+                    ForEach(metadata) { item in
+                        HStack(spacing: 6) {
+                            Text(item.title)
+                                .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                .foregroundStyle(theme.colors.muted)
+                            Text(item.detail)
+                                .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
+                                .foregroundStyle(theme.colors.ink)
+                        }
+                    }
+                }
+                .padding(.top, 2)
             }
         }
     }
@@ -2133,6 +2176,7 @@ public struct SelfUIChatVoiceControls: View {
                     .buttonStyle(SelfUISurfaceButtonStyle(variant: .primary, compact: true, theme: theme))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -2185,6 +2229,7 @@ public struct SelfUIChatVoiceSession: View {
                 }
                 .buttonStyle(.plain)
             }
+            Divider().overlay(theme.colors.line)
             ZStack {
                 Circle().fill(theme.colors.accentSoft).frame(width: 100, height: 100)
                 Circle()
@@ -2204,23 +2249,28 @@ public struct SelfUIChatVoiceSession: View {
             if state.isRecording {
                 SelfUIChatVoiceControls(state: state, onPause: onPause, onStop: onStop, onCancel: onCancel)
             }
-            HStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 8) {
                 Text("在语音聊天中发送文字…")
                     .font(.system(size: SelfUITokens.Typography.small))
                     .foregroundStyle(theme.colors.muted)
-                Spacer()
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
                 ZStack {
-                    Circle().fill(theme.colors.accent).frame(width: 28, height: 28)
-                    SelfUIIcon(kind: .arrowUp, label: "发送", color: theme.colors.onAccent, size: 14)
+                    Circle()
+                        .fill(theme.colors.surfaceSoft)
+                        .frame(width: 32, height: 32)
+                        .overlay {
+                            Circle().stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+                        }
+                    SelfUIIcon(kind: .arrowUp, label: "发送", color: theme.colors.muted.opacity(0.65), size: 14)
                 }
             }
-            .padding(.leading, 12)
+            .padding(.leading, 14)
             .padding(.trailing, 8)
-            .padding(.vertical, 8)
-            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).stroke(theme.colors.line, lineWidth: 1) }
+            .padding(.vertical, 10)
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 18))
+            .overlay { RoundedRectangle(cornerRadius: 18).stroke(theme.colors.line, lineWidth: 1) }
             HStack(spacing: 6) {
-                SelfUIIcon(kind: .check, label: "", color: theme.colors.success, size: 13)
+                SelfUIIcon(kind: .check, label: "", color: theme.colors.muted, size: 12)
                 Text("语音内容仅作为当前会话的输入；传输与保存由宿主管理。")
                     .font(.system(size: SelfUITokens.Typography.small))
                     .foregroundStyle(theme.colors.muted)
@@ -2542,13 +2592,15 @@ public struct SelfUIChatComposerRunActions: View {
                 .accessibilityLabel("停止")
                 .selfUIPreviewAction("run:stop") { onStop() }
             } else {
-                Button(action: onSend) {
+                Button {
+                    if canSubmit { onSend() }
+                } label: {
                     SelfUIIcon(kind: .arrowUp, label: "", color: theme.colors.onAccent, size: 15)
                         .frame(width: 32, height: 32)
                         .background(theme.colors.accent, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .disabled(!canSubmit)
+                .allowsHitTesting(canSubmit)
                 .accessibilityLabel("发送")
                 .selfUIPreviewAction("run:send", enabled: canSubmit) { onSend() }
             }
@@ -2607,6 +2659,7 @@ public struct SelfUIChatComposer: View {
     private var defaultSendButton: some View {
         let canAct = isEnabled && (isBusy || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         Button {
+            guard canAct else { return }
             if isBusy { onStop() } else { onSend() }
         } label: {
             SelfUIIcon(
@@ -2622,7 +2675,7 @@ public struct SelfUIChatComposer: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(!canAct)
+        .allowsHitTesting(canAct)
         .accessibilityLabel(isBusy ? "停止" : "发送")
     }
 
@@ -3040,27 +3093,34 @@ public struct SelfUIChatSessionNavigation: View {
                 Button {
                     onSelect(session)
                 } label: {
-                    HStack(spacing: SelfUITokens.Spacing.sm) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(session.title).foregroundStyle(theme.colors.sidebarText)
-                            if let subtitle = session.subtitle {
-                                Text(subtitle)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(session.title)
+                                .font(.system(size: SelfUITokens.Typography.ui, weight: session.isActive ? .medium : .regular))
+                                .foregroundStyle(theme.colors.sidebarText)
+                                .lineLimit(1)
+                            Spacer(minLength: 4)
+                            if let meta = session.meta, !meta.isEmpty {
+                                Text(meta)
                                     .font(.system(size: SelfUITokens.Typography.small))
                                     .foregroundStyle(theme.colors.sidebarLabel)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                            if session.unread > 0 {
+                                Circle()
+                                    .fill(theme.colors.sidebarText)
+                                    .frame(width: 6, height: 6)
                             }
                         }
-                        Spacer(minLength: SelfUITokens.Spacing.sm)
-                        if session.unread > 0 {
-                            Circle()
-                                .fill(theme.colors.activityBadge)
-                                .frame(width: 7, height: 7)
-                        } else if let meta = session.meta {
-                            Text(meta)
+                        if let subtitle = session.subtitle, !subtitle.isEmpty {
+                            Text(subtitle)
                                 .font(.system(size: SelfUITokens.Typography.small))
                                 .foregroundStyle(theme.colors.sidebarLabel)
+                                .lineLimit(1)
                         }
                     }
                     .padding(.horizontal, SelfUITokens.Spacing.sm)
+                    .padding(.vertical, 6)
                     .frame(minHeight: SelfUITokens.Size.touchTarget)
                     .background(session.isActive ? theme.colors.accentSoft : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
                     .contentShape(Rectangle())
@@ -3136,6 +3196,13 @@ public struct SelfUIChatHistorySidebar: View {
             }
         }
         .padding(SelfUITokens.Spacing.sm)
+        .background(brand != nil ? theme.colors.sidebarSurface : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+        .overlay {
+            if brand != nil {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            }
+        }
     }
 }
 

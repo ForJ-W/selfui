@@ -248,7 +248,7 @@ internal sealed partial class PreviewScene
 
         FrameworkElement BuildAgentTurn()
         {
-            var stack = new StackPanel { Spacing = 8 };
+            var stack = new StackPanel { Spacing = 6 };
             stack.Children.Add(new SelfUIChatResponse
             {
                 Body = "```tsx\n<ComposerLayout expanded={hasMultipleLines}>\n  <StableEditor value={draft} onChange={setDraft} />\n  <ComposerActions onSend={sendMessage} />\n</ComposerLayout>\n```\n\n## 验证\n\n`pnpm test -- composer`：**4 项测试通过**。",
@@ -271,9 +271,9 @@ internal sealed partial class PreviewScene
                 Title = "继续追问",
                 Items =
                 {
-                    new("补充回归测试", Description: "覆盖输入法状态与窄屏触控"),
-                    new("解释修改差异", Description: "按文件说明布局和生命周期调整"),
-                    new("检查移动端预览", Description: "只把设置放入菜单，不自动发送"),
+                    new("补充回归测试", Description: "覆盖输入法状态和更多窄屏尺寸"),
+                    new("解释修改差异", Description: "按文件说明布局与生命周期调整"),
+                    new("检查移动端预览", Description: "只把建议放入输入框，不自动发送"),
                 },
             });
             stack.Children.Add(new SelfUIChatReplyActions { Timestamp = "20:17" });
@@ -293,20 +293,23 @@ internal sealed partial class PreviewScene
             var sidebar = new SelfUIChatConversationSidebar();
             sidebar.Groups.Add(new("已置顶", [
                 new("current", "多行输入布局示例", Meta: "web", Active: activeSessionId == "current"),
+            ], TrailingIcons: [SelfUIIconKind.SlidersHorizontal]));
+            sidebar.Groups.Add(new("项目", [], TrailingIcons: [SelfUIIconKind.SlidersHorizontal, SelfUIIconKind.Plus], Subgroups:
+            [
+                new("web", [
+                    new("build-pipeline", "构建流水线排查示例", Meta: "web", Active: activeSessionId == "build-pipeline", Unread: 1),
+                    new("focus-order", "键盘焦点顺序检查", Meta: "web", Active: activeSessionId == "focus-order"),
+                    new("narrow-drawer", "窄屏会话抽屉适配", Meta: "web", Active: activeSessionId == "narrow-drawer"),
+                    new("release-draft", "版本变更说明草稿", Meta: "web", Active: activeSessionId == "release-draft"),
+                ], Icon: SelfUIIconKind.Folder, TrailingIcons: [SelfUIIconKind.SlidersHorizontal]),
+                new("docs", [
+                    new("docs-assets", "文档站资源清单核对", Meta: "docs", Active: activeSessionId == "docs-assets"),
+                    new("form-validation", "表单校验状态演示", Meta: "docs", Active: activeSessionId == "form-validation"),
+                ], Icon: SelfUIIconKind.Folder, TrailingIcons: [SelfUIIconKind.SlidersHorizontal]),
             ]));
-            sidebar.Groups.Add(new("项目 · web", [
-                new("build-pipeline", "构建流水线排查示例", Meta: "web", Active: activeSessionId == "build-pipeline", Unread: 1),
-                new("focus-order", "键盘焦点顺序检查", Meta: "web", Active: activeSessionId == "focus-order"),
-                new("narrow-drawer", "窄屏会话抽屉适配", Meta: "web", Active: activeSessionId == "narrow-drawer"),
-                new("release-draft", "版本变更说明草稿", Meta: "web", Active: activeSessionId == "release-draft"),
-            ]));
-            sidebar.Groups.Add(new("项目 · docs", [
-                new("docs-assets", "文档站资源清单核对", Meta: "docs", Active: activeSessionId == "docs-assets"),
-                new("form-validation", "表单校验状态演示", Meta: "docs", Active: activeSessionId == "form-validation"),
-            ]));
-            sidebar.Groups.Add(new("星期四", [
+            sidebar.Groups.Add(new("昨天", [
                 new("thursday-log", "日常会话记录示例", Active: activeSessionId == "thursday-log"),
-            ]));
+            ], TrailingIcons: [SelfUIIconKind.SlidersHorizontal, SelfUIIconKind.SquarePen]));
             sidebar.Groups.Add(new("已归档", [
                 new("archived-sample", "已归档会话示例", Meta: "docs", Active: activeSessionId == "archived-sample"),
             ]));

@@ -504,7 +504,7 @@ extension FixtureView {
                         .foregroundStyle(theme.colors.muted)
                 }
                 .padding(22)
-                .frame(maxWidth: platform == "macos" ? 600 : 330, minHeight: 132, alignment: .leading)
+                .frame(maxWidth: platform == "macOS" ? 600 : 330, minHeight: 132, alignment: .leading)
                 .background {
                     ZStack {
                         theme.colors.surface

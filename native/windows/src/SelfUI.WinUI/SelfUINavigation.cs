@@ -967,6 +967,7 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
     public string? CustomActionLabel { get; set; }
     public string CopyLabel { get; set; } = "复制";
     public bool LightSnippet { get; set; }
+    public bool Snippet { get; set; }
     /// <summary>Overrides the system clipboard with a host-provided copy destination.</summary>
     public Action<string>? OnCopy { get; set; }
     protected override void Build()
@@ -981,7 +982,7 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
         var header = new Grid
         {
             Background = SelfUITheme.Brush(darkHeader),
-            Padding = new Thickness(12, 8, 12, 8),
+            Padding = LightSnippet ? new Thickness(12, 4, 8, 4) : new Thickness(12, 8, 12, 8),
             BorderBrush = SelfUITheme.Brush(darkBorder),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
@@ -1043,7 +1044,7 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
             rightActions.Children.Add(copyIconBtn);
             rightActions.Children.Add(dlBtn);
         }
-        else if (LightSnippet)
+        else if (LightSnippet || Snippet)
         {
             var wrapBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.TextWrap, 13, SelfUITheme.Brush(darkLabel)) };
             var copyIconBtn = new Button { Width = 28, Height = 26, Padding = new Thickness(0), CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Content = SelfUIIcons.Create(SelfUIIconKind.Copy, 13, SelfUITheme.Brush(darkLabel)) };
@@ -1087,7 +1088,7 @@ public sealed class SelfUICodeBlock : SelfUIBaseControl
             TextWrapping = TextWrapping.Wrap,
             IsTextSelectionEnabled = OnCopy is null,
             Foreground = SelfUITheme.Brush(darkText),
-            Margin = new Thickness(12),
+            Margin = LightSnippet ? new Thickness(12, 8, 12, 8) : new Thickness(12),
         };
         var panel = new StackPanel { Spacing = 0, Children = { header, code } };
         Root.Children.Add(new Border

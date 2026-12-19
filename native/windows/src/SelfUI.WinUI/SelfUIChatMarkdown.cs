@@ -46,7 +46,7 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
             switch (block)
             {
                 case Markdig.Syntax.CodeBlock code:
-                    parent.Children.Add(new SelfUICodeBlock { Code = code.Lines.ToString(), LanguageLabel = (code as FencedCodeBlock)?.Info?.Split(' ')[0], LightSnippet = LightCodeSnippet, OnCopy = OnCopy }); break;
+                    parent.Children.Add(new SelfUICodeBlock { Code = code.Lines.ToString(), LanguageLabel = (code as FencedCodeBlock)?.Info?.Split(' ')[0], LightSnippet = LightCodeSnippet, Snippet = true, OnCopy = OnCopy }); break;
                 case ParagraphBlock or HeadingBlock:
                     var leaf = (LeafBlock)block;
                     var heading = block as HeadingBlock;
@@ -67,13 +67,33 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                     {
                         var row = new Grid();
                         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); row.ColumnDefinitions.Add(new ColumnDefinition());
-                        var task = (item.FirstOrDefault() as ParagraphBlock)?.Inline?.FirstChild is TaskList;
-                        if (!task) row.Children.Add(MakeText(list.IsOrdered ? $"{n}.  " : "•  ")); n++;
+                        var task = (item.FirstOrDefault() as ParagraphBlock)?.Inline?.FirstChild as TaskList;
+                        if (task != null)
+                        {
+                            var box = new Border
+                            {
+                                Width = 13,
+                                Height = 13,
+                                CornerRadius = new CornerRadius(3),
+                                BorderThickness = new Thickness(1),
+                                BorderBrush = Theme.Colors.LineStrongBrush,
+                                Background = task.Checked ? Theme.Colors.MutedBrush : Theme.Colors.SurfaceBrush,
+                                Margin = new Thickness(12, 4, 6, 0),
+                                VerticalAlignment = VerticalAlignment.Top,
+                                Child = task.Checked ? SelfUIIcons.Create(SelfUIIconKind.Check, 9, Theme.Colors.SurfaceBrush, strokeWidth: 2.2) : null,
+                            };
+                            row.Children.Add(box);
+                        }
+                        else
+                        {
+                            row.Children.Add(MakeText(list.IsOrdered ? $"{n}.  " : "•  "));
+                        }
+                        n++;
                         var body = new StackPanel(); Grid.SetColumn(body, 1); AddBlocks(body, item); row.Children.Add(body); parent.Children.Add(row);
                     }
                     break;
                 case Table table:
-                    var grid = new Grid { Background = Theme.Colors.SurfaceBrush };
+                    var grid = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
                     var rowCount = table.OfType<TableRow>().Count();
                     var r = 0;
                     foreach (var row in table.OfType<TableRow>())
@@ -81,29 +101,22 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); var c = 0;
                         foreach (var cell in row.OfType<TableCell>())
                         {
-                            if (c == grid.ColumnDefinitions.Count) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                            var body = new StackPanel { Padding = new Thickness(10, 7, 10, 7) };
+                            if (c == grid.ColumnDefinitions.Count) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                            var body = new StackPanel { Padding = new Thickness(0, 6, 24, 6) };
                             AddBlocks(body, cell);
                             if (row.IsHeader) foreach (var t in body.Children.OfType<TextBlock>()) t.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
                             var cellBorder = new Border
                             {
-                                Background = row.IsHeader ? Theme.Colors.SurfaceSoftBrush : Theme.Colors.SurfaceBrush,
-                                BorderBrush = Theme.Colors.LineBrush,
-                                BorderThickness = new Thickness(0, 0, c < table.OfType<TableRow>().First().OfType<TableCell>().Count() - 1 ? 1 : 0, r < rowCount - 1 ? 1 : 0),
+                                Background = null,
+                                BorderBrush = row.IsHeader ? Theme.Colors.LineStrongBrush : Theme.Colors.LineBrush,
+                                BorderThickness = new Thickness(0, 0, 0, row.IsHeader || r < rowCount - 1 ? 1 : 0),
                                 Child = body,
                             };
                             Grid.SetRow(cellBorder, r); Grid.SetColumn(cellBorder, c++); grid.Children.Add(cellBorder);
                         }
                         r++;
                     }
-                    parent.Children.Add(new Border
-                    {
-                        Background = Theme.Colors.SurfaceBrush,
-                        BorderBrush = Theme.Colors.LineBrush,
-                        BorderThickness = new Thickness(1),
-                        CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
-                        Child = grid,
-                    });
+                    parent.Children.Add(grid);
                     break;
                 case ThematicBreakBlock: parent.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush }); break;
                 // Raw HTML, link definitions and unsupported nodes never instantiate a control.
@@ -117,7 +130,7 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
         {
             switch (node)
             {
-                case LiteralInline t: dest.Add(new Run { Text = t.Content.ToString() }); break;
+                case LiteralInline t: dest.Add(new Run { Text = t.PreviousSibling is TaskList ? t.Content.ToString().TrimStart() : t.Content.ToString() }); break;
                 case HtmlEntityInline t: dest.Add(new Run { Text = t.Transcoded.ToString() }); break;
                 case LineBreakInline b: dest.Add(b.IsHard ? (Inline)new LineBreak() : new Run { Text = " " }); break;
                 case CodeInline c:
@@ -129,7 +142,7 @@ public sealed class SelfUIChatMarkdown : SelfUIBaseControl
                         Foreground = Theme.Colors.AccentInkBrush,
                     });
                     break;
-                case TaskList task: dest.Add(new Run { Text = task.Checked ? "✓ " : "☐ ", Foreground = task.Checked ? Theme.Colors.AccentBrush : Theme.Colors.MutedBrush }); break;
+                case TaskList: break;
                 case EmphasisInline e:
                     Span span = e.DelimiterChar == '~' ? new Span { TextDecorations = TextDecorations.Strikethrough } : e.DelimiterCount >= 2 ? new Bold() : new Italic();
                     AddInlines(span.Inlines, e, allowLinks); dest.Add(span); break;

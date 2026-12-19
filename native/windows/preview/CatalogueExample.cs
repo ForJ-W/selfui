@@ -182,7 +182,14 @@ internal sealed partial class PreviewScene
             case "tag-input": box.Child = new SelfUITagInput { Label = "标签", Values = { "文档" }, Maximum = 5 }; break;
             case "text-field": box.Child = new SelfUITextField { Label = "文档标题", PlaceholderText = "输入标题" }; break;
             case "theme-mode-button":
-                void ThemeExample(bool dark) { var toggle = new SelfUIThemeModeButton { Dark = dark }; toggle.ToggleRequested += (_, _) => ThemeExample(!dark); box.Child = toggle; }
+                void ThemeExample(bool dark)
+                {
+                    var toggle = new SelfUIThemeModeButton { Dark = dark };
+                    toggle.ToggleRequested += (_, _) => ThemeExample(!dark);
+                    var modeLabel = Text(dark ? "深色" : "浅色", 14);
+                    modeLabel.VerticalAlignment = VerticalAlignment.Center;
+                    box.Child = RowOf(toggle, modeLabel);
+                }
                 ThemeExample(stateId == "active"); break;
             case "toast-provider":
                 var toast = new SelfUIToastProvider { MinHeight = stateId == "visible" ? 120 : 0 };
@@ -220,7 +227,7 @@ internal sealed partial class PreviewScene
                     Detail = new SelfUIResourcePreview
                     {
                         Title = "选择文档以查看详情",
-                        Body = Text("从上方列表中选择一条记录以查看详情。", 13),
+                        Body = new Grid(),
                     },
                 };
                 break;
@@ -233,7 +240,7 @@ internal sealed partial class PreviewScene
                     Preview = new SelfUIResourcePreview
                     {
                         Title = "组件指南",
-                        Body = Text("涵盖表单控件、对话框与多端原语边界。", 13),
+                        Body = new Grid(),
                     },
                 };
                 break;

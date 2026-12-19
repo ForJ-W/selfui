@@ -245,8 +245,8 @@ public sealed class SelfUIChatVoiceControls : SelfUIBaseControl
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         if (State.Recording)
         {
-            var mic = new SelfUIButton { Text = State.Paused ? "取消静音" : "静音", LeadingIcon = State.Paused ? SelfUIIconKind.VolumeX : SelfUIIconKind.Mic, IconOnly = true, Variant = SelfUIButtonVariant.Secondary, Size = SelfUIControlSize.Small, IsEnabled = State.Recording };
-            var speaker = new SelfUIButton { Text = "扬声器", LeadingIcon = SelfUIIconKind.Volume2, IconOnly = true, Variant = SelfUIButtonVariant.Secondary, Size = SelfUIControlSize.Small, IsEnabled = State.Recording };
+            var mic = new SelfUIButton { Text = State.Paused ? "取消静音" : "静音", LeadingIcon = State.Paused ? SelfUIIconKind.VolumeX : SelfUIIconKind.Mic, IconOnly = true, Variant = State.Paused ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, IsEnabled = State.Recording };
+            var speaker = new SelfUIButton { Text = "扬声器", LeadingIcon = SelfUIIconKind.Volume2, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, IsEnabled = State.Recording };
             mic.Clicked += (_, _) => PauseRequested?.Invoke(this, EventArgs.Empty);
             speaker.Clicked += (_, _) => CancelRequested?.Invoke(this, EventArgs.Empty);
             row.Children.Add(mic);
@@ -466,7 +466,7 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
             return;
         }
 
-        var entity = new StackPanel { Spacing = SelfUITokens.SpaceSm };
+        var entity = new StackPanel { Spacing = 6 };
         if (Attachments is not null) entity.Children.Add(Attachments);
         var input = new TextBox
         {
@@ -474,7 +474,7 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
             PlaceholderText = Placeholder,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
-            MinHeight = 52,
+            MinHeight = 32,
             MaxHeight = 180,
             Padding = new Thickness(4, 4, 4, 4),
             IsEnabled = IsEnabledValue && !IsBusy,
@@ -497,7 +497,7 @@ public sealed class SelfUIChatComposer : SelfUIBaseControl
             BorderBrush = Theme.Colors.LineBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(SelfUITokens.RadiusComposer),
-            Padding = new Thickness(16, 12, 14, 10),
+            Padding = new Thickness(14, 10, 12, 8),
             Child = entity,
         };
         ApplyShadow(composerBorder);
@@ -824,23 +824,34 @@ public sealed class SelfUIChatInlineMessageEdit : SelfUIBaseControl
     protected override bool UsesAgentTheme => true;
     public SelfUIChatInlineMessageEdit() => Refresh();
     public string Value { get; set; } = string.Empty;
+    public string? InitialValue { get; set; }
     public event EventHandler<string>? SaveRequested;
     public event EventHandler? CancelRequested;
     protected override void Build()
     {
+        var baseline = (InitialValue ?? Value).Trim();
         var panel = new StackPanel { Spacing = SelfUITokens.SpaceSm };
         var input = new TextBox { Text = Value, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 56, Padding = new Thickness(4, 4, 4, 4) };
         SelfUIControlStyles.StyleTransparentComposerTextBox(input, Theme);
         input.MinHeight = 56;
-        input.TextChanged += (_, _) => Value = input.Text;
         panel.Children.Add(input);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, HorizontalAlignment = HorizontalAlignment.Right };
-        var cancel = new Button { Content = "取消", CornerRadius = new CornerRadius(999) };
-        var save = new Button { Content = "发送", CornerRadius = new CornerRadius(999) };
+        var cancel = new Button { Content = "取消" };
+        var save = new Button { Content = "发送" };
         SelfUIControlStyles.StyleButton(cancel, Theme, SelfUIButtonVariant.Secondary, SelfUIControlSize.Small);
         SelfUIControlStyles.StyleButton(save, Theme, SelfUIButtonVariant.Primary, SelfUIControlSize.Small);
-        cancel.CornerRadius = new CornerRadius(999);
-        save.CornerRadius = new CornerRadius(999);
+        void SyncSaveState()
+        {
+            var valid = !string.IsNullOrWhiteSpace(Value) && Value.Trim() != baseline;
+            save.IsEnabled = valid;
+            save.Opacity = valid ? 1.0 : 0.5;
+        }
+        input.TextChanged += (_, _) =>
+        {
+            Value = input.Text;
+            SyncSaveState();
+        };
+        SyncSaveState();
         cancel.Click += (_, _) => CancelRequested?.Invoke(this, EventArgs.Empty);
         save.Click += (_, _) => SaveRequested?.Invoke(this, Value);
         actions.Children.Add(cancel);
@@ -848,11 +859,10 @@ public sealed class SelfUIChatInlineMessageEdit : SelfUIBaseControl
         panel.Children.Add(actions);
         Root.Children.Add(new Border
         {
-            Background = Theme.Colors.SurfaceSoftBrush,
-            BorderBrush = Theme.Colors.LineBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(18),
-            Padding = new Thickness(14, 10, 12, 10),
+            Background = Theme.Colors.BubbleBrush,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(24),
+            Padding = new Thickness(14, 12, 12, 12),
             Child = panel,
         });
     }

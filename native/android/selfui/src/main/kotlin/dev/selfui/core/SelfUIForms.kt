@@ -988,15 +988,16 @@ public fun SelfUIThemeModeButton(
     modifier: Modifier = Modifier,
 ): Unit {
     SelfUIButton(
-        text = if (dark) "深色" else "浅色",
+        text = if (dark) "切换为浅色模式" else "深色模式",
         onClick = onToggle,
         modifier = modifier,
         variant = SelfUIButtonVariant.SECONDARY,
-        size = SelfUIControlSize.SMALL,
+        size = SelfUIControlSize.DEFAULT,
+        iconOnly = true,
         leadingIcon = {
             SelfUIIcon(
                 kind = if (dark) SelfUIIconKind.Sun else SelfUIIconKind.Moon,
-                size = 14.dp,
+                size = 16.dp,
                 tint = SelfUIThemeColors.colorInk,
             )
         },

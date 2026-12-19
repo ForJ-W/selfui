@@ -157,7 +157,12 @@ private struct CatalogueExample: View {
         case .surface: SelfUISurface { Text("预览区 · 工作区指南") }
         case .tagInput: SelfUITagInput(tags: $tags, label: "标签")
         case .textField: SelfUITextField(text: $text, label: "文档标题", placeholder: "输入标题")
-        case .themeModeButton: SelfUIThemeModeButton(isDark: $active)
+        case .themeModeButton:
+            HStack(spacing: 8) {
+                SelfUIThemeModeButton(isDark: $active)
+                Text(active ? "深色" : "浅色")
+                    .font(.system(size: SelfUITokens.Typography.ui))
+            }
         case .toastProvider:
             SelfUIToastProvider(state: toast) {
                 NativeFixtureButton("显示提示", "example:toast") { toast.show("已保存清单") }

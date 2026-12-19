@@ -1007,19 +1007,23 @@ public struct SelfUIPagination: View {
             let end = min(totalItems, current * pageSize)
             return "第 \(start)–\(end) 项，共 \(totalItems) 项"
         }()
-        let controls = HStack(spacing: 4) {
+        let controls = HStack(spacing: 2) {
             if pageSize > 0 {
-                HStack(spacing: 6) {
+                HStack(spacing: 4) {
                     Text("每页")
                         .font(.system(size: SelfUITokens.Typography.small))
                         .foregroundStyle(theme.colors.muted)
-                    HStack(spacing: 6) {
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    HStack(spacing: 4) {
                         Text("\(pageSize) 项")
                             .font(.system(size: SelfUITokens.Typography.small))
                             .foregroundStyle(theme.colors.ink)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                         SelfUIIcon(kind: .chevronDown, label: "每页数量", color: theme.colors.muted, size: 12)
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
                     .overlay {
@@ -1027,7 +1031,7 @@ public struct SelfUIPagination: View {
                             .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
                     }
                 }
-                .padding(.trailing, 8)
+                .padding(.trailing, 4)
             }
             Button(action: onPrevious) {
                 SelfUIIcon(kind: .chevronLeft, label: "上一页", color: current > 1 ? theme.colors.ink : theme.colors.muted.opacity(0.45), size: 13)
@@ -2005,20 +2009,29 @@ public struct SelfUITextarea: View {
 /// Native theme toggle button.
 public struct SelfUIThemeModeButton: View {
     @Binding public var isDark: Bool
+    @Environment(\.selfUITheme) private var theme
 
     public init(isDark: Binding<Bool>) {
         _isDark = isDark
     }
 
     public var body: some View {
-        SelfUIButton(
-            isDark ? "深色" : "浅色",
-            variant: .secondary,
-            size: .small,
-            leadingIcon: isDark ? .sun : .moon
-        ) {
+        Button {
             isDark.toggle()
+        } label: {
+            SelfUIIcon(kind: isDark ? .sun : .moon, label: "", color: theme.colors.ink, size: 15)
+                .frame(width: SelfUITokens.Size.controlSmall, height: SelfUITokens.Size.controlSmall)
+                .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
+                .overlay {
+                    RoundedRectangle(cornerRadius: SelfUITokens.Radius.control)
+                        .stroke(theme.colors.lineStrong, lineWidth: SelfUITokens.Border.width)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("深色模式")
+        .accessibilityValue(isDark ? "深色" : "浅色")
+        .accessibilityAddTraits(.isButton)
     }
 }
 

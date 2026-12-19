@@ -285,7 +285,7 @@ extension FixtureView {
             }
         case .chatMessage:
             SelfUIChatMessage(message: .init(id: "single", role: state.demoActive ? .assistant : .user, content: "ChatMessage"))
-            button("切换消息角色", .toggleDemo)
+            button("切换消息角色", .toggleDemo, fullWidth: true)
         case .chatContent:
             SelfUIChatContent("ChatContent\n\n```tsx\nconst safe = true;\n```")
         case .chatResponse:
@@ -294,7 +294,7 @@ extension FixtureView {
             SelfUIChatThinking(label: "正在思考")
         case .chatPlan:
             samplePlan(state.demoActive)
-            button(state.demoActive ? "重置示例进度" : "标记当前步骤完成", .toggleDemo)
+            button(state.demoActive ? "重置示例进度" : "标记当前步骤完成", .toggleDemo, fullWidth: true)
         case .chatActivity:
             SelfUIChatActivity(title: "ChatActivity", status: .complete, isExpanded: $state.demoActive) {
                 Text("这一段内容可以独立折叠。\n实际状态由宿主提供。")

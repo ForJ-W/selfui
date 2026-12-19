@@ -55,7 +55,7 @@ internal static class SnapshotStates
         ["account-settings"] = [new("default", "默认", true), new("password-dialog", "修改密码", true)],
         ["app-shell"] = [new("default", "默认", true), new("members", "成员视图", true)],
         ["chat"] = [new("default", "默认", true), new("approval", "审批队列", true), new("plan", "执行计划", true)],
-        ["chat-workspace"] = [new("default", "默认", true), new("artifact-open", "展开产物", true)],
+        ["chat-workspace"] = [new("default", "默认"), new("artifact-open", "展开产物")],
         ["chat-inline-message-edit"] = [new("default", "默认"), new("saved", "已保存")],
 
         // Interactive Chat Controls (7)

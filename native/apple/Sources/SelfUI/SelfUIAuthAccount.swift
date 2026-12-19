@@ -279,12 +279,7 @@ public struct SelfUIAuthProgress: View {
                         .frame(width: active ? 8 : 6, height: active ? 8 : 6)
                 }
             }
-            let text = label ?? "步骤 \(activeCount) / \(count)"
-            if !text.isEmpty {
-                Text(text)
-                    .font(.system(size: SelfUITokens.Typography.small, weight: selfUIFontWeight(SelfUITokens.Weight.label)))
-                    .foregroundStyle(theme.colors.muted)
-            }
+            .accessibilityLabel(label ?? "步骤 \(activeCount) / \(count)")
             if let onLocal {
                 SelfUIButton("密码登录", variant: .ghost, size: .small, action: onLocal)
             }

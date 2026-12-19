@@ -1149,17 +1149,10 @@ public struct SelfUICopyValue: View {
 
     public var body: some View {
         HStack(spacing: SelfUITokens.Spacing.sm) {
-            VStack(alignment: .leading, spacing: 2) {
-                if !label.isEmpty && label != "复制" {
-                    Text(label)
-                        .font(.system(size: SelfUITokens.Typography.small))
-                        .foregroundStyle(theme.colors.muted)
-                }
-                let text = Text(displayedValue)
-                    .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
-                    .foregroundStyle(theme.colors.ink)
-                if onCopy == nil && !secret && !maskValue { text.textSelection(.enabled) } else { text }
-            }
+            let text = Text(displayedValue)
+                .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
+                .foregroundStyle(theme.colors.ink)
+            if onCopy == nil && !secret && !maskValue { text.textSelection(.enabled) } else { text }
             Spacer(minLength: SelfUITokens.Spacing.sm)
             Button {
                 if let onCopy { onCopy(value) } else { selfUICopyToPasteboard(value) }

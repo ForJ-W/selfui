@@ -578,7 +578,7 @@ public sealed class SelfUIRecordRow : SelfUIBaseControl
     public event EventHandler? Invoked;
     protected override void Build()
     {
-        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = SelfUITokens.SizeTouchTarget, Padding = new Thickness(SelfUITokens.SpaceMd, SelfUITokens.SpaceSm, SelfUITokens.SpaceMd, SelfUITokens.SpaceSm) };
+        var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm, MinHeight = SelfUITokens.SizeTouchTarget, Padding = new Thickness(8, 12, 8, 12) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var copy = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center, Children = { MakeText(Record.Title, SelfUITokens.FontUi, SelfUITokens.WeightLabel) } };
@@ -594,12 +594,15 @@ public sealed class SelfUIRecordRow : SelfUIBaseControl
             Content = grid,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Background = IsSelected ? Theme.Colors.AccentSoftBrush : Theme.Colors.SurfaceBrush,
-            BorderBrush = IsSelected ? Theme.Colors.AccentBrush : Theme.Colors.LineBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(SelfUITokens.RadiusControl),
+            Padding = new Thickness(0),
+            Background = IsSelected ? Theme.Colors.AccentSoftBrush : new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
             MinHeight = SelfUITokens.SizeTouchTarget,
         };
+        button.Resources["ButtonBackground"] = IsSelected ? Theme.Colors.AccentSoftBrush : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        button.Resources["ButtonBorderBrush"] = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         button.Resources["ButtonBackgroundPointerOver"] = Theme.Colors.SurfaceSoftBrush;
         button.Click += (_, _) => Invoked?.Invoke(this, EventArgs.Empty);
         Root.Children.Add(button);
@@ -617,9 +620,11 @@ public sealed class SelfUIRecordList : SelfUIBaseControl
     protected override void Build()
     {
         if (Records.Count == 0) { Root.Children.Add(new SelfUIEmptyState { Title = EmptyText }); return; }
-        Root.Spacing = SelfUITokens.SpaceXs;
-        foreach (var record in Records)
+        Root.Spacing = 0;
+        for (var i = 0; i < Records.Count; i++)
         {
+            if (i > 0) Root.Children.Add(new Border { Height = 1, Background = Theme.Colors.LineBrush });
+            var record = Records[i];
             var row = new SelfUIRecordRow { Record = record, IsSelected = record.Id == SelectedId };
             row.Invoked += (_, _) => RecordSelected?.Invoke(this, record);
             Root.Children.Add(row);
