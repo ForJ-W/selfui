@@ -81,10 +81,11 @@ extension FixtureView {
                         title: "编辑成员",
                         description: "焦点会进入弹层，关闭后返回触发按钮。",
                         cancelLabel: "取消",
-                        primaryLabel: "保存"
-                    ) {
-                        Text("Dialog 负责焦点陷阱、Escape、遮罩和 aria 标题，内容与行为由宿主提供。")
-                    }
+                        primaryLabel: "保存",
+                        content: {
+                            Text("Dialog 负责焦点陷阱、Escape、遮罩和 aria 标题，内容与行为由宿主提供。")
+                        }
+                    )
                 }
             }
         }
@@ -92,7 +93,7 @@ extension FixtureView {
     }
 }
 
-private let previewFileChanges = [
+@MainActor private let previewFileChanges = [
     SelfUIChatFileChange(path: "release-notes.md", additions: 2, deletions: 1, patch: "- 等待预检\n+ 预检通过\n+ 等待人工验收"),
     SelfUIChatFileChange(path: "checklist.txt", status: "added", additions: 1, patch: "+ 核对本机演示结果"),
 ]

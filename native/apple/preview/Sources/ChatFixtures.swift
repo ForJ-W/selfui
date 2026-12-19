@@ -242,7 +242,7 @@ extension FixtureView {
             .allowsHitTesting(!state.chatProjectOpen)
             .accessibilityHidden(state.chatProjectOpen)
             SelfUIChatProjectDialog(isPresented: $state.chatProjectOpen, projects: previewChatProjects,
-                                    selectedValue: $state.draftChatProject) { state.chatProject = $0 }
+                                    selectedValue: $state.draftChatProject, onSelect: { state.chatProject = $0 })
         }
     }
 
@@ -256,7 +256,7 @@ extension FixtureView {
         case .chatUserMessage:
             SelfUIChatUserMessage(message: "ChatUserMessage")
         case .chatThread:
-            SelfUIChatTurn {
+            SelfUIChatTurn(label: "演示对话") {
                 SelfUIChatThread(messages: previewChatHistory)
             }
         case .chatMessage:

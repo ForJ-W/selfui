@@ -151,7 +151,7 @@ public struct SelfUIChatCommand {
     }
 }
 
-public struct SelfUIChatFileChange: Identifiable {
+public struct SelfUIChatFileChange: Identifiable, Sendable {
     public let id: String
     public var path: String
     public var status: String

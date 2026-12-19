@@ -293,7 +293,7 @@ private final class PreviewDelegate: NSObject, NSApplicationDelegate {
                     let state = PreviewState(target, stateId: stateSpec.id)
                     let theme = resolvedTheme(for: target.rawValue, dark: dark)
                     let root = SelfUIThemeProvider(theme: theme) {
-                        FixtureView(state: state)
+                        FixtureView(state: state, captureSize: captureSize)
                             .frame(width: captureSize.width, height: captureSize.height, alignment: .topLeading)
                             .background(theme.colors.canvas)
                     }
@@ -473,7 +473,7 @@ final class PreviewSceneDelegate: UIResponder, UIWindowSceneDelegate {
                     let canvasUI = dark
                         ? (agentCanvas
                             ? UIColor(red: 0x18 / 255.0, green: 0x18 / 255.0, blue: 0x18 / 255.0, alpha: 1.0)
-                            : UIColor(red: 0x11 / 255.0, green: 0x16 / 255.0, blue: 0x1E / 255.0, alpha: 1.0))
+                            : UIColor(red: 0x12 / 255.0, green: 0x12 / 255.0, blue: 0x12 / 255.0, alpha: 1.0))
                         : (agentCanvas
                             ? UIColor.white
                             : UIColor(red: 0xF7 / 255.0, green: 0xF9 / 255.0, blue: 0xFB / 255.0, alpha: 1.0))

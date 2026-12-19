@@ -226,59 +226,77 @@ public struct SelfUISampleCover: View {
         self.kind = kind
     }
 
+    private static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color {
+        Color(red: r / 255, green: g / 255, blue: b / 255)
+    }
+
+    private static func fillRect(
+        in context: GraphicsContext,
+        _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat,
+        _ sx: CGFloat, _ sy: CGFloat, _ s: CGFloat, _ c: Color
+    ) {
+        context.fill(Path(roundedRect: CGRect(x: x * sx, y: y * sy, width: w * sx, height: h * sy), cornerRadius: rad * s), with: .color(c))
+    }
+
+    private static func strokeRect(
+        in context: GraphicsContext,
+        _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat,
+        _ sx: CGFloat, _ sy: CGFloat, _ s: CGFloat, _ c: Color
+    ) {
+        context.stroke(Path(roundedRect: CGRect(x: x * sx, y: y * sy, width: w * sx, height: h * sy), cornerRadius: rad * s), with: .color(c), lineWidth: 1 * s)
+    }
+
+    private static func line(
+        in context: GraphicsContext,
+        _ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat,
+        _ sx: CGFloat, _ sy: CGFloat, _ s: CGFloat, _ c: Color
+    ) {
+        var p = Path(); p.move(to: CGPoint(x: x1 * sx, y: y1 * sy)); p.addLine(to: CGPoint(x: x2 * sx, y: y2 * sy))
+        context.stroke(p, with: .color(c), lineWidth: 2 * s)
+    }
+
     public var body: some View {
         Canvas { context, size in
-            func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
-            func fillRect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat, _ sx: CGFloat, _ sy: CGFloat, _ s: CGFloat, _ c: Color) {
-                context.fill(Path(roundedRect: CGRect(x: x * sx, y: y * sy, width: w * sx, height: h * sy), cornerRadius: rad * s), with: .color(c))
-            }
-            func strokeRect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat, _ sx: CGFloat, _ sy: CGFloat, _ s: CGFloat, _ c: Color) {
-                context.stroke(Path(roundedRect: CGRect(x: x * sx, y: y * sy, width: w * sx, height: h * sy), cornerRadius: rad * s), with: .color(c), lineWidth: 1 * s)
-            }
-            func line(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ sx: CGFloat, _ sy: CGFloat, _ s: CGFloat, _ c: Color) {
-                var p = Path(); p.move(to: CGPoint(x: x1 * sx, y: y1 * sy)); p.addLine(to: CGPoint(x: x2 * sx, y: y2 * sy))
-                context.stroke(p, with: .color(c), lineWidth: 2 * s)
-            }
             if kind == "layout" || kind == "changes" {
                 let sx = size.width / 80, sy = size.height / 80, s = min(sx, sy)
-                fillRect(0, 0, 80, 80, 5, sx, sy, s, .white)
+                Self.fillRect(in: context, 0, 0, 80, 80, 5, sx, sy, s, .white)
                 if kind == "layout" {
-                    fillRect(5, 6, 70, 8, 2, sx, sy, s, rgb(237, 240, 245))
-                    line(9, 10, 27, 10, sx, sy, s, rgb(166, 175, 192))
-                    line(55, 10, 70, 10, sx, sy, s, rgb(166, 175, 192))
-                    fillRect(5, 19, 16, 55, 2, sx, sy, s, rgb(244, 245, 248))
-                    line(9, 25, 17, 25, sx, sy, s, rgb(183, 189, 202))
-                    line(9, 32, 16, 32, sx, sy, s, rgb(183, 189, 202))
-                    line(9, 39, 17, 39, sx, sy, s, rgb(183, 189, 202))
-                    fillRect(27, 21, 45, 9, 3, sx, sy, s, rgb(230, 235, 249))
-                    line(28, 38, 69, 38, sx, sy, s, rgb(174, 182, 198))
-                    line(28, 44, 63, 44, sx, sy, s, rgb(174, 182, 198))
-                    line(28, 50, 66, 50, sx, sy, s, rgb(174, 182, 198))
-                    fillRect(26, 58, 48, 16, 5, sx, sy, s, rgb(245, 246, 248))
-                    strokeRect(26, 58, 48, 16, 5, sx, sy, s, rgb(217, 221, 229))
-                    line(31, 63, 53, 63, sx, sy, s, rgb(185, 193, 208))
-                    line(31, 68, 48, 68, sx, sy, s, rgb(185, 193, 208))
+                    Self.fillRect(in: context, 5, 6, 70, 8, 2, sx, sy, s, Self.rgb(237, 240, 245))
+                    Self.line(in: context, 9, 10, 27, 10, sx, sy, s, Self.rgb(166, 175, 192))
+                    Self.line(in: context, 55, 10, 70, 10, sx, sy, s, Self.rgb(166, 175, 192))
+                    Self.fillRect(in: context, 5, 19, 16, 55, 2, sx, sy, s, Self.rgb(244, 245, 248))
+                    Self.line(in: context, 9, 25, 17, 25, sx, sy, s, Self.rgb(183, 189, 202))
+                    Self.line(in: context, 9, 32, 16, 32, sx, sy, s, Self.rgb(183, 189, 202))
+                    Self.line(in: context, 9, 39, 17, 39, sx, sy, s, Self.rgb(183, 189, 202))
+                    Self.fillRect(in: context, 27, 21, 45, 9, 3, sx, sy, s, Self.rgb(230, 235, 249))
+                    Self.line(in: context, 28, 38, 69, 38, sx, sy, s, Self.rgb(174, 182, 198))
+                    Self.line(in: context, 28, 44, 63, 44, sx, sy, s, Self.rgb(174, 182, 198))
+                    Self.line(in: context, 28, 50, 66, 50, sx, sy, s, Self.rgb(174, 182, 198))
+                    Self.fillRect(in: context, 26, 58, 48, 16, 5, sx, sy, s, Self.rgb(245, 246, 248))
+                    Self.strokeRect(in: context, 26, 58, 48, 16, 5, sx, sy, s, Self.rgb(217, 221, 229))
+                    Self.line(in: context, 31, 63, 53, 63, sx, sy, s, Self.rgb(185, 193, 208))
+                    Self.line(in: context, 31, 68, 48, 68, sx, sy, s, Self.rgb(185, 193, 208))
                 } else {
-                    fillRect(5, 6, 70, 9, 2, sx, sy, s, rgb(237, 240, 245))
-                    line(9, 10, 28, 10, sx, sy, s, rgb(166, 175, 192))
-                    line(55, 10, 70, 10, sx, sy, s, rgb(166, 175, 192))
-                    fillRect(6, 21, 68, 25, 3, sx, sy, s, rgb(247, 248, 251))
-                    line(11, 27, 51, 27, sx, sy, s, rgb(183, 189, 202))
-                    line(11, 33, 58, 33, sx, sy, s, rgb(183, 189, 202))
-                    line(11, 39, 44, 39, sx, sy, s, rgb(183, 189, 202))
-                    line(11, 54, 36, 54, sx, sy, s, rgb(140, 169, 155))
-                    line(11, 61, 44, 61, sx, sy, s, rgb(140, 169, 155))
-                    line(11, 68, 32, 68, sx, sy, s, rgb(140, 169, 155))
-                    fillRect(52, 53, 21, 18, 4, sx, sy, s, rgb(238, 241, 247))
-                    strokeRect(52, 53, 21, 18, 4, sx, sy, s, rgb(217, 221, 229))
-                    line(57, 59, 68, 59, sx, sy, s, rgb(166, 175, 192))
-                    line(57, 65, 66, 65, sx, sy, s, rgb(166, 175, 192))
+                    Self.fillRect(in: context, 5, 6, 70, 9, 2, sx, sy, s, Self.rgb(237, 240, 245))
+                    Self.line(in: context, 9, 10, 28, 10, sx, sy, s, Self.rgb(166, 175, 192))
+                    Self.line(in: context, 55, 10, 70, 10, sx, sy, s, Self.rgb(166, 175, 192))
+                    Self.fillRect(in: context, 6, 21, 68, 25, 3, sx, sy, s, Self.rgb(247, 248, 251))
+                    Self.line(in: context, 11, 27, 51, 27, sx, sy, s, Self.rgb(183, 189, 202))
+                    Self.line(in: context, 11, 33, 58, 33, sx, sy, s, Self.rgb(183, 189, 202))
+                    Self.line(in: context, 11, 39, 44, 39, sx, sy, s, Self.rgb(183, 189, 202))
+                    Self.line(in: context, 11, 54, 36, 54, sx, sy, s, Self.rgb(140, 169, 155))
+                    Self.line(in: context, 11, 61, 44, 61, sx, sy, s, Self.rgb(140, 169, 155))
+                    Self.line(in: context, 11, 68, 32, 68, sx, sy, s, Self.rgb(140, 169, 155))
+                    Self.fillRect(in: context, 52, 53, 21, 18, 4, sx, sy, s, Self.rgb(238, 241, 247))
+                    Self.strokeRect(in: context, 52, 53, 21, 18, 4, sx, sy, s, Self.rgb(217, 221, 229))
+                    Self.line(in: context, 57, 59, 68, 59, sx, sy, s, Self.rgb(166, 175, 192))
+                    Self.line(in: context, 57, 65, 66, 65, sx, sy, s, Self.rgb(166, 175, 192))
                 }
             } else {
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(rgb(217, 231, 241)))
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Self.rgb(217, 231, 241)))
                 let d = min(size.width, size.height) * 0.6
                 let circleRect = CGRect(x: (size.width - d) / 2, y: (size.height - d) / 2, width: d, height: d)
-                context.fill(Path(ellipseIn: circleRect), with: .color(rgb(56, 89, 112)))
+                context.fill(Path(ellipseIn: circleRect), with: .color(Self.rgb(56, 89, 112)))
             }
         }
     }

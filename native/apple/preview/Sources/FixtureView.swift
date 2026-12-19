@@ -478,6 +478,7 @@ final class PreviewState: ObservableObject {
 @MainActor
 struct FixtureView: View {
     @ObservedObject var state: PreviewState
+    var captureSize: CGSize? = nil
     @Environment(\.selfUITheme) var theme
 
     var platform: String {
@@ -536,7 +537,7 @@ struct FixtureView: View {
                 coreComponent
             }
         }
-        .frame(width: PreviewCapture.size(for: state.target).width, height: PreviewCapture.size(for: state.target).height, alignment: .topLeading)
+        .frame(width: (captureSize ?? PreviewCapture.size(for: state.target)).width, height: (captureSize ?? PreviewCapture.size(for: state.target)).height, alignment: .topLeading)
         .background(theme.colors.canvas)
         .coordinateSpace(name: previewSpace)
         .onPreferenceChange(Regions.self) { regions in

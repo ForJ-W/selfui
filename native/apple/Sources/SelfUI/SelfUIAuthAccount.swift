@@ -115,7 +115,15 @@ public struct SelfUIAuthLayout<Content: View>: View {
                         y += step
                     }
                     context.stroke(path, with: .color(accent.opacity(0.05)), lineWidth: 1)
-                    let drawShape: (CGRect, Double) -> Void = { rect, deg in
+                    let w1 = min(size.width * 0.44, 560)
+                    let h1 = min(size.width * 0.32, 320)
+                    let w3 = min(size.width * 0.24, 300)
+                    let shapes: [(CGRect, Double)] = [
+                        (CGRect(x: size.width / 2 - 150 - w1, y: size.height * 0.12, width: w1, height: h1), -12),
+                        (CGRect(x: size.width / 2 + 170, y: size.height - size.height * 0.10 - h1, width: w1, height: h1), 14),
+                        (CGRect(x: size.width / 2 + 230, y: size.height - size.height * 0.16 - h1, width: w3, height: h1), 28),
+                    ]
+                    for (rect, deg) in shapes {
                         context.drawLayer { layer in
                             layer.translateBy(x: rect.midX, y: rect.midY)
                             layer.rotate(by: .degrees(deg))
@@ -125,12 +133,6 @@ public struct SelfUIAuthLayout<Content: View>: View {
                             layer.stroke(shape, with: .color(accent.opacity(0.18)), lineWidth: 1)
                         }
                     }
-                    let w1 = min(size.width * 0.44, 560)
-                    let h1 = min(size.width * 0.32, 320)
-                    drawShape(CGRect(x: size.width / 2 - 150 - w1, y: size.height * 0.12, width: w1, height: h1), -12)
-                    drawShape(CGRect(x: size.width / 2 + 170, y: size.height - size.height * 0.10 - h1, width: w1, height: h1), 14)
-                    let w3 = min(size.width * 0.24, 300)
-                    drawShape(CGRect(x: size.width / 2 + 230, y: size.height - size.height * 0.16 - h1, width: w3, height: h1), 28)
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {

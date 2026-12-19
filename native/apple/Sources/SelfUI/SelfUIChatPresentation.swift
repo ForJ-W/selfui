@@ -4,7 +4,7 @@ import SwiftUI
 public struct SelfUIChatTurn<Content: View>: View {
     private let label: String
     private let content: Content
-    public init(label: String, @ViewBuilder content: () -> Content) { self.label = label; self.content = content() }
+    public init(label: String = "", @ViewBuilder content: () -> Content) { self.label = label; self.content = content() }
     public var body: some View {
         VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) { content }
             .accessibilityElement(children: .contain).accessibilityLabel(label)

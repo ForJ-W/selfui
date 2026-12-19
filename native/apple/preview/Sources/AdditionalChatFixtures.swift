@@ -152,7 +152,7 @@ struct AdditionalChatFixture: View {
             }
             .allowsHitTesting(!active)
             .accessibilityHidden(active)
-            SelfUIChatProjectDialog(isPresented: $active, projects: previewChatProjects, selectedValue: $draftProject) { project = $0 }
+            SelfUIChatProjectDialog(isPresented: $active, projects: previewChatProjects, selectedValue: $draftProject, onSelect: { project = $0 })
         }
     }
 
@@ -172,12 +172,12 @@ struct AdditionalChatFixture: View {
                 NativeFixtureButton("打开图片预览", "image:reset") { removed = true }
             }
         case .chatVoiceSession:
-            SelfUIChatVoiceSession(state: voice, onToggle: toggleVoice, onPause: pauseVoice,
+            SelfUIChatVoiceSession(state: voice, onToggle: { toggleVoice() }, onPause: { pauseVoice() },
                 onStop: { finishVoice("已完成语音演示。") }, onCancel: { finishVoice("已取消语音演示。") })
         case .chatVoiceButton:
-            SelfUIChatVoiceButton(state: voice, onToggle: toggleVoice)
+            SelfUIChatVoiceButton(state: voice, onToggle: { toggleVoice() })
         case .chatVoiceControls:
-            SelfUIChatVoiceControls(state: voice, onPause: pauseVoice,
+            SelfUIChatVoiceControls(state: voice, onPause: { pauseVoice() },
                 onStop: { finishVoice("已完成语音演示。") }, onCancel: { finishVoice("已取消语音演示。") })
         case .chatComposerDictationButton:
             SelfUIChatComposerDictationButton(isRecording: active) {
@@ -269,12 +269,12 @@ struct AdditionalChatFixture: View {
             SelfUIChatSessionNavigation(sessions: [
                 .init(id: "1", title: "ChatSessionNavigation 1", isActive: selected == "1"),
                 .init(id: "2", title: "ChatSessionNavigation 2", isActive: selected == "2"),
-            ], onSelect: selectSession)
+            ], onSelect: { selectSession($0) })
         case .chatHistorySidebar:
-            SelfUIChatHistorySidebar(groups: historyGroups, onSelect: selectSession, onNewChat: newSession)
+            SelfUIChatHistorySidebar(groups: historyGroups, onSelect: { selectSession($0) }, onNewChat: { newSession() })
                 .frame(width: 280, alignment: .leading)
         case .chatConversationSidebar:
-            SelfUIChatConversationSidebar(groups: sessionGroups, onSelect: selectSession, onNewChat: newSession, onSearch: {})
+            SelfUIChatConversationSidebar(groups: sessionGroups, onSelect: { selectSession($0) }, onNewChat: { newSession() }, onSearch: {})
                 .frame(width: 280, height: 290, alignment: .leading)
         case .chatFileList:
             SelfUIChatFileList(files: [

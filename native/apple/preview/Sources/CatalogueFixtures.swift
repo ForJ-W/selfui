@@ -147,37 +147,39 @@ extension FixtureView {
                             .selfUIPreviewControl("auth-policy")
 
                         #if os(macOS)
-                        field(.issuer, text: $state.issuer, label: "发现地址", enabled: state.policy)
-                        HStack(alignment: .top, spacing: 20) {
-                            VStack(alignment: .leading, spacing: 14) {
-                                field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
-                                SelfUIChatComposerSelect(
-                                    label: "客户端认证方式",
-                                    options: [
-                                        .init("post", label: "POST（默认）"),
-                                        .init("basic", label: "HTTP Basic"),
-                                    ],
-                                    selection: $state.authClientMethod
-                                )
-                                SelfUITextField(text: $state.authScopes, label: "授权范围", description: "空格分隔，按所填范围申请，不自动追加。", isEnabled: state.policy)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Group {
+                            field(.issuer, text: $state.issuer, label: "发现地址", enabled: state.policy)
+                            HStack(alignment: .top, spacing: 20) {
+                                VStack(alignment: .leading, spacing: 14) {
+                                    field(.client, text: $state.client, label: "客户端 ID", enabled: state.policy)
+                                    SelfUIChatComposerSelect(
+                                        label: "客户端认证方式",
+                                        options: [
+                                            .init("post", label: "POST（默认）"),
+                                            .init("basic", label: "HTTP Basic"),
+                                        ],
+                                        selection: $state.authClientMethod
+                                    )
+                                    SelfUITextField(text: $state.authScopes, label: "授权范围", description: "空格分隔，按所填范围申请，不自动追加。", isEnabled: state.policy)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
 
-                            VStack(alignment: .leading, spacing: 14) {
-                                SelfUIPasswordInput(text: $state.demoText, label: "客户端密钥", hint: "已保存；留空保留原密钥。")
-                                SelfUITextField(text: .constant("168"), label: "登录有效期（小时）", description: "1–720 小时，仅影响新会话。", isEnabled: state.policy)
-                                SelfUIChatComposerSelect(
-                                    label: "PKCE",
-                                    options: [
-                                        .init("s256", label: "S256（推荐）"),
-                                        .init("none", label: "关闭 PKCE"),
-                                    ],
-                                    selection: $state.pkceMethod
-                                )
+                                VStack(alignment: .leading, spacing: 14) {
+                                    SelfUIPasswordInput(text: $state.demoText, label: "客户端密钥", hint: "已保存；留空保留原密钥。")
+                                    SelfUITextField(text: .constant("168"), label: "登录有效期（小时）", description: "1–720 小时，仅影响新会话。", isEnabled: state.policy)
+                                    SelfUIChatComposerSelect(
+                                        label: "PKCE",
+                                        options: [
+                                            .init("s256", label: "S256（推荐）"),
+                                            .init("none", label: "关闭 PKCE"),
+                                        ],
+                                        selection: $state.pkceMethod
+                                    )
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            SelfUITextField(text: .constant("https://app.example.test/auth/callback"), label: "回调地址", description: "指向本应用 API，在身份服务登记相同地址；路径可自定义。", isEnabled: state.policy)
                         }
-                        SelfUITextField(text: .constant("https://app.example.test/auth/callback"), label: "回调地址", description: "指向本应用 API，在身份服务登记相同地址；路径可自定义。", isEnabled: state.policy)
                         #else
                         VStack(alignment: .leading, spacing: 12) {
                             field(.issuer, text: $state.issuer, label: "发现地址", enabled: state.policy)
@@ -319,10 +321,11 @@ extension FixtureView {
             SelfUIPageHeader(
                 title: "工作区成员",
                 subtitle: "管理团队成员、角色和访问状态。",
-                eyebrow: "WORKSPACE"
-            ) {
-                button("邀请成员", .toggleDemo, variant: .primary)
-            }
+                eyebrow: "WORKSPACE",
+                actions: {
+                    button("邀请成员", .toggleDemo, variant: .primary)
+                }
+            )
         case .toolbar:
             HStack(spacing: 8) {
                 SelfUISearchField(text: $state.demoText, placeholder: "搜索成员")

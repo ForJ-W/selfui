@@ -45,6 +45,7 @@ struct InteractiveControlFixture: View {
     let target: PreviewTarget
     let platform: String
     let stateId: String
+    @Environment(\.selfUITheme) private var theme
 
     @State private var selected: String? = "balanced"
     @State private var date = ISO8601DateFormatter().date(from: "2026-10-15T12:00:00Z") ?? Date()
@@ -131,10 +132,10 @@ struct InteractiveControlFixture: View {
                             .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
                     }
                 case .formDialog:
-                    SelfUIButton("打开结构化表单", variant: .primary, action: open)
+                    SelfUIButton("打开结构化表单", variant: .primary) { open() }
                     Text("包含必填、选择、数值和确认字段。")
                 case .secretDialog:
-                    SelfUIButton("显示一次性密钥", variant: .primary, action: open)
+                    SelfUIButton("显示一次性密钥", variant: .primary) { open() }
                 default:
                     EmptyView()
                 }

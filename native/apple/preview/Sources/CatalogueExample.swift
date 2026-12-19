@@ -147,7 +147,7 @@ private struct CatalogueExample: View {
                     NativeFixtureButton("添加消息", "example:message") { feedback.message("已保存清单", tone: .success) }
                     NativeFixtureButton("添加通知", "example:notice") { feedback.notify("发布清单", text: "文档已更新。") }
                     NativeFixtureButton("排队两个确认", "example:confirm") {
-                        for title in ["检查清单？", "完成核对？"] { feedback.confirm(title, message: "只影响本次演示。") { _ = feedback.message("已确认：\(title)") } }
+                        for title in ["检查清单？", "完成核对？"] { feedback.confirm(title, message: "只影响本次演示。", onConfirm: { _ = feedback.message("已确认：\(title)") }) }
                     }
                 }
             }

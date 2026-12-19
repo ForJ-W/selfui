@@ -65,7 +65,7 @@ private struct SelfUIPreviewControl: ViewModifier {
 }
 
 extension View {
-    func selfUIPreviewControl(_ id: String) -> some View {
+    @_spi(Preview) @MainActor public func selfUIPreviewControl(_ id: String) -> some View {
         modifier(SelfUIPreviewControl(id: id))
     }
 }

@@ -643,7 +643,7 @@ public struct SelfUIMeter: View {
                     Capsule().fill(theme.colors.line)
                     Capsule()
                         .fill(selfUIToneColor(tone, theme: theme))
-                        .frame(width: proxy.size.width * fraction)
+                        .frame(width: proxy.size.width * CGFloat(fraction))
                 }
             }
             .frame(height: 8)
@@ -937,7 +937,7 @@ public struct SelfUIPagination: View {
     public var body: some View {
         let total = max(1, pageCount)
         let current = min(max(1, page), total)
-        let resolvedSummary: String? = summary ?? {
+        let resolvedSummary: String? = summary ?? { () -> String? in
             guard totalItems > 0 && pageSize > 0 else { return nil }
             let start = (current - 1) * pageSize + 1
             let end = min(totalItems, current * pageSize)
@@ -1106,7 +1106,7 @@ public struct SelfUIProgress: View {
                         if fraction > 0 {
                             Capsule()
                                 .fill(fillColor)
-                                .frame(width: max(8, proxy.size.width * fraction))
+                                .frame(width: max(8, proxy.size.width * CGFloat(fraction)))
                         }
                     }
                 }
