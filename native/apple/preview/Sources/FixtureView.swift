@@ -593,11 +593,9 @@ struct FixtureView: View {
                     } else {
                         field(.username, text: $state.username, label: "用户名")
                         SelfUIPasswordInput(text: $state.password, label: "密码")
-                        button("登录", .submit, variant: .primary)
-                            .frame(maxWidth: .infinity)
+                        button("登录", .submit, variant: .primary, fullWidth: true)
                         SelfUIAuthDivider(label: "或")
-                        button("切换错误状态", .visibility, variant: .ghost)
-                            .frame(maxWidth: .infinity)
+                        button("切换错误状态", .visibility, variant: .ghost, fullWidth: true)
                         if state.failure {
                             SelfUIAuthError(
                                 message: "身份服务暂不可用，可重试或使用本地密码。",
@@ -611,8 +609,8 @@ struct FixtureView: View {
         )
     }
 
-    func button(_ title: String, _ action: Action, variant: SelfUIButtonVariant = .secondary, size: SelfUIControlSize = .standard, enabled: Bool = true) -> some View {
-        SelfUIButton(title, variant: variant, size: size, isEnabled: enabled) { state.activate(action) }
+    func button(_ title: String, _ action: Action, variant: SelfUIButtonVariant = .secondary, size: SelfUIControlSize = .standard, enabled: Bool = true, fullWidth: Bool = false) -> some View {
+        SelfUIButton(title, variant: variant, size: size, isEnabled: enabled, fullWidth: fullWidth) { state.activate(action) }
             .background {
                 if enabled { Color.clear.modifier(TargetRegion(action: action)) }
             }

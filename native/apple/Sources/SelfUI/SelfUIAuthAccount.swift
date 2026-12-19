@@ -627,12 +627,34 @@ public struct SelfUIAccountSettings: View {
                                 .font(.system(size: 13))
                                 .foregroundStyle(theme.colors.muted)
                         }
-                        HStack(spacing: 24) {
-                            if let email = identity.email, !email.isEmpty {
-                                Text(email).font(.system(size: 13)).foregroundStyle(theme.colors.muted)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 24) {
+                                if let email = identity.email, !email.isEmpty {
+                                    Text(email)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(theme.colors.muted)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                }
+                                if let authMethod = identity.authMethod, !authMethod.isEmpty {
+                                    Text(authMethod)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(theme.colors.muted)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                }
                             }
-                            if let authMethod = identity.authMethod, !authMethod.isEmpty {
-                                Text(authMethod).font(.system(size: 13)).foregroundStyle(theme.colors.muted)
+                            VStack(alignment: .leading, spacing: 2) {
+                                if let email = identity.email, !email.isEmpty {
+                                    Text(email)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(theme.colors.muted)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
+                                }
+                                if let authMethod = identity.authMethod, !authMethod.isEmpty {
+                                    Text(authMethod)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(theme.colors.muted)
+                                }
                             }
                         }
                     }
@@ -644,10 +666,15 @@ public struct SelfUIAccountSettings: View {
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(theme.colors.muted)
                         }
+                        .fixedSize()
                         .frame(maxHeight: .infinity, alignment: .top)
                     }
                 }
+                #if os(iOS)
+                .padding(16)
+                #else
                 .padding(28)
+                #endif
                 .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: 16))
                 .overlay { RoundedRectangle(cornerRadius: 16).stroke(theme.colors.line, lineWidth: 1) }
                 if let content { content }
@@ -719,7 +746,11 @@ public struct SelfUIAccountSettings: View {
                 }
             }
             .frame(maxWidth: 920, alignment: .leading)
+            #if os(iOS)
+            .padding(16)
+            #else
             .padding(28)
+            #endif
             .frame(maxWidth: .infinity)
         }
         .background(theme.colors.canvas)

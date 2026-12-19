@@ -98,7 +98,10 @@ extension FixtureView {
                     .init("更新时间", "刚刚"),
                 ])
             case .statistic:
-                HStack(alignment: .top, spacing: SelfUITokens.Spacing.md) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 180), spacing: SelfUITokens.Spacing.md, alignment: .top)],
+                    spacing: SelfUITokens.Spacing.md
+                ) {
                     SelfUIStatistic(item: .init("活跃成员", "24", detail: "较上周", unit: "人", trend: "+3", trendTone: .success))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     SelfUIStatistic(item: .init("部署成功率", "99.8", detail: "最近 30 天", unit: "%", trend: "+0.4%", trendTone: .success))
@@ -243,8 +246,7 @@ extension FixtureView {
             VStack(alignment: .leading, spacing: 12) {
                 SelfUITextField(text: $state.input, label: "用户名")
                 SelfUIPasswordInput(text: $state.demoText, label: "密码")
-                button("登录", .toggleDemo, variant: .primary)
-                    .frame(maxWidth: .infinity)
+                button("登录", .toggleDemo, variant: .primary, fullWidth: true)
                 if state.demoActive {
                     Text("已提交演示账号：\(state.input.isEmpty ? "demo" : state.input)")
                         .font(.caption)
@@ -329,9 +331,11 @@ extension FixtureView {
         case .toolbar:
             HStack(spacing: 8) {
                 SelfUISearchField(text: $state.demoText, placeholder: "搜索成员")
-                    .frame(width: 240)
+                    .frame(minWidth: 120, maxWidth: 240)
                 SelfUIButton("筛选", variant: .secondary) {}
+                    .fixedSize()
                 SelfUIButton("添加", variant: .primary, leadingIcon: .plus) {}
+                    .fixedSize()
             }
             .frame(maxWidth: 780, alignment: .leading)
         case .loadingRows:
@@ -373,16 +377,16 @@ extension FixtureView {
                 SelfUIAuthDivider(label: "或")
                 SelfUIButton("使用单点登录", fullWidth: true) { state.activate(.loadSuccess) }
             }
-            .frame(width: 320, alignment: .leading)
+            .frame(maxWidth: 320, alignment: .leading)
         case .passwordInput:
             SelfUIPasswordInput(text: $state.demoText, label: "密码", hint: "点击右侧按钮显示或隐藏输入内容", visibility: $state.demoPasswordVisible)
-                .frame(width: 320, alignment: .leading)
+                .frame(maxWidth: 320, alignment: .leading)
         case .authProgress:
             VStack(spacing: 12) {
                 SelfUIAuthProgress(current: state.demoStep, total: 3, label: "正在连接身份服务", onLocal: { state.activate(.nextStep) })
                 SelfUIButton(state.demoActive ? "正在连接…" : "重新展示进度", size: .small, fullWidth: true) { state.activate(.toggleDemo) }
             }
-            .frame(width: 320)
+            .frame(maxWidth: 320)
         case .authError:
             VStack(alignment: .leading, spacing: 10) {
                 SelfUIAuthError(
@@ -392,7 +396,7 @@ extension FixtureView {
                 )
                 button("切换错误状态", .toggleDemo, size: .small)
             }
-            .frame(width: 360, alignment: .leading)
+            .frame(maxWidth: 360, alignment: .leading)
         case .loadState:
             SelfUILoadState(state: state.demoLoad, message: state.demoLoad == .error ? "示例查询失败" : nil, retry: { state.activate(.loadSuccess) }) {
                 SelfUIKeyValue(items: [.init("查询状态", "成功"), .init("示例数据", "3 条记录")])

@@ -78,6 +78,8 @@ export default function NativeSnapshotPreview({
     fixture === "chat" ||
     fixture.startsWith("chat-") ||
     fixture === "sandbox-preview";
+  const isMobileFrame =
+    platform === "ios" && active.width <= 480 && active.height >= 560;
 
   return (
     <section
@@ -88,8 +90,10 @@ export default function NativeSnapshotPreview({
     >
       <div
         className="lab-native-snapshot-stage"
+        data-snapshot-platform={platform}
         data-snapshot-theme={active.theme}
         data-snapshot-agent={isAgentFixture ? "true" : undefined}
+        data-snapshot-mobile-frame={isMobileFrame ? "true" : undefined}
       >
         <img
           key={activeUrl}

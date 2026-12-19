@@ -106,11 +106,11 @@ struct InteractiveControlFixture: View {
                             .font(.caption)
                             .foregroundStyle(theme.colors.muted)
                         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-                        Text("已选择 \(c.year ?? 2026) 年 \(c.month ?? 10) 月 \(c.day ?? 15) 日")
+                        Text(verbatim: "已选择 \(c.year ?? 2026) 年 \(c.month ?? 10) 月 \(c.day ?? 15) 日")
                             .font(.caption)
                             .foregroundStyle(theme.colors.muted)
                     }
-                    .frame(width: 260, alignment: .leading)
+                    .frame(maxWidth: 320, alignment: .leading)
                 case .actionMenu:
                     HStack(spacing: 12) {
                         Text("成员列表行")
@@ -125,7 +125,7 @@ struct InteractiveControlFixture: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
-                    .frame(width: 360)
+                    .frame(maxWidth: 360)
                     .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.card))
                     .overlay {
                         RoundedRectangle(cornerRadius: SelfUITokens.Radius.card)

@@ -59,11 +59,13 @@ function decodePngMeanLuma(buffer) {
   if (width <= 0 || height <= 0 || idatChunks.length === 0) {
     throw new Error("Incomplete PNG data");
   }
-  if (bitDepth !== 8 || (colorType !== 2 && colorType !== 6)) {
+  if ((bitDepth !== 8 && bitDepth !== 16) || (colorType !== 2 && colorType !== 6)) {
     throw new Error(`Unsupported PNG format (bitDepth=${bitDepth}, colorType=${colorType})`);
   }
 
-  const bpp = colorType === 6 ? 4 : 3;
+  const channels = colorType === 6 ? 4 : 3;
+  const bytesPerSample = bitDepth / 8;
+  const bpp = channels * bytesPerSample;
   const stride = width * bpp;
   const raw = inflateSync(Buffer.concat(idatChunks));
   const expected = height * (1 + stride);
@@ -94,7 +96,10 @@ function decodePngMeanLuma(buffer) {
       curr[x] = val;
     }
     for (let p = 0; p < stride; p += bpp) {
-      lumaSum += 0.2126 * curr[p] + 0.7152 * curr[p + 1] + 0.0722 * curr[p + 2];
+      const r = curr[p];
+      const g = curr[p + bytesPerSample];
+      const b = curr[p + 2 * bytesPerSample];
+      lumaSum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
     }
     prev.set(curr);
   }

@@ -165,3 +165,60 @@ it("preserves the selected interactive snapshot state when toggling between ligh
     }),
   ).toHaveAttribute("src", "/native-previews/windows/dialog-open-light.png");
 });
+
+it("frames tall iOS snapshots centered while leaving desktop and short inline snapshots unframed", () => {
+  const { rerender, container } = render(
+    <NativeSnapshotPreview
+      platform="ios"
+      fixture="app-shell"
+      variants={[
+        {
+          id: "default",
+          label: "默认",
+          theme: "light",
+          src: "ios/app-shell-light.png",
+          width: 430,
+          height: 848,
+        },
+      ]}
+    />,
+  );
+  const stage = () => container.querySelector(".lab-native-snapshot-stage");
+  expect(stage()).toHaveAttribute("data-snapshot-mobile-frame", "true");
+
+  rerender(
+    <NativeSnapshotPreview
+      platform="ios"
+      fixture="button"
+      variants={[
+        {
+          id: "default",
+          label: "默认",
+          theme: "light",
+          src: "ios/button-light.png",
+          width: 430,
+          height: 180,
+        },
+      ]}
+    />,
+  );
+  expect(stage()).not.toHaveAttribute("data-snapshot-mobile-frame");
+
+  rerender(
+    <NativeSnapshotPreview
+      platform="macos"
+      fixture="app-shell"
+      variants={[
+        {
+          id: "default",
+          label: "默认",
+          theme: "light",
+          src: "macos/app-shell-light.png",
+          width: 1160,
+          height: 720,
+        },
+      ]}
+    />,
+  );
+  expect(stage()).not.toHaveAttribute("data-snapshot-mobile-frame");
+});

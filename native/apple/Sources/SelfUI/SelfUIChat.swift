@@ -78,15 +78,16 @@ public struct SelfUIChatActivity<Content: View>: View {
             .selfUIPreviewAction("activity:\(title)") { isExpanded.toggle() }
 
             if isExpanded && Content.self != EmptyView.self {
-                HStack(alignment: .top, spacing: 12) {
-                    Rectangle()
-                        .fill(theme.colors.line)
-                        .frame(width: SelfUITokens.Border.width)
-                        .padding(.leading, 7)
-                    content
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.bottom, 4)
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 20)
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(theme.colors.line)
+                            .frame(width: SelfUITokens.Border.width)
+                            .padding(.leading, 7)
+                    }
+                    .padding(.bottom, 4)
             }
         }
     }
@@ -261,10 +262,13 @@ public struct SelfUIChatHeader: View {
                 Text(title)
                     .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
                     .foregroundStyle(theme.colors.ink)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                 if let subtitle {
                     Text(subtitle)
                         .font(.system(size: SelfUITokens.Typography.small))
                         .foregroundStyle(theme.colors.muted)
+                        .lineLimit(1)
                 }
                 if let status { SelfUIBadge(status, tone: .success) }
             }
@@ -295,23 +299,33 @@ public struct SelfUIChatWorkspace<Content: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                HStack {
-                    Text(title).font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
-                    Spacer()
-                    if activity != nil {
-                        SelfUIChatActivityViewButton(isOpen: showsActivity) { showsActivity.toggle() }
+        GeometryReader { proxy in
+            let isCompact = proxy.size.width < 640
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(title)
+                            .font(.system(size: SelfUITokens.Typography.large, weight: .semibold))
+                            .lineLimit(1)
+                        Spacer()
+                        if activity != nil {
+                            SelfUIChatActivityViewButton(isOpen: showsActivity) { showsActivity.toggle() }
+                        }
+                    }
+                    .padding(SelfUITokens.Spacing.md)
+                    if isCompact && showsActivity, let activity {
+                        ScrollView { activity.padding(SelfUITokens.Spacing.md) }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        content.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                .padding(SelfUITokens.Spacing.md)
-                content.frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            if showsActivity, let activity {
-                Rectangle().fill(theme.colors.line).frame(width: 1)
-                ScrollView { activity.padding(SelfUITokens.Spacing.md) }
-                    .frame(minWidth: 280, idealWidth: 340, maxWidth: 440)
-                    .transition(.move(edge: .trailing))
+                if !isCompact && showsActivity, let activity {
+                    Rectangle().fill(theme.colors.line).frame(width: 1)
+                    ScrollView { activity.padding(SelfUITokens.Spacing.md) }
+                        .frame(minWidth: 280, idealWidth: 340, maxWidth: 440)
+                        .transition(.move(edge: .trailing))
+                }
             }
         }
     }
@@ -596,7 +610,10 @@ public struct SelfUIChatFollowUps: View {
                         .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
                         .foregroundStyle(theme.colors.muted)
                 }
-                HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 180), spacing: SelfUITokens.Spacing.sm, alignment: .top)],
+                    spacing: SelfUITokens.Spacing.sm
+                ) {
                     ForEach(items) { item in
                         Button(action: item.action) {
                             HStack(alignment: .top, spacing: SelfUITokens.Spacing.sm) {
@@ -1312,7 +1329,7 @@ public struct SelfUIChatFileDiff: View {
                         let isAdd = rawLine.hasPrefix("+") && !rawLine.hasPrefix("+++")
                         let isDel = (rawLine.hasPrefix("-") || rawLine.hasPrefix("\u{2212}")) && !rawLine.hasPrefix("---")
                         HStack(spacing: 8) {
-                            Text("\(idx + 1)")
+                            Text(verbatim: "\(idx + 1)")
                                 .font(.system(size: SelfUITokens.Typography.small, design: .monospaced))
                                 .foregroundStyle(theme.colors.muted)
                                 .frame(width: 22, alignment: .trailing)
@@ -1386,14 +1403,32 @@ public struct SelfUIChatChangeSummary: View {
                         let dirName = parts.dropLast().joined(separator: "/")
                         HStack(spacing: SelfUITokens.Spacing.sm) {
                             SelfUIIcon(kind: .fileCode, label: "", color: theme.colors.muted, size: 14)
-                            HStack(spacing: 6) {
-                                Text(baseName)
-                                    .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
-                                    .foregroundStyle(theme.colors.ink)
-                                if !dirName.isEmpty {
-                                    Text(dirName)
-                                        .font(.system(size: SelfUITokens.Typography.small))
-                                        .foregroundStyle(theme.colors.muted)
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 6) {
+                                    Text(baseName)
+                                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                        .foregroundStyle(theme.colors.ink)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                    if !dirName.isEmpty {
+                                        Text(dirName)
+                                            .font(.system(size: SelfUITokens.Typography.small))
+                                            .foregroundStyle(theme.colors.muted)
+                                            .fixedSize(horizontal: true, vertical: false)
+                                    }
+                                }
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(baseName)
+                                        .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
+                                        .foregroundStyle(theme.colors.ink)
+                                        .lineLimit(1)
+                                        .truncationMode(.middle)
+                                    if !dirName.isEmpty {
+                                        Text(dirName)
+                                            .font(.system(size: SelfUITokens.Typography.small))
+                                            .foregroundStyle(theme.colors.muted)
+                                            .lineLimit(1)
+                                            .truncationMode(.head)
+                                    }
                                 }
                             }
                             Spacer(minLength: SelfUITokens.Spacing.sm)
@@ -1405,6 +1440,7 @@ public struct SelfUIChatChangeSummary: View {
                                     .font(.system(size: SelfUITokens.Typography.small, weight: .medium))
                                     .foregroundStyle(theme.colors.danger)
                             }
+                            .fixedSize()
                         }
                         .frame(minHeight: 28)
                     }
@@ -2155,21 +2191,16 @@ public struct SelfUIChatComposer: View {
             } else {
                 VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
                     if let attachments { attachments }
-                    ZStack(alignment: .topLeading) {
-                        TextEditor(text: $text)
-                            .scrollContentBackground(.hidden)
-                            .frame(minHeight: 48, maxHeight: 180)
-                            .disabled(!isEnabled || isBusy)
-                            .selfUIPreviewEditor("chat-composer-text", text: isEnabled && !isBusy ? $text : nil,
-                                                 submit: { onSend() })
-                        if text.isEmpty {
-                            Text(placeholder)
-                                .foregroundStyle(theme.colors.muted)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 8)
-                                .allowsHitTesting(false)
-                        }
-                    }
+                    TextField(placeholder, text: $text, axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: SelfUITokens.Typography.body))
+                        .foregroundStyle(theme.colors.ink)
+                        .lineLimit(1...6)
+                        .frame(minHeight: 36, alignment: .topLeading)
+                        .disabled(!isEnabled || isBusy)
+                        .onSubmit { onSend() }
+                        .selfUIPreviewEditor("chat-composer-text", text: isEnabled && !isBusy ? $text : nil,
+                                             submit: { onSend() })
                     HStack(spacing: SelfUITokens.Spacing.sm) {
                         if let leading { leading }
                         if let actions { actions }

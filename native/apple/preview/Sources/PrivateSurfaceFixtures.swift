@@ -29,26 +29,33 @@ extension FixtureView {
             .init(id: "members", label: "成员", systemImage: "person.2", isSelected: state.demoChoice == "beta", action: { state.activate(.secondChoice) }),
             .init(id: "settings", label: "设置", systemImage: "gearshape", isDisabled: true),
         ], account: .init(name: "Example User", description: "账户设置", action: { state.activate(.shellAccount) }, onSignOut: { state.activate(.shellToolbar) })) {
+            let appContentCard = SelfUICard(
+                title: "应用内容",
+                description: "主体 children 仍由宿主页面提供。",
+                status: "运行正常",
+                statusTone: .success
+            ) {
+                Text("导航、账密和退出操作均通过回调委派给宿主。")
+                    .font(.caption)
+                    .foregroundStyle(theme.colors.muted)
+            }
+            let appMetaCard = SelfUICard {
+                SelfUIKeyValue(items: [
+                    .init("当前用户", "Example User"),
+                    .init("导航状态", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
+                ])
+            }
             VStack(alignment: .leading, spacing: 16) {
                 SelfUIPageHeader(title: "工作区概览", subtitle: "AppShell 只接收导航、账户和退出回调。")
-                HStack(alignment: .top, spacing: 16) {
-                    SelfUICard(
-                        title: "应用内容",
-                        description: "主体 children 仍由宿主页面提供。",
-                        status: "运行正常",
-                        statusTone: .success
-                    ) {
-                        Text("导航、账密和退出操作均通过回调委派给宿主。")
-                            .font(.caption)
-                            .foregroundStyle(theme.colors.muted)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 16) {
+                        appContentCard.frame(minWidth: 260, maxWidth: .infinity, alignment: .leading)
+                        appMetaCard.frame(width: 280)
                     }
-                    SelfUICard {
-                        SelfUIKeyValue(items: [
-                            .init("当前用户", "Example User"),
-                            .init("导航状态", state.demoChoice == "account" ? "\(currentLabel) · 本地演示" : currentLabel),
-                        ])
+                    VStack(alignment: .leading, spacing: 16) {
+                        appContentCard
+                        appMetaCard
                     }
-                    .frame(width: 280)
                 }
             }
             .foregroundStyle(theme.colors.ink)

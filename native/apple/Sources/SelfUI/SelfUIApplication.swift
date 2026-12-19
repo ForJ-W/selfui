@@ -252,27 +252,43 @@ public struct SelfUIDataWorkspace<Content: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
-                HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
-                    SelfUIPageHeader(title: title, subtitle: subtitle)
-                    Spacer(minLength: SelfUITokens.Spacing.sm)
+        let mainPane = VStack(alignment: .leading, spacing: SelfUITokens.Spacing.lg) {
+            HStack(alignment: .center, spacing: SelfUITokens.Spacing.md) {
+                SelfUIPageHeader(title: title, subtitle: subtitle)
+                Spacer(minLength: SelfUITokens.Spacing.sm)
+                if !actions.isEmpty {
                     SelfUIToolbar(items: actions)
                 }
-                ScrollView {
-                    content.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ScrollView {
+                content.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(SelfUITokens.Spacing.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+        if let inspector {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    mainPane.frame(minWidth: 320, maxWidth: .infinity, alignment: .topLeading)
+                    ScrollView {
+                        inspector.padding(SelfUITokens.Spacing.lg)
+                    }
+                    .frame(minWidth: 260, idealWidth: 320, maxWidth: 420)
+                    .background(theme.colors.surface)
+                    .overlay(alignment: .leading) { Rectangle().fill(theme.colors.line).frame(width: 1) }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    mainPane
+                    inspector
+                        .padding(SelfUITokens.Spacing.lg)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(theme.colors.surface)
+                        .overlay(alignment: .top) { Rectangle().fill(theme.colors.line).frame(height: 1) }
                 }
             }
-            .padding(SelfUITokens.Spacing.xl)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            if let inspector {
-                ScrollView {
-                    inspector.padding(SelfUITokens.Spacing.lg)
-                }
-                .frame(minWidth: 260, idealWidth: 320, maxWidth: 420)
-                .background(theme.colors.surface)
-                .overlay(alignment: .leading) { Rectangle().fill(theme.colors.line).frame(width: 1) }
-            }
+        } else {
+            mainPane
         }
     }
 }
@@ -432,7 +448,10 @@ public struct SelfUIFormGrid: View {
     }
 
     public var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .topLeading), count: columns), alignment: .leading, spacing: SelfUITokens.Spacing.md) {
+        let gridColumns: [GridItem] = columns > 1
+            ? [GridItem(.adaptive(minimum: 220), spacing: SelfUITokens.Spacing.md, alignment: .top)]
+            : [GridItem(.flexible(), alignment: .topLeading)]
+        LazyVGrid(columns: gridColumns, alignment: .leading, spacing: SelfUITokens.Spacing.md) {
             ForEach(fields) { field in
                 SelfUIFormEditor(field: field, values: $values)
             }
@@ -716,7 +735,6 @@ public struct SelfUIResourcePreview<Content: View>: View {
                     .foregroundStyle(theme.colors.muted)
             }
             content.frame(maxWidth: .infinity, alignment: .leading)
-            Spacer(minLength: 0)
         }
         .padding(SelfUITokens.Spacing.lg)
         .frame(maxWidth: .infinity, minHeight: 160, alignment: .topLeading)

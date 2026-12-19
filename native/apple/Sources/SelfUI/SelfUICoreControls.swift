@@ -1009,14 +1009,25 @@ public struct SelfUIPagination: View {
             .selfUIPreviewControl("page-next")
         }
 
-        HStack(spacing: SelfUITokens.Spacing.md) {
-            if let resolvedSummary {
-                Text(resolvedSummary)
-                    .font(.system(size: SelfUITokens.Typography.small))
-                    .foregroundStyle(theme.colors.muted)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: SelfUITokens.Spacing.md) {
+                if let resolvedSummary {
+                    Text(resolvedSummary)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                Spacer(minLength: SelfUITokens.Spacing.sm)
+                controls.fixedSize(horizontal: true, vertical: false)
             }
-            Spacer(minLength: SelfUITokens.Spacing.sm)
-            controls
+            VStack(alignment: .leading, spacing: SelfUITokens.Spacing.sm) {
+                if let resolvedSummary {
+                    Text(resolvedSummary)
+                        .font(.system(size: SelfUITokens.Typography.small))
+                        .foregroundStyle(theme.colors.muted)
+                }
+                controls.frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -1998,6 +2009,7 @@ public struct SelfUITimeline: View {
                     }
                     .padding(.bottom, index < items.count - 1 ? SelfUITokens.Spacing.md : 0)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -2013,25 +2025,27 @@ public struct SelfUIToolbar: View {
     }
 
     public var body: some View {
-        HStack(spacing: SelfUITokens.Spacing.xs) {
-            ForEach(items) { item in
-                if item.kind == .separator {
-                    Rectangle().fill(theme.colors.line).frame(width: 1, height: 20).padding(.horizontal, 4)
-                } else if item.kind == .item || item.kind == .checkbox {
-                    Button(item.label, action: { item.action?() })
-                        .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
-                        .disabled(item.isDisabled)
-                        .selfUIPreviewControl("toolbar:\(item.id)")
-                        .selfUIPreviewAction("toolbar:\(item.id)", enabled: !item.isDisabled) { item.action?() }
+        if !items.isEmpty {
+            HStack(spacing: SelfUITokens.Spacing.xs) {
+                ForEach(items) { item in
+                    if item.kind == .separator {
+                        Rectangle().fill(theme.colors.line).frame(width: 1, height: 20).padding(.horizontal, 4)
+                    } else if item.kind == .item || item.kind == .checkbox {
+                        Button(item.label, action: { item.action?() })
+                            .buttonStyle(SelfUISurfaceButtonStyle(variant: .secondary, compact: true, theme: theme))
+                            .disabled(item.isDisabled)
+                            .selfUIPreviewControl("toolbar:\(item.id)")
+                            .selfUIPreviewAction("toolbar:\(item.id)", enabled: !item.isDisabled) { item.action?() }
+                    }
                 }
             }
-        }
-        .padding(.horizontal, SelfUITokens.Spacing.sm)
-        .padding(.vertical, 6)
-        .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
-        .overlay {
-            RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
-                .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            .padding(.horizontal, SelfUITokens.Spacing.sm)
+            .padding(.vertical, 6)
+            .background(theme.colors.surface, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel))
+            .overlay {
+                RoundedRectangle(cornerRadius: SelfUITokens.Radius.panel)
+                    .stroke(theme.colors.line, lineWidth: SelfUITokens.Border.width)
+            }
         }
     }
 }

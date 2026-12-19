@@ -425,12 +425,18 @@ struct SelfUIConfinedDatePicker: View {
                                 Color.clear.frame(height: SelfUITokens.Size.touchTarget).accessibilityHidden(true)
                             } else if let day = calendar.date(byAdding: .day, value: cell - offset, to: start) {
                                 let selected = calendar.isDate(day, inSameDayAs: value)
-                                SelfUIButton(String(calendar.component(.day, from: day)), variant: selected ? .primary : .ghost) {
+                                Button {
                                     value = day
                                     shownMonth = nil
                                     isOpen = false
+                                } label: {
+                                    Text(verbatim: "\(calendar.component(.day, from: day))")
+                                        .font(.system(size: SelfUITokens.Typography.small, weight: selected ? .semibold : .regular))
+                                        .foregroundStyle(selected ? theme.colors.onAccent : theme.colors.ink)
+                                        .frame(maxWidth: .infinity, minHeight: 36)
+                                        .background(selected ? theme.colors.accent : Color.clear, in: RoundedRectangle(cornerRadius: SelfUITokens.Radius.control))
                                 }
-                                .frame(maxWidth: .infinity, minHeight: SelfUITokens.Size.touchTarget)
+                                .buttonStyle(.plain)
                                 .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
                                 .accessibilityAddTraits(selected ? .isSelected : [])
                                 .selfUIPreviewAction("date:day:\(cell)") {
