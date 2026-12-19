@@ -245,13 +245,15 @@ public sealed class SelfUIChatVoiceControls : SelfUIBaseControl
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = SelfUITokens.SpaceSm, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         if (State.Recording)
         {
-            var mic = new SelfUIButton { Text = State.Paused ? "取消静音" : "静音", LeadingIcon = State.Paused ? SelfUIIconKind.VolumeX : SelfUIIconKind.Mic, IconOnly = true, Variant = State.Paused ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, IsEnabled = State.Recording };
-            var speaker = new SelfUIButton { Text = "扬声器", LeadingIcon = SelfUIIconKind.Volume2, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, IsEnabled = State.Recording };
+            var mic = new SelfUIButton { Text = State.Paused ? "取消静音" : "静音", LeadingIcon = State.Paused ? SelfUIIconKind.VolumeX : SelfUIIconKind.Mic, IconOnly = true, Variant = State.Paused ? SelfUIButtonVariant.Secondary : SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, IsEnabled = State.Recording, VerticalAlignment = VerticalAlignment.Center };
+            var speaker = new SelfUIButton { Text = "扬声器", LeadingIcon = SelfUIIconKind.Volume2, IconOnly = true, Variant = SelfUIButtonVariant.Ghost, Size = SelfUIControlSize.Small, IsEnabled = State.Recording, VerticalAlignment = VerticalAlignment.Center };
             mic.Clicked += (_, _) => PauseRequested?.Invoke(this, EventArgs.Empty);
             speaker.Clicked += (_, _) => CancelRequested?.Invoke(this, EventArgs.Empty);
             row.Children.Add(mic);
             row.Children.Add(speaker);
-            row.Children.Add(MakeText(elapsed.ToString(@"m\:ss"), SelfUITokens.FontUi, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush));
+            var timer = MakeText(elapsed.ToString(@"m\:ss"), SelfUITokens.FontUi, SelfUITokens.WeightLabel, Theme.Colors.MutedBrush);
+            timer.VerticalAlignment = VerticalAlignment.Center;
+            row.Children.Add(timer);
             var stopRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
             stopRow.Children.Add(MakeText("结束", SelfUITokens.FontSmall, SelfUITokens.WeightLabel, Theme.Colors.OnAccentBrush));
             var miniBars = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
@@ -267,7 +269,7 @@ public sealed class SelfUIChatVoiceControls : SelfUIBaseControl
                 });
             }
             stopRow.Children.Add(miniBars);
-            var stopBtn = new Button { Content = stopRow, MinHeight = 30, Padding = new Thickness(12, 4, 12, 4), CornerRadius = new CornerRadius(999), Background = Theme.Colors.AccentBrush, BorderThickness = new Thickness(0), VerticalContentAlignment = VerticalAlignment.Center };
+            var stopBtn = new Button { Content = stopRow, Height = 32, Padding = new Thickness(14, 0, 14, 0), CornerRadius = new CornerRadius(16), Background = Theme.Colors.AccentBrush, BorderThickness = new Thickness(0), VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
             stopBtn.Click += (_, _) => StopRequested?.Invoke(this, EventArgs.Empty);
             row.Children.Add(stopBtn);
         }

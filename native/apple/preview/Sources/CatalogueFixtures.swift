@@ -436,7 +436,7 @@ extension FixtureView {
                 )
                 button("切换错误状态", .toggleDemo, size: .small)
             }
-            .frame(maxWidth: 360, alignment: .leading)
+            .frame(maxWidth: 640, alignment: .leading)
         case .loadState:
             SelfUILoadState(state: state.demoLoad, message: state.demoLoad == .error ? "示例查询失败" : nil, retry: { state.activate(.loadSuccess) }) {
                 SelfUIKeyValue(items: [.init("查询状态", "成功"), .init("示例数据", "3 条记录")])

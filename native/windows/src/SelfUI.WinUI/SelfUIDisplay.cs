@@ -448,9 +448,9 @@ public sealed class SelfUISkeleton : SelfUIBaseControl
             Height = HeightValue,
             Width = WidthValue ?? double.NaN,
             HorizontalAlignment = WidthValue is null ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
-            Background = Theme.Colors.SurfaceSoftBrush,
+            Background = Theme.Colors.LineBrush,
             CornerRadius = new CornerRadius(SelfUITokens.RadiusSmall),
-            Opacity = 0.75,
+            Opacity = 0.72,
         };
         Root.Children.Add(rectangle);
     }

@@ -158,7 +158,7 @@ internal sealed partial class PreviewScene
                     }
                     else
                     {
-                        var error = new SelfUIAuthError { Message = "身份服务暂不可用，请重试。", HorizontalAlignment = HorizontalAlignment.Stretch };
+                        var error = new SelfUIAuthError { Message = "身份服务暂不可用，请重试。", Width = 640, HorizontalAlignment = HorizontalAlignment.Left };
                         error.PasswordLoginRequested += (_, _) => Error(false);
                         error.RetryRequested += (_, _) => Error(false);
                         local.Child = retryNotice = error;

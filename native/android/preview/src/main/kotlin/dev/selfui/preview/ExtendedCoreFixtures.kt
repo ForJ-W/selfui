@@ -199,7 +199,7 @@ internal fun ExtendedCoreFixture(fixture: PreviewFixture, stateId: String = "def
             SelfUIAuthProgress(step, 3, label = "", onLocal = { active = false })
             SelfUIButton(if (active) "正在连接…" else "重新展示进度", { active = !active }, modifier = Modifier.fillMaxWidth(), size = SelfUIControlSize.SMALL)
         }
-        PreviewFixture.AuthError -> Column(modifier = Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PreviewFixture.AuthError -> Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SelfUIAuthError(
                 message = "身份服务暂不可用，请重试。",
                 onRetry = { active = !active },

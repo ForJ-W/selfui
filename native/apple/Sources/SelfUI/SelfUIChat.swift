@@ -1159,7 +1159,7 @@ public struct SelfUIChatComposerSelect: View {
         options: [SelfUIChatChoice],
         selection: Binding<String?>,
         icon: SelfUIIconKind? = nil,
-        borderless: Bool = false,
+        borderless: Bool = true,
         showChevron: Bool = true
     ) {
         self.label = label
@@ -2581,7 +2581,7 @@ public struct SelfUIChatComposerSpeedPicker: View {
 
     public var body: some View {
         SelfUIChatComposerSelect(label: "速度", options: options, selection: $selection, icon: .zap)
-            .frame(minWidth: 100)
+            .frame(minWidth: 100, alignment: .leading)
     }
 }
 

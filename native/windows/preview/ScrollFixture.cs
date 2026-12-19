@@ -12,7 +12,7 @@ internal sealed partial class PreviewScene
 
     private void ScrollFixture(StackPanel panel)
     {
-        var rows = new StackPanel { Spacing = 8, Padding = new Thickness(4) };
+        var rows = new StackPanel { Spacing = 8, Padding = new Thickness(10) };
         for (int index = 1; index <= 8; index++)
         {
             var row = new Grid { ColumnSpacing = 12 };
@@ -28,11 +28,11 @@ internal sealed partial class PreviewScene
                 BorderBrush = SelfUITheme.Current.Colors.LineBrush,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(12, 9, 12, 9),
+                Padding = new Thickness(12, 8, 12, 8),
                 Child = row,
             });
         }
-        scrollArea = new SelfUIScrollArea { Child = rows, Height = 168 };
+        scrollArea = new SelfUIScrollArea { Child = rows, Height = 188 };
         panel.Children.Add(new Border
         {
             Width = 460,
@@ -41,7 +41,6 @@ internal sealed partial class PreviewScene
             BorderBrush = SelfUITheme.Current.Colors.LineBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(10),
             Child = scrollArea,
         });
         panel.Children.Add(Text("颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。", 12));
