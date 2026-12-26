@@ -729,7 +729,7 @@ button.sf-chat-change-row:focus-visible {
   gap: 8px;
   padding: 8px 10px 8px 12px;
 }
-.sf-chat-review-dialog .ui-dialog-body {
+.sf-chat-review-dialog .ui-dialog-body > .ui-scroll-area-viewport {
   padding: 8px 12px 12px;
 }
 .sf-chat-review-dialog .sf-chat-review-content {

@@ -155,7 +155,7 @@
 .ui-account-oauth-confirm .ui-dialog-heading {
   border-bottom: 0;
 }
-.ui-account-oauth-confirm .ui-dialog-body {
+.ui-account-oauth-confirm .ui-dialog-body > .ui-scroll-area-viewport {
   padding-block: 0;
 }
 .ui-account > .ui-error,

@@ -44,8 +44,13 @@
 .sf-resource-type-filter {
   flex-shrink: 0;
 }
-.sf-resource-row {
-  grid-template-columns: minmax(0, 1fr) 80px 100px 36px;
+.sf-resource-row,
+.sf-list-head.sf-resource-row,
+.sf-row.sf-resource-row {
+  grid-template-columns: minmax(0, 1fr) 88px 120px 40px;
+}
+.sf-resource-row[data-columns="3"] {
+  grid-template-columns: minmax(0, 1fr) 88px 40px;
 }
 .sf-resource-row > span:first-child {
   display: flex;
@@ -131,6 +136,7 @@
 }
 .sf-resource-preview-scroll {
   width: 100%;
+  height: 100%;
   min-height: 0;
 }
 
@@ -229,11 +235,21 @@
   height: 30px;
 }
 .sf-resource-upload-list {
-  max-height: 180px;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.sf-resource-upload-list > div {
+.sf-resource-upload-list:not(.ui-scroll-area) {
+  max-height: 180px;
+  overflow-y: auto;
+}
+/* Size the element that actually scrolls, not its overflow-hidden frame. */
+.sf-resource-upload-list > .ui-scroll-area-viewport {
+  height: auto;
+  max-height: 180px;
+  overscroll-behavior: contain;
+}
+.sf-resource-upload-list > .ui-scroll-area-viewport > div,
+.sf-resource-upload-list > div:not(.ui-scroll-area-viewport) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -241,7 +257,12 @@
   border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
-.sf-resource-upload-list > div > span {
+.sf-resource-upload-list > .ui-scroll-area-viewport > div:last-child,
+.sf-resource-upload-list > div:not(.ui-scroll-area-viewport):last-child {
+  border-bottom: 0;
+}
+.sf-resource-upload-list > .ui-scroll-area-viewport > div > span,
+.sf-resource-upload-list > div:not(.ui-scroll-area-viewport) > span {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -275,7 +296,10 @@
   border-bottom: 0;
 }
 @media (max-width: 600px) {
-  .sf-resource-row {
+  .sf-resource-row,
+  .sf-list-head.sf-resource-row,
+  .sf-row.sf-resource-row,
+  .sf-resource-row[data-columns="3"] {
     grid-template-columns: minmax(0, 1fr) 40px;
   }
   .sf-resource-inspector {

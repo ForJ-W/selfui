@@ -1729,15 +1729,16 @@ code,
   margin: -5px -8px 0 0;
 }
 .ui-dialog-body {
-  padding: 24px;
   flex: 0 1 auto;
   min-height: 0;
   overscroll-behavior: contain;
 }
 /* The dialog body is a single-child row flex host. Let the viewport stretch to
    the body's flex-shrunk height instead of resolving a percentage against an
-   auto-height modal; long form content then scrolls inside the dialog. */
+   auto-height modal; long form content then scrolls inside the dialog. Keep
+   padding on the viewport so the overlay scrollbar aligns to the dialog edge. */
 .ui-dialog-body > .ui-scroll-area-viewport {
+  padding: 24px;
   height: auto;
   overscroll-behavior: contain;
 }
@@ -1776,12 +1777,12 @@ code,
   gap: 0;
 }
 .ui-confirm-body {
-  padding: 28px 28px 14px;
   flex: 0 1 auto;
   min-height: 0;
   overscroll-behavior: contain;
 }
 .ui-confirm-body > .ui-scroll-area-viewport {
+  padding: 28px 28px 14px;
   height: auto;
   display: flex;
   flex-direction: column;
@@ -2449,7 +2450,7 @@ code,
   .ui-dialog-heading {
     padding: 20px;
   }
-  .ui-dialog-body {
+  .ui-dialog-body > .ui-scroll-area-viewport {
     padding: 20px;
   }
   .ui-dialog-footer {
@@ -2460,7 +2461,7 @@ code,
     border-radius: 0;
     max-height: 100dvh;
   }
-  .ui-confirm-body {
+  .ui-confirm-body > .ui-scroll-area-viewport {
     padding: 24px 24px 12px;
   }
   .ui-confirm-actions {

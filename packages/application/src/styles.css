@@ -438,7 +438,7 @@ textarea {
   border-radius: 0 16px 16px 0;
 }
 .sf-nav-dialog > .ui-dialog-heading,
-.sf-nav-dialog > .ui-dialog-body {
+.sf-nav-dialog > .ui-dialog-body > .ui-scroll-area-viewport {
   padding: 20px;
 }
 .sf-nav-dialog > .ui-dialog-footer {

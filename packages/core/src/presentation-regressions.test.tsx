@@ -209,6 +209,87 @@ describe("dialog scroll sizing", () => {
     });
     expect(declarations(core, ".ui-confirm-actions").flex).toBe("none");
   });
+
+  it("places dialog and confirm padding on the scroll viewport so the scrollbar aligns with the edge", () => {
+    const mobileMarker = "@media (max-width: 767px) {";
+    let mobileRange: [number, number] | null = null;
+    let from = 0;
+    while (from < core.length) {
+      const start = core.indexOf(mobileMarker, from);
+      if (start < 0) break;
+      let depth = 1;
+      for (let i = start + mobileMarker.length; i < core.length; i += 1) {
+        if (core[i] === "{") depth += 1;
+        if (core[i] === "}") depth -= 1;
+        if (depth === 0) {
+          const block = core.slice(start + mobileMarker.length, i);
+          if (block.includes(".ui-dialog-heading")) {
+            mobileRange = [start, i + 1];
+            break;
+          }
+          from = i + 1;
+          break;
+        }
+      }
+      if (mobileRange) break;
+    }
+    expect(mobileRange).not.toBeNull();
+    const [mobileStart, mobileEnd] = mobileRange!;
+    const desktopCore =
+      core.slice(0, mobileStart) + core.slice(mobileEnd);
+    const mobileCore = core.slice(
+      mobileStart + mobileMarker.length,
+      mobileEnd - 1,
+    );
+
+    expect(
+      declarations(desktopCore, ".ui-dialog-body > .ui-scroll-area-viewport")
+        .padding,
+    ).toBe("24px");
+    expect(
+      declarations(desktopCore, ".ui-confirm-body > .ui-scroll-area-viewport")
+        .padding,
+    ).toBe("28px 28px 14px");
+    expect(
+      declarations(mobileCore, ".ui-dialog-body > .ui-scroll-area-viewport")
+        .padding,
+    ).toBe("20px");
+    expect(
+      declarations(mobileCore, ".ui-confirm-body > .ui-scroll-area-viewport")
+        .padding,
+    ).toBe("24px 24px 12px");
+
+    const violations: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".css")) {
+          const stripped = readFileSync(full, "utf8")
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/@import\s+[^;]+;/g, "");
+          for (const [, selectors, body] of stripped.matchAll(
+            /([^{}]+)\{([^{}]*)\}/g,
+          )) {
+            if (!/\bpadding(?:-[a-z-]+)?\s*:/.test(body)) continue;
+            for (const selector of selectors.split(",")) {
+              const trimmed = selector.trim();
+              if (
+                !trimmed.startsWith("@") &&
+                /\.(?:ui-dialog-body|ui-confirm-body)$/.test(trimmed)
+              ) {
+                violations.push(`${full}: ${trimmed}`);
+              }
+            }
+          }
+        }
+      }
+    };
+    for (const pkg of ["core", "application", "account", "auth"]) {
+      walk(resolve(`packages/${pkg}/src`));
+    }
+    expect(violations).toEqual([]);
+  });
 });
 
 describe("overlay motion", () => {
