@@ -198,4 +198,19 @@ describe("ResourceWorkspace layout regressions", () => {
       ],
     ).toBe("minmax(0, 1fr) 40px");
   });
+
+  it("supports a compact dropzone state when files are queued", () => {
+    expect(
+      declarations(resourceStyles, ".sf-resource-drop[data-compact]"),
+    ).toMatchObject({
+      padding: "14px 16px",
+      gap: "10px",
+    });
+    expect(
+      declarations(resourceStyles, ".sf-resource-drop[data-compact] > svg"),
+    ).toMatchObject({
+      width: "22px",
+      height: "22px",
+    });
+  });
 });

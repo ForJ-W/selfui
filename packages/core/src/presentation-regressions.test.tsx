@@ -169,6 +169,15 @@ describe("dialog placement motion", () => {
     expect(keyframes).toContain("translate: 0 0;");
     expect(keyframes).not.toContain("transform:");
   });
+
+  it("uses a restrained focus-visible ring on the dialog heading close button", () => {
+    expect(
+      declarations(core, ".ui-dialog-heading > .ui-button:focus-visible"),
+    ).toMatchObject({
+      outline: "2px solid color-mix(in srgb, var(--accent) 70%, transparent)",
+      "outline-offset": "1px",
+    });
+  });
 });
 
 describe("dialog scroll sizing", () => {

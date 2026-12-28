@@ -234,6 +234,14 @@
   width: 30px;
   height: 30px;
 }
+.sf-resource-drop[data-compact] {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.sf-resource-drop[data-compact] > svg {
+  width: 22px;
+  height: 22px;
+}
 .sf-resource-upload-list {
   border: 1px solid var(--line);
   border-radius: 8px;

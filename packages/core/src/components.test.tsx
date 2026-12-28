@@ -1,4 +1,4 @@
-import { StrictMode, useState } from "react";
+import { StrictMode, useRef, useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -186,14 +186,76 @@ describe("shared interactive primitives", () => {
     render(<Harness />);
     const opener = screen.getByRole("button", { name: "打开" });
     await user.click(opener);
-    expect(screen.getByRole("dialog", { name: "详情" })).toContainElement(
-      document.activeElement as HTMLElement,
-    );
+    const dialog = screen.getByRole("dialog", { name: "详情" });
+    expect(dialog).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "关闭面板" }),
+    ).not.toHaveFocus();
     await user.keyboard("{Escape}");
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(opener).toHaveFocus());
+  });
+  it("focuses an enabled initialFocus target and falls back to the dialog container when disabled", async () => {
+    const user = userEvent.setup();
+    function EnabledHarness() {
+      const [open, setOpen] = useState(false);
+      const inputRef = useRef<HTMLInputElement | null>(null);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>打开输入</Button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+            title="指定焦点"
+            initialFocus={inputRef}
+          >
+            <Input ref={inputRef} aria-label="目标输入" />
+          </Dialog>
+        </>
+      );
+    }
+    function DisabledHarness() {
+      const [open, setOpen] = useState(false);
+      const disabledRef = useRef<HTMLButtonElement | null>(null);
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>打开禁用</Button>
+          <Dialog
+            open={open}
+            onOpenChange={setOpen}
+            title="禁用回退"
+            initialFocus={disabledRef}
+          >
+            <Button ref={disabledRef} disabled>
+              禁用按钮
+            </Button>
+          </Dialog>
+        </>
+      );
+    }
+    render(
+      <>
+        <EnabledHarness />
+        <DisabledHarness />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "打开输入" }));
+    expect(screen.getByRole("textbox", { name: "目标输入" })).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "关闭面板" }),
+    ).not.toHaveFocus();
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(screen.getByRole("button", { name: "打开禁用" }));
+    expect(screen.getByRole("dialog", { name: "禁用回退" })).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "关闭面板" }),
+    ).not.toHaveFocus();
   });
   it("exposes top placement while retaining the shared scroll body", () => {
     render(

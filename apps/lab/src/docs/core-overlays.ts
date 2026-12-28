@@ -82,8 +82,15 @@ export const coreOverlayDocs: ComponentDoc[] = [
         type: "string",
         description: "宿主尺寸或业务样式。",
       },
+      {
+        name: "initialFocus",
+        type: "RefObject<HTMLElement | null>",
+        description:
+          "打开时优先聚焦的可用控件；未提供或不可用时聚焦弹层容器本身，避免误聚焦关闭按钮。",
+      },
     ],
     notes: [
+      "未指定 initialFocus 时默认聚焦弹层容器本身，而不是关闭按钮。",
       "Escape 关闭并返回原触发元素。",
       "忙碌状态不能关闭，避免提交中丢失上下文。",
     ],

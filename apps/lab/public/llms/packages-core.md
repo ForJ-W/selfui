@@ -1,6 +1,6 @@
 # 基础组件 (`@selfui/core`)
 
-> Package: `@selfui/core@1.1.48` · Capabilities: 74 (71 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
+> Package: `@selfui/core@1.1.49` · Capabilities: 74 (71 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
 
 交互原语、表单、反馈与弹层。
 
@@ -1517,6 +1517,7 @@ import { Dialog, Button } from "@selfui/core";
 | `busy` | `boolean` | `false` | No | 锁定关闭和重复操作。 |
 | `dismissible` | `boolean` | `true` | No | 是否允许关闭按钮和交互关闭。 |
 | `className` | `string` | - | No | 宿主尺寸或业务样式。 |
+| `initialFocus` | `RefObject<HTMLElement \| null>` | - | No | 打开时优先聚焦的可用控件；未提供或不可用时聚焦弹层容器本身，避免误聚焦关闭按钮。 |
 
 #### Anatomy
 
@@ -1578,6 +1579,7 @@ import { Dialog, Button } from "@selfui/core";
 
 #### Notes
 
+- 未指定 initialFocus 时默认聚焦弹层容器本身，而不是关闭按钮。
 - Escape 关闭并返回原触发元素。
 - 忙碌状态不能关闭，避免提交中丢失上下文。
 

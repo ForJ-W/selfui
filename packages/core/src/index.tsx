@@ -1508,6 +1508,7 @@ export function Dialog({
   initialFocus?: RefObject<HTMLElement | null>;
 }) {
   const returnFocus = useRef<HTMLElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
   return (
     <DialogPrimitive.Root
       open={open}
@@ -1518,15 +1519,26 @@ export function Dialog({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="ui-overlay" />
         <DialogPrimitive.Content
+          ref={contentRef}
           {...(!description ? { "aria-describedby": undefined } : {})}
           data-placement={size === "sheet" ? undefined : placement}
           className={cn("ui-dialog", size === "sheet" && "ui-sheet", className)}
           onOpenAutoFocus={(event) => {
             returnFocus.current = dialogReturnTarget();
-            if (initialFocus?.current) {
-              event.preventDefault();
-              initialFocus.current.focus({ preventScroll: true });
+            event.preventDefault();
+            const target = initialFocus?.current;
+            if (
+              target &&
+              target.isConnected &&
+              !(
+                "disabled" in target &&
+                Boolean((target as HTMLButtonElement).disabled)
+              )
+            ) {
+              target.focus({ preventScroll: true });
+              return;
             }
+            contentRef.current?.focus({ preventScroll: true });
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
