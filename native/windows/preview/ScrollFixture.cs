@@ -43,7 +43,7 @@ internal sealed partial class PreviewScene
             CornerRadius = new CornerRadius(10),
             Child = scrollArea,
         });
-        panel.Children.Add(Text("颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。", 12));
+        panel.Children.Add(Text("悬浮细胶囊滚动条，滚动、指针移入或键盘聚焦时柔和显现，悬停或拖拽时微微展开。", 12));
     }
 
     private bool RouteScrollPointer(string phase, Point point)

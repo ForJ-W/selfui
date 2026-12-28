@@ -1,9 +1,15 @@
+using Microsoft.UI;
 using Microsoft.UI.Text;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
+using Windows.UI;
 using SelfUI.WinUI.Generated;
 
 namespace SelfUI.WinUI;
@@ -74,12 +80,19 @@ public sealed class SelfUIBadge : SelfUIBaseControl
     public SelfUITone Tone { get; set; } = SelfUITone.Neutral;
     public SelfUIControlSize Size { get; set; } = SelfUIControlSize.Default;
     public bool Dot { get; set; }
+    public bool Monospace { get; set; }
+    public bool Outlined { get; set; }
+    public double? BadgeFontSize { get; set; }
     public void SetText(string value) { Text = value; Refresh(); }
     public void SetTone(SelfUITone value) { Tone = value; Refresh(); }
+    public void RefreshTheme() => Refresh();
 
     protected override void Build()
     {
-        var label = MakeText(Text, Size == SelfUIControlSize.Large ? SelfUITokens.FontUi : SelfUITokens.FontSmall, SelfUITokens.WeightLabel, SelfUIControlSemantics.ToneBrush(Tone));
+        var fontSize = BadgeFontSize ?? (Size == SelfUIControlSize.Large ? SelfUITokens.FontUi : SelfUITokens.FontSmall);
+        var label = MakeText(Text, fontSize, Monospace ? SelfUITokens.WeightRegular : SelfUITokens.WeightLabel, SelfUIControlSemantics.ToneBrush(Tone));
+        label.TextWrapping = TextWrapping.NoWrap;
+        if (Monospace) label.FontFamily = MonoFontFamily;
         UIElement child;
         if (Dot)
         {
@@ -101,10 +114,13 @@ public sealed class SelfUIBadge : SelfUIBaseControl
         }
         Root.Children.Add(new Border
         {
-            Background = SelfUIControlSemantics.ToneSurface(Tone),
+            Background = Outlined && Tone == SelfUITone.Neutral ? Theme.Colors.SurfaceBrush : SelfUIControlSemantics.ToneSurface(Tone),
+            BorderBrush = Outlined ? Theme.Colors.LineBrush : null,
+            BorderThickness = Outlined ? new Thickness(SelfUITokens.BorderWidth) : new Thickness(0),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(7, 2, 7, 2),
             HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
             Child = child,
         });
     }
@@ -176,19 +192,40 @@ public sealed class SelfUITag : SelfUIBaseControl
 }
 
 /// <summary>Native bordered surface.</summary>
+[ContentProperty(Name = nameof(Child))]
 public class SelfUISurface : SelfUIBaseControl
 {
     private SelfUISurfaceTone tone = SelfUISurfaceTone.Neutral;
     private SelfUISurfacePadding padding = SelfUISurfacePadding.Default;
+    private UIElement? child;
+    private Thickness? paddingOverride;
+    private CornerRadius? cornerRadiusOverride;
+    private readonly Border hostPanel = new()
+    {
+        BorderThickness = new Thickness(SelfUITokens.BorderWidth),
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        VerticalAlignment = VerticalAlignment.Stretch,
+    };
 
-    public SelfUISurface() => Refresh();
-    public SelfUISurfaceTone Tone { get => tone; set { tone = value; Refresh(); } }
-    public SelfUISurfacePadding Inset { get => padding; set { padding = value; Refresh(); } }
-    public FrameworkElement? Child { get; set; }
-
-    protected override void Build()
+    public SelfUISurface()
     {
         HorizontalAlignment = HorizontalAlignment.Stretch;
+        HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        VerticalContentAlignment = VerticalAlignment.Stretch;
+        Content = hostPanel;
+        ApplySurface();
+    }
+
+    public SelfUISurfaceTone Tone { get => tone; set { tone = value; ApplySurface(); } }
+    public SelfUISurfacePadding Inset { get => padding; set { padding = value; ApplySurface(); } }
+    public Thickness? PaddingOverride { get => paddingOverride; set { paddingOverride = value; ApplySurface(); } }
+    public CornerRadius? CornerRadiusOverride { get => cornerRadiusOverride; set { cornerRadiusOverride = value; ApplySurface(); } }
+    public UIElement? Child { get => child; set { child = value; ApplySurface(); } }
+
+    public void RefreshTheme() => ApplySurface();
+
+    private void ApplySurface()
+    {
         var inset = Inset switch
         {
             SelfUISurfacePadding.None => 0d,
@@ -196,9 +233,17 @@ public class SelfUISurface : SelfUIBaseControl
             SelfUISurfacePadding.Large => 18d,
             _ => 12d,
         };
-        var background = Tone == SelfUISurfaceTone.Muted ? Theme.Colors.SurfaceSoftBrush : Theme.Colors.SurfaceBrush;
-        Root.Children.Add(MakePanel(Child ?? new Grid(), background, new Thickness(inset), 12));
+        hostPanel.Background = Tone == SelfUISurfaceTone.Muted ? Theme.Colors.SurfaceSoftBrush : Theme.Colors.SurfaceBrush;
+        hostPanel.BorderBrush = Theme.Colors.LineBrush;
+        hostPanel.CornerRadius = cornerRadiusOverride ?? new CornerRadius(12);
+        hostPanel.Padding = paddingOverride ?? new Thickness(inset);
+        if (!ReferenceEquals(hostPanel.Child, child))
+        {
+            hostPanel.Child = child;
+        }
     }
+
+    protected override void Build() => ApplySurface();
 }
 
 /// <summary>Native card with heading and action slots.</summary>
@@ -352,21 +397,485 @@ public sealed class SelfUIToolbar : SelfUIBaseControl
     }
 }
 
-/// <summary>Native scroll boundary.</summary>
+/// <summary>Native scroll boundary with SelfUI's floating pill overlay scrollbars.</summary>
+[ContentProperty(Name = nameof(Child))]
 public sealed class SelfUIScrollArea : SelfUIBaseControl
 {
-    public SelfUIScrollArea() => Refresh();
-    public FrameworkElement? Child { get; set; }
+    private readonly Grid host = new() { Background = new SolidColorBrush(Colors.Transparent) };
+    private readonly ScrollViewer viewer = new();
+    private readonly Canvas verticalRail = new()
+    {
+        Width = 12,
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Stretch,
+        Visibility = Visibility.Collapsed,
+    };
+    private readonly Border verticalThumb = new()
+    {
+        Width = 12,
+        Background = new SolidColorBrush(Colors.Transparent),
+        Opacity = 0,
+    };
+    private readonly Border verticalPaint = new()
+    {
+        Width = 4,
+        Margin = new Thickness(0, 4, 2, 4),
+        CornerRadius = new CornerRadius(2),
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Stretch,
+        IsHitTestVisible = false,
+    };
+    private readonly Canvas horizontalRail = new()
+    {
+        Height = 12,
+        VerticalAlignment = VerticalAlignment.Bottom,
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        Visibility = Visibility.Collapsed,
+    };
+    private readonly Border horizontalThumb = new()
+    {
+        Height = 12,
+        Background = new SolidColorBrush(Colors.Transparent),
+        Opacity = 0,
+    };
+    private readonly Border horizontalPaint = new()
+    {
+        Height = 4,
+        Margin = new Thickness(4, 0, 4, 2),
+        CornerRadius = new CornerRadius(2),
+        VerticalAlignment = VerticalAlignment.Bottom,
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        IsHitTestVisible = false,
+    };
+
+    private UIElement? child;
+    private ScrollBarVisibility verticalVisibility = ScrollBarVisibility.Auto;
+    private ScrollBarVisibility horizontalVisibility = ScrollBarVisibility.Auto;
+    private DispatcherQueueTimer? hideTimer;
+    private bool pointerInside;
+    private bool verticalHovered;
+    private bool horizontalHovered;
+    private bool scrolling;
+    private bool focusInside;
+    private bool dragging;
+    private bool dragVertical;
+    private double dragStartPointer;
+    private double dragStartScroll;
+    private double vMax, vTravel, hMax, hTravel;
+    private bool vOverflow, hOverflow;
+    private uint? dragPointerId;
+    private readonly SolidColorBrush verticalBrush = new();
+    private readonly SolidColorBrush horizontalBrush = new();
+    private Color activeColor;
+    private Color hoverColor;
+    private Color dragColor;
+    private Microsoft.UI.Xaml.Media.Animation.Storyboard? vSizeStoryboard;
+    private Microsoft.UI.Xaml.Media.Animation.Storyboard? hSizeStoryboard;
+    private double vTargetThickness = 4;
+    private double hTargetThickness = 4;
+    private double vTargetOpacity;
+    private double hTargetOpacity;
+    private double lastVOffset = double.NaN;
+    private double lastHOffset = double.NaN;
+
+    public SelfUIScrollArea()
+    {
+        HorizontalAlignment = HorizontalAlignment.Stretch;
+        VerticalAlignment = VerticalAlignment.Stretch;
+        HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        VerticalContentAlignment = VerticalAlignment.Stretch;
+
+        verticalPaint.Background = verticalBrush;
+        horizontalPaint.Background = horizontalBrush;
+        verticalThumb.Child = verticalPaint;
+        horizontalThumb.Child = horizontalPaint;
+        verticalRail.Children.Add(verticalThumb);
+        horizontalRail.Children.Add(horizontalThumb);
+
+        host.Children.Add(viewer);
+        host.Children.Add(verticalRail);
+        host.Children.Add(horizontalRail);
+        Content = host;
+
+        hideTimer = DispatcherQueue.GetForCurrentThread()?.CreateTimer();
+        if (hideTimer is not null)
+        {
+            hideTimer.Interval = TimeSpan.FromMilliseconds(550);
+            hideTimer.Tick += (_, _) =>
+            {
+                hideTimer.Stop();
+                scrolling = false;
+                UpdateVisibility();
+            };
+        }
+
+        viewer.ViewChanged += (_, e) =>
+        {
+            var moved = double.IsNaN(lastVOffset)
+                || Math.Abs(viewer.VerticalOffset - lastVOffset) > 0.5
+                || Math.Abs(viewer.HorizontalOffset - lastHOffset) > 0.5;
+            lastVOffset = viewer.VerticalOffset;
+            lastHOffset = viewer.HorizontalOffset;
+            if (!pointerInside && !dragging && !e.IsIntermediate)
+            {
+                scrolling = false;
+                hideTimer?.Stop();
+            }
+            else if (moved)
+            {
+                MarkScrolling();
+            }
+            SyncMetrics();
+        };
+        viewer.SizeChanged += (_, _) => SyncMetrics();
+        SizeChanged += (_, _) =>
+        {
+            ApplyViewportConstraints();
+            SyncMetrics();
+        };
+
+        void OnHostPointerLeave()
+        {
+            pointerInside = false;
+            verticalHovered = false;
+            horizontalHovered = false;
+            if (!dragging)
+            {
+                scrolling = false;
+                hideTimer?.Stop();
+            }
+            UpdateVisibility();
+        }
+        host.PointerEntered += (_, _) => { pointerInside = true; UpdateVisibility(); };
+        host.PointerExited += (_, _) => OnHostPointerLeave();
+        host.PointerCanceled += (_, _) => OnHostPointerLeave();
+        host.GotFocus += (_, e) =>
+        {
+            focusInside = e.OriginalSource is Control ctrl && ctrl.FocusState == FocusState.Keyboard;
+            UpdateVisibility();
+        };
+        host.LostFocus += (_, _) =>
+        {
+            var focused = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+            focusInside = focused is Control ctrl && ctrl.FocusState == FocusState.Keyboard && IsDescendant(host, focused);
+            UpdateVisibility();
+        };
+
+        verticalThumb.PointerEntered += (_, _) => { verticalHovered = true; UpdateVisibility(); };
+        verticalThumb.PointerExited += (_, _) => { verticalHovered = false; UpdateVisibility(); };
+        horizontalThumb.PointerEntered += (_, _) => { horizontalHovered = true; UpdateVisibility(); };
+        horizontalThumb.PointerExited += (_, _) => { horizontalHovered = false; UpdateVisibility(); };
+
+        WireThumbDrag(verticalThumb, vertical: true);
+        WireThumbDrag(horizontalThumb, vertical: false);
+
+        Unloaded += (_, _) =>
+        {
+            hideTimer?.Stop();
+            vSizeStoryboard?.Stop();
+            vSizeStoryboard = null;
+            hSizeStoryboard?.Stop();
+            hSizeStoryboard = null;
+            pointerInside = false;
+            verticalHovered = false;
+            horizontalHovered = false;
+            scrolling = false;
+            focusInside = false;
+            dragging = false;
+        };
+        Build();
+    }
+
+    public UIElement? Child { get => child; set { child = value; ApplyContent(); } }
+    public ScrollViewer ScrollViewer => viewer;
+    public ScrollBarVisibility VerticalScrollBarVisibility { get => verticalVisibility; set { verticalVisibility = value; ApplyScrollBarPolicies(); } }
+    public ScrollBarVisibility HorizontalScrollBarVisibility { get => horizontalVisibility; set { horizontalVisibility = value; ApplyScrollBarPolicies(); } }
+    public double ScrollableHeight => viewer.ScrollableHeight;
+    public double ScrollableWidth => viewer.ScrollableWidth;
+    public double VerticalOffset => viewer.VerticalOffset;
+    public double HorizontalOffset => viewer.HorizontalOffset;
+
+    public bool ChangeView(double? horizontalOffset, double? verticalOffset, float? zoomFactor, bool disableAnimation = false)
+        => viewer.ChangeView(horizontalOffset, verticalOffset, zoomFactor, disableAnimation);
+
+    public void RefreshTheme() => ApplyTheme();
 
     protected override void Build()
     {
-        Root.Children.Add(new ScrollViewer
+        ApplyScrollBarPolicies();
+        ApplyViewportConstraints();
+        ApplyContent();
+        ApplyTheme();
+        SyncMetrics();
+    }
+
+    private void ApplyScrollBarPolicies()
+    {
+        viewer.VerticalScrollBarVisibility = verticalVisibility == ScrollBarVisibility.Disabled
+            ? ScrollBarVisibility.Disabled
+            : ScrollBarVisibility.Hidden;
+        viewer.HorizontalScrollBarVisibility = horizontalVisibility == ScrollBarVisibility.Disabled
+            ? ScrollBarVisibility.Disabled
+            : ScrollBarVisibility.Hidden;
+    }
+
+    private void ApplyViewportConstraints()
+    {
+        viewer.MaxHeight = double.IsNaN(Height) ? MaxHeight : Math.Min(Height, MaxHeight);
+        viewer.MaxWidth = double.IsNaN(Width) ? MaxWidth : Math.Min(Width, MaxWidth);
+    }
+
+    private void ApplyContent()
+    {
+        if (ReferenceEquals(viewer.Content, child)) return;
+        viewer.Content = child;
+        if (child is FrameworkElement fe)
         {
-            Content = Child ?? new Grid(),
-            MaxHeight = double.IsNaN(Height) ? MaxHeight : Math.Min(Height, MaxHeight),
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-        });
+            fe.SizeChanged += (_, _) => SyncMetrics();
+        }
+        SyncMetrics();
+    }
+
+    private void ApplyTheme()
+    {
+        activeColor = Theme.IsDark
+            ? Color.FromArgb(0xFF, 0xB2, 0xB2, 0xB2)
+            : Color.FromArgb(0xFF, 0x4E, 0x56, 0x61);
+        hoverColor = Theme.IsDark
+            ? Color.FromArgb(0xFF, 0xCF, 0xCF, 0xCF)
+            : Color.FromArgb(0xFF, 0x34, 0x3B, 0x44);
+        dragColor = Theme.IsDark
+            ? Color.FromArgb(0xFF, 0xEB, 0xEB, 0xEB)
+            : Color.FromArgb(0xFF, 0x1F, 0x24, 0x2B);
+
+        verticalBrush.Color = activeColor;
+        horizontalBrush.Color = activeColor;
+        UpdateVisibility();
+    }
+
+    private static (double Maximum, double Size, double Travel, double Offset) ComputeMetrics(
+        double viewport, double total, bool crossOverflow, double position)
+    {
+        var track = Math.Max(0, viewport - (crossOverflow ? 8 : 0));
+        var size = Math.Min(track, Math.Max(28, (track * viewport) / Math.Max(1, total)));
+        var maximum = Math.Max(0, total - viewport);
+        var travel = Math.Max(0, track - size);
+        var offset = maximum > 0 ? Math.Clamp(position, 0, maximum) * travel / maximum : 0;
+        return (maximum, size, travel, offset);
+    }
+
+    private void SyncMetrics()
+    {
+        var vh = viewer.ViewportHeight;
+        var vw = viewer.ViewportWidth;
+        var eh = viewer.ExtentHeight;
+        var ew = viewer.ExtentWidth;
+        vOverflow = verticalVisibility != ScrollBarVisibility.Disabled && eh > vh + 1 && vh > 0;
+        hOverflow = horizontalVisibility != ScrollBarVisibility.Disabled && ew > vw + 1 && vw > 0;
+
+        verticalRail.Visibility = vOverflow ? Visibility.Visible : Visibility.Collapsed;
+        horizontalRail.Visibility = hOverflow ? Visibility.Visible : Visibility.Collapsed;
+
+        if (vOverflow)
+        {
+            var m = ComputeMetrics(vh, eh, hOverflow, viewer.VerticalOffset);
+            vMax = m.Maximum;
+            vTravel = m.Travel;
+            verticalThumb.Height = m.Size;
+            verticalPaint.Margin = m.Size >= 20 ? new Thickness(0, 4, 2, 4) : new Thickness(0, 1, 2, 1);
+            Canvas.SetTop(verticalThumb, m.Offset);
+            Canvas.SetLeft(verticalThumb, 0);
+        }
+        else
+        {
+            vMax = 0;
+            vTravel = 0;
+        }
+
+        if (hOverflow)
+        {
+            var m = ComputeMetrics(vw, ew, vOverflow, viewer.HorizontalOffset);
+            hMax = m.Maximum;
+            hTravel = m.Travel;
+            horizontalThumb.Width = m.Size;
+            horizontalPaint.Margin = m.Size >= 20 ? new Thickness(4, 0, 4, 2) : new Thickness(1, 0, 1, 2);
+            Canvas.SetLeft(horizontalThumb, m.Offset);
+            Canvas.SetTop(horizontalThumb, 0);
+        }
+        else
+        {
+            hMax = 0;
+            hTravel = 0;
+        }
+        UpdateVisibility();
+    }
+
+    private void MarkScrolling()
+    {
+        scrolling = true;
+        UpdateVisibility();
+        if (hideTimer is not null)
+        {
+            hideTimer.Stop();
+            hideTimer.Start();
+        }
+    }
+
+    private void AnimateThumbOpacity(
+        Border thumb,
+        ref double currentTarget,
+        double targetOpacity,
+        bool immediate = false)
+    {
+        if (Math.Abs(currentTarget - targetOpacity) < 0.001) return;
+        var wasTarget = currentTarget;
+        currentTarget = targetOpacity;
+        if (immediate || !IsLoaded)
+        {
+            thumb.OpacityTransition = null;
+            thumb.Opacity = targetOpacity;
+            return;
+        }
+        var durationMs = targetOpacity <= 0.001 ? 450 : wasTarget <= 0.001 ? 340 : 240;
+        thumb.OpacityTransition = new ScalarTransition { Duration = TimeSpan.FromMilliseconds(durationMs) };
+        thumb.Opacity = targetOpacity;
+    }
+
+    private void AnimateThumbThickness(
+        Border paint,
+        string property,
+        ref Microsoft.UI.Xaml.Media.Animation.Storyboard? storyboard,
+        ref double currentTarget,
+        double targetSize,
+        bool immediate = false)
+    {
+        if (Math.Abs(currentTarget - targetSize) < 0.01) return;
+        var fromSize = property == "Width"
+            ? (paint.ActualWidth > 0 ? paint.ActualWidth : currentTarget)
+            : (paint.ActualHeight > 0 ? paint.ActualHeight : currentTarget);
+        currentTarget = targetSize;
+        storyboard?.Stop();
+        storyboard = null;
+        paint.CornerRadius = new CornerRadius(targetSize / 2.0);
+        if (property == "Width") paint.Width = targetSize;
+        else paint.Height = targetSize;
+        if (immediate || !IsLoaded) return;
+
+        var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+        {
+            From = fromSize,
+            To = targetSize,
+            Duration = new Duration(TimeSpan.FromMilliseconds(240)),
+            EasingFunction = new Microsoft.UI.Xaml.Media.Animation.CubicEase { EasingMode = Microsoft.UI.Xaml.Media.Animation.EasingMode.EaseOut },
+            EnableDependentAnimation = true,
+        };
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, paint);
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, property);
+        var next = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        next.Children.Add(animation);
+        storyboard = next;
+        next.Begin();
+    }
+
+    private void UpdateVisibility()
+    {
+        var active = pointerInside || scrolling || focusInside || dragging;
+        var vDrag = dragging && dragVertical;
+        var hDrag = dragging && !dragVertical;
+        verticalBrush.Color = vDrag ? dragColor : verticalHovered ? hoverColor : activeColor;
+        horizontalBrush.Color = hDrag ? dragColor : horizontalHovered ? hoverColor : activeColor;
+        var vTarget = !vOverflow ? 0 : vDrag ? 0.92 : verticalHovered ? 0.78 : active ? 0.56 : 0;
+        var hTarget = !hOverflow ? 0 : hDrag ? 0.92 : horizontalHovered ? 0.78 : active ? 0.56 : 0;
+        var vThickness = (vDrag || verticalHovered) ? 6.0 : 4.0;
+        var hThickness = (hDrag || horizontalHovered) ? 6.0 : 4.0;
+        AnimateThumbOpacity(verticalThumb, ref vTargetOpacity, vTarget, immediate: !vOverflow);
+        AnimateThumbOpacity(horizontalThumb, ref hTargetOpacity, hTarget, immediate: !hOverflow);
+        AnimateThumbThickness(verticalPaint, "Width", ref vSizeStoryboard, ref vTargetThickness, vThickness, immediate: !vOverflow);
+        AnimateThumbThickness(horizontalPaint, "Height", ref hSizeStoryboard, ref hTargetThickness, hThickness, immediate: !hOverflow);
+    }
+
+    private void WireThumbDrag(Border thumb, bool vertical)
+    {
+        thumb.PointerPressed += (_, e) =>
+        {
+            var max = vertical ? vMax : hMax;
+            var travel = vertical ? vTravel : hTravel;
+            if (max <= 0 || travel <= 0) return;
+            dragging = true;
+            dragVertical = vertical;
+            dragPointerId = e.Pointer.PointerId;
+            var pt = e.GetCurrentPoint(host).Position;
+            dragStartPointer = vertical ? pt.Y : pt.X;
+            dragStartScroll = vertical ? viewer.VerticalOffset : viewer.HorizontalOffset;
+            thumb.CapturePointer(e.Pointer);
+            e.Handled = true;
+            UpdateVisibility();
+        };
+        thumb.PointerMoved += (_, e) =>
+        {
+            if (!dragging || dragVertical != vertical || dragPointerId != e.Pointer.PointerId) return;
+            var max = vertical ? vMax : hMax;
+            var travel = vertical ? vTravel : hTravel;
+            if (max <= 0 || travel <= 0) return;
+            var pt = e.GetCurrentPoint(host).Position;
+            var delta = (vertical ? pt.Y : pt.X) - dragStartPointer;
+            var target = Math.Clamp(dragStartScroll + (delta * max) / travel, 0, max);
+            if (vertical) viewer.ChangeView(null, target, null, disableAnimation: true);
+            else viewer.ChangeView(target, null, null, disableAnimation: true);
+            MarkScrolling();
+            e.Handled = true;
+        };
+        void EndDrag(PointerRoutedEventArgs e)
+        {
+            if (!dragging || dragVertical != vertical || dragPointerId != e.Pointer.PointerId) return;
+            dragging = false;
+            dragPointerId = null;
+            thumb.ReleasePointerCapture(e.Pointer);
+            var pt = e.GetCurrentPoint(host).Position;
+            var inside = pt.X >= 0 && pt.Y >= 0 && pt.X <= host.ActualWidth && pt.Y <= host.ActualHeight;
+            if (!inside)
+            {
+                pointerInside = false;
+                verticalHovered = false;
+                horizontalHovered = false;
+                scrolling = false;
+                hideTimer?.Stop();
+            }
+            UpdateVisibility();
+            e.Handled = true;
+        }
+        thumb.PointerReleased += (_, e) => EndDrag(e);
+        thumb.PointerCanceled += (_, e) => EndDrag(e);
+        thumb.PointerCaptureLost += (_, e) =>
+        {
+            if (dragging && dragVertical == vertical)
+            {
+                dragging = false;
+                dragPointerId = null;
+                var pt = e.GetCurrentPoint(host).Position;
+                var inside = pt.X >= 0 && pt.Y >= 0 && pt.X <= host.ActualWidth && pt.Y <= host.ActualHeight;
+                if (!inside)
+                {
+                    pointerInside = false;
+                    verticalHovered = false;
+                    horizontalHovered = false;
+                    scrolling = false;
+                    hideTimer?.Stop();
+                }
+                UpdateVisibility();
+            }
+        };
+    }
+
+    private static bool IsDescendant(DependencyObject root, DependencyObject node)
+    {
+        DependencyObject? cur = node;
+        while (cur is not null)
+        {
+            if (ReferenceEquals(cur, root)) return true;
+            cur = VisualTreeHelper.GetParent(cur);
+        }
+        return false;
     }
 }
 
@@ -615,6 +1124,7 @@ public sealed class SelfUIInlineAlert : SelfUIBaseControl
     public string? Message { get; set; }
     public SelfUITone Tone { get; set; } = SelfUITone.Info;
     public FrameworkElement? Action { get; set; }
+    public void RefreshTheme() => Refresh();
     protected override void Build()
     {
         var grid = new Grid { ColumnSpacing = SelfUITokens.SpaceSm };

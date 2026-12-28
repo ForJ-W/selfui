@@ -44,6 +44,7 @@ public sealed partial class SelfUISwitch : UserControl
         new PropertyMetadata(SelfUIControlSize.Default, OnVisualPropertyChanged));
 
     private bool isSynchronizing;
+    private bool? lastThemeIsDark;
 
     private static void OnIsOnChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs args)
     {
@@ -114,11 +115,16 @@ public sealed partial class SelfUISwitch : UserControl
         isSynchronizing = false;
     }
 
+    public void RefreshTheme() => ApplyPresentation();
+
     private void ApplyPresentation()
     {
         if (InputSwitch is null) return;
 
-        var colors = SelfUITheme.Current.Colors;
+        var theme = SelfUIBaseControl.FindAgentAncestor(this) ? SelfUITheme.CurrentAgent : SelfUITheme.Current;
+        var colors = theme.Colors;
+        var themeChanged = lastThemeIsDark != theme.IsDark;
+        lastThemeIsDark = theme.IsDark;
         var fontSize = Size switch
         {
             SelfUIControlSize.Small => SelfUITokens.FontSmall,
@@ -133,19 +139,28 @@ public sealed partial class SelfUISwitch : UserControl
         InputSwitch.MinHeight = 32;
         InputSwitch.OnContent = string.Empty;
         InputSwitch.OffContent = string.Empty;
+        var onHover = theme.IsDark
+            ? global::Windows.UI.Color.FromArgb(0xFF, 0xD9, 0xDD, 0xE3)
+            : global::Windows.UI.Color.FromArgb(0xFF, 0x36, 0x3E, 0x48);
+        var onPressed = theme.IsDark
+            ? global::Windows.UI.Color.FromArgb(0xFF, 0xC4, 0xC9, 0xD1)
+            : global::Windows.UI.Color.FromArgb(0xFF, 0x11, 0x14, 0x18);
+        var offHover = theme.IsDark
+            ? global::Windows.UI.Color.FromArgb(0xFF, 0x2B, 0x2B, 0x2B)
+            : global::Windows.UI.Color.FromArgb(0xFF, 0xE8, 0xED, 0xF2);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOn", colors.Accent);
-        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPointerOver", colors.AccentHover);
-        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPressed", colors.AccentHover);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPointerOver", onHover);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnPressed", onPressed);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOnDisabled", colors.AccentSoft);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOn", colors.Accent);
-        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOnPointerOver", colors.AccentHover);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOnPointerOver", onHover);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOnDisabled", colors.AccentSoft);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOn", colors.OnAccent);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnPointerOver", colors.OnAccent);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnPressed", colors.OnAccent);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchKnobFillOnDisabled", colors.Surface);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOff", colors.Surface);
-        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOffPointerOver", colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOffPointerOver", offHover);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchFillOffDisabled", colors.SurfaceSoft);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOff", colors.LineStrong);
         SelfUITheme.SetResourceBrush(InputSwitch.Resources, "ToggleSwitchStrokeOffPointerOver", colors.Ink);
@@ -165,7 +180,50 @@ public sealed partial class SelfUISwitch : UserControl
         AutomationProperties.SetName(InputSwitch, Label);
         AutomationProperties.SetHelpText(InputSwitch, helper ?? string.Empty);
         SynchronizeIsOn();
+        if (IsEnabled || themeChanged)
+        {
+            ClearDisabledTrackRecursive(InputSwitch);
+        }
+        if (themeChanged)
+        {
+            var targetTheme = theme.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+            InputSwitch.RequestedTheme = ElementTheme.Default;
+            InputSwitch.RequestedTheme = targetTheme;
+        }
+        if (InputSwitch.IsLoaded)
+        {
+            VisualStateManager.GoToState(InputSwitch, IsEnabled ? "Normal" : "Disabled", false);
+            VisualStateManager.GoToState(InputSwitch, IsOn ? "On" : "Off", false);
+        }
         EnsureDisabledTrackVisible();
+    }
+
+    private void ClearDisabledTrackRecursive(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is Microsoft.UI.Xaml.Shapes.Rectangle rect && (rect.Name == "OuterBorder" || rect.Width >= 32))
+            {
+                rect.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.FillProperty);
+                rect.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.StrokeProperty);
+                rect.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.StrokeThicknessProperty);
+            }
+            else if (child is Border border && border.Name == "SwitchKnobBounds")
+            {
+                border.ClearValue(Border.BackgroundProperty);
+                border.ClearValue(Border.BorderBrushProperty);
+                border.ClearValue(Border.BorderThicknessProperty);
+            }
+            else if (child is Microsoft.UI.Xaml.Shapes.Ellipse ellipse)
+            {
+                ellipse.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.FillProperty);
+                ellipse.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.StrokeProperty);
+                ellipse.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.StrokeThicknessProperty);
+            }
+            ClearDisabledTrackRecursive(child);
+        }
     }
 
     private void EnsureDisabledTrackVisible()

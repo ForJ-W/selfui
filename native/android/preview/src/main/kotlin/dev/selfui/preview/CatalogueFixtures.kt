@@ -212,7 +212,7 @@ internal fun CoreFixture(fixture: PreviewFixture, stateId: String = "default") {
                         }
                     }
                 }
-                Text("颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
+                Text("悬浮细胶囊滚动条，滚动、指针移入或键盘聚焦时柔和显现，悬停或拖拽时微微展开。", color = SelfUIThemeColors.colorMuted, fontSize = 12.sp)
             }
             PreviewFixture.FormDialog, PreviewFixture.SecretDialog, PreviewFixture.AccountPasswordDialog,
             PreviewFixture.AccountOAuthDialog -> ApplicationDialogFixture(fixture, stateId)

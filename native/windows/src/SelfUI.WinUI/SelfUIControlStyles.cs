@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -14,6 +15,132 @@ namespace SelfUI.WinUI;
 /// <summary>Shared WinUI resource and visual styling helpers aligned with SelfUI Web tokens.</summary>
 internal static class SelfUIControlStyles
 {
+    private sealed class ButtonVisualState(SelfUITheme theme, SelfUIButtonVariant variant)
+    {
+        public SelfUITheme Theme { get; set; } = theme;
+        public SelfUIButtonVariant Variant { get; set; } = variant;
+        public bool IsPointerOver { get; set; }
+        public bool IsPressed { get; set; }
+        public SolidColorBrush BgBrush { get; } = new();
+        public SolidColorBrush BorderBrush { get; } = new();
+        public SolidColorBrush FgBrush { get; } = new();
+    }
+
+    private readonly record struct ButtonPalette(
+        Color Bg,
+        Color BgHover,
+        Color BgPressed,
+        Color BgDisabled,
+        Color Border,
+        Color BorderHover,
+        Color BorderPressed,
+        Color BorderDisabled,
+        Color Fg,
+        Color FgHover,
+        Color FgPressed,
+        Color FgDisabled,
+        double DisabledOpacity);
+
+    private static readonly ConditionalWeakTable<Button, ButtonVisualState> ButtonStates = new();
+    private static ControlTemplate? _staticButtonTemplate;
+
+    private static ButtonPalette ResolveButtonPalette(SelfUITheme theme, SelfUIButtonVariant variant)
+    {
+        var colors = theme.Colors;
+        var dark = theme.IsDark;
+        return variant switch
+        {
+            SelfUIButtonVariant.Primary => new ButtonPalette(
+                Bg: colors.Accent,
+                BgHover: dark ? Color.FromArgb(0xFF, 0xD9, 0xDD, 0xE3) : Color.FromArgb(0xFF, 0x36, 0x3E, 0x48),
+                BgPressed: dark ? Color.FromArgb(0xFF, 0xC4, 0xC9, 0xD1) : Color.FromArgb(0xFF, 0x11, 0x14, 0x18),
+                BgDisabled: colors.Accent,
+                Border: colors.Accent,
+                BorderHover: dark ? Color.FromArgb(0xFF, 0xD9, 0xDD, 0xE3) : Color.FromArgb(0xFF, 0x36, 0x3E, 0x48),
+                BorderPressed: dark ? Color.FromArgb(0xFF, 0xC4, 0xC9, 0xD1) : Color.FromArgb(0xFF, 0x11, 0x14, 0x18),
+                BorderDisabled: colors.Accent,
+                Fg: colors.OnAccent,
+                FgHover: colors.OnAccent,
+                FgPressed: colors.OnAccent,
+                FgDisabled: colors.OnAccent,
+                DisabledOpacity: 0.48),
+            SelfUIButtonVariant.Ghost => new ButtonPalette(
+                Bg: Colors.Transparent,
+                BgHover: dark ? Color.FromArgb(0xFF, 0x2B, 0x2B, 0x2B) : Color.FromArgb(0xFF, 0xE8, 0xED, 0xF2),
+                BgPressed: dark ? Color.FromArgb(0xFF, 0x36, 0x36, 0x36) : Color.FromArgb(0xFF, 0xDC, 0xE3, 0xEB),
+                BgDisabled: Colors.Transparent,
+                Border: Colors.Transparent,
+                BorderHover: Colors.Transparent,
+                BorderPressed: Colors.Transparent,
+                BorderDisabled: Colors.Transparent,
+                Fg: colors.Muted,
+                FgHover: colors.Ink,
+                FgPressed: colors.Ink,
+                FgDisabled: colors.Muted,
+                DisabledOpacity: 0.48),
+            SelfUIButtonVariant.Danger => new ButtonPalette(
+                Bg: colors.DangerSoft,
+                BgHover: Color.FromArgb(0x28, colors.Danger.R, colors.Danger.G, colors.Danger.B),
+                BgPressed: Color.FromArgb(0x3D, colors.Danger.R, colors.Danger.G, colors.Danger.B),
+                BgDisabled: colors.DangerSoft,
+                Border: Color.FromArgb(0x48, colors.Danger.R, colors.Danger.G, colors.Danger.B),
+                BorderHover: Color.FromArgb(0x88, colors.Danger.R, colors.Danger.G, colors.Danger.B),
+                BorderPressed: Color.FromArgb(0xB0, colors.Danger.R, colors.Danger.G, colors.Danger.B),
+                BorderDisabled: colors.Line,
+                Fg: colors.Danger,
+                FgHover: colors.Danger,
+                FgPressed: colors.Danger,
+                FgDisabled: colors.Danger,
+                DisabledOpacity: 0.48),
+            _ => new ButtonPalette(
+                Bg: colors.Surface,
+                BgHover: dark ? Color.FromArgb(0xFF, 0x2A, 0x2A, 0x2A) : Color.FromArgb(0xFF, 0xEE, 0xF2, 0xF5),
+                BgPressed: dark ? Color.FromArgb(0xFF, 0x33, 0x33, 0x33) : Color.FromArgb(0xFF, 0xE3, 0xE8, 0xEE),
+                BgDisabled: colors.SurfaceSoft,
+                Border: colors.LineStrong,
+                BorderHover: dark ? Color.FromArgb(0xFF, 0x66, 0x66, 0x66) : Color.FromArgb(0xFF, 0xAA, 0xB3, 0xBF),
+                BorderPressed: dark ? Color.FromArgb(0xFF, 0x78, 0x78, 0x78) : Color.FromArgb(0xFF, 0x95, 0xA0, 0xAE),
+                BorderDisabled: colors.Line,
+                Fg: colors.Ink,
+                FgHover: colors.Ink,
+                FgPressed: colors.Ink,
+                FgDisabled: colors.Muted,
+                DisabledOpacity: 0.62),
+        };
+    }
+
+    private static void UpdateButtonVisualState(Button button, ButtonVisualState state)
+    {
+        var palette = ResolveButtonPalette(state.Theme, state.Variant);
+        if (!button.IsEnabled)
+        {
+            state.BgBrush.Color = palette.BgDisabled;
+            state.BorderBrush.Color = palette.BorderDisabled;
+            state.FgBrush.Color = palette.FgDisabled;
+            button.Opacity = palette.DisabledOpacity;
+            return;
+        }
+        button.Opacity = 1.0;
+        if (state.IsPressed)
+        {
+            state.BgBrush.Color = palette.BgPressed;
+            state.BorderBrush.Color = palette.BorderPressed;
+            state.FgBrush.Color = palette.FgPressed;
+        }
+        else if (state.IsPointerOver)
+        {
+            state.BgBrush.Color = palette.BgHover;
+            state.BorderBrush.Color = palette.BorderHover;
+            state.FgBrush.Color = palette.FgHover;
+        }
+        else
+        {
+            state.BgBrush.Color = palette.Bg;
+            state.BorderBrush.Color = palette.Border;
+            state.FgBrush.Color = palette.Fg;
+        }
+    }
+
     internal static void StyleButton(
         Button button,
         SelfUITheme theme,
@@ -21,7 +148,6 @@ internal static class SelfUIControlStyles
         SelfUIControlSize size = SelfUIControlSize.Default,
         bool iconOnly = false)
     {
-        var colors = theme.Colors;
         var (height, hp, vp, fontSize) = size switch
         {
             SelfUIControlSize.Small => (SelfUITokens.SizeControlSmall, iconOnly ? 0d : 10d, iconOnly ? 0d : 5d, SelfUITokens.FontSmall),
@@ -29,15 +155,7 @@ internal static class SelfUIControlStyles
             _ => (SelfUITokens.SizeControlDefault, iconOnly ? 0d : 14d, iconOnly ? 0d : 9d, SelfUITokens.FontUi),
         };
 
-        var softDangerBorder = Color.FromArgb(0x48, colors.Danger.R, colors.Danger.G, colors.Danger.B);
-        var dangerHover = Color.FromArgb(0x28, colors.Danger.R, colors.Danger.G, colors.Danger.B);
-        var (background, foreground, border, hover) = variant switch
-        {
-            SelfUIButtonVariant.Primary => (colors.Accent, colors.OnAccent, colors.Accent, colors.AccentHover),
-            SelfUIButtonVariant.Ghost => (Colors.Transparent, colors.Muted, Colors.Transparent, colors.SurfaceSoft),
-            SelfUIButtonVariant.Danger => (colors.DangerSoft, colors.Danger, softDangerBorder, dangerHover),
-            _ => (colors.Surface, colors.Ink, colors.LineStrong, colors.SurfaceSoft),
-        };
+        var palette = ResolveButtonPalette(theme, variant);
 
         button.MinHeight = height;
         if (iconOnly)
@@ -55,23 +173,138 @@ internal static class SelfUIControlStyles
         button.FontWeight = FontWeights.Medium;
         button.CornerRadius = new CornerRadius(iconOnly ? SelfUITokens.RadiusPill : SelfUITokens.RadiusControl);
         button.BorderThickness = new Thickness(variant == SelfUIButtonVariant.Ghost ? 0 : SelfUITokens.BorderWidth);
-        button.Background = SelfUITheme.Brush(background);
-        button.Foreground = SelfUITheme.Brush(foreground);
-        button.BorderBrush = SelfUITheme.Brush(border);
+        button.UseSystemFocusVisuals = true;
 
-        var pointerForeground = variant == SelfUIButtonVariant.Ghost ? colors.Ink : foreground;
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackground", background);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForeground", foreground);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrush", border);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundPointerOver", hover);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundPressed", hover);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPointerOver", pointerForeground);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPressed", pointerForeground);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPointerOver", variant == SelfUIButtonVariant.Secondary ? colors.LineStrong : border);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPressed", variant == SelfUIButtonVariant.Secondary ? colors.LineStrong : border);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundDisabled", variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : variant == SelfUIButtonVariant.Primary ? colors.Accent : colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundDisabled", variant == SelfUIButtonVariant.Primary ? colors.OnAccent : colors.Muted);
-        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushDisabled", variant == SelfUIButtonVariant.Ghost ? Colors.Transparent : colors.Line);
+        const string staticButtonTemplate = """
+            <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                             TargetType="Button">
+                <Border x:Name="RootBorder"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      ContentTransitions="{TemplateBinding ContentTransitions}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      FontFamily="{TemplateBinding FontFamily}"
+                                      FontSize="{TemplateBinding FontSize}"
+                                      FontWeight="{TemplateBinding FontWeight}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      AutomationProperties.AccessibilityView="Raw"/>
+                </Border>
+            </ControlTemplate>
+            """;
+        _staticButtonTemplate ??= (ControlTemplate)XamlReader.Load(staticButtonTemplate);
+        if (!ReferenceEquals(button.Template, _staticButtonTemplate))
+        {
+            button.Template = _staticButtonTemplate;
+        }
+
+        if (ButtonStates.TryGetValue(button, out var state))
+        {
+            state.Theme = theme;
+            state.Variant = variant;
+        }
+        else
+        {
+            state = new ButtonVisualState(theme, variant);
+            ButtonStates.Add(button, state);
+            button.PointerEntered += (s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    st.IsPointerOver = true;
+                    UpdateButtonVisualState(b, st);
+                }
+            };
+            button.PointerExited += (s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    st.IsPointerOver = false;
+                    st.IsPressed = false;
+                    UpdateButtonVisualState(b, st);
+                }
+            };
+            button.PointerCanceled += (s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    st.IsPointerOver = false;
+                    st.IsPressed = false;
+                    UpdateButtonVisualState(b, st);
+                }
+            };
+            button.PointerCaptureLost += (s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    st.IsPressed = false;
+                    UpdateButtonVisualState(b, st);
+                }
+            };
+            button.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st) && b.IsEnabled)
+                {
+                    st.IsPressed = true;
+                    UpdateButtonVisualState(b, st);
+                }
+            }), handledEventsToo: true);
+            button.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    st.IsPressed = false;
+                    UpdateButtonVisualState(b, st);
+                }
+            }), handledEventsToo: true);
+            button.IsEnabledChanged += (s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    if (!b.IsEnabled)
+                    {
+                        st.IsPointerOver = false;
+                        st.IsPressed = false;
+                    }
+                    UpdateButtonVisualState(b, st);
+                }
+            };
+            button.Unloaded += (s, _) =>
+            {
+                if (s is Button b && ButtonStates.TryGetValue(b, out var st))
+                {
+                    st.IsPointerOver = false;
+                    st.IsPressed = false;
+                    UpdateButtonVisualState(b, st);
+                }
+            };
+        }
+
+        button.Background = state.BgBrush;
+        button.BorderBrush = state.BorderBrush;
+        button.Foreground = state.FgBrush;
+
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackground", palette.Bg);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForeground", palette.Fg);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrush", palette.Border);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundPointerOver", palette.BgHover);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundPressed", palette.BgPressed);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPointerOver", palette.FgHover);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundPressed", palette.FgPressed);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPointerOver", palette.BorderHover);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushPressed", palette.BorderPressed);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBackgroundDisabled", palette.BgDisabled);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonForegroundDisabled", palette.FgDisabled);
+        SelfUITheme.SetResourceBrush(button.Resources, "ButtonBorderBrushDisabled", palette.BorderDisabled);
+
+        UpdateButtonVisualState(button, state);
     }
 
     internal static void ApplyTextControlResources(ResourceDictionary resources, SelfUITheme theme, bool isReadOnly = false, bool invalid = false)
@@ -101,6 +334,36 @@ internal static class SelfUIControlStyles
         resources["TextControlBorderThemeThicknessFocused"] = new Thickness(SelfUITokens.BorderWidth);
     }
 
+    public static void ApplyScrollbarResources(FrameworkElement target, SelfUITheme theme)
+    {
+        var colors = theme.Colors;
+        var thumb = theme.IsDark
+            ? Color.FromArgb(0x8F, 0xB2, 0xB2, 0xB2)
+            : Color.FromArgb(0x8F, 0x4E, 0x56, 0x61);
+        var thumbHover = theme.IsDark
+            ? Color.FromArgb(0xC7, 0xCF, 0xCF, 0xCF)
+            : Color.FromArgb(0xC7, 0x34, 0x3B, 0x44);
+        var thumbPressed = theme.IsDark
+            ? Color.FromArgb(0xEB, 0xEB, 0xEB, 0xEB)
+            : Color.FromArgb(0xEB, 0x1F, 0x24, 0x2B);
+        var r = target.Resources;
+        SelfUITheme.SetResourceBrush(r, "ScrollBarBackground", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarTrackFill", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarTrackFillPointerOver", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarPanningThumbBackground", thumb);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarThumbFill", thumb);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarThumbFillPointerOver", thumbHover);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarThumbFillPressed", thumbPressed);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarThumbFillDisabled", colors.Line);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonBackground", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonBackgroundPointerOver", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonBackgroundPressed", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonBorderBrush", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonArrowForeground", Colors.Transparent);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonArrowForegroundPointerOver", thumbHover);
+        SelfUITheme.SetResourceBrush(r, "ScrollBarButtonArrowForegroundPressed", thumbPressed);
+    }
+
     internal static void StyleTextBox(TextBox box, SelfUITheme theme, SelfUIControlSize size = SelfUIControlSize.Default, bool invalid = false, bool isReadOnly = false)
     {
         var colors = theme.Colors;
@@ -119,6 +382,7 @@ internal static class SelfUIControlStyles
         box.Foreground = SelfUITheme.Brush(box.IsEnabled ? colors.Ink : colors.Muted);
         box.BorderBrush = SelfUITheme.Brush(invalid ? colors.Danger : (box.IsEnabled ? colors.LineStrong : colors.Line));
         ApplyTextControlResources(box.Resources, theme, isReadOnly, invalid);
+        ApplyScrollbarResources(box, theme);
     }
 
     internal static void StyleTransparentComposerTextBox(TextBox box, SelfUITheme theme)
@@ -196,10 +460,12 @@ internal static class SelfUIControlStyles
         combo.BorderBrush = SelfUITheme.Brush(border);
 
         var r = combo.Resources;
+        var comboBorderHover = invalid ? colors.Danger : (theme.IsDark ? Color.FromArgb(0xFF, 0x6E, 0x78, 0x85) : Color.FromArgb(0xFF, 0x95, 0xA0, 0xAE));
+        var comboPressed = theme.IsDark ? Color.FromArgb(0xFF, 0x33, 0x33, 0x33) : Color.FromArgb(0xFF, 0xE3, 0xE8, 0xEE);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBackground", surface);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundUnfocused", surface);
-        SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundPointerOver", colors.SurfaceSoft);
-        SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundPressed", colors.SurfaceSoft);
+        SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundPointerOver", colors.AccentSoft);
+        SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundPressed", comboPressed);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundDisabled", colors.SurfaceSoft);
         SelfUITheme.SetResourceBrush(r, "ComboBoxForeground", colors.Ink);
         SelfUITheme.SetResourceBrush(r, "ComboBoxForegroundFocused", colors.Ink);
@@ -210,11 +476,11 @@ internal static class SelfUIControlStyles
         SelfUITheme.SetResourceBrush(r, "ComboBoxPlaceHolderForegroundFocused", colors.Muted);
         SelfUITheme.SetResourceBrush(r, "ComboBoxPlaceHolderForegroundDisabled", colors.Muted);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBorderBrush", border);
-        SelfUITheme.SetResourceBrush(r, "ComboBoxBorderBrushPointerOver", focusBorder);
+        SelfUITheme.SetResourceBrush(r, "ComboBoxBorderBrushPointerOver", comboBorderHover);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBorderBrushDisabled", colors.Line);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundBorderBrushUnfocused", border);
         SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundBorderBrushFocused", focusBorder);
-        SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundBorderBrushPointerOver", focusBorder);
+        SelfUITheme.SetResourceBrush(r, "ComboBoxBackgroundBorderBrushPointerOver", comboBorderHover);
         SelfUITheme.SetResourceBrush(r, "ComboBoxDropDownBackground", colors.Surface);
         SelfUITheme.SetResourceBrush(r, "ComboBoxDropDownBorderBrush", colors.Line);
         SelfUITheme.SetResourceBrush(r, "ComboBoxDropDownGlyphForeground", colors.Muted);
@@ -239,6 +505,8 @@ internal static class SelfUIControlStyles
     private sealed class CheckBoxThemeBox(SelfUITheme theme)
     {
         public SelfUITheme Theme { get; set; } = theme;
+        public bool IsPointerOver { get; set; }
+        public bool IsPressed { get; set; }
     }
 
     private static readonly ConditionalWeakTable<CheckBox, CheckBoxThemeBox> CheckBoxThemes = new();
@@ -361,7 +629,35 @@ internal static class SelfUIControlStyles
             box.Checked += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
             box.Unchecked += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
             box.Indeterminate += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
-            box.IsEnabledChanged += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) UpdateCheckBoxVisualState(cb, st.Theme); };
+            box.PointerEntered += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) { st.IsPointerOver = true; UpdateCheckBoxVisualState(cb, st.Theme); } };
+            box.PointerExited += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) { st.IsPointerOver = false; st.IsPressed = false; UpdateCheckBoxVisualState(cb, st.Theme); } };
+            box.PointerCanceled += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) { st.IsPointerOver = false; st.IsPressed = false; UpdateCheckBoxVisualState(cb, st.Theme); } };
+            box.PointerCaptureLost += (s, _) => { if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) { st.IsPressed = false; UpdateCheckBoxVisualState(cb, st.Theme); } };
+            box.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((s, _) =>
+            {
+                if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st) && cb.IsEnabled) { st.IsPressed = true; UpdateCheckBoxVisualState(cb, st.Theme); }
+            }), handledEventsToo: true);
+            box.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((s, _) =>
+            {
+                if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st)) { st.IsPressed = false; UpdateCheckBoxVisualState(cb, st.Theme); }
+            }), handledEventsToo: true);
+            box.IsEnabledChanged += (s, _) =>
+            {
+                if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st))
+                {
+                    if (!cb.IsEnabled) { st.IsPointerOver = false; st.IsPressed = false; }
+                    UpdateCheckBoxVisualState(cb, st.Theme);
+                }
+            };
+            box.Unloaded += (s, _) =>
+            {
+                if (s is CheckBox cb && CheckBoxThemes.TryGetValue(cb, out var st))
+                {
+                    st.IsPointerOver = false;
+                    st.IsPressed = false;
+                    UpdateCheckBoxVisualState(cb, st.Theme);
+                }
+            };
         }
         UpdateCheckBoxVisualState(box, theme);
     }
@@ -369,9 +665,13 @@ internal static class SelfUIControlStyles
     private static void UpdateCheckBoxVisualState(CheckBox box, SelfUITheme theme)
     {
         var colors = theme.Colors;
+        var dark = theme.IsDark;
         var enabled = box.IsEnabled;
         var isChecked = box.IsChecked == true;
         var isIndeterminate = box.IsChecked is null;
+        CheckBoxThemes.TryGetValue(box, out var state);
+        var hover = enabled && state?.IsPointerOver == true;
+        var pressed = enabled && state?.IsPressed == true;
 
         var labelFg = enabled ? colors.Ink : colors.Muted;
         box.Foreground = SelfUITheme.Brush(labelFg);
@@ -389,13 +689,49 @@ internal static class SelfUIControlStyles
         Color glyph = enabled ? colors.OnAccent : colors.Muted;
         if (isChecked || isIndeterminate)
         {
-            bg = enabled ? colors.Accent : colors.AccentSoft;
-            stroke = enabled ? colors.Accent : colors.Line;
+            if (!enabled)
+            {
+                bg = colors.AccentSoft;
+                stroke = colors.Line;
+            }
+            else if (pressed)
+            {
+                bg = dark ? Color.FromArgb(0xFF, 0xC4, 0xC9, 0xD1) : Color.FromArgb(0xFF, 0x11, 0x14, 0x18);
+                stroke = bg;
+            }
+            else if (hover)
+            {
+                bg = dark ? Color.FromArgb(0xFF, 0xD9, 0xDD, 0xE3) : Color.FromArgb(0xFF, 0x36, 0x3E, 0x48);
+                stroke = bg;
+            }
+            else
+            {
+                bg = colors.Accent;
+                stroke = colors.Accent;
+            }
         }
         else
         {
-            bg = enabled ? colors.Surface : colors.SurfaceSoft;
-            stroke = enabled ? colors.LineStrong : colors.Line;
+            if (!enabled)
+            {
+                bg = colors.SurfaceSoft;
+                stroke = colors.Line;
+            }
+            else if (pressed)
+            {
+                bg = dark ? Color.FromArgb(0xFF, 0x33, 0x33, 0x33) : Color.FromArgb(0xFF, 0xE3, 0xE8, 0xEE);
+                stroke = colors.Accent;
+            }
+            else if (hover)
+            {
+                bg = colors.AccentSoft;
+                stroke = colors.Accent;
+            }
+            else
+            {
+                bg = colors.Surface;
+                stroke = colors.LineStrong;
+            }
         }
 
         border.Background = SelfUITheme.Brush(bg);

@@ -1,6 +1,6 @@
 # SelfUI UI Ownership & Consumer Rules
 
-> Version: `1.1.47`
+> Version: `1.1.48`
 
 ## Boundary
 

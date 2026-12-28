@@ -2,7 +2,7 @@
   "platform": "android",
   "version": "1.1.45",
   "toolkit": "Jetpack Compose",
-  "capturedAt": "2026-12-19T03:07:51Z",
+  "capturedAt": "2026-12-19T23:58:52Z",
   "status": "verified",
   "download": {
     "label": "SelfUI Android Showcase",
@@ -574,7 +574,7 @@
         "theme": "light",
         "src": "android\/loading-rows-light.png",
         "width": 840,
-        "height": 322
+        "height": 399
       },
       {
         "id": "dark-default",
@@ -582,7 +582,7 @@
         "theme": "dark",
         "src": "android\/loading-rows-dark.png",
         "width": 840,
-        "height": 322
+        "height": 399
       }
     ],
     "error-notice": [
@@ -820,7 +820,7 @@
         "theme": "light",
         "src": "android\/toolbar-light.png",
         "width": 840,
-        "height": 103
+        "height": 95
       },
       {
         "id": "dark-default",
@@ -828,7 +828,7 @@
         "theme": "dark",
         "src": "android\/toolbar-dark.png",
         "width": 840,
-        "height": 103
+        "height": 95
       }
     ],
     "checkbox-group": [
@@ -1044,7 +1044,7 @@
         "theme": "light",
         "src": "android\/page-transition-light.png",
         "width": 840,
-        "height": 198
+        "height": 241
       },
       {
         "id": "step-2",
@@ -1052,7 +1052,7 @@
         "theme": "light",
         "src": "android\/page-transition--step-2-light.png",
         "width": 840,
-        "height": 198
+        "height": 241
       },
       {
         "id": "dark-default",
@@ -1060,7 +1060,7 @@
         "theme": "dark",
         "src": "android\/page-transition-dark.png",
         "width": 840,
-        "height": 198
+        "height": 241
       },
       {
         "id": "dark-step-2",
@@ -1068,7 +1068,7 @@
         "theme": "dark",
         "src": "android\/page-transition--step-2-dark.png",
         "width": 840,
-        "height": 198
+        "height": 241
       }
     ],
     "error-boundary": [
@@ -1130,7 +1130,7 @@
         "theme": "light",
         "src": "android\/chat-user-message-light.png",
         "width": 840,
-        "height": 160
+        "height": 176
       },
       {
         "id": "dark-default",
@@ -1138,7 +1138,7 @@
         "theme": "dark",
         "src": "android\/chat-user-message-dark.png",
         "width": 840,
-        "height": 160
+        "height": 176
       }
     ],
     "chat-thread": [
@@ -1256,7 +1256,7 @@
         "theme": "light",
         "src": "android\/chat-activity-light.png",
         "width": 840,
-        "height": 117
+        "height": 155
       },
       {
         "id": "collapsed",
@@ -1264,7 +1264,7 @@
         "theme": "light",
         "src": "android\/chat-activity--collapsed-light.png",
         "width": 840,
-        "height": 80
+        "height": 155
       },
       {
         "id": "dark-default",
@@ -1272,7 +1272,7 @@
         "theme": "dark",
         "src": "android\/chat-activity-dark.png",
         "width": 840,
-        "height": 117
+        "height": 155
       },
       {
         "id": "dark-collapsed",
@@ -1280,7 +1280,7 @@
         "theme": "dark",
         "src": "android\/chat-activity--collapsed-dark.png",
         "width": 840,
-        "height": 80
+        "height": 155
       }
     ],
     "chat-command-output": [
@@ -1290,7 +1290,7 @@
         "theme": "light",
         "src": "android\/chat-command-output-light.png",
         "width": 840,
-        "height": 139
+        "height": 121
       },
       {
         "id": "dark-default",
@@ -1298,7 +1298,7 @@
         "theme": "dark",
         "src": "android\/chat-command-output-dark.png",
         "width": 840,
-        "height": 139
+        "height": 121
       }
     ],
     "chat-run-notice": [
@@ -1326,7 +1326,7 @@
         "theme": "light",
         "src": "android\/chat-voice-waveform-light.png",
         "width": 840,
-        "height": 133
+        "height": 127
       },
       {
         "id": "dark-default",
@@ -1334,7 +1334,7 @@
         "theme": "dark",
         "src": "android\/chat-voice-waveform-dark.png",
         "width": 840,
-        "height": 133
+        "height": 127
       }
     ],
     "chat-approval": [
@@ -1772,7 +1772,7 @@
         "theme": "light",
         "src": "android\/code-block-light.png",
         "width": 840,
-        "height": 167
+        "height": 137
       },
       {
         "id": "dark-default",
@@ -1780,7 +1780,7 @@
         "theme": "dark",
         "src": "android\/code-block-dark.png",
         "width": 840,
-        "height": 167
+        "height": 137
       }
     ],
     "app-shell": [
@@ -1824,7 +1824,7 @@
         "theme": "light",
         "src": "android\/chat-workspace-light.png",
         "width": 840,
-        "height": 520
+        "height": 125
       },
       {
         "id": "artifact-open",
@@ -1832,7 +1832,7 @@
         "theme": "light",
         "src": "android\/chat-workspace--artifact-open-light.png",
         "width": 840,
-        "height": 520
+        "height": 299
       },
       {
         "id": "dark-default",
@@ -1840,7 +1840,7 @@
         "theme": "dark",
         "src": "android\/chat-workspace-dark.png",
         "width": 840,
-        "height": 520
+        "height": 125
       },
       {
         "id": "dark-artifact-open",
@@ -1848,7 +1848,7 @@
         "theme": "dark",
         "src": "android\/chat-workspace--artifact-open-dark.png",
         "width": 840,
-        "height": 520
+        "height": 299
       }
     ],
     "chat-header-actions": [
@@ -1982,7 +1982,7 @@
         "theme": "light",
         "src": "android\/chat-task-run-light.png",
         "width": 840,
-        "height": 309
+        "height": 291
       },
       {
         "id": "collapsed",
@@ -1998,7 +1998,7 @@
         "theme": "dark",
         "src": "android\/chat-task-run-dark.png",
         "width": 840,
-        "height": 309
+        "height": 291
       },
       {
         "id": "dark-collapsed",
@@ -2016,7 +2016,7 @@
         "theme": "light",
         "src": "android\/chat-execution-group-light.png",
         "width": 840,
-        "height": 203
+        "height": 185
       },
       {
         "id": "dark-default",
@@ -2024,7 +2024,7 @@
         "theme": "dark",
         "src": "android\/chat-execution-group-dark.png",
         "width": 840,
-        "height": 203
+        "height": 185
       }
     ],
     "chat-tool-call": [
@@ -2070,7 +2070,7 @@
         "theme": "light",
         "src": "android\/chat-tool-details-light.png",
         "width": 840,
-        "height": 361
+        "height": 181
       },
       {
         "id": "dark-default",
@@ -2078,7 +2078,7 @@
         "theme": "dark",
         "src": "android\/chat-tool-details-dark.png",
         "width": 840,
-        "height": 361
+        "height": 181
       }
     ],
     "chat-file-diff": [
@@ -2106,7 +2106,7 @@
         "theme": "light",
         "src": "android\/chat-change-summary-light.png",
         "width": 840,
-        "height": 265
+        "height": 245
       },
       {
         "id": "dark-default",
@@ -2114,7 +2114,7 @@
         "theme": "dark",
         "src": "android\/chat-change-summary-dark.png",
         "width": 840,
-        "height": 265
+        "height": 245
       }
     ],
     "chat-file-review": [
@@ -2212,7 +2212,7 @@
         "theme": "light",
         "src": "android\/chat-attachments-light.png",
         "width": 840,
-        "height": 173
+        "height": 185
       },
       {
         "id": "dark-default",
@@ -2220,7 +2220,7 @@
         "theme": "dark",
         "src": "android\/chat-attachments-dark.png",
         "width": 840,
-        "height": 173
+        "height": 185
       }
     ],
     "chat-attachment-preview": [
@@ -2248,7 +2248,7 @@
         "theme": "light",
         "src": "android\/chat-voice-session-light.png",
         "width": 840,
-        "height": 369
+        "height": 422
       },
       {
         "id": "recording",
@@ -2256,7 +2256,7 @@
         "theme": "light",
         "src": "android\/chat-voice-session--recording-light.png",
         "width": 840,
-        "height": 413
+        "height": 466
       },
       {
         "id": "dark-default",
@@ -2264,7 +2264,7 @@
         "theme": "dark",
         "src": "android\/chat-voice-session-dark.png",
         "width": 840,
-        "height": 369
+        "height": 422
       },
       {
         "id": "dark-recording",
@@ -2272,7 +2272,7 @@
         "theme": "dark",
         "src": "android\/chat-voice-session--recording-dark.png",
         "width": 840,
-        "height": 413
+        "height": 466
       }
     ],
     "chat-voice-button": [
@@ -2300,7 +2300,7 @@
         "theme": "light",
         "src": "android\/chat-voice-controls-light.png",
         "width": 840,
-        "height": 87
+        "height": 84
       },
       {
         "id": "dark-default",
@@ -2308,7 +2308,7 @@
         "theme": "dark",
         "src": "android\/chat-voice-controls-dark.png",
         "width": 840,
-        "height": 87
+        "height": 84
       }
     ],
     "chat-composer-dictation-button": [
@@ -2442,7 +2442,7 @@
         "theme": "light",
         "src": "android\/chat-inline-message-edit-light.png",
         "width": 840,
-        "height": 167
+        "height": 171
       },
       {
         "id": "saved",
@@ -2458,7 +2458,7 @@
         "theme": "dark",
         "src": "android\/chat-inline-message-edit-dark.png",
         "width": 840,
-        "height": 167
+        "height": 171
       },
       {
         "id": "dark-saved",
@@ -2530,7 +2530,7 @@
         "theme": "light",
         "src": "android\/chat-session-navigation-light.png",
         "width": 840,
-        "height": 162
+        "height": 157
       },
       {
         "id": "dark-default",
@@ -2538,7 +2538,7 @@
         "theme": "dark",
         "src": "android\/chat-session-navigation-dark.png",
         "width": 840,
-        "height": 162
+        "height": 157
       }
     ],
     "chat-history-sidebar": [
@@ -2548,7 +2548,7 @@
         "theme": "light",
         "src": "android\/chat-history-sidebar-light.png",
         "width": 840,
-        "height": 478
+        "height": 519
       },
       {
         "id": "dark-default",
@@ -2556,7 +2556,7 @@
         "theme": "dark",
         "src": "android\/chat-history-sidebar-dark.png",
         "width": 840,
-        "height": 478
+        "height": 519
       }
     ],
     "chat-activity-view-button": [
@@ -2566,7 +2566,7 @@
         "theme": "light",
         "src": "android\/chat-activity-view-button-light.png",
         "width": 840,
-        "height": 100
+        "height": 123
       },
       {
         "id": "dark-default",
@@ -2574,7 +2574,7 @@
         "theme": "dark",
         "src": "android\/chat-activity-view-button-dark.png",
         "width": 840,
-        "height": 100
+        "height": 123
       }
     ],
     "chat-conversation-sidebar": [
@@ -2706,7 +2706,7 @@
         "theme": "light",
         "src": "android\/code-editor-light.png",
         "width": 840,
-        "height": 167
+        "height": 311
       },
       {
         "id": "dark-default",
@@ -2714,7 +2714,7 @@
         "theme": "dark",
         "src": "android\/code-editor-dark.png",
         "width": 840,
-        "height": 167
+        "height": 311
       }
     ],
     "collapse": [
@@ -3000,7 +3000,7 @@
         "theme": "light",
         "src": "android\/infinite-list-light.png",
         "width": 840,
-        "height": 213
+        "height": 205
       },
       {
         "id": "dark-default",
@@ -3008,7 +3008,7 @@
         "theme": "dark",
         "src": "android\/infinite-list-dark.png",
         "width": 840,
-        "height": 213
+        "height": 205
       }
     ],
     "inline-alert": [
@@ -3284,7 +3284,7 @@
         "theme": "light",
         "src": "android\/theme-mode-button-light.png",
         "width": 840,
-        "height": 87
+        "height": 95
       },
       {
         "id": "active",
@@ -3292,7 +3292,7 @@
         "theme": "light",
         "src": "android\/theme-mode-button--active-light.png",
         "width": 840,
-        "height": 87
+        "height": 95
       },
       {
         "id": "dark-default",
@@ -3300,7 +3300,7 @@
         "theme": "dark",
         "src": "android\/theme-mode-button-dark.png",
         "width": 840,
-        "height": 87
+        "height": 95
       },
       {
         "id": "dark-active",
@@ -3308,7 +3308,7 @@
         "theme": "dark",
         "src": "android\/theme-mode-button--active-dark.png",
         "width": 840,
-        "height": 87
+        "height": 95
       }
     ],
     "toast-provider": [
@@ -3404,7 +3404,7 @@
         "theme": "light",
         "src": "android\/data-workspace-light.png",
         "width": 840,
-        "height": 199
+        "height": 225
       },
       {
         "id": "dark-default",
@@ -3412,7 +3412,7 @@
         "theme": "dark",
         "src": "android\/data-workspace-dark.png",
         "width": 840,
-        "height": 199
+        "height": 225
       }
     ],
     "form-grid": [
@@ -3476,7 +3476,7 @@
         "theme": "light",
         "src": "android\/record-list-light.png",
         "width": 840,
-        "height": 166
+        "height": 150
       },
       {
         "id": "dark-default",
@@ -3484,7 +3484,7 @@
         "theme": "dark",
         "src": "android\/record-list-dark.png",
         "width": 840,
-        "height": 166
+        "height": 150
       }
     ],
     "record-row": [
@@ -3494,7 +3494,7 @@
         "theme": "light",
         "src": "android\/record-row-light.png",
         "width": 840,
-        "height": 109
+        "height": 95
       },
       {
         "id": "dark-default",
@@ -3502,7 +3502,7 @@
         "theme": "dark",
         "src": "android\/record-row-dark.png",
         "width": 840,
-        "height": 109
+        "height": 95
       }
     ],
     "resource-browser-layout": [
@@ -3512,7 +3512,7 @@
         "theme": "light",
         "src": "android\/resource-browser-layout-light.png",
         "width": 840,
-        "height": 338
+        "height": 335
       },
       {
         "id": "dark-default",
@@ -3520,7 +3520,7 @@
         "theme": "dark",
         "src": "android\/resource-browser-layout-dark.png",
         "width": 840,
-        "height": 338
+        "height": 335
       }
     ],
     "resource-icon": [
@@ -3566,7 +3566,7 @@
         "theme": "light",
         "src": "android\/resource-workspace-light.png",
         "width": 840,
-        "height": 326
+        "height": 335
       },
       {
         "id": "dark-default",
@@ -3574,7 +3574,7 @@
         "theme": "dark",
         "src": "android\/resource-workspace-dark.png",
         "width": 840,
-        "height": 326
+        "height": 335
       }
     ],
     "auth-loading-screen": [
@@ -3584,7 +3584,7 @@
         "theme": "light",
         "src": "android\/auth-loading-screen-light.png",
         "width": 840,
-        "height": 149
+        "height": 87
       },
       {
         "id": "dark-default",
@@ -3592,7 +3592,7 @@
         "theme": "dark",
         "src": "android\/auth-loading-screen-dark.png",
         "width": 840,
-        "height": 149
+        "height": 87
       }
     ],
     "chat-activity-icon": [
@@ -3656,7 +3656,7 @@
         "theme": "light",
         "src": "android\/chat-markdown-light.png",
         "width": 840,
-        "height": 334
+        "height": 320
       },
       {
         "id": "dark-default",
@@ -3664,7 +3664,7 @@
         "theme": "dark",
         "src": "android\/chat-markdown-dark.png",
         "width": 840,
-        "height": 334
+        "height": 320
       }
     ],
     "chat-page-notice": [

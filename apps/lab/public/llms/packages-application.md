@@ -1,6 +1,6 @@
 # 应用基础组件 (`@selfui/application`)
 
-> Package: `@selfui/application@1.1.47` · Capabilities: 16 (16 components, 0 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
+> Package: `@selfui/application@1.1.48` · Capabilities: 16 (16 components, 0 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
 
 可被不同应用组合的布局、结构化弹层与状态边界。
 
@@ -618,7 +618,7 @@ import { ResourceIcon } from "@selfui/application";
 #### Usage
 
 ```tsx
-<ResourceIcon tone="folder">▤</ResourceIcon>
+<ResourceIcon tone="folder"><FileText size={16} /></ResourceIcon>
 ```
 
 #### API

@@ -142,7 +142,7 @@ extension FixtureView {
                 .modifier(TargetRegion(action: .scrollViewport))
                 .onChange(of: state.previewScrollItem) { item in proxy.scrollTo(item, anchor: .top) }
             }
-            Text("颜色从右边或底边往内容侧泛开，两端也自然淡去。滚动、指针移入或键盘聚焦时显示。")
+            Text("悬浮细胶囊滚动条，滚动、指针移入或键盘聚焦时柔和显现，悬停或拖拽时微微展开。")
                 .font(.footnote)
                 .foregroundStyle(theme.colors.muted)
         }

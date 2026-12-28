@@ -65,6 +65,7 @@ public sealed partial class SelfUISelect : UserControl
         new PropertyMetadata(SelfUIControlSize.Default, OnVisualPropertyChanged));
 
     private bool isSynchronizingSelection;
+    private bool? lastThemeIsDark;
 
     private static void OnSelectedValueChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs args)
     {
@@ -158,11 +159,16 @@ public sealed partial class SelfUISelect : UserControl
         isSynchronizingSelection = false;
     }
 
+    public void RefreshTheme() => ApplyPresentation();
+
     private void ApplyPresentation()
     {
         if (InputSelect is null) return;
 
-        var colors = SelfUITheme.Current.Colors;
+        var theme = SelfUITheme.Current;
+        var colors = theme.Colors;
+        var themeChanged = lastThemeIsDark != theme.IsDark;
+        lastThemeIsDark = theme.IsDark;
         var (height, fontSize, horizontalPadding, verticalPadding) = Size switch
         {
             SelfUIControlSize.Small => (SelfUITokens.SizeControlSmall, SelfUITokens.FontSmall, 10d, 4d),
@@ -185,7 +191,13 @@ public sealed partial class SelfUISelect : UserControl
         HorizontalAlignment = HorizontalAlignment.Stretch;
         InputSelect.HorizontalAlignment = HorizontalAlignment.Stretch;
         var invalid = !string.IsNullOrWhiteSpace(Error);
-        SelfUIControlStyles.StyleComboBox(InputSelect, SelfUITheme.Current, Size, invalid);
+        SelfUIControlStyles.StyleComboBox(InputSelect, theme, Size, invalid);
+        if (themeChanged)
+        {
+            var targetTheme = theme.IsDark ? ElementTheme.Dark : ElementTheme.Light;
+            InputSelect.RequestedTheme = ElementTheme.Default;
+            InputSelect.RequestedTheme = targetTheme;
+        }
 
         var helper = !string.IsNullOrWhiteSpace(Error) ? Error : Description;
         HelperText.Text = helper ?? string.Empty;

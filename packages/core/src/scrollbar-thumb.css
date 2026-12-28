@@ -1,39 +1,37 @@
-/* Only the paint spreads. Its strongest point sits on the viewport edge;
-   the radius softens both ends without growing the drag hit box. */
+/* Floating pill indicator inside a wider grab box so hovering/dragging feels
+   effortless without smudging the viewport edge. */
 :is(.ui-scroll-area-thumb, [data-preview-scrollbar-thumb]) {
-  --_scrollbar-ink: var(--scrollbar-thumb, #a0a7b0);
-  --_scrollbar-origin: right center;
-  --_scrollbar-spread: 6px;
+  --_scrollbar-ink: var(--scrollbar-thumb, #4e5661);
+  --_scrollbar-size: 4px;
   color: var(--_scrollbar-ink);
   opacity: 0;
 }
 :is(.ui-scroll-area-thumb, [data-preview-scrollbar-thumb])::before {
   content: "";
   position: absolute;
-  inset: 0 0 0 auto;
-  width: var(--_scrollbar-spread);
+  inset: 4px 2px 4px auto;
+  width: var(--_scrollbar-size);
+  border-radius: 999px;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse farthest-side at var(--_scrollbar-origin),
-    currentColor 12%,
-    transparent
-  );
+  background-color: currentColor;
+  transition:
+    width 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 :is(.ui-scroll-area-thumb-y, [data-preview-scrollbar-thumb="y"]) {
   top: 0;
   right: 0;
-  width: 6px;
+  width: 12px;
 }
 :is(.ui-scroll-area-thumb-x, [data-preview-scrollbar-thumb="x"]) {
-  --_scrollbar-origin: center bottom;
   bottom: 0;
   left: 0;
-  height: 6px;
+  height: 12px;
 }
 :is(.ui-scroll-area-thumb-x, [data-preview-scrollbar-thumb="x"])::before {
-  inset: auto 0 0;
+  inset: auto 4px 2px 4px;
   width: auto;
-  height: var(--_scrollbar-spread);
+  height: var(--_scrollbar-size);
 }
 :where(
     .ui-scroll-area[data-scroll-visible] > .ui-scroll-area-rail,
@@ -41,16 +39,18 @@
       [data-preview-scrollbar-rail]
   )
   > :is(.ui-scroll-area-thumb, [data-preview-scrollbar-thumb]) {
-  opacity: 0.4;
+  opacity: 0.56;
 }
 :is(.ui-scroll-area-thumb, [data-preview-scrollbar-thumb]):hover {
-  --_scrollbar-ink: var(--scrollbar-thumb-hover, var(--scrollbar-thumb, #a0a7b0));
-  opacity: 0.55;
+  --_scrollbar-ink: var(--scrollbar-thumb-hover, var(--scrollbar-thumb, #4e5661));
+  --_scrollbar-size: 6px;
+  opacity: 0.78;
 }
 :is(.ui-scroll-area-thumb, [data-preview-scrollbar-thumb]):active {
   --_scrollbar-ink: var(
     --scrollbar-thumb-active,
-    var(--scrollbar-thumb-hover, var(--scrollbar-thumb, #a0a7b0))
+    var(--scrollbar-thumb-hover, var(--scrollbar-thumb, #4e5661))
   );
-  opacity: 0.72;
+  --_scrollbar-size: 6px;
+  opacity: 0.92;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FileText } from "lucide-react";
 import * as Core from "@selfui/core";
 import * as App from "@selfui/application";
 import { AuthProgress } from "@selfui/auth";
@@ -67,7 +68,7 @@ export function CatalogueExample({ id }: { id: string }) {
     case "record-list": return <>{list}<p>{text}</p></>;
     case "record-row": return <App.RecordList>{row("发布清单")}</App.RecordList>;
     case "resource-browser-layout": return <App.ResourceBrowserLayout>{list}<App.ResourcePreview text>{text || "选择文档以查看详情"}</App.ResourcePreview></App.ResourceBrowserLayout>;
-    case "resource-icon": return <App.ResourceIcon tone="folder">▤</App.ResourceIcon>;
+    case "resource-icon": return <App.ResourceIcon tone="folder"><FileText size={16} strokeWidth={1.75} /></App.ResourceIcon>;
     case "resource-preview": return <App.ResourcePreview text>发布清单 · 版本 2.4</App.ResourcePreview>;
     case "resource-workspace": return <App.ResourceWorkspace>{list}<App.ResourcePreview text>{text || "组件指南"}</App.ResourcePreview></App.ResourceWorkspace>;
     case "auth-loading-screen": return <div style={{contain:"strict",height:220}}><AuthProgress label="正在验证演示账户…" /></div>;

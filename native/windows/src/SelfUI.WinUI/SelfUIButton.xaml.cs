@@ -120,6 +120,8 @@ public sealed partial class SelfUIButton : UserControl
         }
     }
 
+    public void RefreshTheme() => ApplyPresentation();
+
     private void ApplyPresentation()
     {
         if (InputButton is null) return;
@@ -138,15 +140,8 @@ public sealed partial class SelfUIButton : UserControl
         InputButton.HorizontalContentAlignment = HorizontalAlignment.Center;
         InputButton.VerticalContentAlignment = VerticalAlignment.Center;
 
-        var baseForeground = Variant switch
-        {
-            SelfUIButtonVariant.Primary => colors.OnAccent,
-            SelfUIButtonVariant.Ghost => colors.Muted,
-            SelfUIButtonVariant.Danger => colors.Danger,
-            _ => colors.Ink,
-        };
-        var effectiveForeground = (IsEnabled && !IsBusy) || Variant == SelfUIButtonVariant.Primary ? baseForeground : colors.Muted;
-        var fgBrush = SelfUITheme.Brush(effectiveForeground);
+        // Reuse the live brush managed by StyleButton so icon and text update on hover, press, and disable.
+        var fgBrush = InputButton.Foreground;
 
         var panel = new StackPanel
         {

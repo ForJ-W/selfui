@@ -198,6 +198,12 @@ public sealed class SelfUITheme
         return new ThemeScope(previous);
     }
 
+    public static void StyleMenuFlyout(Microsoft.UI.Xaml.Controls.MenuFlyout menu, SelfUITheme? theme = null)
+        => SelfUIControlStyles.StyleMenuFlyout(menu, theme ?? Current);
+
+    public static void ApplyScrollbarResources(FrameworkElement target, SelfUITheme? theme = null)
+        => SelfUIControlStyles.ApplyScrollbarResources(target, theme ?? Current);
+
     internal static SolidColorBrush Brush(Color color) => new(color);
 
     internal static void SetResourceBrush(ResourceDictionary resources, string key, Color color)

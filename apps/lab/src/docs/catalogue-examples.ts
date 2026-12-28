@@ -45,7 +45,7 @@ export const catalogueExamples = [
   example("record-list", "RecordList", "application", "组合多条可操作的记录。", "children", "ReactNode", "<RecordList>{rows}</RecordList>"),
   example("record-row", "RecordRow", "application", "展示记录标题、描述和打开动作。", "onOpen", "() => void", "<RecordRow title=\"发布清单\" onOpen={open} />"),
   example("resource-browser-layout", "ResourceBrowserLayout", "application", "并列组织资源导航和详情。", "children", "ReactNode", "<ResourceBrowserLayout>{list}{detail}</ResourceBrowserLayout>"),
-  example("resource-icon", "ResourceIcon", "application", "用图标和色调区分资源类型。", "children", "ReactNode", "<ResourceIcon tone=\"folder\">▤</ResourceIcon>"),
+  example("resource-icon", "ResourceIcon", "application", "用图标和色调区分资源类型。", "children", "ReactNode", "<ResourceIcon tone=\"folder\"><FileText size={16} /></ResourceIcon>"),
   example("resource-preview", "ResourcePreview", "application", "在宿主界面内展示当前资源内容。", "children", "ReactNode", "<ResourcePreview text>发布清单</ResourcePreview>"),
   example("resource-workspace", "ResourceWorkspace", "application", "组合资源列表与预览区域。", "children", "ReactNode", "<ResourceWorkspace>{list}{preview}</ResourceWorkspace>"),
   example("auth-loading-screen", "AuthLoadingScreen", "auth", "在身份检查期间显示明确的等待状态。", "label", "string", "<AuthLoadingScreen label=\"正在验证演示账户\" />"),

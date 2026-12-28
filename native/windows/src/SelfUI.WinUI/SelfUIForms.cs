@@ -359,15 +359,38 @@ public sealed class SelfUITextarea : SelfUIBaseControl
         Build();
     }
     public event EventHandler? ValueChanged;
+    public TextBox InputBox => input;
     public string Value { get => input.Text; set => input.Text = value; }
     public string? Label { get; set; }
     public string PlaceholderText { get => input.PlaceholderText; set => input.PlaceholderText = value; }
-    public bool IsReadOnly { get => input.IsReadOnly; set { input.IsReadOnly = value; SelfUIControlStyles.StyleTextBox(input, Theme, SelfUIControlSize.Default, false, value); } }
+    public bool Monospace { get; set; }
+    public int MaxLength { get => input.MaxLength; set => input.MaxLength = value; }
+    public double EditorHeight { get; set; } = double.NaN;
+    public bool IsReadOnly { get => input.IsReadOnly; set { input.IsReadOnly = value; ApplyInputStyle(); } }
+    public void RefreshTheme() => ApplyInputStyle();
+    private void ApplyInputStyle()
+    {
+        SelfUIControlStyles.StyleTextBox(input, Theme, SelfUIControlSize.Default, false, input.IsReadOnly);
+        if (!double.IsNaN(EditorHeight))
+        {
+            input.Height = EditorHeight;
+            input.MinHeight = EditorHeight;
+        }
+        else
+        {
+            input.MinHeight = 104;
+        }
+        if (Monospace)
+        {
+            input.FontFamily = MonoFontFamily;
+            input.FontSize = SelfUITokens.FontSmall;
+        }
+        ScrollViewer.SetVerticalScrollBarVisibility(input, ScrollBarVisibility.Auto);
+    }
     protected override void Build()
     {
         if (!string.IsNullOrWhiteSpace(Label)) Root.Children.Add(MakeText(Label, SelfUITokens.FontLabel, SelfUITokens.WeightLabel));
-        SelfUIControlStyles.StyleTextBox(input, Theme, SelfUIControlSize.Default, false, input.IsReadOnly);
-        input.MinHeight = 104;
+        ApplyInputStyle();
         if (!Root.Children.Contains(input)) Root.Children.Add(input);
     }
 }

@@ -86,7 +86,13 @@ public enum SelfUIIconKind
     Star,
     CheckCheck,
     Circle,
-    Laptop
+    Laptop,
+    Power,
+    Languages,
+    Monitor,
+    Server,
+    Layers,
+    User
 }
 
 public static class SelfUIIcons
@@ -169,6 +175,12 @@ public static class SelfUIIcons
         ["check-check"] = SelfUIIconKind.CheckCheck,
         ["circle"] = SelfUIIconKind.Circle,
         ["laptop"] = SelfUIIconKind.Laptop,
+        ["power"] = SelfUIIconKind.Power,
+        ["languages"] = SelfUIIconKind.Languages,
+        ["monitor"] = SelfUIIconKind.Monitor,
+        ["server"] = SelfUIIconKind.Server,
+        ["layers"] = SelfUIIconKind.Layers,
+        ["user"] = SelfUIIconKind.User,
     };
 
     public static bool TryParse(string? name, out SelfUIIconKind kind)
@@ -1307,6 +1319,97 @@ public static class SelfUIIcons
                 Close();
                 Move(20.054, 15.987);
                 Line(3.946, 15.987);
+                break;
+            case SelfUIIconKind.Power:
+                Move(12, 2);
+                Line(12, 12);
+                Move(18.4, 6.6);
+                Arc(9, 9, 0, true, true, 5.63, 6.64);
+                break;
+            case SelfUIIconKind.Languages:
+                Move(5, 8);
+                Line(11, 14);
+                Move(4, 14);
+                Line(10, 8);
+                Line(12, 5);
+                Move(2, 5);
+                Line(14, 5);
+                Move(7, 2);
+                Line(8, 2);
+                Move(22, 22);
+                Line(17, 12);
+                Line(12, 22);
+                Move(14, 18);
+                Line(20, 18);
+                break;
+            case SelfUIIconKind.Monitor:
+                Move(4, 3);
+                Line(20, 3);
+                Arc(2, 2, 0, false, true, 22, 5);
+                Line(22, 15);
+                Arc(2, 2, 0, false, true, 20, 17);
+                Line(4, 17);
+                Arc(2, 2, 0, false, true, 2, 15);
+                Line(2, 5);
+                Arc(2, 2, 0, false, true, 4, 3);
+                Close();
+                Move(8, 21);
+                Line(16, 21);
+                Move(12, 17);
+                Line(12, 21);
+                break;
+            case SelfUIIconKind.Server:
+                Move(4, 2);
+                Line(20, 2);
+                Arc(2, 2, 0, false, true, 22, 4);
+                Line(22, 8);
+                Arc(2, 2, 0, false, true, 20, 10);
+                Line(4, 10);
+                Arc(2, 2, 0, false, true, 2, 8);
+                Line(2, 4);
+                Arc(2, 2, 0, false, true, 4, 2);
+                Close();
+                Move(4, 14);
+                Line(20, 14);
+                Arc(2, 2, 0, false, true, 22, 16);
+                Line(22, 20);
+                Arc(2, 2, 0, false, true, 20, 22);
+                Line(4, 22);
+                Arc(2, 2, 0, false, true, 2, 20);
+                Line(2, 16);
+                Arc(2, 2, 0, false, true, 4, 14);
+                Close();
+                Move(6, 6);
+                Line(6.01, 6);
+                Move(6, 18);
+                Line(6.01, 18);
+                break;
+            case SelfUIIconKind.Layers:
+                Move(12.83, 2.18);
+                Arc(2, 2, 0, false, false, 11.17, 2.18);
+                Line(2.6, 6.08);
+                Arc(1, 1, 0, false, false, 2.6, 7.91);
+                Line(11.18, 11.82);
+                Arc(2, 2, 0, false, false, 12.84, 11.82);
+                Line(21.42, 7.92);
+                Arc(1, 1, 0, false, false, 21.42, 6.09);
+                Close();
+                Move(22, 17.65);
+                Line(12.83, 21.81);
+                Arc(2, 2, 0, false, true, 11.17, 21.81);
+                Line(2, 17.65);
+                Move(22, 12.65);
+                Line(12.83, 16.81);
+                Arc(2, 2, 0, false, true, 11.17, 16.81);
+                Line(2, 12.65);
+                break;
+            case SelfUIIconKind.User:
+                Move(20, 21);
+                Arc(8, 8, 0, false, false, 4, 21);
+                Move(8, 7);
+                Arc(4, 4, 0, true, true, 16, 7);
+                Arc(4, 4, 0, true, true, 8, 7);
+                Close();
                 break;
         }
         return geometry;

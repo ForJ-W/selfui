@@ -61,7 +61,7 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!drag) root.removeAttribute("data-preview-scrolling");
-    }, 1200);
+    }, 550);
   };
   for (const axis of ["y", "x"]) {
     const thumb = thumbs[axis];

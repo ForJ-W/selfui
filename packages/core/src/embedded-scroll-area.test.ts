@@ -112,7 +112,7 @@ describe("embedded shared scroll area", () => {
     expect(parseFloat(thumb.style.height)).toBeCloseTo(100);
   });
 
-  it("shares edge-origin paint without widening the hit box or importing frame assets", () => {
+  it("shares floating-pill paint without widening the hit box or importing frame assets", () => {
     const readStyle = (file: string) =>
       readFileSync(resolve("packages/core/src", file), "utf8").replace(
         /\r\n?/g,
@@ -122,14 +122,13 @@ describe("embedded shared scroll area", () => {
     expect(readStyle("styles.css")).toContain('@import "./scrollbar-thumb.css";');
     expect(styles).toContain(thumbStyles);
     expect(styles).not.toMatch(/@import|url\s*\(/);
-    expect(thumbStyles).toContain("--_scrollbar-origin: right center;");
-    expect(thumbStyles).toContain("--_scrollbar-origin: center bottom;");
-    expect(thumbStyles).toMatch(
-      /radial-gradient\(\s*ellipse farthest-side at var\(--_scrollbar-origin\),\s*currentColor 12%,\s*transparent\s*\)/,
-    );
+    expect(thumbStyles).toContain("border-radius: 999px;");
+    expect(thumbStyles).toContain("background-color: currentColor;");
+    expect(thumbStyles).toContain("--_scrollbar-size: 4px;");
+    expect(thumbStyles).toContain("--_scrollbar-size: 6px;");
     expect(thumbStyles).toMatch(/::before \{[^}]*pointer-events: none;/s);
-    expect(thumbStyles).toContain("top: 0;\n  right: 0;\n  width: 6px;");
-    expect(thumbStyles).toContain("bottom: 0;\n  left: 0;\n  height: 6px;");
+    expect(thumbStyles).toContain("top: 0;\n  right: 0;\n  width: 12px;");
+    expect(thumbStyles).toContain("bottom: 0;\n  left: 0;\n  height: 12px;");
   });
 
   it("keeps an accessible static/forced-colors fallback and reduced motion", () => {

@@ -79,7 +79,7 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     scrollingTimer.current = setTimeout(() => {
       delete root.dataset.scrolling;
       updateScrollbarVisibility();
-    }, 1200);
+    }, 550);
   };
   const setThumbPosition = (
     dragAxis: "vertical" | "horizontal",
@@ -196,6 +196,10 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
     };
     const onPointerLeave = () => {
       pointerInside.current = false;
+      if (!dragRef.current) {
+        clearTimeout(scrollingTimer.current);
+        delete root.dataset.scrolling;
+      }
       updateScrollbarVisibility();
     };
     const onPointerUp = (event: PointerEvent) => {
@@ -316,6 +320,15 @@ export function useScrollArea(axis: ScrollAreaAxis = "vertical") {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     dragRef.current = null;
+    const root = rootRef.current;
+    const target = document.elementFromPoint?.(event.clientX, event.clientY);
+    if (root && !(target instanceof Node && root.contains(target))) {
+      pointerInside.current = false;
+      clearTimeout(scrollingTimer.current);
+      delete root.dataset.scrolling;
+      updateScrollbarVisibility();
+      return;
+    }
     markScrolling();
   };
   const rail = (
