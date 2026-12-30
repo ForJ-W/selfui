@@ -53,36 +53,37 @@ describe("AppShell navigation presentation contracts", () => {
       "border-top": "0",
       "padding-top": "0",
     });
+    expect(declarations(".sf-nav-dialog .sf-nav a")).toMatchObject({
+      "min-height": "44px",
+    });
   });
-  it("truncates only the username while preserving avatar, settings and logout targets", () => {
-    expect(declarations(".sf-account-identity")).toMatchObject({
+  it("truncates long account names inside the unified trigger while keeping touch targets in sheets", () => {
+    expect(declarations(".sf-account-trigger")).toMatchObject({
       flex: "1",
       "min-width": "0",
       "min-height": "44px",
     });
-    expect(
-      declarations(".sf-account-identity > span:nth-child(2)"),
-    ).toMatchObject({
+    expect(declarations(".sf-account-name")).toMatchObject({
       "min-width": "0",
       overflow: "hidden",
       "text-overflow": "ellipsis",
       "white-space": "nowrap",
     });
-    expect(declarations(".sf-account-identity > svg")).toMatchObject({
+    expect(declarations(".sf-account-chevron")).toMatchObject({
       flex: "none",
     });
     expect(declarations(".sf-account-actions")).toMatchObject({
       flex: "none",
       display: "flex",
     });
-    expect(declarations(".sf-account-actions > .ui-button-icon")).toMatchObject(
-      {
-        width: "44px",
-        height: "44px",
-        "min-height": "44px",
-        "min-width": "44px",
-      },
-    );
+    expect(
+      declarations(".sf-nav-dialog .sf-account-actions > .ui-button-icon"),
+    ).toMatchObject({
+      width: "44px",
+      height: "44px",
+      "min-height": "44px",
+      "min-width": "44px",
+    });
     expect(css).not.toContain(".sf-account-link");
   });
   it("bounds nested chat history in both sidebar and portaled sheet", () => {

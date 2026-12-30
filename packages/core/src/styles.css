@@ -1829,6 +1829,7 @@ code,
 }
 .ui-menu {
   z-index: 80;
+  pointer-events: auto;
   min-width: 176px;
   max-width: calc(100vw - 24px);
   padding: 5px;
@@ -1958,7 +1959,20 @@ code,
 .ui-menu-item[data-highlighted] {
   background: var(--surface-soft);
 }
+a.ui-menu-item {
+  text-decoration: none;
+  color: inherit;
+}
+.ui-menu-item[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: var(--weight-label);
+}
 .ui-menu-item.danger {
+  color: var(--danger);
+}
+.ui-menu-item.danger[data-highlighted] {
+  background: var(--danger-soft);
   color: var(--danger);
 }
 .ui-menu-item[data-disabled] {

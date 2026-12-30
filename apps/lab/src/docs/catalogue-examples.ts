@@ -37,7 +37,7 @@ export const catalogueExamples = [
   example("theme-mode-button", "ThemeModeButton", "core", "切换宿主控制的明暗状态。", "dark", "boolean", "<ThemeModeButton dark={dark} onToggle={toggle} />"),
   example("toast-provider", "ToastProvider", "core", "在局部上下文中显示可被替换的短提示。", "children", "ReactNode", "<ToastProvider><Workspace /></ToastProvider>"),
   example("tooltip", "Tooltip", "core", "在悬停、聚焦或长按时提供说明。", "content", "ReactNode", "<Tooltip content=\"本地保存\"><Button>保存</Button></Tooltip>"),
-  example("app-shell-account-panel", "AppShellAccountPanel", "application", "展示当前身份和宿主提供的账户动作。", "user", "string", "<AppShellAccountPanel user=\"访客\" busy={false} onLogout={logout} />"),
+  example("app-shell-account-panel", "AppShellAccountPanel", "application", "统一账户菜单触发器，收敛身份信息、三态外观切换、账户入口与隔离退出。", "user", "string", "<AppShellAccountPanel user=\"访客\" userMeta=\"@guest\" userRole=\"管理员\" theme={{ mode, onModeChange }} accountLink={{ href: \"#account\" }} busy={false} onLogout={logout} />"),
   example("data-workspace", "DataWorkspace", "application", "组合工作区标题、表格和反馈区。", "children", "ReactNode", "<DataWorkspace>{table}</DataWorkspace>"),
   example("form-grid", "FormGrid", "application", "以网格排列一组表单字段。", "children", "ReactNode", "<FormGrid><TextField label=\"名称\" /></FormGrid>"),
   example("inline-note", "InlineNote", "application", "在表单或工作区中显示一段提示。", "children", "ReactNode", "<InlineNote>保留本地草稿。</InlineNote>"),

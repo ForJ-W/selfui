@@ -10,6 +10,7 @@ import {
   type ComponentProps,
   type HTMLAttributes,
   type InputHTMLAttributes,
+  type MouseEventHandler,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -1679,7 +1680,10 @@ export type ActionMenuItem =
       description?: ReactNode;
       trailing?: ReactNode;
       icon?: ReactNode;
-      onSelect: () => void;
+      href?: string;
+      current?: boolean;
+      onClick?: MouseEventHandler<HTMLAnchorElement>;
+      onSelect?: () => void;
       danger?: boolean;
       disabled?: boolean;
     }
@@ -1749,8 +1753,18 @@ export function ActionMenu({
   trigger: ReactNode;
   triggerProps?: Pick<
     ComponentProps<typeof Button>,
-    "className" | "disabled" | "ref" | "size" | "title"
-  >;
+    | "className"
+    | "disabled"
+    | "ref"
+    | "size"
+    | "title"
+    | "variant"
+    | "aria-current"
+  > & {
+    "data-current"?: string;
+    "data-variant"?: string;
+    "data-busy"?: string;
+  };
   label: string;
   items: readonly ActionMenuItem[];
   align?: "start" | "center" | "end";
@@ -1881,18 +1895,8 @@ export function ActionMenu({
           </MenuPrimitive.CheckboxItem>
         );
       }
-      return (
-        <MenuPrimitive.Item
-          className={cn("ui-menu-item", item.danger && "danger")}
-          key={`item-${index}-${item.label}`}
-          aria-label={menuAccessibleLabel(
-            item.label,
-            item.description,
-            item.trailing,
-          )}
-          disabled={item.disabled}
-          onSelect={item.onSelect}
-        >
+      const itemContent = (
+        <>
           {item.icon}
           <span className="ui-menu-item-copy">
             <span className="ui-menu-item-title">{item.label}</span>
@@ -1905,6 +1909,44 @@ export function ActionMenu({
           {item.trailing != null && (
             <span className="ui-menu-item-trailing">{item.trailing}</span>
           )}
+        </>
+      );
+      if (item.href && !item.disabled) {
+        return (
+          <MenuPrimitive.Item
+            asChild
+            className={cn("ui-menu-item", item.danger && "danger")}
+            key={`item-${index}-${item.label}`}
+            aria-label={menuAccessibleLabel(
+              item.label,
+              item.description,
+              item.trailing,
+            )}
+            onSelect={item.onSelect}
+          >
+            <a
+              href={item.href}
+              aria-current={item.current ? "page" : undefined}
+              onClick={item.onClick}
+            >
+              {itemContent}
+            </a>
+          </MenuPrimitive.Item>
+        );
+      }
+      return (
+        <MenuPrimitive.Item
+          className={cn("ui-menu-item", item.danger && "danger")}
+          key={`item-${index}-${item.label}`}
+          aria-label={menuAccessibleLabel(
+            item.label,
+            item.description,
+            item.trailing,
+          )}
+          disabled={item.disabled}
+          onSelect={item.onSelect}
+        >
+          {itemContent}
         </MenuPrimitive.Item>
       );
     });

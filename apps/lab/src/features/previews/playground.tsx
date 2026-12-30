@@ -382,8 +382,31 @@ export const previewControls: Record<string, PreviewControl[]> = {
     text("custom", "调用方类名", "custom-theme"),
   ],
   "app-shell": [
-    text("brand", "品牌", "Example"),
+    text("brand", "品牌", "SelfUI Console"),
     text("user", "当前用户", "Example User"),
+    select("navigation", "导航形态", "sidebar", [
+      ["sidebar", "侧栏"],
+      ["rail", "双栏图标轨"],
+      ["topbar", "顶栏"],
+      ["floating", "悬浮胶囊"],
+    ]),
+    select("surface", "表面风格", "inset", [
+      ["inset", "悬浮画布"],
+      ["flat", "平铺"],
+      ["contrast", "深色对比侧栏"],
+    ]),
+    select("accountPlacement", "账户位置", "sidebar", [
+      ["sidebar", "侧栏底部"],
+      ["header", "顶栏右侧"],
+    ]),
+    select("density", "导航密度", "comfortable", [
+      ["comfortable", "舒适"],
+      ["compact", "紧凑"],
+    ]),
+    toggle("collapsible", "可折叠侧栏", true),
+    toggle("grouped", "分组导航", true),
+    toggle("showHeader", "显示顶栏上下文", true),
+    toggle("showThemeMenu", "菜单内外观切换", true),
     toggle("showAccount", "显示账户入口", true),
     toggle("showActions", "附加账户操作"),
     toggle("showNavigationSlots", "筛选与导航插槽"),

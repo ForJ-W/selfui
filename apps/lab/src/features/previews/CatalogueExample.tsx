@@ -19,6 +19,32 @@ function FeedbackExample() {
   </div></Core.FeedbackProvider>;
 }
 
+function AccountPanelExample() {
+  const [mode, setMode] = useState<"system" | "light" | "dark">("system");
+  const [notice, setNotice] = useState("");
+  return (
+    <div style={{ maxWidth: 240 }}>
+      <App.AppShellAccountPanel
+        user="演示访客"
+        userMeta="@guest"
+        userRole="管理员"
+        accountLink={{
+          href: "#account",
+          label: "账户设置",
+          onClick: (event) => {
+            event.preventDefault();
+            setNotice("已点击账户设置");
+          },
+        }}
+        theme={{ mode, onModeChange: setMode }}
+        busy={false}
+        error={notice}
+        onLogout={async () => setNotice("未连接真实账户")}
+      />
+    </div>
+  );
+}
+
 export function CatalogueExample({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(false);
@@ -60,7 +86,7 @@ export function CatalogueExample({ id }: { id: string }) {
     case "toast-provider": return <Core.ToastProvider><ToastAction /></Core.ToastProvider>;
     case "tooltip": return <Core.Tooltip content="保存到当前演示"><Core.Button>保存说明</Core.Button></Core.Tooltip>;
     case "feedback-provider": return <FeedbackExample />;
-    case "app-shell-account-panel": return <App.AppShellAccountPanel user="演示访客" busy={false} error={text} onLogout={async()=>setText("未连接真实账户")} />;
+    case "app-shell-account-panel": return <AccountPanelExample />;
     case "data-workspace": return <App.DataWorkspace><h3>工作区文档</h3>{list}<p>{text}</p></App.DataWorkspace>;
     case "form-grid": return <App.FormGrid><Core.TextField label="名称" /><Core.TextField label="说明" /></App.FormGrid>;
     case "inline-note": return <App.InlineNote>草稿只保存在本次演示中。</App.InlineNote>;

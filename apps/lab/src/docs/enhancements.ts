@@ -606,39 +606,39 @@ export const componentDocEnhancements: Record<string, Partial<ComponentDoc>> = {
   },
   "app-shell": {
     anatomy: [
-      "侧栏承载产品级导航。",
-      "主区域承载页面标题、内容和滚动。",
-      "账号与退出动作由宿主注入。",
+      "导航层支持 sidebar、rail、topbar 与 floating 四种形态。",
+      "可选桌面顶栏承载面包屑、工具按钮与右侧账户菜单。",
+      "统一账户菜单收敛身份卡片、三态外观切换、账户入口与隔离的退出操作。",
     ],
     states: [
       {
         label: "展开",
-        description: "宽屏显示完整导航与上下文。",
+        description: "宽屏显示分组导航、角标与上下文面板。",
         tone: "accent",
       },
       {
-        label: "窄屏",
-        description: "导航进入 sheet，主路径保持可达。",
-        tone: "warning",
+        label: "折叠 / 图标轨",
+        description: "收起为 64px 图标轨，悬停提示名称并保留主内容宽度。",
+        tone: "neutral",
       },
       {
-        label: "加载",
-        description: "内容边界保留，不重排整个外壳。",
-        tone: "neutral",
+        label: "窄屏",
+        description: "导航进入 sheet，主路径与账户菜单保持可达。",
+        tone: "warning",
       },
     ],
     accessibility: [
       "导航和主内容使用明确的 landmark 与名称。",
-      "移动菜单关闭后焦点返回触发器。",
+      "移动菜单关闭后焦点返回触发器，账户菜单内外观切换支持方向键。",
       "当前路径使用 aria-current。",
     ],
     responsive: [
-      "宽屏固定侧栏，窄屏使用可关闭的 sheet。",
+      "宽屏按导航形态展示侧栏、图标轨、顶栏或悬浮胶囊；窄屏统一回退为 sheet。",
       "内容区独立滚动，避免整页滚动锁丢失。",
     ],
     nativeParity: nativeParityFor("AppShell"),
     related: ["page-header", "nav-group", "auth-layout"],
-    tokens: ["--canvas", "--surface", "--line", "44px touch target"],
+    tokens: ["--canvas", "--surface", "--line", "--accent", "44px mobile touch target"],
   },
   "form-dialog": {
     anatomy: [

@@ -9,12 +9,21 @@ import {
 } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { ArrowLeft, Menu } from "lucide-react";
+import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   AppShellAccountPanel,
   type AppShellAccount,
+  type AppShellAccountPanelProps,
+  type AppShellThemeControl,
+  type AppShellThemeMode,
 } from "./app-shell-account";
-export { AppShellAccountPanel, type AppShellAccount } from "./app-shell-account";
+export {
+  AppShellAccountPanel,
+  type AppShellAccount,
+  type AppShellAccountPanelProps,
+  type AppShellThemeControl,
+  type AppShellThemeMode,
+} from "./app-shell-account";
 import {
   Button,
   Dialog,
@@ -28,6 +37,9 @@ import {
   LoadingRows,
   ErrorNotice,
   ScrollArea,
+  Tooltip,
+  cn,
+  type ActionMenuItem,
 } from "@selfui/core";
 import { getErrorMessage } from "@selfui/utils";
 export type FormValues = Record<string, string | boolean>;
@@ -330,12 +342,24 @@ export function LoadState({
     );
   return <>{children}</>;
 }
+export type AppShellNavigation = "sidebar" | "rail" | "topbar" | "floating";
+export type AppShellSurface = "flat" | "inset" | "contrast";
+export type AppShellDensity = "comfortable" | "compact";
+export type AppShellAccountPlacement = "sidebar" | "header";
+
 export type AppShellLink = {
   href: string;
   label: string;
   icon?: ReactNode;
+  badge?: ReactNode;
   current?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
+};
+
+export type AppShellSection = {
+  id?: string;
+  label?: string;
+  items: readonly AppShellLink[];
 };
 
 /** The same narrow-screen navigation sheet can be opened from a content header. */
@@ -343,17 +367,37 @@ export type AppShellSlots = { mobileNavigation: ReactNode };
 
 export function AppShell({
   brand,
+  brandSubtitle,
   logo,
   layout = "standard",
+  navigation = "sidebar",
+  surface = "flat",
+  density = "comfortable",
+  colorMode,
   content = "page",
   showBrandName = false,
   logoShape = "auto",
   homeHref,
   user,
+  userMeta,
+  userRole,
   avatar,
-  links,
+  links = [],
+  sections,
+  secondaryLinks,
+  collapsible = false,
+  collapsed: collapsedProp,
+  defaultCollapsed = false,
+  onCollapsedChange,
   currentHref,
   accountLink,
+  accountItems,
+  accountPlacement,
+  theme,
+  contextPanel,
+  contextPanelTitle,
+  headerLeading,
+  headerActions,
   navigationHeader,
   navigationFooter,
   accountActions,
@@ -361,17 +405,37 @@ export function AppShell({
   children,
 }: {
   brand: string;
+  brandSubtitle?: string;
   logo: string;
   layout?: "standard" | "chat";
+  navigation?: AppShellNavigation;
+  surface?: AppShellSurface;
+  density?: AppShellDensity;
+  colorMode?: "light" | "dark";
   content?: "page" | "workspace" | "contained-workspace";
   showBrandName?: boolean;
   logoShape?: "auto" | "square";
   homeHref?: string;
   user?: string;
+  userMeta?: string;
+  userRole?: string;
   avatar?: string;
-  links: AppShellLink[];
+  links?: AppShellLink[];
+  sections?: readonly AppShellSection[];
+  secondaryLinks?: readonly AppShellLink[];
+  collapsible?: boolean;
+  collapsed?: boolean;
+  defaultCollapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
   currentHref?: string;
   accountLink?: AppShellAccount;
+  accountItems?: readonly ActionMenuItem[];
+  accountPlacement?: AppShellAccountPlacement;
+  theme?: AppShellThemeControl;
+  contextPanel?: ReactNode;
+  contextPanelTitle?: ReactNode;
+  headerLeading?: ReactNode;
+  headerActions?: ReactNode;
   navigationHeader?: ReactNode;
   navigationFooter?: ReactNode;
   accountActions?: ReactNode;
@@ -381,8 +445,18 @@ export function AppShell({
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [localCollapsed, setLocalCollapsed] = useState(defaultCollapsed),
     mainScrollRef = useRef<HTMLDivElement | null>(null);
   const previous = useRef(currentHref ?? "");
+  const isCollapsed =
+    navigation === "sidebar" && collapsible
+      ? (collapsedProp ?? localCollapsed)
+      : false;
+  const toggleCollapsed = () => {
+    const next = !isCollapsed;
+    if (collapsedProp === undefined) setLocalCollapsed(next);
+    onCollapsedChange?.(next);
+  };
   useEffect(() => {
     setOpen(false);
     if (previous.current !== (currentHref ?? "")) {
@@ -421,19 +495,54 @@ export function AppShell({
         }
       }
     : undefined;
+  const resolvedSections: readonly AppShellSection[] = sections?.length
+    ? sections
+    : links.length
+      ? [{ items: links }]
+      : [];
+  const hasSecondaryLinks = Boolean(secondaryLinks?.length);
+  const hasPrimaryNav =
+    resolvedSections.some((section) => section.items.length > 0) ||
+    hasSecondaryLinks;
+  const firstLinkHref =
+    resolvedSections.flatMap((section) => section.items)[0]?.href ??
+    secondaryLinks?.[0]?.href ??
+    "#";
   const hasAccountPanel = Boolean(
-    (user && user.trim()) || accountActions || onLogout,
+    (user && user.trim()) || theme || accountActions || onLogout,
   );
-  const account = {
+  const resolvedAccountPlacement: AppShellAccountPlacement =
+    navigation === "topbar" || navigation === "floating"
+      ? "header"
+      : (accountPlacement ?? "sidebar");
+  const menuClassName =
+    colorMode === "dark" ? "sf-account-menu-dark" : undefined;
+  const accountBase = {
     user,
+    userMeta,
+    userRole,
     avatar,
     accountLink,
     currentHref,
+    accountItems,
+    theme,
     accountActions,
+    menuClassName,
     busy,
     onLogout: logout,
   };
   const inlineNavigation = typeof children === "function";
+  const hasContextPanel = Boolean(
+    contextPanel || navigationHeader || navigationFooter,
+  );
+  const showDesktopHeader =
+    (navigation === "sidebar" || navigation === "rail") &&
+    !inlineNavigation &&
+    Boolean(
+      headerLeading ||
+        headerActions ||
+        (hasAccountPanel && resolvedAccountPlacement === "header"),
+    );
   const NavigationIcon =
     inlineNavigation && layout === "chat" ? ArrowLeft : Menu;
   const mobileNavigation = (
@@ -449,36 +558,162 @@ export function AppShell({
       <NavigationIcon aria-hidden="true" />
     </Button>
   );
-  const nav = (
-    <nav className="sf-nav" aria-label="主导航">
-      {links.map((l) => (
-        <a
-          key={l.href}
-          href={l.href}
-          aria-current={
-            (l.current ?? currentHref === l.href) ? "page" : undefined
-          }
-          onClick={(event) => {
-            l.onClick?.(event);
-            setOpen(false);
-          }}
+  const renderLink = (
+    l: AppShellLink,
+    iconOnly: boolean,
+    closeSheet: boolean,
+  ) => {
+    const active = Boolean(l.current ?? currentHref === l.href);
+    const anchor = (
+      <a
+        key={l.href}
+        href={l.href}
+        aria-current={active ? "page" : undefined}
+        aria-label={iconOnly ? l.label : undefined}
+        onClick={(event) => {
+          l.onClick?.(event);
+          if (closeSheet) setOpen(false);
+        }}
+      >
+        {l.icon && (
+          <span className="sf-nav-icon" aria-hidden="true">
+            {l.icon}
+          </span>
+        )}
+        {!iconOnly && <span className="sf-nav-label">{l.label}</span>}
+        {l.badge != null && (
+          <span
+            className={cn("sf-nav-badge", iconOnly && "sf-nav-badge-dot")}
+            aria-hidden={iconOnly ? true : undefined}
+          >
+            {iconOnly ? null : l.badge}
+          </span>
+        )}
+      </a>
+    );
+    return iconOnly ? (
+      <Tooltip key={l.href} content={l.label}>
+        {anchor}
+      </Tooltip>
+    ) : (
+      anchor
+    );
+  };
+  const renderVerticalNav = (iconOnly: boolean, closeSheet: boolean) => (
+    <nav
+      className={cn("sf-nav", iconOnly && "sf-nav-rail")}
+      aria-label="主导航"
+    >
+      {resolvedSections.map((section, sectionIndex) => (
+        <div
+          key={section.id ?? section.label ?? sectionIndex}
+          className="sf-nav-section"
         >
-          {l.icon}
-          {l.label}
-        </a>
+          {section.label && !iconOnly && (
+            <div className="sf-nav-section-label">{section.label}</div>
+          )}
+          {iconOnly && sectionIndex > 0 && (
+            <div className="sf-nav-rail-divider" aria-hidden="true" />
+          )}
+          <div className="sf-nav-items">
+            {section.items.map((l) => renderLink(l, iconOnly, closeSheet))}
+          </div>
+        </div>
       ))}
+      {hasSecondaryLinks && (
+        <div className="sf-nav-section sf-nav-secondary">
+          {iconOnly && (
+            <div className="sf-nav-rail-divider" aria-hidden="true" />
+          )}
+          <div className="sf-nav-items">
+            {secondaryLinks!.map((l) => renderLink(l, iconOnly, closeSheet))}
+          </div>
+        </div>
+      )}
     </nav>
   );
-  const navigation = (
+  const renderHorizontalNav = (floating: boolean) => (
+    <nav
+      className={cn(
+        "sf-nav sf-nav-horizontal",
+        floating && "sf-nav-floating",
+      )}
+      aria-label="主导航"
+    >
+      {resolvedSections.map((section, sectionIndex) => (
+        <div
+          key={section.id ?? section.label ?? sectionIndex}
+          className="sf-nav-hgroup"
+        >
+          {sectionIndex > 0 && (
+            <span className="sf-nav-divider" aria-hidden="true" />
+          )}
+          {section.items.map((l) => renderLink(l, false, false))}
+        </div>
+      ))}
+      {hasSecondaryLinks && (
+        <div className="sf-nav-hgroup">
+          <span className="sf-nav-divider" aria-hidden="true" />
+          {secondaryLinks!.map((l) => renderLink(l, false, false))}
+        </div>
+      )}
+    </nav>
+  );
+  const brandLink = (hideText = false) => (
+    <a href={homeHref ?? firstLinkHref} className="sf-brand">
+      <img src={logo} alt={brand} />
+      {showBrandName && !hideText && (
+        <span className="sf-brand-copy" aria-hidden="true">
+          <span className="sf-brand-name">{brand}</span>
+          {brandSubtitle && (
+            <span className="sf-brand-subtitle">{brandSubtitle}</span>
+          )}
+        </span>
+      )}
+    </a>
+  );
+  const sidebarNavigation = (
+    <div className="sf-navigation-content" data-layout={layout}>
+      {navigationHeader && !isCollapsed && (
+        <div className="sf-navigation-header">{navigationHeader}</div>
+      )}
+      {hasPrimaryNav && renderVerticalNav(isCollapsed, true)}
+      {navigationFooter && !isCollapsed && (
+        <div className="sf-navigation-footer">{navigationFooter}</div>
+      )}
+    </div>
+  );
+  const mobileNavigationContent = (
     <div className="sf-navigation-content" data-layout={layout}>
       {navigationHeader && (
         <div className="sf-navigation-header">{navigationHeader}</div>
       )}
-      {links.length > 0 && nav}
+      {hasPrimaryNav && renderVerticalNav(false, true)}
+      {contextPanel && (
+        <div className="sf-mobile-context-panel">{contextPanel}</div>
+      )}
       {navigationFooter && (
         <div className="sf-navigation-footer">{navigationFooter}</div>
       )}
     </div>
+  );
+  const collapseButton = collapsible && navigation === "sidebar" && (
+    <Tooltip content={isCollapsed ? "展开侧栏" : "收起侧栏"}>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="sf-collapse-toggle"
+        aria-label={isCollapsed ? "展开侧栏" : "收起侧栏"}
+        aria-expanded={!isCollapsed}
+        onClick={toggleCollapsed}
+      >
+        {isCollapsed ? (
+          <PanelLeftOpen size={16} aria-hidden="true" />
+        ) : (
+          <PanelLeftClose size={16} aria-hidden="true" />
+        )}
+      </Button>
+    </Tooltip>
   );
   return (
     <>
@@ -495,33 +730,157 @@ export function AppShell({
       <div
         className="sf-shell"
         data-layout={layout}
+        data-navigation={navigation}
+        data-surface={surface}
+        data-density={density}
+        data-collapsed={
+          navigation === "sidebar" && isCollapsed ? "true" : undefined
+        }
+        data-has-context={
+          navigation === "rail" && hasContextPanel ? "true" : undefined
+        }
+        data-mode={colorMode}
         data-content={content}
         data-logo-shape={logoShape}
         data-mobile-navigation={inlineNavigation ? "inline" : undefined}
       >
-        <aside className="sf-sidebar" aria-label="应用侧栏">
-          <a href={homeHref ?? links[0]?.href ?? "#"} className="sf-brand">
-            <img src={logo} alt={brand} />
-            {showBrandName && (
-              <span className="sf-brand-name" aria-hidden="true">
-                {brand}
-              </span>
+        {navigation === "sidebar" && (
+          <aside className="sf-sidebar" aria-label="应用侧栏">
+            <div className="sf-sidebar-head">
+              {brandLink(isCollapsed)}
+              {collapseButton}
+            </div>
+            <ScrollArea
+              className="sf-navigation-scroll"
+              axis="vertical"
+              tabIndex={-1}
+            >
+              {sidebarNavigation}
+            </ScrollArea>
+            {hasAccountPanel && resolvedAccountPlacement === "sidebar" && (
+              <AppShellAccountPanel
+                {...accountBase}
+                variant={isCollapsed ? "rail" : "sidebar"}
+                menuSide={isCollapsed ? "right" : "top"}
+                menuAlign={isCollapsed ? "end" : "start"}
+              />
             )}
-          </a>
-          <ScrollArea
-            className="sf-navigation-scroll"
-            axis="vertical"
-            tabIndex={-1}
-          >
-            {navigation}
-          </ScrollArea>
-          {hasAccountPanel && <AppShellAccountPanel {...account} />}
-        </aside>
+          </aside>
+        )}
+        {navigation === "rail" && (
+          <>
+            <aside className="sf-rail" aria-label="应用侧栏">
+              <div className="sf-rail-head">{brandLink(true)}</div>
+              <ScrollArea
+                className="sf-navigation-scroll"
+                axis="vertical"
+                tabIndex={-1}
+              >
+                <div className="sf-navigation-content" data-layout={layout}>
+                  {hasPrimaryNav && renderVerticalNav(true, true)}
+                </div>
+              </ScrollArea>
+              {hasAccountPanel && resolvedAccountPlacement === "sidebar" && (
+                <AppShellAccountPanel
+                  {...accountBase}
+                  variant="rail"
+                  menuSide="right"
+                  menuAlign="end"
+                />
+              )}
+            </aside>
+            {hasContextPanel && (
+              <aside className="sf-context-panel" aria-label="上下文面板">
+                {contextPanelTitle && (
+                  <div className="sf-context-panel-head">
+                    {contextPanelTitle}
+                  </div>
+                )}
+                <ScrollArea
+                  className="sf-context-scroll"
+                  axis="vertical"
+                  tabIndex={-1}
+                >
+                  <div className="sf-context-body">
+                    {navigationHeader && (
+                      <div className="sf-navigation-header">
+                        {navigationHeader}
+                      </div>
+                    )}
+                    {contextPanel}
+                    {navigationFooter && (
+                      <div className="sf-navigation-footer">
+                        {navigationFooter}
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+              </aside>
+            )}
+          </>
+        )}
         <div className="sf-main">
           {!inlineNavigation && (
             <header className="sf-topbar">
               {mobileNavigation}
               <img className="sf-mobile-logo" src={logo} alt={brand} />
+            </header>
+          )}
+          {navigation === "topbar" && (
+            <>
+              <header className="sf-desktop-topbar">
+                <div className="sf-topbar-brand">{brandLink(false)}</div>
+                {hasPrimaryNav && renderHorizontalNav(false)}
+                <div className="sf-topbar-utilities">
+                  {headerActions}
+                  {hasAccountPanel && (
+                    <AppShellAccountPanel
+                      {...accountBase}
+                      variant="compact"
+                      menuSide="bottom"
+                      menuAlign="end"
+                    />
+                  )}
+                </div>
+              </header>
+              {navigationHeader && (
+                <div className="sf-subbar">{navigationHeader}</div>
+              )}
+            </>
+          )}
+          {navigation === "floating" && (
+            <div className="sf-floating-wrap">
+              <header className="sf-floating-dock">
+                <div className="sf-topbar-brand">{brandLink(false)}</div>
+                {hasPrimaryNav && renderHorizontalNav(true)}
+                <div className="sf-topbar-utilities">
+                  {headerActions}
+                  {hasAccountPanel && (
+                    <AppShellAccountPanel
+                      {...accountBase}
+                      variant="compact"
+                      menuSide="bottom"
+                      menuAlign="end"
+                    />
+                  )}
+                </div>
+              </header>
+            </div>
+          )}
+          {showDesktopHeader && (
+            <header className="sf-header">
+              <div className="sf-header-leading">{headerLeading}</div>
+              <div className="sf-header-actions">
+                {headerActions}
+                {hasAccountPanel && resolvedAccountPlacement === "header" && (
+                  <AppShellAccountPanel
+                    {...accountBase}
+                    variant="compact"
+                    menuSide="bottom"
+                    menuAlign="end"
+                  />
+                )}
+              </div>
             </header>
           )}
           <ScrollArea
@@ -551,14 +910,18 @@ export function AppShell({
         footer={
           hasAccountPanel ? (
             <AppShellAccountPanel
-              {...account}
+              {...accountBase}
+              variant="sidebar"
+              menuSide="top"
+              menuAlign="start"
+              menuModal
               error={error}
               onNavigate={() => setOpen(false)}
             />
           ) : undefined
         }
       >
-        {navigation}
+        {mobileNavigationContent}
       </Dialog>
     </>
   );

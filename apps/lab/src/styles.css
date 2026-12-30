@@ -2141,27 +2141,137 @@ html body[data-scroll-locked] {
 .docs-preview-surface .ui-page-header {
   margin-bottom: 0;
 }
-.docs-preview-appshell {
-  height: 620px;
+.docs-preview-shell-stack {
+  display: grid;
+  gap: 10px;
+}
+.docs-preview-shell-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.docs-preview-shell-preset {
+  padding: 5px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: var(--weight-ui);
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease),
+    color var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
+}
+.docs-preview-shell-preset:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.docs-preview-shell-preset[data-active="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.docs-preview-appshell {
+  height: 640px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
 }
 .docs-preview-appshell .sf-skip {
   display: none;
 }
 .docs-preview-appshell .sf-shell {
-  height: 620px;
-  min-height: 620px;
+  height: 640px;
+  min-height: 640px;
 }
-.docs-preview-appshell .sf-sidebar {
-  position: sticky;
-  top: 0;
-  height: 620px;
+.docs-preview-appshell .sf-sidebar,
+.docs-preview-appshell .sf-rail,
+.docs-preview-appshell .sf-context-panel,
+.docs-preview-appshell .sf-main {
+  height: 640px;
 }
-.docs-preview-appshell .sf-main,
+.docs-preview-appshell .sf-shell[data-surface="inset"] .sf-main,
+.docs-preview-appshell .sf-shell[data-surface="inset"] .sf-context-panel {
+  height: calc(640px - 16px);
+}
 .docs-preview-appshell .sf-main-scroll {
-  height: 100%;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+.docs-preview-shell-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.docs-preview-shell-breadcrumb strong {
+  color: var(--ink);
+  font-weight: var(--weight-label);
+}
+.docs-preview-shell-cmd {
+  gap: 6px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.docs-preview-shell-cmd kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+.docs-preview-context {
+  display: grid;
+  gap: 10px;
+}
+.docs-preview-context-list {
+  display: grid;
+  gap: 4px;
+}
+.docs-preview-context-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.docs-preview-context-item:hover {
+  background: var(--surface-soft);
+}
+.docs-preview-context-item[data-active="true"] {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent-ink);
+}
+.docs-preview-context-item > span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.docs-preview-context-item strong {
+  font-size: 12.5px;
+  font-weight: var(--weight-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.docs-preview-context-item small {
+  font-size: 12px;
+  color: var(--muted);
 }
 @media (max-width: 899px) {
   .docs-preview-appshell .sf-main-scroll {
