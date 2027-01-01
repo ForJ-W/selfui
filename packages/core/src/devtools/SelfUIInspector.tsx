@@ -1173,11 +1173,7 @@ export function SelfUIInspector({
           onClick={handleBarClick}
           onContextMenu={handleBarContextMenu}
         >
-          {pickMode ? (
-            <Crosshair size={15} aria-hidden="true" />
-          ) : (
-            <PanelRight size={15} aria-hidden="true" />
-          )}
+          <Crosshair size={16} aria-hidden="true" />
           {changedCount > 0 && (
             <span className="sf-devtools-bar-dot" aria-hidden="true" />
           )}

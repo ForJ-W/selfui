@@ -1,6 +1,6 @@
 # SelfUI Native Platform Renderers
 
-> Version: `1.2.0` · Contracts: `native/contracts/` (catalog `v1.0.0`, tokens `v1.0.0`)
+> Version: `1.2.1` · Contracts: `native/contracts/` (catalog `v1.0.0`, tokens `v1.0.0`)
 
 ## Platform Parity Matrix
 

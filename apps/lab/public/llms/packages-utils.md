@@ -1,6 +1,6 @@
 # 通用工具 (`@selfui/utils`)
 
-> Package: `@selfui/utils@1.2.0` · Capabilities: 4 (0 components, 4 hooks/utilities) · Exports: `@selfui/utils`, `@selfui/utils/ui-policy`, `@selfui/utils/vite-local`
+> Package: `@selfui/utils@1.2.1` · Capabilities: 4 (0 components, 4 hooks/utilities) · Exports: `@selfui/utils`, `@selfui/utils/ui-policy`, `@selfui/utils/vite-local`
 
 不依赖 React 的确定性格式化与校验函数。
 

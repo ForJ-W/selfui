@@ -54,6 +54,7 @@ describe("SelfUIInspector", () => {
     expect(trigger).toBeInTheDocument();
     expect(trigger).toHaveAttribute("aria-pressed", "false");
     expect(trigger).toHaveClass("sf-devtools-bar");
+    expect(trigger.querySelector("svg.lucide-crosshair")).toBeInTheDocument();
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
 
     const wrapper = trigger.closest('[data-sf-devtools="true"]');
