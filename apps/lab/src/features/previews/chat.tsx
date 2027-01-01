@@ -16,10 +16,14 @@ import {
   ChatComposerSelect,
   ChatPlanProposal,
   ChatThread,
+  ChatTurn,
   ChatMessage,
   ChatContent,
   ChatResponse,
   ChatComposer,
+  ChatFloatingDock,
+  type ChatFloatingDockMode,
+  type ChatFloatingDockStatus,
   ChatComposerMenu,
   ChatComposerModelPicker,
   ChatComposerSpeedPicker,
@@ -301,6 +305,94 @@ function DurationPreview() {
       <div><dt>65 秒</dt><dd>{formatChatVoiceDuration(65_000)}</dd></div>
       <div><dt>1 小时 2 分 5 秒</dt><dd>{formatChatVoiceDuration(3_725_000)}</dd></div>
     </dl>
+  );
+}
+
+function FloatingDockPreview({
+  title,
+  initialMode,
+  status,
+}: {
+  title: string;
+  initialMode: ChatFloatingDockMode;
+  status: ChatFloatingDockStatus;
+}) {
+  const [mode, setMode] = useState<ChatFloatingDockMode>(initialMode);
+  const [draft, setDraft] = useState("");
+  const statusLabel =
+    status === "running"
+      ? "处理中"
+      : status === "error"
+        ? "执行异常"
+        : status === "complete"
+          ? "已完成"
+          : undefined;
+  return (
+    <ChatFloatingDock
+      mode={mode}
+      onModeChange={setMode}
+      placement="inline"
+      title={title}
+      subtitle="示例会话"
+      status={status}
+      statusLabel={statusLabel}
+      peekContent={
+        <span>
+          {status === "error"
+            ? "连接上游超时，点击标题展开查看完整步骤。"
+            : status === "running"
+              ? "已检查当前窗口，正在整理答复..."
+              : "点击标题原地展开完整对话记录与执行细节。"}
+        </span>
+      }
+      composer={
+        <ChatComposer
+          layout="panel"
+          aria-label="悬浮对话输入"
+          placeholder="继续输入指令..."
+          value={draft}
+          onValueChange={setDraft}
+          submitDisabled={!draft.trim()}
+          onSubmit={(event) => {
+            event.preventDefault();
+            setDraft("");
+            setMode("expanded");
+          }}
+          trailing={
+            <Button type="submit" size="small" variant="primary" disabled={!draft.trim()}>
+              发送
+            </Button>
+          }
+        />
+      }
+    >
+      <ChatThread>
+        <ChatTurn label="检查批次详情">
+          <ChatUserMessage text="检查批次详情是否正常显示" allowEditing={false} />
+          <ChatMessage speaker="assistant">
+            <ChatTaskRun
+              defaultOpen={false}
+              status={status === "error" ? "error" : status === "running" ? "running" : "complete"}
+              label="已执行 2 个操作 · 用时 4 秒"
+            >
+              <ChatToolCall kind="image" label="查看屏幕" status="complete" defaultOpen={false}>
+                <span>已完成截图与布局核验</span>
+              </ChatToolCall>
+              <ChatToolCall kind="tool" label="核对批次明细" status="complete" defaultOpen={false}>
+                <span>共 6 个文件，1495 条记录校验通过。</span>
+              </ChatToolCall>
+            </ChatTaskRun>
+            {status === "running" ? (
+              <ChatThinking label="正在思考..." />
+            ) : status === "error" ? (
+              <ChatRunNotice status="error">连接上游超时，请重试。</ChatRunNotice>
+            ) : (
+              <ChatContent appearance="agent" text="批次详情显示正常，6 个文件均已校验通过。" />
+            )}
+          </ChatMessage>
+        </ChatTurn>
+      </ChatThread>
+    </ChatFloatingDock>
   );
 }
 
@@ -1208,6 +1300,19 @@ export function ChatComponentPreview({
         />
       );
       break;
+    case "chat-floating-dock": {
+      const dockMode = previewString(values, "mode", "expanded") as ChatFloatingDockMode;
+      const dockStatus = previewString(values, "status", "running") as ChatFloatingDockStatus;
+      preview = (
+        <FloatingDockPreview
+          key={`${dockMode}-${dockStatus}`}
+          title={label}
+          initialMode={dockMode}
+          status={dockStatus}
+        />
+      );
+      break;
+    }
     default:
       return null;
   }

@@ -1,0 +1,49 @@
+.ui-accent-swatch-picker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.ui-accent-swatch-dot {
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+}
+
+.ui-accent-swatch-picker[data-size="small"] .ui-accent-swatch-dot {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.ui-accent-swatch-picker[data-size="large"] .ui-accent-swatch-dot {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.ui-accent-swatch-dot:hover {
+  transform: scale(1.15);
+}
+
+.ui-accent-swatch-dot[aria-checked="true"] {
+  transform: scale(1.25);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.ui-accent-swatch-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-accent-swatch-dot {
+    transition: none;
+  }
+}

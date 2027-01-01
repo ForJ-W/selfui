@@ -2,12 +2,16 @@ import { useRef, useState, type ReactNode } from "react";
 import { File as FileIcon, Upload, X } from "lucide-react";
 import { cn } from "./cn";
 import { Button } from "./index";
+import type { ControlSize } from "./types";
 
 export type FilePickerProps = {
   label?: string;
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
+  icon?: ReactNode;
+  iconOnly?: boolean;
+  size?: ControlSize;
   onFiles: (files: File[]) => void;
   className?: string;
 };
@@ -78,6 +82,9 @@ function useFileChooser({
 export function FilePicker({
   label = "选择文件",
   multiple = true,
+  icon,
+  iconOnly = false,
+  size,
   className,
   ...props
 }: FilePickerProps) {
@@ -85,9 +92,16 @@ export function FilePicker({
   return (
     <div className={cn("ui-catalogue-file-picker", className)}>
       {file.input}
-      <Button disabled={props.disabled} onClick={file.choose}>
-        <Upload aria-hidden="true" />
-        {label}
+      <Button
+        variant={iconOnly ? "ghost" : undefined}
+        size={iconOnly ? "icon" : size}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
+        disabled={props.disabled}
+        onClick={file.choose}
+      >
+        {icon ?? <Upload aria-hidden="true" />}
+        {!iconOnly && label}
       </Button>
     </div>
   );

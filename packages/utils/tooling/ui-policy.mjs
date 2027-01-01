@@ -24,6 +24,462 @@ const rawControls = new Set([
   "svg",
   "iframe",
 ]);
+const forbiddenLayoutTags = new Set(["html", "body", ...rawControls]);
+const layoutCssProperties = new Set([
+  "display",
+  "position",
+  "inset",
+  "inset-inline",
+  "inset-inline-start",
+  "inset-inline-end",
+  "inset-block",
+  "inset-block-start",
+  "inset-block-end",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "z-index",
+  "grid",
+  "grid-template",
+  "grid-template-columns",
+  "grid-template-rows",
+  "grid-template-areas",
+  "grid-auto-columns",
+  "grid-auto-rows",
+  "grid-auto-flow",
+  "grid-column",
+  "grid-column-start",
+  "grid-column-end",
+  "grid-row",
+  "grid-row-start",
+  "grid-row-end",
+  "grid-area",
+  "flex",
+  "flex-direction",
+  "flex-wrap",
+  "flex-flow",
+  "flex-grow",
+  "flex-shrink",
+  "flex-basis",
+  "order",
+  "gap",
+  "row-gap",
+  "column-gap",
+  "align-items",
+  "align-self",
+  "align-content",
+  "justify-items",
+  "justify-self",
+  "justify-content",
+  "place-items",
+  "place-self",
+  "place-content",
+  "width",
+  "min-width",
+  "max-width",
+  "height",
+  "min-height",
+  "max-height",
+  "inline-size",
+  "min-inline-size",
+  "max-inline-size",
+  "block-size",
+  "min-block-size",
+  "max-block-size",
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "margin-inline",
+  "margin-inline-start",
+  "margin-inline-end",
+  "margin-block",
+  "margin-block-start",
+  "margin-block-end",
+  "padding",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "padding-inline",
+  "padding-inline-start",
+  "padding-inline-end",
+  "padding-block",
+  "padding-block-start",
+  "padding-block-end",
+  "overflow",
+  "overflow-x",
+  "overflow-y",
+  "overscroll-behavior",
+  "overscroll-behavior-x",
+  "overscroll-behavior-y",
+  "box-sizing",
+  "aspect-ratio",
+  "container",
+  "container-type",
+  "container-name",
+  "isolation",
+  "visibility",
+  "pointer-events",
+  "text-align",
+  "white-space",
+  "scroll-margin",
+  "scroll-margin-top",
+  "scroll-margin-right",
+  "scroll-margin-bottom",
+  "scroll-margin-left",
+  "scroll-padding",
+  "scroll-padding-top",
+  "scroll-padding-right",
+  "scroll-padding-bottom",
+  "scroll-padding-left",
+]);
+const allowedLayoutAtRules = new Set(["media", "container", "supports"]);
+const layoutClassPattern = /\.(?:page|layout)-[a-z0-9_-]+/i;
+const layoutClassGlobalPattern = /\.((?:page|layout)-[a-z0-9_-]+)/gi;
+const forbiddenSlotClassPattern = /\.(?:ui|sf)-[a-z0-9_-]*/i;
+const hardcodedColorPattern =
+  /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\s*\(/i;
+
+function stripCssComments(text) {
+  let out = "";
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < text.length) out += text[++i];
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      continue;
+    }
+    if (ch === "/" && text[i + 1] === "*") {
+      const close = text.indexOf("*/", i + 2);
+      const end = close === -1 ? text.length : close + 2;
+      out += text.slice(i, end).replace(/[^\n]/g, " ");
+      i = end - 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function maskStrings(text) {
+  let out = "";
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\" && i + 1 < text.length) {
+        out += "  ";
+        i++;
+      } else if (ch === quote) {
+        out += " ";
+        quote = "";
+      } else {
+        out += ch === "\n" ? "\n" : " ";
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += " ";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function maskStringsAndAttributes(selector) {
+  let out = "";
+  let quote = "";
+  let bracketDepth = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (quote) {
+      if (ch === "\\" && i + 1 < selector.length) {
+        out += "  ";
+        i++;
+      } else if (ch === quote) {
+        out += " ";
+        quote = "";
+      } else {
+        out += ch === "\n" ? "\n" : " ";
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += " ";
+      continue;
+    }
+    if (ch === "[") {
+      bracketDepth++;
+      out += " ";
+      continue;
+    }
+    if (ch === "]" && bracketDepth > 0) {
+      bracketDepth--;
+      out += " ";
+      continue;
+    }
+    out += bracketDepth > 0 && ch !== "\n" ? " " : ch;
+  }
+  return out;
+}
+
+function splitSelectorList(header) {
+  const parts = [];
+  let start = 0;
+  let quote = "";
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  for (let i = 0; i < header.length; i++) {
+    const ch = header[i];
+    if (quote) {
+      if (ch === "\\" && i + 1 < header.length) i++;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") parenDepth++;
+    else if (ch === ")" && parenDepth > 0) parenDepth--;
+    else if (ch === "[") bracketDepth++;
+    else if (ch === "]" && bracketDepth > 0) bracketDepth--;
+    else if (ch === "," && parenDepth === 0 && bracketDepth === 0) {
+      parts.push(header.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(header.slice(start));
+  return parts;
+}
+
+function findMatchingBrace(text, openIndex, end) {
+  let depth = 0;
+  let quote = "";
+  for (let i = openIndex; i < end; i++) {
+    const ch = text[i];
+    if (quote) {
+      if (ch === "\\" && i + 1 < end) i++;
+      else if (ch === quote) quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return end;
+}
+
+/** Validates consumer src/layout.css and returns declared valid .page-* / .layout-* classes. */
+export function auditLayoutCss(file, text, report) {
+  const stripped = stripCssComments(text);
+  const declaredClasses = new Set();
+  const lineAt = (offset) => {
+    let line = 1;
+    for (let i = 0; i < offset && i < stripped.length; i++)
+      if (stripped[i] === "\n") line++;
+    return line;
+  };
+  const firstNonWhitespace = (from, to) => {
+    let i = from;
+    while (i < to && /\s/.test(stripped[i])) i++;
+    return i;
+  };
+  const checkAtRule = (statement, offset) => {
+    const match = statement.match(/^@([a-zA-Z0-9_-]+)/);
+    const name = match ? match[1] : "";
+    report(
+      file,
+      lineAt(offset),
+      "layout-css-forbidden-at-rule",
+      `At-rule @${name || "unknown"} is not allowed in src/layout.css.`,
+    );
+  };
+  const validateSelectorList = (header, offset) => {
+    for (const rawSelector of splitSelectorList(header)) {
+      const selector = rawSelector.trim();
+      if (!selector) {
+        report(
+          file,
+          lineAt(offset),
+          "layout-css-forbidden-selector",
+          "Empty selector is not allowed in src/layout.css.",
+        );
+        continue;
+      }
+      const cleaned = maskStringsAndAttributes(selector);
+      let valid = true;
+      if (!layoutClassPattern.test(cleaned)) {
+        valid = false;
+        report(
+          file,
+          lineAt(offset),
+          "layout-css-forbidden-selector",
+          `Selector "${selector}" must include a .page-* or .layout-* class.`,
+        );
+      }
+      if (
+        forbiddenSlotClassPattern.test(cleaned) ||
+        /:root(?![a-z0-9_-])/i.test(cleaned) ||
+        cleaned.includes("*")
+      ) {
+        valid = false;
+        report(
+          file,
+          lineAt(offset),
+          "layout-css-forbidden-selector",
+          `Selector "${selector}" targets a forbidden skin, root, or universal selector.`,
+        );
+      } else {
+        for (const match of cleaned.matchAll(
+          /(?:^|[\s>+~,(|])([a-zA-Z][a-zA-Z0-9_-]*)(?=$|[\s>+~,):.|[#])/g,
+        )) {
+          if (forbiddenLayoutTags.has(match[1].toLowerCase())) {
+            valid = false;
+            report(
+              file,
+              lineAt(offset),
+              "layout-css-forbidden-selector",
+              `Selector "${selector}" targets forbidden tag <${match[1].toLowerCase()}>.`,
+            );
+            break;
+          }
+        }
+      }
+      if (valid) {
+        for (const match of cleaned.matchAll(layoutClassGlobalPattern))
+          declaredClasses.add(match[1]);
+      }
+    }
+  };
+  const validateDeclaration = (declaration, offset) => {
+    const trimmed = declaration.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith("@")) {
+      checkAtRule(trimmed, offset);
+      return;
+    }
+    const colon = trimmed.indexOf(":");
+    if (colon === -1) return;
+    const rawProp = trimmed.slice(0, colon).trim();
+    const value = trimmed.slice(colon + 1).trim();
+    const unquotedValue = maskStrings(value);
+    if (/!\s*important\b/i.test(unquotedValue))
+      report(
+        file,
+        lineAt(offset),
+        "layout-css-important",
+        `!important is forbidden on ${rawProp} in src/layout.css.`,
+      );
+    if (
+      !rawProp.startsWith("--layout-") &&
+      !layoutCssProperties.has(rawProp.toLowerCase())
+    )
+      report(
+        file,
+        lineAt(offset),
+        "layout-css-forbidden-property",
+        `Property "${rawProp}" is not allowed in src/layout.css; use structural layout properties or --layout-* variables.`,
+      );
+    if (hardcodedColorPattern.test(unquotedValue))
+      report(
+        file,
+        lineAt(offset),
+        "layout-css-hardcoded-color",
+        `Hardcoded color literal is forbidden on ${rawProp} in src/layout.css.`,
+      );
+  };
+  const parseBlock = (start, end, mode) => {
+    let i = start;
+    while (i < end) {
+      i = firstNonWhitespace(i, end);
+      if (i >= end) break;
+      if (stripped[i] === ";" || stripped[i] === "}") {
+        i++;
+        continue;
+      }
+      const stmtStart = i;
+      let quote = "";
+      let parenDepth = 0;
+      let bracketDepth = 0;
+      let found = "";
+      while (i < end) {
+        const ch = stripped[i];
+        if (quote) {
+          if (ch === "\\" && i + 1 < end) i++;
+          else if (ch === quote) quote = "";
+          i++;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          i++;
+          continue;
+        }
+        if (ch === "(") parenDepth++;
+        else if (ch === ")" && parenDepth > 0) parenDepth--;
+        else if (ch === "[") bracketDepth++;
+        else if (ch === "]" && bracketDepth > 0) bracketDepth--;
+        else if (parenDepth === 0 && bracketDepth === 0) {
+          if (ch === "{") {
+            found = "{";
+            break;
+          }
+          if (ch === ";") {
+            found = ";";
+            break;
+          }
+        }
+        i++;
+      }
+      const header = stripped.slice(stmtStart, i).trim();
+      if (found === ";") {
+        if (header.startsWith("@")) checkAtRule(header, stmtStart);
+        else if (mode === "declarations")
+          validateDeclaration(header, stmtStart);
+        i++;
+      } else if (found === "{") {
+        const closeIndex = findMatchingBrace(stripped, i, end);
+        if (header.startsWith("@")) {
+          const match = header.match(/^@([a-zA-Z0-9_-]+)/);
+          const atName = match ? match[1].toLowerCase() : "";
+          if (allowedLayoutAtRules.has(atName))
+            parseBlock(i + 1, closeIndex, "rules");
+          else checkAtRule(header, stmtStart);
+        } else {
+          validateSelectorList(header, stmtStart);
+          parseBlock(i + 1, closeIndex, "declarations");
+        }
+        i = closeIndex + 1;
+      } else if (header) {
+        if (header.startsWith("@")) checkAtRule(header, stmtStart);
+        else if (mode === "declarations")
+          validateDeclaration(header, stmtStart);
+      }
+    }
+  };
+  parseBlock(0, stripped.length, "rules");
+  return declaredClasses;
+}
 const testFile =
   /(?:\.test\.|\.spec\.|(?:^|[/\\])(?:__tests__|test-utils|fixtures)(?:[/\\]|\.)|test-setup|setupTests)/;
 const walk = (dir) =>
@@ -88,27 +544,74 @@ export function auditUI(root, { typescript, includeSource } = {}) {
   const files = walk(path.join(root, "src")).filter(
     (file) => !testFile.test(file) && included(file),
   );
-  for (const file of files) {
+  const cssFiles = files.filter((file) => file.endsWith(".css"));
+  const codeFiles = files.filter((file) => !file.endsWith(".css"));
+  for (const file of cssFiles) {
     const text = fs.readFileSync(file, "utf8");
-    if (file.endsWith(".css")) {
-      // Entrypoints can only compose approved library styles and scan layout utilities.
+    const relativeCss = path
+      .relative(path.join(root, "src"), file)
+      .replaceAll("\\", "/");
+    if (relativeCss === "styles.css") {
+      // Entrypoints can only compose approved library styles, optional layout.css/devtools.css, project styles under src/styles/, and scan layout utilities.
       const rest = text
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(
           /@import\s+["'](?:tailwindcss|@selfui\/(?:core|application|auth|account)\/styles\.css)["'](?:\s+source\(none\))?\s*;/g,
           "",
         )
+        .replace(
+          /@import\s+["'](?:\.\/layout\.css|@selfui\/core\/devtools\.css)["']\s*;/g,
+          "",
+        )
+        .replace(
+          /@import\s+["']\.\/styles\/[a-zA-Z0-9_./-]+\.css["']\s*;/g,
+          "",
+        )
         .replace(/@source\s+["']\.["']\s*;/g, "")
         .trim();
-      if (path.relative(path.join(root, "src"), file) !== "styles.css" || rest)
+      if (rest)
         report(
           file,
           1,
           "private-stylesheet",
-          "Only the src/styles.css import entry is allowed; implement all CSS in SelfUI.",
+          "Only imports are allowed in src/styles.css; place project-specific styles under src/styles/**/*.css.",
         );
-      continue;
+    } else if (relativeCss === "layout.css") {
+      for (const className of auditLayoutCss(file, text, report))
+        sharedClasses.add(className);
+    } else if (relativeCss.startsWith("styles/") && relativeCss.endsWith(".css")) {
+      const stripped = stripCssComments(text);
+      for (const match of stripped.matchAll(
+        /@import\s+(?:url\(\s*)?["']([^"']+)["']/gi,
+      )) {
+        const target = match[1].trim();
+        if (
+          /^(?:https?:)?\/\//i.test(target) ||
+          /^(?:antd|naive-ui|element-plus|@mui\/|@chakra-ui\/|@mantine\/|@fluentui\/)/i.test(
+            target,
+          )
+        ) {
+          report(
+            file,
+            stripped.slice(0, match.index ?? 0).split("\n").length,
+            "private-stylesheet",
+            `External or competing UI library import "${target}" is forbidden in src/styles/.`,
+          );
+        }
+      }
+      for (const match of stripped.matchAll(/\.([a-zA-Z_][\w-]*)/g))
+        sharedClasses.add(match[1]);
+    } else {
+      report(
+        file,
+        1,
+        "private-stylesheet",
+        "Only src/styles.css, optional src/layout.css, and centralized project styles under src/styles/**/*.css are allowed.",
+      );
     }
+  }
+  for (const file of codeFiles) {
+    const text = fs.readFileSync(file, "utf8");
     if (!/\.[cm]?[jt]sx?$/.test(file)) continue;
     const source = ts.createSourceFile(
       file,

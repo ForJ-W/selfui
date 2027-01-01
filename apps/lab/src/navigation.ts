@@ -19,6 +19,7 @@ export type DemoPage =
   | "foundations"
   | "components"
   | "tools"
+  | "workbench"
   | "application"
   | "auth"
   | "settings"
@@ -79,6 +80,7 @@ export function routeFromHash(hash: string): AppRoute {
   const first = parts[0];
   if (!first || first === "home") return { kind: "page", page: "home" };
   if (first === "studio") return { kind: "page", page: "studio" };
+  if (first === "workbench") return { kind: "page", page: "workbench" };
   if (first === "foundations")
     return parts[1]
       ? { kind: "page", page: "foundations", foundationSection: parts[1] }

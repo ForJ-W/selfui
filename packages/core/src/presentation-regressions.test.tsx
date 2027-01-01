@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CodeBlock, LoadingRows, ScrollArea } from "./index";
 
 const core = readFileSync(resolve("packages/core/src/styles.css"), "utf8");
+const catalogue = readFileSync(resolve("packages/core/src/catalogue.css"), "utf8");
 const lab = readFileSync(resolve("apps/lab/src/styles.css"), "utf8");
 
 // Read the actual stylesheet cascade; jsdom cannot implement native scroll
@@ -165,7 +166,8 @@ describe("dialog placement motion", () => {
       core.indexOf("@keyframes dialog-in"),
       core.indexOf("@keyframes sheet-in"),
     );
-    expect(keyframes).toContain("translate: 0 8px;");
+    expect(keyframes).toContain("translate: 0 4px;");
+    expect(keyframes).toContain("scale: 0.99;");
     expect(keyframes).toContain("translate: 0 0;");
     expect(keyframes).not.toContain("transform:");
   });
@@ -258,7 +260,7 @@ describe("dialog scroll sizing", () => {
     expect(
       declarations(desktopCore, ".ui-confirm-body > .ui-scroll-area-viewport")
         .padding,
-    ).toBe("28px 28px 14px");
+    ).toBe("20px 22px 16px");
     expect(
       declarations(mobileCore, ".ui-dialog-body > .ui-scroll-area-viewport")
         .padding,
@@ -320,8 +322,8 @@ describe("overlay motion", () => {
       core.indexOf("@keyframes ui-menu-out"),
       core.indexOf("@keyframes dialog-in"),
     );
-    expect(enter).toContain("scale: 0.98;");
-    expect(enter).toContain("translate: 0 -4px;");
+    expect(enter).toContain("scale: 0.99;");
+    expect(enter).toContain("translate: 0 -3px;");
     expect(exit).toContain("opacity: 0;");
   });
 });
@@ -421,5 +423,15 @@ describe("responsive skeleton loading", () => {
     expect(list).not.toHaveAttribute("data-fill");
     expect(container.querySelectorAll(".ui-skeleton-row")).toHaveLength(4);
     expect(core).not.toContain(".ui-skeleton-list[data-fill]");
+  });
+});
+
+describe("floating notice shadows", () => {
+  it("does not clip notice elevation shadows inside a scrollport", () => {
+    const rule = declarations(catalogue, ".ui-catalogue-notices");
+    expect(rule.overflow).toBe("visible");
+    expect(rule.padding).toBe("0");
+    expect(rule["overflow-x"]).toBeUndefined();
+    expect(rule["overflow-y"]).toBeUndefined();
   });
 });

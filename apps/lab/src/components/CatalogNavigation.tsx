@@ -1,6 +1,12 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { Dialog, Button, NavGroup, ScrollArea } from "@selfui/core";
-import { BookOpenText, Boxes, LayoutPanelLeft, Menu } from "lucide-react";
+import {
+  BookOpenText,
+  Boxes,
+  LayoutPanelLeft,
+  Menu,
+  SlidersHorizontal,
+} from "lucide-react";
 import {
   categoryById,
   componentDocs,
@@ -14,6 +20,7 @@ import {
   applicationHref,
   docHref,
   featureHref,
+  pageHref,
   publicHref,
   type AppRoute,
 } from "../navigation";
@@ -81,6 +88,7 @@ export default function CatalogNavigation({
     route.kind === "feature" ||
     route.kind === "application" ||
     (route.kind === "page" && route.page === "application");
+  const workbenchActive = route.kind === "page" && route.page === "workbench";
 
   const tree = (
     <ScrollArea
@@ -202,7 +210,7 @@ export default function CatalogNavigation({
           {
             label: "全部",
             href: "#/docs",
-            active: !publicActive && !appsActive,
+            active: !publicActive && !appsActive && !workbenchActive,
             icon: BookOpenText,
             count: undefined,
           },
@@ -219,6 +227,13 @@ export default function CatalogNavigation({
             active: appsActive,
             icon: LayoutPanelLeft,
             count: applications.length,
+          },
+          {
+            label: "设计工坊",
+            href: pageHref("workbench"),
+            active: workbenchActive,
+            icon: SlidersHorizontal,
+            count: undefined,
           },
         ].map(({ label, href, active, icon: Icon, count }) => (
           <a

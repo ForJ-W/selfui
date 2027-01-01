@@ -34,6 +34,14 @@ The Lab applications are examples of this boundary: formal feature sources under
 
 Style sheets in application are split into `chat.css`, `chat-activity.css`, `chat-parts.css`, `resource-workspace.css`, `record-list.css`, `data-workspace.css`. `sf-chat-*`, `sf-resource-*`, `sf-data-*` and generic `sf-*` slots declared there are public presentational compositions; their DOM must be kept consistent during library upgrades. They contain no business requests, authorization, source sanitization or state persistence. `sf-card-actions-inline`, `sf-toolbar-plain`, `sf-fieldset-reset`, `sf-search-fluid` provide shared treatments formerly implemented with host overrides. Extend explicit props when a pattern needs more behavior; do not grow a host skin.
 
+## Three-layer CSS boundary
+
+1. `@selfui/core` (plus `@selfui/application`, `@selfui/auth`, `@selfui/account`): reusable, product-neutral components, utilities, applications, interaction behavior, motion primitives, and semantic tokens. Single-product page styles and product-specific decorations do not belong in SelfUI.
+2. Consumer `src/styles/**/*.css` (optional, imported from `src/styles.css`): project-specific page layouts, themes, atmospheric backdrops, and domain surface styles owned by each product repository. External URLs and competing UI library `@import` directives inside `src/styles/` remain forbidden. Optional `src/layout.css` continues to enforce structural-only layout rules when a project opts in.
+3. `@selfui/core/devtools` (`@selfui/core/devtools.css`): development-only in-app visual inspector (`SelfUIInspector`) for live token tuning, preset comparison, layout X-ray checks, and structured patch export. Never used for runtime product styling.
+
+Consumer `src/styles.css` remains an import-only entrypoint composing `tailwindcss`, `@selfui/*/styles.css`, optional `./layout.css`, `@selfui/core/devtools.css`, and centralized project styles `./styles/**/*.css`. Scattered CSS files outside `src/styles/` or raw CSS written directly inside `src/styles.css` are rejected with `private-stylesheet`.
+
 ## Published registry integration only
 
 All consumer projects use the same exact stable SelfUI version from `https://for.shenmo.club/api/packages/pub/npm/`. No `file:`, `link:`, `workspace:`, Git/URL, local archive, vendor or prerelease fallback is allowed, including during local development. Missing capabilities must be implemented and verified in SelfUI, then published with separate authorization before consumers change their dependencies.
@@ -41,6 +49,12 @@ All consumer projects use the same exact stable SelfUI version from `https://for
 The release uses a matching version tag and the existing `utils → core → application → auth → account` CI publish workflow. Consumer `.npmrc` files declare the scoped registry without credentials and save exact versions. `selfui-release.json` records `npm-registry`, version, registry, package gitHead, tarball URL and integrity from the actual published metadata. The lock and installed package names/versions must match; integrity remains mandatory when npm omits registry-resolved URLs from lockfiles. Source snapshot generation is not supported.
 
 A consumer must pass clean `npm ci`, policy checks, tests and build with no sibling SelfUI source directory present. Publishing packages does not deploy the library site, publish consumer images or authorize any server change.
+
+## Local-source development mode
+
+Production builds, CI jobs, release checks, and lockfiles remain strictly pinned to exact published npm registry versions, and `verifyUIInstallation` continues to reject local source, `link:`, `workspace:`, URL/Git, archive, vendor, and prerelease dependencies.
+
+For local `vite` dev servers only (`apply: "serve"`), consumers may use the Node-only tooling export `@selfui/utils/vite-local` (`selfuiLocalSource()`). When a sibling checkout is found under `<parent>/ui/selfui` or `<parent>/selfui` (or via `SELFUI_LOCAL_DIR`), the plugin prepends source aliases for `@selfui/*` ahead of `node_modules`, deduplicates shared React/icon peers, excludes internal packages from pre-bundling, allows serving files from the checkout root, and optionally injects the dev-only `SelfUIInspector` when no inspector is already mounted (`injectDevtools: false` disables injection). It leaves `package.json` and lockfiles unchanged, stays inactive under `CI=true`/`CI=1` unless `SELFUI_LOCAL_SOURCE=1` is set, and can be turned off at any time with `SELFUI_LOCAL_SOURCE=0`.
 
 ## Typography and nested scrolling
 

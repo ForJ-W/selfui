@@ -1,6 +1,6 @@
 # 基础组件 (`@selfui/core`)
 
-> Package: `@selfui/core@1.1.49` · Capabilities: 74 (71 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`
+> Package: `@selfui/core@1.2.0` · Capabilities: 96 (93 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`, `@selfui/core/devtools`, `@selfui/core/devtools.css`
 
 交互原语、表单、反馈与弹层。
 
@@ -52,6 +52,28 @@
 | ToastProvider / useToast | `toast` | `hook` | 轻量反馈，不打断当前上下文。 | `import { ToastProvider, useToast } from "@selfui/core";` |
 | useFieldId | `use-field-id` | `hook` | 生成稳定、无冒号前缀的表单控件 ID。 | `import { useFieldId } from "@selfui/core";` |
 | cn | `cn` | `utility` | 合并条件类名并消除 Tailwind 冲突。 | `import { cn } from "@selfui/core";` |
+| LongPressTrigger | `long-press-trigger` | `component` | 统一区分短按与长按手势的交互容器。 | `import { LongPressTrigger } from "@selfui/core";` |
+| DropTrashZone | `drop-trash-zone` | `component` | 拖拽期间浮现的底部删除放置区。 | `import { DropTrashZone } from "@selfui/core";` |
+| DanmakuStage | `danmaku-stage` | `component` | 支持多轨道、循环与悬停暂停的弹幕舞台。 | `import { DanmakuStage } from "@selfui/core";` |
+| ImageCropperDialog | `image-cropper-dialog` | `component` | 支持拖拽、滚轮、双指与滑块缩放的图片裁剪弹框。 | `import { ImageCropperDialog } from "@selfui/core";` |
+| ThemeSceneToggle | `theme-scene-toggle` | `component` | 带云朵、星光与日月旋转动画的圆形主题切换开关。 | `import { ThemeSceneToggle } from "@selfui/core";` |
+| AccentSwatchPicker | `accent-swatch-picker` | `component` | 紧凑的圆形强调色选择器。 | `import { AccentSwatchPicker } from "@selfui/core";` |
+| ImagePreviewProvider | `image-preview-provider` | `component` | 全局图片灯箱预览上下文与命令式桥接。 | `import { ImagePreviewProvider, imagePreview, useImagePreview } from "@selfui/core";` |
+| MasonryGrid | `masonry-grid` | `component` | 多列瀑布流布局容器。 | `import { MasonryGrid } from "@selfui/core";` |
+| ContentCard | `content-card` | `component` | 支持柔和色板、固定图钉、入场错峰与拖拽态的内容卡片。 | `import { ContentCard } from "@selfui/core";` |
+| RichEditorShell | `rich-editor-shell` | `component` | 富文本编辑器工具栏、编辑区与气泡菜单外壳。 | `import { RichEditorShell } from "@selfui/core";` |
+| MediaFrame | `media-frame` | `component` | 支持拖拽缩放、上传进度与错误重试的媒体容器。 | `import { MediaFrame } from "@selfui/core";` |
+| ColorPalettePopover | `color-palette-popover` | `component` | 带预设色板、HEX 输入与清除操作的取色浮层。 | `import { ColorPalettePopover } from "@selfui/core";` |
+| CanvasStage | `canvas-stage` | `component` | 支持缩放、平移、网格、参考线与框选的 2D 自由画布舞台。 | `import { CanvasStage } from "@selfui/core";` |
+| CanvasItem | `canvas-item` | `component` | 画布内的绝对定位元素与八方向缩放手柄。 | `import { CanvasItem } from "@selfui/core";` |
+| DynamicTags | `dynamic-tags` | `component` | 紧凑动态标签编辑组，按需在 + 触发器原地展开自适应输入框。 | `import { DynamicTags } from "@selfui/core";` |
+| SearchSelect | `search-select` | `component` | 单框一体化可搜索下拉选择框，支持单/多选、远程搜索与自定义芯片/选项。 | `import { SearchSelect } from "@selfui/core";` |
+| Form | `form` | `component` | 统一向下传递尺寸、排列方式与标签宽度的表单容器。 | `import { Form } from "@selfui/core";` |
+| FormRow | `form-row` | `component` | 多列表单等宽网格行容器。 | `import { FormRow } from "@selfui/core";` |
+| Stack | `stack` | `component` | 基于设计间距 Token 的纵向节奏容器。 | `import { Stack } from "@selfui/core";` |
+| Inline | `inline` | `component` | 保持控件等高对齐的横向排列容器。 | `import { Inline } from "@selfui/core";` |
+| Presence | `presence` | `component` | 声明式进退场过渡容器，销毁前等待动画完成。 | `import { Presence } from "@selfui/core";` |
+| CollapseTransition | `collapse-transition` | `component` | 平滑展开与收起高度的声明式容器。 | `import { CollapseTransition } from "@selfui/core";` |
 | Affix | `affix` | `component` | 让文档标题在滚动时保持可见。 | `import { Affix } from "@selfui/core";` |
 | Autocomplete | `autocomplete` | `component` | 根据输入筛选可选团队。 | `import { Autocomplete } from "@selfui/core";` |
 | CodeEditor | `code-editor` | `component` | 以等宽字体编辑多行源码。 | `import { CodeEditor } from "@selfui/core";` |
@@ -2505,6 +2527,840 @@ import { cn } from "@selfui/core";
 #### Notes
 
 - 后出现的 Tailwind 工具类会覆盖前一个冲突类。
+
+### LongPressTrigger (`long-press-trigger`)
+
+ID: `long-press-trigger` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/long-press-trigger
+
+统一区分短按与长按手势的交互容器。
+
+基于 Pointer Events 同时支持鼠标与触摸，达到阈值后触发 onLongPress，并在长按期间提供缩放反馈。
+
+#### Import
+
+```tsx
+import { LongPressTrigger } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<LongPressTrigger duration={500} onClick={open} onLongPress={activate}>
+  <Button>操作</Button>
+</LongPressTrigger>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `duration` | `number` | `500` | No | 长按触发阈值（毫秒）。 |
+| `disabled` | `boolean` | `false` | No | 是否禁用交互。 |
+| `onClick` | `() => void` | - | No | 短按释放回调。 |
+| `onLongPress` | `() => void` | - | No | 长按触发回调。 |
+
+#### Notes
+
+- 触发长按后松开不会再误触发 onClick。
+- 组件卸载时自动清理定时器。
+
+### DropTrashZone (`drop-trash-zone`)
+
+ID: `drop-trash-zone` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/drop-trash-zone
+
+拖拽期间浮现的底部删除放置区。
+
+用于卡片或资源拖拽删除流程，支持悬停激活态高亮缩放与危险色调提示。
+
+#### Import
+
+```tsx
+import { DropTrashZone } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<DropTrashZone visible={dragging} active={over} onDragOver={onOver} onDrop={onDrop} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `visible` | `boolean` | - | Yes | 是否显示放置区。 |
+| `active` | `boolean` | `false` | No | 拖拽元素是否悬停在区域内。 |
+| `label` | `string` | `"拖拽到此处删除"` | No | 默认提示文案。 |
+| `activeLabel` | `string` | `"释放删除"` | No | 激活态提示文案。 |
+| `onDragOver` | `DragEventHandler<HTMLDivElement>` | - | No | 拖拽经过回调。 |
+| `onDragLeave` | `DragEventHandler<HTMLDivElement>` | - | No | 拖拽离开回调。 |
+| `onDrop` | `DragEventHandler<HTMLDivElement>` | - | No | 释放回调。 |
+| `contained` | `boolean` | `false` | No | 是否内联渲染而非视口底部固定定位。 |
+
+#### Notes
+
+- 仅使用语义危险色 token，无需宿主自定义 CSS。
+
+### DanmakuStage (`danmaku-stage`)
+
+ID: `danmaku-stage` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/danmaku-stage
+
+支持多轨道、循环与悬停暂停的弹幕舞台。
+
+按容器宽度自动缩放滚动速度，支持自定义渲染条目、播放控制句柄以及悬停单条暂停。
+
+#### Import
+
+```tsx
+import { DanmakuStage } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<DanmakuStage items={messages} loop renderItem={(item) => <span>{item}</span>} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `items` | `readonly T[]` | - | Yes | 弹幕数据列表。 |
+| `renderItem` | `(item: T, index: number) => ReactNode` | - | No | 自定义单条弹幕内容渲染。 |
+| `channels` | `number` | `0` | No | 轨道数量，0 表示按容器高度自动计算。 |
+| `autoplay` | `boolean` | `true` | No | 是否自动播放。 |
+| `loop` | `boolean` | `false` | No | 是否循环播放。 |
+| `paused` | `boolean` | - | No | 受控暂停状态。 |
+| `hidden` | `boolean` | - | No | 受控隐藏状态。 |
+| `speeds` | `number` | `200` | No | 基础速度（像素/秒）。 |
+| `suspendOnHover` | `boolean` | `true` | No | 悬停单条弹幕时是否暂停该条。 |
+
+#### Notes
+
+- 通过 ref 暴露 play/pause/stop/show/hide/reset/add/push/insert/resize/getPlayState 控制句柄。
+- 卸载时自动断开 ResizeObserver 与定时器。
+
+### ImageCropperDialog (`image-cropper-dialog`)
+
+ID: `image-cropper-dialog` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/image-cropper-dialog
+
+支持拖拽、滚轮、双指与滑块缩放的图片裁剪弹框。
+
+基于 SelfUI Dialog 与 Slider 封装，内置最短边校验、圆形/方形遮罩以及高质量 Canvas 导出 File。
+
+#### Import
+
+```tsx
+import { ImageCropperDialog } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<ImageCropperDialog open={open} onOpenChange={setOpen} file={file} onConfirm={upload} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `open` | `boolean` | - | Yes | 弹框是否打开。 |
+| `onOpenChange` | `(open: boolean) => void` | - | Yes | 打开状态变更。 |
+| `file` | `File \| null` | - | Yes | 待裁剪图片文件。 |
+| `title` | `string` | `"裁剪图片"` | No | 弹框标题。 |
+| `shape` | `"circle" \| "square"` | `"circle"` | No | 裁剪框形状。 |
+| `viewportSize` | `number` | `260` | No | 预览视口尺寸（px）。 |
+| `minEdge` | `number` | `512` | No | 原图最短边最小像素。 |
+| `exportSize` | `number` | `512` | No | 导出正方形像素。 |
+| `onConfirm` | `(file: File) => void \| Promise<void>` | - | Yes | 导出完成回调。 |
+| `onError` | `(message: string) => void` | - | No | 加载或校验失败回调。 |
+
+#### Notes
+
+- 内部管理 preview object URL 的创建与释放，宿主无需直接调用 URL.createObjectURL。
+
+### ThemeSceneToggle (`theme-scene-toggle`)
+
+ID: `theme-scene-toggle` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/theme-scene-toggle
+
+带云朵、星光与日月旋转动画的圆形主题切换开关。
+
+浅色展示漂浮云朵与旋转太阳，深色展示闪烁星光与脉冲光晕月亮，支持三档尺寸与减弱动态效果。
+
+#### Import
+
+```tsx
+import { ThemeSceneToggle } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<ThemeSceneToggle dark={isDark} onToggle={() => setIsDark(!isDark)} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `dark` | `boolean` | - | Yes | 当前是否为深色模式。 |
+| `onToggle` | `() => void` | - | Yes | 切换回调。 |
+| `label` | `string` | - | No | 自定义无障碍标签。 |
+| `size` | `"small" \| "default" \| "large"` | `"default"` | No | 按钮尺寸。 |
+
+#### Notes
+
+- 所有天空渐变、粒子和动画均封装在组件样式中，宿主无需私有 CSS。
+
+### AccentSwatchPicker (`accent-swatch-picker`)
+
+ID: `accent-swatch-picker` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/accent-swatch-picker
+
+紧凑的圆形强调色选择器。
+
+基于 radiogroup 语义展示纯色圆点，选中项自动缩放并呈现双层高亮环。
+
+#### Import
+
+```tsx
+import { AccentSwatchPicker } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<AccentSwatchPicker options={palette} value={color} onValueChange={setColor} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `options` | `readonly AccentSwatchOption[]` | - | Yes | 可选色板。 |
+| `value` | `string` | - | Yes | 当前选中值。 |
+| `onValueChange` | `(value: string) => void` | - | Yes | 切换回调。 |
+| `label` | `string` | `"主题色"` | No | 无障碍分组名称。 |
+| `size` | `"small" \| "default" \| "large"` | `"default"` | No | 色点尺寸。 |
+
+#### Notes
+
+- 色块背景色在组件内部设置，宿主无需编写内联 style。
+
+### ImagePreviewProvider (`image-preview-provider`)
+
+ID: `image-preview-provider` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/image-preview-provider
+
+全局图片灯箱预览上下文与命令式桥接。
+
+提供缩放、滚轮缩放、90° 旋转、多图切换、键盘导航、下载以及 Blob objectURL 自动回收。
+
+#### Import
+
+```tsx
+import { ImagePreviewProvider, imagePreview, useImagePreview } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<ImagePreviewProvider>{children}</ImagePreviewProvider>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | - | Yes | 应用根节点内容。 |
+
+#### Notes
+
+- 同时导出 imagePreview.open/close 命令式桥接与 useImagePreview Hook。
+
+### MasonryGrid (`masonry-grid`)
+
+ID: `masonry-grid` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/masonry-grid
+
+多列瀑布流布局容器。
+
+按列分发子节点，避免普通栅格因行内最高卡片造成的空白间隙。
+
+#### Import
+
+```tsx
+import { MasonryGrid } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<MasonryGrid columns={3}>{cards}</MasonryGrid>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `columns` | `number` | `1` | No | 列数。 |
+| `gap` | `"compact" \| "default" \| "relaxed"` | `"default"` | No | 列与卡片间距。 |
+| `children` | `ReactNode` | - | Yes | 待分发卡片元素。 |
+
+#### Notes
+
+- 内部设置 --ui-masonry-columns 变量，宿主无需内联样式。
+
+### ContentCard (`content-card`)
+
+ID: `content-card` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/content-card
+
+支持柔和色板、固定图钉、入场错峰与拖拽态的内容卡片。
+
+内置 6 组明暗主题自适应背景色、右上角固定图钉按钮以及拖拽位移与插入指示条。
+
+#### Import
+
+```tsx
+import { ContentCard } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<ContentCard tintIndex={0} pinned={pinned} onPinToggle={toggle} header={head}>{body}</ContentCard>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `itemId` | `string` | - | No | 卡片唯一标识。 |
+| `tintIndex` | `number` | - | No | 柔和背景色索引（0~5）。 |
+| `pinned` | `boolean` | `false` | No | 是否已固定。 |
+| `onPinToggle` | `() => void` | - | No | 图钉切换回调。 |
+| `dragState` | `ContentCardDragState` | `"idle"` | No | 拖拽与放置指示状态。 |
+| `dragOffset` | `{ x: number; y: number } \| null` | - | No | 拖拽实时偏移像素。 |
+| `animationDelayMs` | `number` | `0` | No | 入场错峰延迟（毫秒）。 |
+
+#### Notes
+
+- 将所有动态位移、延迟与色调封装在组件内部，保证宿主样式零侵入。
+
+### RichEditorShell (`rich-editor-shell`)
+
+ID: `rich-editor-shell` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/rich-editor-shell
+
+富文本编辑器工具栏、编辑区与气泡菜单外壳。
+
+为基于 ProseMirror/Tiptap 的富文本编辑区提供统一的工具栏、聚焦边框、紧凑模式、只读模式与语法高亮样式。
+
+#### Import
+
+```tsx
+import { RichEditorShell } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<RichEditorShell toolbar={toolbar} footer={count}><EditorContent /></RichEditorShell>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `toolbar` | `ReactNode` | - | No | 顶部工具栏插槽。 |
+| `bubbleSlot` | `ReactNode` | - | No | 选区浮动气泡菜单插槽。 |
+| `footer` | `ReactNode` | - | No | 底部字数或操作栏插槽。 |
+| `compact` | `boolean` | `false` | No | 是否使用紧凑模式（评论框场景）。 |
+| `readonly` | `boolean` | `false` | No | 只读模式隐藏工具栏与边框。 |
+| `focused` | `boolean` | `false` | No | 是否高亮聚焦态。 |
+| `minHeight` | `number` | - | No | 编辑区最小高度（px）。 |
+| `maxHeight` | `number` | - | No | 编辑区最大高度（px）。 |
+
+#### Notes
+
+- 内置 ProseMirror 基础排版与 highlight.js 明暗主题高亮 tokens。
+
+### MediaFrame (`media-frame`)
+
+ID: `media-frame` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/media-frame
+
+支持拖拽缩放、上传进度与错误重试的媒体容器。
+
+封装图片、视频等可调整尺寸媒体块的拖拽手柄、实时尺寸角标、上传遮罩与悬浮操作栏。
+
+#### Import
+
+```tsx
+import { MediaFrame } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<MediaFrame resizable width={480} onResizeEnd={save}><img src="/demo.png" alt="示例" /></MediaFrame>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `width` | `number \| string` | - | No | 宽度。 |
+| `height` | `number \| string` | - | No | 高度。 |
+| `aspectRatio` | `number` | - | No | 拖拽角点时锁定的宽高比。 |
+| `resizable` | `boolean` | `false` | No | 是否启用拖拽缩放手柄。 |
+| `selected` | `boolean` | `false` | No | 是否处于选中态。 |
+| `align` | `"left" \| "center" \| "right"` | `"left"` | No | 水平对齐方式。 |
+| `uploading` | `boolean` | `false` | No | 是否显示上传进度遮罩。 |
+| `uploadProgress` | `number` | `0` | No | 上传进度百分比。 |
+| `error` | `string \| null` | - | No | 错误信息。 |
+| `onRetry` | `() => void` | - | No | 错误重试回调。 |
+| `onResize` | `(size: { width: number; height?: number }) => void` | - | No | 缩放过程回调。 |
+| `onResizeEnd` | `(size: { width: number; height?: number }) => void` | - | No | 缩放完成回调。 |
+| `actions` | `ReactNode` | - | No | 悬浮操作按钮。 |
+
+#### Notes
+
+- 所有动态尺寸与手柄定位均封装在组件内部。
+
+### ColorPalettePopover (`color-palette-popover`)
+
+ID: `color-palette-popover` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/color-palette-popover
+
+带预设色板、HEX 输入与清除操作的取色浮层。
+
+基于 Popover 封装，适用于编辑器文字色、高亮色以及画布属性栏的快速取色。
+
+#### Import
+
+```tsx
+import { ColorPalettePopover } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<ColorPalettePopover trigger={<Button size="small">颜色</Button>} value={color} onSelect={setColor} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `trigger` | `ReactElement` | - | Yes | 触发按钮元素。 |
+| `value` | `string` | - | No | 当前色值。 |
+| `colors` | `readonly string[]` | - | No | 预设色值列表。 |
+| `onSelect` | `(color: string \| null) => void` | - | Yes | 选中或清除颜色回调。 |
+| `allowClear` | `boolean` | `true` | No | 是否展示清除颜色按钮。 |
+| `align` | `"start" \| "end"` | `"start"` | No | 浮层对齐方向。 |
+
+#### Notes
+
+- 内置 18 个通用高对比预设色值并支持 3/6/8 位 HEX 输入校验。
+
+### CanvasStage (`canvas-stage`)
+
+ID: `canvas-stage` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/canvas-stage
+
+支持缩放、平移、网格、参考线与框选的 2D 自由画布舞台。
+
+为页面构建器与图形编辑器提供统一的画板缩放/平移容器，渲染对齐参考线与框选矩形。
+
+#### Import
+
+```tsx
+import { CanvasStage } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<CanvasStage width={1200} height={800} scale={1} showGrid>{items}</CanvasStage>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `width` | `number` | - | Yes | 画板逻辑宽度。 |
+| `height` | `number` | - | Yes | 画板逻辑高度。 |
+| `scale` | `number` | `1` | No | 画板缩放倍率。 |
+| `pan` | `{ x: number; y: number }` | `{ x: 0, y: 0 }` | No | 平移偏移。 |
+| `showGrid` | `boolean` | `false` | No | 是否显示对齐网格。 |
+| `marquee` | `CanvasRect \| null` | - | No | 当前框选矩形。 |
+| `guides` | `readonly CanvasGuide[]` | - | No | 对齐参考线列表。 |
+
+#### Notes
+
+- 与 CanvasItem 配合实现完整的拖拽、缩放与多选画布体验。
+
+### CanvasItem (`canvas-item`)
+
+ID: `canvas-item` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/canvas-item
+
+画布内的绝对定位元素与八方向缩放手柄。
+
+在 CanvasStage 内渲染可定位、旋转、设置边框阴影的画布节点，并在选中态自动呈现 8 向缩放控制点。
+
+#### Import
+
+```tsx
+import { CanvasItem } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<CanvasItem x={40} y={40} width={280} height={160} selected resizable>节点内容</CanvasItem>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `x` | `number` | - | Yes | X 坐标（px）。 |
+| `y` | `number` | - | Yes | Y 坐标（px）。 |
+| `width` | `number \| string` | - | No | 宽度。 |
+| `height` | `number \| string` | - | No | 高度。 |
+| `zIndex` | `number` | - | No | 层叠顺序。 |
+| `rotation` | `number` | - | No | 旋转角度（deg）。 |
+| `selected` | `boolean` | `false` | No | 是否选中。 |
+| `locked` | `boolean` | `false` | No | 是否锁定。 |
+| `resizable` | `boolean` | `false` | No | 选中时是否显示缩放手柄。 |
+
+#### Notes
+
+- 缩放手柄仅在 selected && resizable && !locked 时渲染。
+
+### DynamicTags (`dynamic-tags`)
+
+ID: `dynamic-tags` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/dynamic-tags
+
+紧凑动态标签编辑组，按需在 + 触发器原地展开自适应输入框。
+
+对齐 Naive UI NDynamicTags 交互范式：默认仅展示已有 Tag 与虚线 + 按钮，点击后原地切换为自适应宽度输入框，支持 Enter/Blur 提交、IME 组字守卫、Escape 取消及数量上限自动隐藏。
+
+#### Import
+
+```tsx
+import { DynamicTags } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<DynamicTags value={tags} max={3} size="small" onValueChange={setTags} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `value` | `readonly string[]` | - | Yes | 当前标签列表。 |
+| `onValueChange` | `(value: string[]) => void` | - | Yes | 标签变更回调。 |
+| `max` | `number` | - | No | 最大标签数量，达到后隐藏添加触发器。 |
+| `maxLength` | `number` | - | No | 单个标签最大字符数。 |
+| `size` | `"small" \| "default" \| "large"` | `"default"` | No | 标签与输入框尺寸。 |
+| `tone` | `Tone` | `"neutral"` | No | 标签语义色调。 |
+| `addLabel` | `string` | `"添加标签"` | No | 触发按钮无障碍名称与可选文案。 |
+| `showAddText` | `boolean` | `false` | No | 是否在 + 按钮旁显示文本。 |
+| `placeholder` | `string` | `"请输入标签"` | No | 编辑态输入框占位文本。 |
+| `allowDuplicates` | `boolean` | `false` | No | 是否允许重复标签。 |
+| `onCreate` | `(label: string) => string \| null \| undefined` | - | No | 自定义创建与格式化钩子。 |
+| `validate` | `(draft: string) => boolean` | - | No | 提交前校验函数。 |
+| `disabled` | `boolean` | `false` | No | 是否禁用编辑。 |
+
+#### Notes
+
+- IME 组字期间按 Enter 不会误提交。
+- Escape 仅取消当前标签编辑并把焦点还回触发按钮，不冒泡关闭外层 Dialog。
+
+### SearchSelect (`search-select`)
+
+ID: `search-select` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/search-select
+
+单框一体化可搜索下拉选择框，支持单/多选、远程搜索与自定义芯片/选项。
+
+融合 NSelect / NBaseSelection 与 Base UI Combobox 模式：已选芯片与自适应搜索输入整合在同一输入框内，通过 Portal + ScrollArea 渲染弹出菜单，内置 WAI-ARIA 键盘导航与 Dialog 外部点击保护。
+
+#### Import
+
+```tsx
+import { SearchSelect } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<SearchSelect multiple remote options={options} selectedOptions={selected} value={ids} onSearch={search} onValueChange={setIds} />
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `options` | `readonly SearchSelectOption<T>[]` | - | Yes | 当前候选项列表。 |
+| `selectedOptions` | `readonly SearchSelectOption<T>[]` | - | No | 远程搜索模式下用于回显不在当前结果内的已选项。 |
+| `value` | `string \| readonly string[] \| null` | - | Yes | 当前选中值。 |
+| `onValueChange` | `(value: string \| string[] \| null) => void` | - | Yes | 选中值变化回调。 |
+| `multiple` | `boolean` | `false` | No | 是否多选。 |
+| `searchable` | `boolean` | `true` | No | 是否支持输入搜索。 |
+| `remote` | `boolean` | `false` | No | 开启后关闭前端二次过滤，仅依赖外部 onSearch 结果。 |
+| `loading` | `boolean` | `false` | No | 远程加载中状态。 |
+| `clearable` | `boolean` | `false` | No | 是否显示一键清空按钮。 |
+| `clearSearchOnSelect` | `boolean` | - | No | 选中后是否清空搜索词，默认单选清空、多选保留。 |
+| `maxTagCount` | `number` | - | No | 多选最多展示芯片数量，超出折叠为 +N。 |
+| `onSearch` | `(query: string) => void` | - | No | 搜索词变化回调。 |
+| `renderOption` | `(option, state) => ReactNode` | - | No | 自定义下拉选项渲染（支持行内操作按钮）。 |
+| `renderTag` | `(option, actions) => ReactNode` | - | No | 自定义输入框内已选芯片或单选值渲染。 |
+
+#### Notes
+
+- 已加入 Dialog 外部交互白名单与捕获阶段 Escape 守卫，弹窗内使用不会误关父弹框。
+- 多选模式下空输入按 Backspace 可快捷移除最后一个已选芯片。
+
+### Form (`form`)
+
+ID: `form` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/form
+
+统一向下传递尺寸、排列方式与标签宽度的表单容器。
+
+通过 FormLayoutContext 与 ControlSizeContext 为内部 Field 和所有基础控件同步尺寸、标签宽度和对齐方向，避免标签与输入框一边大一边小。
+
+#### Import
+
+```tsx
+import { Form } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<Form layout="horizontal" size="default" labelWidth={96} labelAlign="right">
+  <Field label="名称" htmlFor="name">
+    <Input id="name" placeholder="请输入名称" />
+  </Field>
+</Form>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `size` | `"small" \| "default" \| "large"` | `"default"` | No | 向下级联给所有子控件的统一尺寸。 |
+| `layout` | `"vertical" \| "horizontal"` | `"vertical"` | No | 标签与控件的默认排列方式。 |
+| `labelWidth` | `number \| string` | `96` | No | 水平排列时的标签列宽。 |
+| `labelAlign` | `"left" \| "right"` | `"left"` | No | 水平排列时的标签文字对齐方式。 |
+| `gap` | `"xs" \| "sm" \| "md" \| "lg"` | `"md"` | No | 字段之间的纵向间距。 |
+
+#### Notes
+
+- 子控件显式传入 size 时可覆盖表单上下文尺寸。
+- 在窄屏（<=560px）下水平布局自动折回上下堆叠。
+
+#### Related
+
+FormRow (`form-row`), Field (`field`), Stack (`stack`), Inline (`inline`)
+
+### FormRow (`form-row`)
+
+ID: `form-row` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/form-row
+
+多列表单等宽网格行容器。
+
+用于在同一行整齐排布多个表单字段，支持固定 2/3/4 列或自适应列宽，并在窄屏自动折叠为单列。
+
+#### Import
+
+```tsx
+import { FormRow } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<FormRow columns={2} gap="md">
+  <Field label="姓氏"><Input /></Field>
+  <Field label="名字"><Input /></Field>
+</FormRow>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `columns` | `2 \| 3 \| 4 \| "auto"` | `2` | No | 桌面端列数。 |
+| `gap` | `"sm" \| "md" \| "lg"` | `"md"` | No | 网格列与行间距。 |
+
+#### Notes
+
+- 配合 Form 使用可自动继承统一尺寸与标签宽度。
+- 屏幕宽度 <=640px 时自动收敛为单列。
+
+#### Related
+
+Form (`form`), Stack (`stack`), Inline (`inline`)
+
+### Stack (`stack`)
+
+ID: `stack` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/stack
+
+基于设计间距 Token 的纵向节奏容器。
+
+用显式 gap/align/justify 语义属性替代随手手写的 Flex 间距，保持页面纵向节奏一致。
+
+#### Import
+
+```tsx
+import { Stack } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<Stack gap="md">
+  <Card title="标题">内容一</Card>
+  <Card title="说明">内容二</Card>
+</Stack>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `gap` | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"md"` | No | 子项纵向间距档位。 |
+| `align` | `"start" \| "center" \| "end" \| "stretch"` | `"stretch"` | No | 交叉轴对齐方式。 |
+| `justify` | `"start" \| "center" \| "end" \| "between"` | - | No | 主轴对齐方式。 |
+
+#### Notes
+
+- 默认 align 为 stretch，适合卡片内容与表单区块。
+- 所有间距均映射到全局 --sf-space-* 变量。
+
+#### Related
+
+Inline (`inline`), Form (`form`), FormRow (`form-row`)
+
+### Inline (`inline`)
+
+ID: `inline` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/inline
+
+保持控件等高对齐的横向排列容器。
+
+适用于工具栏、按钮组与筛选条，提供一致间距与对齐控制，并支持样式检查器自动检测同行高度偏差。
+
+#### Import
+
+```tsx
+import { Inline } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<Inline gap="sm" align="center" wrap>
+  <Input placeholder="筛选关键词" />
+  <Button variant="primary">搜索</Button>
+</Inline>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `gap` | `"xxs" \| "xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"sm"` | No | 子项横向间距档位。 |
+| `align` | `"start" \| "center" \| "end" \| "baseline" \| "stretch"` | `"center"` | No | 垂直对齐方式。 |
+| `justify` | `"start" \| "center" \| "end" \| "between"` | - | No | 水平对齐方式。 |
+| `wrap` | `boolean` | `false` | No | 空间不足时是否允许折行。 |
+
+#### Notes
+
+- 建议内部交互控件统一通过外层 Form 或显式 size 保持等高。
+- 对齐检查会在同一行控件高度差超过 2px 时提示警告。
+
+#### Related
+
+Stack (`stack`), FormRow (`form-row`), Button (`button`)
+
+### Presence (`presence`)
+
+ID: `presence` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/presence
+
+声明式进退场过渡容器，销毁前等待动画完成。
+
+封装 usePresence 生命周期，替代硬切显隐的条件渲染；关闭时保留节点直到 CSS 退场动画结束，并支持 onExitComplete 回调与 reduced-motion 即时降级。
+
+#### Import
+
+```tsx
+import { Presence } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<Presence open={visible} motion="slide-up">
+  <Card title="面板">带进退场动画的内容</Card>
+</Presence>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `open` | `boolean` | - | Yes | 控制内容是否显示。 |
+| `motion` | `"fade" \| "scale" \| "slide-up" \| "slide-down" \| "slide-left" \| "slide-right" \| "none"` | `"fade"` | No | 预设进退场动画类型。 |
+| `keepMounted` | `boolean` | `false` | No | 关闭完成后是否保留隐藏 DOM 节点。 |
+| `fallbackMs` | `number` | `300` | No | 未触发动画结束事件时的兜底卸载延时（ms）。 |
+| `onExitComplete` | `() => void` | - | No | 退场完全结束并隐藏/卸载后的回调。 |
+
+#### Notes
+
+- 退场期间自动标记 aria-hidden 与 inert，避免隐藏内容被聚焦。
+- 在 prefers-reduced-motion 或 data-motion="off" 下立即完成状态切换。
+
+#### Related
+
+CollapseTransition (`collapse-transition`), Dialog (`dialog`)
+
+### CollapseTransition (`collapse-transition`)
+
+ID: `collapse-transition` · Kind: `component` · Package: `@selfui/core` · Docs: https://selfui.shenmo.club/#/public/components/collapse-transition
+
+平滑展开与收起高度的声明式容器。
+
+基于 CSS grid-template-rows 过渡与 useCollapseMotion 实现无需硬编码 max-height 的平滑展开/收起动效。
+
+#### Import
+
+```tsx
+import { CollapseTransition } from "@selfui/core";
+```
+
+#### Usage
+
+```tsx
+<CollapseTransition open={expanded}>
+  <Card title="详情">可平滑折叠的详情区域</Card>
+</CollapseTransition>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `open` | `boolean` | - | Yes | 控制折叠区域是否展开。 |
+| `className` | `string` | - | No | 附加在折叠外层容器的类名。 |
+| `children` | `ReactNode` | - | Yes | 待展开或收起的内容。 |
+
+#### Notes
+
+- 收起完成后节点自动卸载，避免多余 DOM 占用。
+- 在 reduced-motion 模式下禁用高度过渡。
+
+#### Related
+
+Presence (`presence`), Disclosure (`disclosure`)
 
 ### Affix (`affix`)
 

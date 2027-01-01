@@ -7,6 +7,37 @@
       "TableHead": "Table",
       "TableHeader": "Table",
       "TableRow": "Table"
-    }
+    },
+    "pending": [
+      "AccentSwatchPicker",
+      "CanvasItem",
+      "CanvasStage",
+      "CollapseTransition",
+      "ColorPalettePopover",
+      "ContentCard",
+      "ControlSizeContext",
+      "DanmakuStage",
+      "DropTrashZone",
+      "DynamicTags",
+      "Form",
+      "FormLayoutContext",
+      "FormRow",
+      "ImageCropperDialog",
+      "ImagePreviewProvider",
+      "Inline",
+      "LongPressTrigger",
+      "MasonryGrid",
+      "MediaFrame",
+      "Presence",
+      "RichEditorShell",
+      "SearchSelect",
+      "Stack",
+      "ThemeSceneToggle"
+    ]
+  },
+  "application": {
+    "pending": [
+      "ChatFloatingDock"
+    ]
   }
 }

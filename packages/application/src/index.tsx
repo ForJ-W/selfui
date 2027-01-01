@@ -1100,6 +1100,12 @@ export {
   type ChatAttachmentImage,
 } from "./chat-attachments";
 export {
+  ChatFloatingDock,
+  type ChatFloatingDockMode,
+  type ChatFloatingDockProps,
+  type ChatFloatingDockStatus,
+} from "./chat-floating-dock";
+export {
   ChatVoiceSession,
   ChatVoiceButton,
   ChatVoiceStartIcon,

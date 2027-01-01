@@ -11,6 +11,8 @@
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "./cn";
+import { useControlSize } from "./control-context";
+import { usePresence } from "./presence";
 import type { ControlSize } from "./types";
 
 // Dates are handled as local calendar days. Comparing them through timestamps
@@ -89,7 +91,7 @@ export function DateField({
   onValueChange,
   min,
   max,
-  size = "default",
+  size,
   weekStartsOn = 1,
   locale,
   clearable = true,
@@ -103,6 +105,7 @@ export function DateField({
   ref,
   ...props
 }: DateFieldProps) {
+  const resolvedSize = useControlSize(size);
   const words: DateFieldLabels = {
     calendar: "选择日期",
     today: "今天",
@@ -125,6 +128,14 @@ export function DateField({
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const popoverPresence = usePresence(open);
+  const setPopoverNode = useCallback(
+    (node: HTMLDivElement | null) => {
+      popoverRef.current = node;
+      popoverPresence.ref(node);
+    },
+    [popoverPresence.ref],
+  );
   const dayRefs = useRef(new Map<string, HTMLButtonElement>());
   const [position, setPosition] = useState({ top: 0, left: 0 });
 
@@ -147,15 +158,25 @@ export function DateField({
 
   // Typed text is reconciled on blur or Enter, never per keystroke: a
   // half-typed day such as "2027-02-3" is already a valid date.
-  const commitDraft = () => {
+  const commitDraft = (): Date | null => {
     const parsed = parseDay(draft);
-    if (parsed && inRange(parsed, min, max)) commit(parsed);
-    else if (draft.trim()) commit(selected);
-    else commit(null);
+    if (parsed && inRange(parsed, min, max)) {
+      commit(parsed);
+      return parsed;
+    }
+    if (draft.trim()) {
+      commit(selected);
+      return selected;
+    }
+    commit(null);
+    return null;
   };
 
   const openCalendar = () => {
-    const base = selected ?? new Date();
+    const base =
+      draft !== formatDay(selected)
+        ? (commitDraft() ?? new Date())
+        : (selected ?? new Date());
     setActiveDay(startOfDay(base));
     setView(addMonths(base, 0));
     setOpen(true);
@@ -192,19 +213,20 @@ export function DateField({
       left = window.innerWidth - width - margin;
     left = Math.max(margin, left);
     const below = field.bottom + 6;
+    const above = field.top - height - 6;
     const placement =
-      below + height > window.innerHeight - margin && field.top - height - 6 > margin
-        ? field.top - height - 6
-        : below;
+      below + height > window.innerHeight - margin && above > margin
+        ? above
+        : Math.max(margin, Math.min(below, window.innerHeight - height - margin));
     setPosition({ top: placement, left });
   }, []);
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!popoverPresence.mounted) return;
     reposition();
     const frame = requestAnimationFrame(reposition);
     return () => cancelAnimationFrame(frame);
-  }, [open, reposition]);
+  }, [popoverPresence.mounted, reposition]);
 
   useEffect(() => {
     if (!open) return;
@@ -220,17 +242,18 @@ export function DateField({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.preventDefault();
       event.stopPropagation();
       close();
     };
     const onViewport = () => reposition();
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("resize", onViewport);
     window.addEventListener("scroll", onViewport, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("resize", onViewport);
       window.removeEventListener("scroll", onViewport, true);
     };
@@ -314,7 +337,8 @@ export function DateField({
   return (
     <div
       className={cn("ui-date-field", className)}
-      data-size={size}
+      data-sf-component="date-field"
+      data-size={resolvedSize}
       data-disabled={disabled ? "" : undefined}
       data-open={open ? "" : undefined}
       ref={fieldRef}
@@ -334,7 +358,7 @@ export function DateField({
           autoComplete="off"
           spellCheck={false}
           className="ui-input ui-date-input"
-          data-size={size}
+          data-size={resolvedSize}
           disabled={disabled}
           value={draft}
           placeholder={placeholder}
@@ -365,19 +389,27 @@ export function DateField({
           aria-expanded={open}
           tabIndex={-1}
           disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => (open ? close(false) : openCalendar())}
         >
           <CalendarDays aria-hidden="true" />
         </button>
       </div>
-      {open &&
+      {popoverPresence.mounted &&
         createPortal(
           <div
-            ref={popoverRef}
+            ref={setPopoverNode}
             className="ui-date-popover"
+            data-state={popoverPresence.state}
             role="dialog"
             aria-label={words.calendar}
-            style={{ top: position.top, left: position.left }}
+            style={{
+              top: position.top,
+              left: position.left,
+              pointerEvents: popoverPresence.state === "closed" ? "none" : "auto",
+            }}
+            onAnimationEnd={popoverPresence.onAnimationEnd}
+            onMouseDown={(event) => event.preventDefault()}
           >
             <div className="ui-date-head">
               <button

@@ -1,0 +1,26 @@
+.ui-masonry-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--ui-masonry-columns, 1), minmax(0, 1fr));
+  align-items: start;
+  width: 100%;
+  gap: 1rem;
+}
+
+.ui-masonry-grid[data-gap="compact"] {
+  gap: 0.75rem;
+}
+
+.ui-masonry-grid[data-gap="relaxed"] {
+  gap: 1.25rem;
+}
+
+.ui-masonry-column {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+.ui-masonry-item {
+  min-width: 0;
+}

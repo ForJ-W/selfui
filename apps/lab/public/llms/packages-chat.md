@@ -1,6 +1,6 @@
 # 聊天组件 (`@selfui/application`)
 
-> Package: `@selfui/application@1.1.49` · Capabilities: 68 (63 components, 5 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
+> Package: `@selfui/application@1.2.0` · Capabilities: 69 (64 components, 5 hooks/utilities) · Exports: `@selfui/application`, `@selfui/application/styles.css`, `@selfui/application/data-workspace.css`
 
 独立的对话布局、内容、工具过程、批准与输入组件。
 
@@ -71,6 +71,7 @@ Chat components render semantic threads, turns, tool calls, command outputs, fil
 | useChatComposerSuggestions | `use-chat-composer-suggestions` | `hook` | 输入框统一的 / 命令与 @ 文件、文件夹、Skill、App 提及触发器，负责过滤、键盘导航、插入和关闭。 | `import { useChatComposerSuggestions } from "@selfui/application";` |
 | formatChatVoiceDuration | `format-chat-voice-duration` | `utility` | 把语音通话毫秒数格式化为 m:ss 或 h:mm:ss。 | `import { formatChatVoiceDuration } from "@selfui/application";` |
 | formatChatTaskDuration | `format-chat-task-duration` | `utility` | 把任务毫秒数格式化为中文小时、分钟和秒，不含状态前缀。 | `import { formatChatTaskDuration } from "@selfui/application";` |
+| ChatFloatingDock | `chat-floating-dock` | `component` | 参考 Codex App 小窗的三态悬浮对话容器：底部单行输入胶囊（pill）→ 顶部标题与预览条（peek）→ 原地向上展开完整对话卡片（expanded），保留全部 ChatTaskRun / ChatToolCall 细节，不加整页遮罩。 | `import { ChatFloatingDock } from "@selfui/application";` |
 | ChatActivityIcon | `chat-activity-icon` | `component` | 标识对话活动的类型和运行状态。 | `import { ChatActivityIcon } from "@selfui/application";` |
 | ChatComposerPlanButton | `chat-composer-plan-button` | `component` | 为输入区切换计划模式。 | `import { ChatComposerPlanButton } from "@selfui/application";` |
 | ChatComposerReferences | `chat-composer-references` | `component` | 展示草稿附带的引用并逐项移除。 | `import { ChatComposerReferences } from "@selfui/application";` |
@@ -2328,6 +2329,58 @@ const label = `用时 ${formatChatTaskDuration(task.elapsedMs)}`;
 
 - 这是公共能力的唯一文档，应用只组合它，不维护同功能副本。
 - 纯函数；ChatTaskRun 使用同一格式化结果，宿主可复用于状态栏或导出。
+
+### ChatFloatingDock (`chat-floating-dock`)
+
+ID: `chat-floating-dock` · Kind: `component` · Package: `@selfui/application` · Docs: https://selfui.shenmo.club/#/public/components/chat-floating-dock
+
+参考 Codex App 小窗的三态悬浮对话容器：底部单行输入胶囊（pill）→ 顶部标题与预览条（peek）→ 原地向上展开完整对话卡片（expanded），保留全部 ChatTaskRun / ChatToolCall 细节，不加整页遮罩。
+
+参考 Codex App 小窗的三态悬浮对话容器：底部单行输入胶囊（pill）→ 顶部标题与预览条（peek）→ 原地向上展开完整对话卡片（expanded），保留全部 ChatTaskRun / ChatToolCall 细节，不加整页遮罩。 可独立预览、组合和验证；不包含模型、工具执行、上传、权限或持久化运行时。
+
+#### Import
+
+```tsx
+import { ChatFloatingDock } from "@selfui/application";
+```
+
+#### Usage
+
+```tsx
+<ChatFloatingDock
+  mode={mode}
+  onModeChange={setMode}
+  placement="overlay"
+  title="检查桌面状态"
+  status="running"
+  statusLabel="执行中"
+  peekContent={<span>正在分析画面...</span>}
+  composer={<ChatComposer layout="panel" value={draft} onValueChange={setDraft} onSubmit={submit} />}
+>
+  <ChatThread>{turns}</ChatThread>
+</ChatFloatingDock>
+```
+
+#### API
+
+| Prop / Parameter | Type | Default | Required | Description |
+| --- | --- | --- | --- | --- |
+| `mode / defaultMode / onModeChange` | `"pill" \| "peek" \| "expanded"` | - | No | 受控或非受控三态切换：单行胶囊、预览条、向上展开对话卡片。 |
+| `collapseTo` | `"pill" \| "peek"` | - | No | 从展开态收起时回退的目标形态；存在 title 或 peekContent 时默认 peek。 |
+| `placement` | `"overlay" \| "inline"` | - | No | overlay 固定于相对定位舞台底部居中；inline 按常规文档流排列。 |
+| `title / subtitle` | `ReactNode` | - | No | 顶部可点击标题与辅助信息；点击在 peek 与 expanded 之间切换。 |
+| `status / statusLabel` | `"idle" \| "running" \| "complete" \| "error" / string` | - | No | 头部右侧状态指示（running 使用 Spinner，complete/error 使用状态点）。 |
+| `headerActions` | `ReactNode` | - | No | 头部右侧最小化按钮前的附加操作插槽。 |
+| `peekContent` | `ReactNode` | - | No | peek 状态下展示在输入框上方的紧凑预览内容。 |
+| `banner` | `ReactNode` | - | No | expanded 状态下固定在对话正文与输入框之间的审批或提示横幅。 |
+| `children` | `ReactNode` | - | No | expanded 状态下渲染的可滚动对话正文（例如包含完整步骤细节的 ChatThread）。 |
+| `composer` | `ReactNode` | - | Yes | 三态共享的底部输入区插槽，嵌套时自动去重阴影并采用同心圆角。 |
+| `expandLabel / collapseLabel / minimizeLabel` | `string` | - | No | 展开、收起与最小化按钮的无障碍标签。 |
+
+#### Notes
+
+- 这是公共组件的唯一文档，应用只引用此条目，不维护副本。
+- expanded 态下按 Escape（且焦点不在 menu/listbox/dialog 内）自动收起到 collapseTo。
 
 ### ChatActivityIcon (`chat-activity-icon`)
 

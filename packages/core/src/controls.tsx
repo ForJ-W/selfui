@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Button } from "./index";
 import { cn } from "./cn";
+import { useControlSize } from "./control-context";
 import { useSlidingHighlight } from "./sliding-highlight";
 import type { ControlSize } from "./types";
 
@@ -9,29 +10,33 @@ export type TextareaProps = ComponentProps<"textarea"> & {
   size?: ControlSize;
 };
 /** A native multiline input sharing the Input focus, validation and size tokens. */
-export function Textarea({ className, size = "default", rows = 4, ...props }: TextareaProps) {
-  return <textarea {...props} rows={rows} data-size={size} className={cn("ui-input ui-textarea", className)} />;
+export function Textarea({ className, size, rows = 4, ...props }: TextareaProps) {
+  const resolvedSize = useControlSize(size);
+  return <textarea {...props} rows={rows} data-sf-component="textarea" data-size={resolvedSize} className={cn("ui-input ui-textarea", className)} />;
 }
 
 export type SegmentedOption = { value: string; label: ReactNode; disabled?: boolean };
 /** Independent filter buttons, not navigation tabs with missing tab panels. */
-export function SegmentedControl({ value, onValueChange, options, label, size = "default", disabled, className }: {
+export function SegmentedControl({ value, onValueChange, options, label, size, disabled, fullWidth = false, className }: {
   value: string;
   onValueChange: (value: string) => void;
   options: SegmentedOption[];
   label: string;
   size?: ControlSize;
   disabled?: boolean;
+  fullWidth?: boolean;
   className?: string;
 }) {
+  const resolvedSize = useControlSize(size);
   const { ref, box } = useSlidingHighlight<HTMLDivElement>(value);
-  return <div ref={ref} role="group" aria-label={label} className={cn("ui-segmented", className)} data-size={size}
+  return <div ref={ref} role="group" aria-label={label} className={cn("ui-segmented", className)} data-sf-component="segmented-control" data-size={resolvedSize}
+    data-full-width={fullWidth ? "true" : undefined}
     data-sliding={box ? "" : undefined}>
     <span aria-hidden="true" className="ui-segmented-thumb"
       style={box
         ? { transform: `translateX(${box.left}px)`, width: box.width, top: box.top, height: box.height, bottom: "auto", opacity: 1 }
         : { opacity: 0 }} />
-    {options.map(option => <Button key={option.value} variant="ghost" size={size}
+    {options.map(option => <Button key={option.value} variant="ghost" size={resolvedSize}
       disabled={disabled || option.disabled} aria-pressed={value === option.value}
       onClick={() => onValueChange(option.value)}>{option.label}</Button>)}
   </div>;

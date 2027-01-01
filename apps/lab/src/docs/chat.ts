@@ -1563,4 +1563,82 @@ export const chatDocs: ComponentDoc[] = [
     [prop("durationMs", "number", "非有限值按 0 处理；负数按 0 处理。", true)],
     ["纯函数；ChatTaskRun 使用同一格式化结果，宿主可复用于状态栏或导出。"],
   ),
+  chatDoc(
+    "chat-floating-dock",
+    "ChatFloatingDock",
+    "参考 Codex App 小窗的三态悬浮对话容器：底部单行输入胶囊（pill）→ 顶部标题与预览条（peek）→ 原地向上展开完整对话卡片（expanded），保留全部 ChatTaskRun / ChatToolCall 细节，不加整页遮罩。",
+    `<ChatFloatingDock
+  mode={mode}
+  onModeChange={setMode}
+  placement="overlay"
+  title="检查桌面状态"
+  status="running"
+  statusLabel="执行中"
+  peekContent={<span>正在分析画面...</span>}
+  composer={<ChatComposer layout="panel" value={draft} onValueChange={setDraft} onSubmit={submit} />}
+>
+  <ChatThread>{turns}</ChatThread>
+</ChatFloatingDock>`,
+    [
+      prop(
+        "mode / defaultMode / onModeChange",
+        '"pill" | "peek" | "expanded"',
+        "受控或非受控三态切换：单行胶囊、预览条、向上展开对话卡片。",
+      ),
+      prop(
+        "collapseTo",
+        '"pill" | "peek"',
+        "从展开态收起时回退的目标形态；存在 title 或 peekContent 时默认 peek。",
+      ),
+      prop(
+        "placement",
+        '"overlay" | "inline"',
+        "overlay 固定于相对定位舞台底部居中；inline 按常规文档流排列。",
+      ),
+      prop(
+        "title / subtitle",
+        "ReactNode",
+        "顶部可点击标题与辅助信息；点击在 peek 与 expanded 之间切换。",
+      ),
+      prop(
+        "status / statusLabel",
+        '"idle" | "running" | "complete" | "error" / string',
+        "头部右侧状态指示（running 使用 Spinner，complete/error 使用状态点）。",
+      ),
+      prop(
+        "headerActions",
+        "ReactNode",
+        "头部右侧最小化按钮前的附加操作插槽。",
+      ),
+      prop(
+        "peekContent",
+        "ReactNode",
+        "peek 状态下展示在输入框上方的紧凑预览内容。",
+      ),
+      prop(
+        "banner",
+        "ReactNode",
+        "expanded 状态下固定在对话正文与输入框之间的审批或提示横幅。",
+      ),
+      prop(
+        "children",
+        "ReactNode",
+        "expanded 状态下渲染的可滚动对话正文（例如包含完整步骤细节的 ChatThread）。",
+      ),
+      prop(
+        "composer",
+        "ReactNode",
+        "三态共享的底部输入区插槽，嵌套时自动去重阴影并采用同心圆角。",
+        true,
+      ),
+      prop(
+        "expandLabel / collapseLabel / minimizeLabel",
+        "string",
+        "展开、收起与最小化按钮的无障碍标签。",
+      ),
+    ],
+    [
+      "expanded 态下按 Escape（且焦点不在 menu/listbox/dialog 内）自动收起到 collapseTo。",
+    ],
+  ),
 ];

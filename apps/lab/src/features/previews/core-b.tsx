@@ -1,18 +1,44 @@
 import { useState } from "react";
 import {
   Textarea, SegmentedControl, Breadcrumbs, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption,
+  AccentSwatchPicker,
   ActionMenu,
   Badge,
   Button,
+  CanvasItem,
+  CanvasStage,
+  Card,
   Carousel,
+  CollapseTransition,
+  ColorPalettePopover,
   ConfirmDialog,
+  ContentCard,
   CopyValue,
+  DanmakuStage,
   Dialog,
+  DropTrashZone,
+  DynamicTags,
+  Field,
+  Form,
+  FormRow,
+  imagePreview,
+  ImageCropperDialog,
+  ImagePreviewProvider,
+  Inline,
+  Input,
   KeyValue,
+  LongPressTrigger,
+  MasonryGrid,
+  MediaFrame,
   NavGroup,
   PageTransition,
+  Presence,
+  RichEditorShell,
   ScrollArea,
+  SearchSelect,
+  Stack,
   Tabs,
+  ThemeSceneToggle,
   useToast,
   type Tone,
 } from "@selfui/core";
@@ -36,6 +62,8 @@ export function CorePreviewB({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [tab, setTab] = useState("details");
   const [transitionStep, setTransitionStep] = useState(0);
+  const [demoTags, setDemoTags] = useState(["设计", "组件"]);
+  const [searchPick, setSearchPick] = useState<string | string[] | null>("alpha");
   const toast = useToast();
 
   switch (id) {
@@ -357,6 +385,291 @@ export function CorePreviewB({
             },
           ]}
         />
+      );
+    case "long-press-trigger":
+      return (
+        <div className="docs-preview-demo">
+          <LongPressTrigger
+            duration={previewNumber(values, "duration", 500)}
+            onClick={() => toast("短按触发")}
+            onLongPress={() => toast("长按触发")}
+          >
+            <Button variant="secondary">短按或长按我</Button>
+          </LongPressTrigger>
+        </div>
+      );
+    case "drop-trash-zone":
+      return (
+        <div className="docs-preview-demo">
+          <DropTrashZone
+            visible={previewBoolean(values, "visible", true)}
+            active={previewBoolean(values, "active")}
+            contained
+          />
+        </div>
+      );
+    case "danmaku-stage":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%", height: 140 }}>
+          <DanmakuStage
+            items={["你好，SelfUI", "多轨道滚动弹幕", "悬停即可暂停"]}
+            loop
+            paused={previewBoolean(values, "paused")}
+            renderItem={(item) => <Badge tone="neutral">{item}</Badge>}
+          />
+        </div>
+      );
+    case "image-cropper-dialog":
+      return (
+        <div className="docs-preview-demo">
+          <Button variant="primary" onClick={() => setDialogOpen(true)}>
+            打开裁剪器
+          </Button>
+          <ImageCropperDialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            file={null}
+            shape={previewString(values, "shape", "circle") as "circle" | "square"}
+            onConfirm={() => toast("裁剪完成")}
+          />
+        </div>
+      );
+    case "theme-scene-toggle":
+      return (
+        <div className="docs-preview-demo">
+          <ThemeSceneToggle
+            dark={previewBoolean(values, "dark", dialogOpen)}
+            size={previewControlSize(values)}
+            onToggle={() => setDialogOpen((cur) => !cur)}
+          />
+        </div>
+      );
+    case "accent-swatch-picker":
+      return (
+        <div className="docs-preview-demo">
+          <AccentSwatchPicker
+            value={tab === "green" || tab === "orange" ? tab : "blue"}
+            onValueChange={setTab}
+            size={previewControlSize(values)}
+            options={[
+              { value: "blue", label: "青蓝", color: "#06b6d4" },
+              { value: "green", label: "翠绿", color: "#10b981" },
+              { value: "orange", label: "暖橙", color: "#f97316" },
+            ]}
+          />
+        </div>
+      );
+    case "image-preview-provider":
+      return (
+        <ImagePreviewProvider>
+          <div className="docs-preview-demo">
+            <Button
+              variant="primary"
+              onClick={() =>
+                imagePreview.open({
+                  title: "示例灯箱",
+                  items: [
+                    { src: "/favicon.svg", alt: "第一张示例图" },
+                    { src: "/favicon.svg", alt: "第二张示例图" },
+                  ],
+                })
+              }
+            >
+              打开图片预览
+            </Button>
+          </div>
+        </ImagePreviewProvider>
+      );
+    case "masonry-grid":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <MasonryGrid columns={previewNumber(values, "columns", 2)}>
+            <ContentCard tintIndex={0} header={<strong>卡片 1</strong>}>示例内容一</ContentCard>
+            <ContentCard tintIndex={1} header={<strong>卡片 2</strong>}>示例内容二</ContentCard>
+            <ContentCard tintIndex={2} header={<strong>卡片 3</strong>}>示例内容三</ContentCard>
+          </MasonryGrid>
+        </div>
+      );
+    case "content-card":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <ContentCard
+            tintIndex={previewNumber(values, "tintIndex", 1)}
+            pinned={previewBoolean(values, "pinned", dialogOpen)}
+            onPinToggle={() => setDialogOpen((cur) => !cur)}
+            header={<strong>内容卡片示例</strong>}
+            meta={<Badge tone="info">标签</Badge>}
+          >
+            支持柔和色板、固定图钉与拖拽指示态。
+          </ContentCard>
+        </div>
+      );
+    case "rich-editor-shell":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <RichEditorShell
+            compact={previewBoolean(values, "compact", false)}
+            readonly={previewBoolean(values, "readonly", false)}
+            minHeight={100}
+            toolbar={<Button size="small" variant="ghost">B</Button>}
+            footer={<span className="ui-rich-editor-count">24 / 1000</span>}
+          >
+            <div className="ProseMirror"><p>示例富文本编辑区域内容。</p></div>
+          </RichEditorShell>
+        </div>
+      );
+    case "media-frame":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <MediaFrame
+            width={240}
+            height={120}
+            resizable
+            selected
+            uploading={previewBoolean(values, "uploading", false)}
+            uploadProgress={62}
+          >
+            <div style={{ width: "100%", height: "100%", background: "var(--accent-soft)", display: "grid", placeItems: "center" }}>
+              媒体占位
+            </div>
+          </MediaFrame>
+        </div>
+      );
+    case "color-palette-popover":
+      return (
+        <div className="docs-preview-demo">
+          <ColorPalettePopover
+            trigger={<Button size="small">选择颜色</Button>}
+            onSelect={(color) => toast(color ? `已选择 ${color}` : "已清除颜色")}
+          />
+        </div>
+      );
+    case "canvas-stage":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <CanvasStage width={360} height={180} showGrid>
+            <CanvasItem x={24} y={24} width={140} height={72} selected resizable>
+              画布节点
+            </CanvasItem>
+          </CanvasStage>
+        </div>
+      );
+    case "canvas-item":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <CanvasStage width={320} height={140} showGrid>
+            <CanvasItem x={32} y={28} width={150} height={76} selected resizable>
+              选中并可缩放
+            </CanvasItem>
+          </CanvasStage>
+        </div>
+      );
+    case "form":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <Form
+            size={previewControlSize(values)}
+            layout={previewString(values, "layout", "horizontal") as "vertical" | "horizontal"}
+            labelAlign={previewString(values, "labelAlign", "left") as "left" | "right"}
+            labelWidth={88}
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <Field label="工作区名称">
+              <Input placeholder="输入名称" defaultValue="设计系统" />
+            </Field>
+            <Inline>
+              <Button variant="primary" type="submit">保存</Button>
+              <Button variant="secondary">取消</Button>
+            </Inline>
+          </Form>
+        </div>
+      );
+    case "form-row":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <FormRow columns={previewNumber(values, "columns", 2) as 2 | 3 | 4}>
+            <Field label="姓氏"><Input defaultValue="林" /></Field>
+            <Field label="名字"><Input defaultValue="知遥" /></Field>
+          </FormRow>
+        </div>
+      );
+    case "stack":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <Stack gap={previewString(values, "gap", "md") as "xs" | "sm" | "md" | "lg"}>
+            <Card title="第一项">第一行内容</Card>
+            <Card title="第二项">第二行内容</Card>
+          </Stack>
+        </div>
+      );
+    case "inline":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <Inline gap={previewString(values, "gap", "sm") as "xs" | "sm" | "md" | "lg"} wrap={previewBoolean(values, "wrap", true)}>
+            <Input placeholder="输入筛选关键词" style={{ maxWidth: 200 }} />
+            <Button variant="primary">搜索</Button>
+            <Button variant="ghost">重置</Button>
+          </Inline>
+        </div>
+      );
+    case "presence":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <Stack gap="sm">
+            <Button onClick={() => setDialogOpen((v) => !v)}>
+              {dialogOpen ? "隐藏面板" : "显示面板"}
+            </Button>
+            <Presence
+              open={dialogOpen}
+              motion={previewString(values, "motion", "slide-up") as "fade" | "scale" | "slide-up" | "slide-down" | "slide-left" | "slide-right" | "none"}
+            >
+              <Card title="过渡演示面板">带进退场过渡的演示面板</Card>
+            </Presence>
+          </Stack>
+        </div>
+      );
+    case "collapse-transition":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%" }}>
+          <Stack gap="sm">
+            <Button onClick={() => setConfirmOpen((v) => !v)}>
+              {confirmOpen ? "收起详情" : "展开详情"}
+            </Button>
+            <CollapseTransition open={confirmOpen}>
+              <Card title="折叠详情">平滑展开和收起的详情区域。</Card>
+            </CollapseTransition>
+          </Stack>
+        </div>
+      );
+    case "dynamic-tags":
+      return (
+        <div className="docs-preview-demo">
+          <DynamicTags
+            value={demoTags}
+            onValueChange={setDemoTags}
+            size={previewControlSize(values)}
+            showAddText={previewBoolean(values, "showAddText", true)}
+            allowDuplicates={previewBoolean(values, "allowDuplicates", false)}
+          />
+        </div>
+      );
+    case "search-select":
+      return (
+        <div className="docs-preview-demo" style={{ width: "100%", maxWidth: 320 }}>
+          <SearchSelect
+            options={[
+              { value: "alpha", label: "核心组件" },
+              { value: "beta", label: "应用壳层" },
+              { value: "gamma", label: "认证界面" },
+            ]}
+            value={searchPick}
+            onValueChange={setSearchPick}
+            size={previewControlSize(values)}
+            searchable={previewBoolean(values, "searchable", true)}
+            clearable={previewBoolean(values, "clearable", true)}
+            placeholder="搜索并选择..."
+          />
+        </div>
       );
     case "toast":
       return (

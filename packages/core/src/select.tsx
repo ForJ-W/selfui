@@ -11,6 +11,7 @@ import {
 } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
+import { useControlSize } from "./control-context";
 import { useScrollArea } from "./scroll-area";
 import type { ControlSize } from "./types";
 
@@ -91,7 +92,7 @@ export function Select({
   defaultValue,
   onValueChange,
   placeholder = "请选择",
-  size = "default",
+  size,
   className,
   disabled,
   name,
@@ -99,6 +100,7 @@ export function Select({
   ref,
   ...props
 }: SelectProps) {
+  const resolvedSize = useControlSize(size);
   const options = readOptions(children);
   const initialValue = String(
     defaultValue ?? options.find((o) => !o.disabled)?.value ?? "",
@@ -154,7 +156,11 @@ export function Select({
       });
   }
   return (
-    <div className="ui-select-wrap" data-size={size}>
+    <div
+      className="ui-select-wrap"
+      data-sf-component="select"
+      data-size={resolvedSize}
+    >
       <SelectPrimitive.Root
         value={encode(currentValue)}
         open={!!open && !disabled}
@@ -178,7 +184,7 @@ export function Select({
           className={["ui-input ui-select", className]
             .filter(Boolean)
             .join(" ")}
-          data-size={size}
+          data-size={resolvedSize}
           data-empty={selected ? undefined : ""}
         >
           {/* Radix Value intentionally discards className; the wrapper handles truncation. */}
@@ -197,7 +203,7 @@ export function Select({
             className="ui-select-content ui-scroll-area ui-scroll-area-vertical"
             data-ui-scroll-area=""
             data-scroll-axis="vertical"
-            data-size={size}
+            data-size={resolvedSize}
             position="popper"
             align="start"
             sideOffset={6}

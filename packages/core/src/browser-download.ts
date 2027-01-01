@@ -30,3 +30,29 @@ export function downloadResource({
     link.remove();
   }
 }
+
+/** Triggers a browser download from a Blob and safely revokes its object URL. */
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  try {
+    downloadResource({ url, filename });
+  } finally {
+    setTimeout(() => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Download has already been dispatched; cleanup failure is non-fatal.
+      }
+    }, 0);
+  }
+}
+
+/** Writes an image Blob to the system clipboard when supported by the browser. */
+export async function copyImageBlob(blob: Blob) {
+  const clipboard = globalThis.navigator?.clipboard;
+  if (!clipboard?.write || typeof ClipboardItem === "undefined") {
+    throw new Error("当前环境不支持复制图片到剪贴板。");
+  }
+  const mimeType = blob.type || "image/png";
+  await clipboard.write([new ClipboardItem({ [mimeType]: blob })]);
+}

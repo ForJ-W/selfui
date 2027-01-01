@@ -9,7 +9,6 @@
         <local:SelfUIOptionComboBox
             x:Name="InputSelect"
             HorizontalAlignment="Stretch"
-            DisplayMemberPath="Label"
             SelectionChanged="OnSelectionChanged" />
         <TextBlock
             x:Name="HelperText"

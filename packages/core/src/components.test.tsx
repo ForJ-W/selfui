@@ -335,6 +335,50 @@ describe("shared interactive primitives", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "确认" })).toBeEnabled();
   });
+  it("supports closeOnEscape={false} and invokes onEscapeKeyDown while keeping the close button", async () => {
+    const user = userEvent.setup();
+    const onEscapeKeyDown = vi.fn();
+    function Harness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Dialog
+          open={open}
+          onOpenChange={setOpen}
+          title="锁定弹窗"
+          closeOnEscape={false}
+          onEscapeKeyDown={onEscapeKeyDown}
+        >
+          <span>内容</span>
+        </Dialog>
+      );
+    }
+    render(<Harness />);
+    await user.keyboard("{Escape}");
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog", { name: "锁定弹窗" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "关闭面板" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "锁定弹窗" })).toBeNull(),
+    );
+  });
+  it("renders optional titleExtra and headerActions inside the dialog heading", () => {
+    render(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="随便写写吧"
+        titleExtra={<span>已保存</span>}
+        headerActions={<Button size="icon" aria-label="导入文件">↑</Button>}
+      >
+        <span>正文</span>
+      </Dialog>,
+    );
+    const heading = document.querySelector(".ui-dialog-heading");
+    expect(heading).toContainElement(screen.getByText("已保存"));
+    expect(heading).toContainElement(screen.getByRole("button", { name: "导入文件" }));
+    expect(heading).toContainElement(screen.getByRole("button", { name: "关闭面板" }));
+  });
   it("keeps a multiline copy action inside the bordered surface", () => {
     const { container } = render(
       <CopyValue multiline value={"--accent: #20252b;\n--surface: #fff;"} />,
@@ -956,22 +1000,34 @@ describe("code and tabs accessibility", () => {
   });
 
   it("uses a neutral fallback tab list name when none is provided", () => {
-    render(
-      <Tabs
-        value="details"
-        onValueChange={() => {}}
-        tabs={[{ value: "details", label: "详情" }]}
-      >
-        详情内容
-      </Tabs>,
-    );
+    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.matches(".ui-tabs")) return new DOMRect(0, 0, 240, 36);
+        if (this.matches(".ui-tab")) return new DOMRect(0, 0, 80, 36);
+        return originalRect.call(this);
+      });
+    try {
+      render(
+        <Tabs
+          value="details"
+          onValueChange={() => {}}
+          tabs={[{ value: "details", label: "详情" }]}
+        >
+          详情内容
+        </Tabs>,
+      );
 
-    expect(screen.getByRole("tablist", { name: "标签页" })).toBeInTheDocument();
-    // The underline is one trailing element rather than a border on every tab.
-    expect(
-      document.querySelector(".ui-tabs .ui-tabs-indicator"),
-    ).toHaveAttribute("aria-hidden", "true");
-    expect(document.querySelector(".ui-tabs")).toHaveAttribute("data-sliding");
+      expect(screen.getByRole("tablist", { name: "标签页" })).toBeInTheDocument();
+      // The underline is one trailing element rather than a border on every tab.
+      expect(
+        document.querySelector(".ui-tabs .ui-tabs-indicator"),
+      ).toHaveAttribute("aria-hidden", "true");
+      expect(document.querySelector(".ui-tabs")).toHaveAttribute("data-sliding");
+    } finally {
+      rectSpy.mockRestore();
+    }
   });
 
   it("uses the caller-provided tab list name", () => {
@@ -1270,6 +1326,13 @@ describe("toasts", () => {
     expect(bottom.container.querySelector(".ui-toast")).toHaveAttribute(
       "data-position",
       "bottom",
+    );
+  });
+  it("omits Card header when no title, description, status, or actions are provided", () => {
+    const view = render(<Card>纯内容卡片</Card>);
+    expect(view.container.querySelector(".ui-card-header")).toBeNull();
+    expect(view.container.querySelector(".ui-card-body")).toHaveTextContent(
+      "纯内容卡片",
     );
   });
 });

@@ -65,6 +65,9 @@ function breadcrumbFor(route: AppRoute): Breadcrumb {
   if (route.page === "foundations") {
     return { name: "文档路径", crumbs: [publicDocs, { label: "设计基础" }] };
   }
+  if (route.page === "workbench") {
+    return { name: "文档路径", crumbs: [all, { label: "设计工坊" }] };
+  }
   if (
     route.page === "public" ||
     route.page === "components" ||

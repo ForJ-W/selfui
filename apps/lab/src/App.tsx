@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { PageTransition, ScrollArea, ToastProvider } from "@selfui/core";
+import { SelfUIInspector } from "@selfui/core/devtools";
+import "@selfui/core/devtools.css";
 import { collectionForDoc, docById } from "./docs";
 import type { PreviewPlatform } from "./docs/preview-platforms";
 import {
@@ -24,11 +26,13 @@ const DirectoryPage = lazy(() => import("./features/DirectoryPage"));
 const ApplicationFeaturePage = lazy(
   () => import("./features/ApplicationFeaturePage"),
 );
+const WorkbenchPage = lazy(() => import("./features/WorkbenchPage"));
 
 export default function App() {
   return (
     <ToastProvider>
       <Lab />
+      <SelfUIInspector />
     </ToastProvider>
   );
 }
@@ -149,6 +153,8 @@ function Lab() {
                   />
                 ) : route.page === "application" ? (
                   <DirectoryPage scope="applications" />
+                ) : route.page === "workbench" ? (
+                  <WorkbenchPage />
                 ) : ["public", "components", "tools"].includes(route.page) ? (
                   <DocsIndexPage
                     key={routeKey}

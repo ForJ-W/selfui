@@ -1,0 +1,38 @@
+.ui-long-press-trigger {
+  display: inline-block;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ui-long-press-trigger[data-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.ui-long-press-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--motion-fast) var(--ease);
+}
+
+.ui-long-press-trigger[data-pressing="true"] .ui-long-press-content {
+  animation: ui-long-press-pulse 500ms var(--ease) infinite alternate;
+}
+
+@keyframes ui-long-press-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-long-press-content,
+  .ui-long-press-trigger[data-pressing="true"] .ui-long-press-content {
+    animation: none;
+    transition: none;
+  }
+}

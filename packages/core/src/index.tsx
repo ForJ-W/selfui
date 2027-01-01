@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type MouseEventHandler,
@@ -37,10 +38,26 @@ import {
 import { cn } from "./cn";
 import { ScrollArea } from "./scroll-area";
 import { Select } from "./select";
-import { isZeroTransitionDuration, useCollapseMotion } from "./collapse-motion";
+import {
+  getMaxMotionDurationMs,
+  isZeroTransitionDuration,
+  useCollapseMotion,
+} from "./collapse-motion";
+import { ensureFocusModalityTracker } from "./focus-modality";
 import { useSlidingHighlight } from "./sliding-highlight";
 import { useTabContentMotion } from "./tab-content-motion";
+import {
+  ControlSizeContext,
+  useControlSize,
+  useFormLayout,
+  type FormLabelAlign,
+  type FormLayout,
+} from "./control-context";
 import type { ControlSize } from "./types";
+
+if (typeof document !== "undefined") {
+  ensureFocusModalityTracker();
+}
 export { cn } from "./cn";
 export {
   ScrollArea,
@@ -76,15 +93,19 @@ export function Button({
   ...props
 }: ComponentProps<"button"> &
   VariantProps<typeof buttonStyle> & { busy?: boolean; asChild?: boolean }) {
+  const inheritedSize = useControlSize();
+  const resolvedSize = size ?? inheritedSize;
   const Comp = asChild ? Slot : "button";
   return (
     <Comp
-      type="button"
+      {...(!asChild ? { type: "button" } : {})}
       {...props}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-      data-size={size ?? "default"}
-      className={cn(buttonStyle({ variant, size }), className)}
+      data-sf-component="button"
+      data-variant={variant ?? "secondary"}
+      data-size={resolvedSize}
+      className={cn(buttonStyle({ variant, size: resolvedSize }), className)}
     >
       {busy ? (
         <>
@@ -102,9 +123,15 @@ export type InputProps = Omit<ComponentProps<"input">, "size"> & {
   /** Directory picker attribute supported by Chromium/WebKit file inputs. */
   webkitdirectory?: string;
 };
-export function Input({ className, size = "default", ...props }: InputProps) {
+export function Input({ className, size, ...props }: InputProps) {
+  const resolvedSize = useControlSize(size);
   return (
-    <input {...props} data-size={size} className={cn("ui-input", className)} />
+    <input
+      data-sf-component="input"
+      {...props}
+      data-size={resolvedSize}
+      className={cn("ui-input", className)}
+    />
   );
 }
 export { Select, type SelectProps } from "./select";
@@ -114,18 +141,52 @@ export function Field({
   error,
   children,
   htmlFor,
+  size,
+  layout,
+  labelWidth,
+  labelAlign,
+  required,
+  className,
 }: {
   label: string;
   hint?: string;
   error?: string;
   children: ReactNode;
-  htmlFor: string;
+  htmlFor?: string;
+  size?: ControlSize;
+  layout?: FormLayout;
+  labelWidth?: number | string;
+  labelAlign?: FormLabelAlign;
+  required?: boolean;
+  className?: string;
 }) {
+  const formCtx = useFormLayout();
+  const resolvedSize = size ?? formCtx.size;
+  const resolvedLayout = layout ?? formCtx.layout;
+  const resolvedAlign = labelAlign ?? formCtx.labelAlign;
   const errorMotion = useCollapseMotion(Boolean(error), error);
+  const style: CSSProperties | undefined =
+    labelWidth !== undefined
+      ? ({
+          ["--sf-field-label-width" as string]:
+            typeof labelWidth === "number" ? `${labelWidth}px` : labelWidth,
+        } as CSSProperties)
+      : undefined;
   return (
-    <div className="ui-field">
+    <div
+      className={cn("ui-field", className)}
+      style={style}
+      data-sf-component="field"
+      data-size={resolvedSize !== "default" ? resolvedSize : undefined}
+      data-control-size={resolvedSize}
+      data-layout={resolvedLayout !== "vertical" ? resolvedLayout : undefined}
+      data-label-align={resolvedLayout === "horizontal" ? resolvedAlign : undefined}
+      data-required={required ? "true" : undefined}
+    >
       <label htmlFor={htmlFor}>{label}</label>
-      {children}
+      <ControlSizeContext.Provider value={resolvedSize}>
+        {children}
+      </ControlSizeContext.Provider>
       {errorMotion.mounted && (
         <div
           ref={errorMotion.ref}
@@ -138,7 +199,7 @@ export function Field({
           <div className="ui-collapse-motion-inner">
             <p
               role={errorMotion.open ? "alert" : undefined}
-              id={`${htmlFor}-error`}
+              id={htmlFor ? `${htmlFor}-error` : undefined}
               className="ui-field-error"
             >
               {errorMotion.value}
@@ -147,7 +208,7 @@ export function Field({
         </div>
       )}
       {!error && !errorMotion.mounted && hint && (
-        <p id={`${htmlFor}-hint`} className="ui-field-hint">
+        <p id={htmlFor ? `${htmlFor}-hint` : undefined} className="ui-field-hint">
           {hint}
         </p>
       )}
@@ -157,25 +218,30 @@ export function Field({
 export function Checkbox({
   label,
   indeterminate,
-  size = "default",
+  size,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & {
   label: string;
   indeterminate?: boolean;
   size?: ControlSize;
 }) {
+  const resolvedSize = useControlSize(size);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = !!indeterminate;
   }, [indeterminate]);
   return (
-    <label className="ui-checkbox-target" data-size={size}>
+    <label
+      className="ui-checkbox-target"
+      data-sf-component="checkbox"
+      data-size={resolvedSize}
+    >
       <input
         {...props}
         ref={ref}
         type="checkbox"
         aria-label={label}
-        data-size={size}
+        data-size={resolvedSize}
         className="ui-checkbox"
       />
     </label>
@@ -347,18 +413,20 @@ export function Switch({
   className,
   disabled,
   id,
-  size = "default",
+  size,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> & {
   label: string;
   size?: ControlSize;
 }) {
+  const resolvedSize = useControlSize(size);
   const generatedId = useId();
   const inputId = id ?? `selfui-switch-${generatedId.replaceAll(":", "")}`;
   return (
     <label
       className={cn("ui-switch", className)}
-      data-size={size}
+      data-sf-component="switch"
+      data-size={resolvedSize}
       htmlFor={inputId}
     >
       <input
@@ -366,8 +434,9 @@ export function Switch({
         id={inputId}
         type="checkbox"
         role="switch"
+        aria-checked={props.checked !== undefined ? Boolean(props.checked) : props["aria-checked"]}
         disabled={disabled}
-        data-size={size}
+        data-size={resolvedSize}
         className="ui-switch-input"
       />
       <span className="ui-switch-track" aria-hidden="true">
@@ -394,6 +463,7 @@ export function Badge({
   return (
     <span
       className={cn(`ui-badge ui-badge-${tone}`, className)}
+      data-sf-component="badge"
       data-size={size}
     >
       {dot && <span className="ui-badge-dot" aria-hidden="true" />}
@@ -503,6 +573,7 @@ export function Tag({
     <span
       {...props}
       className={cn("ui-tag", className)}
+      data-sf-component="tag"
       data-tone={tone}
       data-variant={variant}
       data-size={size}
@@ -529,7 +600,7 @@ export function Tag({
   );
 }
 export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
-  title: ReactNode;
+  title?: ReactNode;
   description?: ReactNode;
   tags?: ReactNode;
   status?: ReactNode;
@@ -551,17 +622,26 @@ export function Card({
   ...props
 }: CardProps) {
   return (
-    <article {...props} className={cn("ui-card", className)} data-size={size}>
-      <header className="ui-card-header">
-        <div className="ui-card-heading">
-          <div className="ui-card-title-row">
-            <h3>{title}</h3>
-            {status && <span className="ui-card-status">{status}</span>}
+    <article
+      {...props}
+      className={cn("ui-card", className)}
+      data-sf-component="card"
+      data-size={size}
+    >
+      {(title || description || status || actions) && (
+        <header className="ui-card-header">
+          <div className="ui-card-heading">
+            {(title || status) && (
+              <div className="ui-card-title-row">
+                {title && <h3>{title}</h3>}
+                {status && <span className="ui-card-status">{status}</span>}
+              </div>
+            )}
+            {description && <p>{description}</p>}
           </div>
-          {description && <p>{description}</p>}
-        </div>
-        {actions && <div className="ui-card-actions">{actions}</div>}
-      </header>
+          {actions && <div className="ui-card-actions">{actions}</div>}
+        </header>
+      )}
       {tags && <div className="ui-card-tags">{tags}</div>}
       {children && <div className="ui-card-body">{children}</div>}
       {footer && <footer className="ui-card-footer">{footer}</footer>}
@@ -695,17 +775,20 @@ export function Timeline({
   items,
   label = "时间线",
   size = "default",
+  orientation = "vertical",
   className,
 }: {
   items: TimelineItem[];
   label?: string;
   size?: ControlSize;
+  orientation?: "vertical" | "horizontal";
   className?: string;
 }) {
   return (
     <ol
       className={cn("ui-timeline", className)}
       data-size={size}
+      data-orientation={orientation}
       aria-label={label}
     >
       {items.map((item, index) => {
@@ -742,6 +825,7 @@ export function Progress({
   max = 100,
   valueText,
   tone = "info",
+  showLabel = true,
   showValue = true,
   size = "default",
   className,
@@ -751,6 +835,7 @@ export function Progress({
   max?: number;
   valueText?: string;
   tone?: Tone;
+  showLabel?: boolean;
   showValue?: boolean;
   size?: ControlSize;
   className?: string;
@@ -772,10 +857,12 @@ export function Progress({
       aria-valuenow={safeValue}
       aria-valuetext={valueText ?? `${percentage}%`}
     >
-      <div className="ui-progress-heading">
-        <span>{label}</span>
-        {showValue && <strong>{valueText ?? `${percentage}%`}</strong>}
-      </div>
+      {(showLabel || showValue) && (
+        <div className="ui-progress-heading">
+          {showLabel && <span>{label}</span>}
+          {showValue && <strong>{valueText ?? `${percentage}%`}</strong>}
+        </div>
+      )}
       <div className="ui-progress-track" aria-hidden="true">
         <span style={{ width: `${percentage}%` }} />
       </div>
@@ -835,8 +922,39 @@ export function Meter({
 /** Writes text as part of a user action; the caller owns success and failure feedback. */
 export async function copyText(value: string) {
   const clipboard = globalThis.navigator?.clipboard;
-  if (!clipboard?.writeText) throw new Error("当前环境无法访问剪贴板。");
-  await clipboard.writeText(value);
+  if (clipboard?.writeText) {
+    try {
+      await clipboard.writeText(value);
+      return;
+    } catch {
+      // Fall back to execCommand when Clipboard API is blocked or fails.
+    }
+  }
+  if (
+    typeof document !== "undefined" &&
+    typeof document.execCommand === "function"
+  ) {
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.left = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    const activeElement = document.activeElement as HTMLElement | null;
+    textarea.select();
+    textarea.setSelectionRange(0, value.length);
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } finally {
+      textarea.remove();
+      activeElement?.focus?.();
+    }
+    if (copied) return;
+  }
+  throw new Error("当前环境无法访问剪贴板。");
 }
 function useCopyFeedback(value: string) {
   const [copied, setCopied] = useState(false);
@@ -1005,7 +1123,7 @@ export function SearchField({
   onChange,
   placeholder = "搜索",
   label = "搜索",
-  size = "default",
+  size,
   className,
 }: {
   value: string;
@@ -1015,15 +1133,20 @@ export function SearchField({
   size?: ControlSize;
   className?: string;
 }) {
+  const resolvedSize = useControlSize(size);
   return (
-    <div className={cn("ui-search", className)} data-size={size}>
+    <div
+      className={cn("ui-search", className)}
+      data-sf-component="search-field"
+      data-size={resolvedSize}
+    >
       <Search aria-hidden="true" />
       <Input
         aria-label={label}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        size={size}
+        size={resolvedSize}
       />
       {value && (
         <Button
@@ -1481,6 +1604,29 @@ function dialogReturnTarget() {
   return (labelledBy && document.getElementById(labelledBy)) || active;
 }
 
+export type DialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: "dialog" | "sheet";
+  sheetSide?: "left" | "right";
+  width?: "compact" | "default" | "wide" | "full";
+  placement?: "center" | "top";
+  busy?: boolean;
+  dismissible?: boolean;
+  closeOnEscape?: boolean;
+  closeOnOutsidePointer?: boolean;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  titleExtra?: ReactNode;
+  headerActions?: ReactNode;
+  className?: string;
+  initialFocus?: RefObject<HTMLElement | null>;
+  onExitComplete?: () => void;
+};
+
 export function Dialog({
   open,
   onOpenChange,
@@ -1489,27 +1635,76 @@ export function Dialog({
   children,
   footer,
   size = "dialog",
+  sheetSide = "right",
+  width = "default",
   placement = "center",
   busy = false,
   dismissible = true,
+  closeOnEscape,
+  closeOnOutsidePointer,
+  onEscapeKeyDown,
+  titleExtra,
+  headerActions,
   className,
   initialFocus,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  size?: "dialog" | "sheet";
-  placement?: "center" | "top";
-  busy?: boolean;
-  dismissible?: boolean;
-  className?: string;
-  initialFocus?: RefObject<HTMLElement | null>;
-}) {
+  onExitComplete,
+}: DialogProps) {
+  const effectiveCloseOnEscape = closeOnEscape ?? dismissible;
+  const effectiveCloseOnOutsidePointer = closeOnOutsidePointer ?? dismissible;
   const returnFocus = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const openRef = useRef(open);
+  const wasOpenRef = useRef(open);
+  const exitingRef = useRef(false);
+  const exitTimerRef = useRef<number | null>(null);
+  const onExitCompleteRef = useRef(onExitComplete);
+
+  useEffect(() => {
+    onExitCompleteRef.current = onExitComplete;
+  }, [onExitComplete]);
+
+  useEffect(
+    () => () => {
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+    },
+    [],
+  );
+
+  useLayoutEffect(() => {
+    openRef.current = open;
+    if (exitTimerRef.current !== null) {
+      window.clearTimeout(exitTimerRef.current);
+      exitTimerRef.current = null;
+    }
+    if (open) {
+      wasOpenRef.current = true;
+      exitingRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) return;
+    wasOpenRef.current = false;
+    exitingRef.current = true;
+    const durationMs = getMaxMotionDurationMs(contentRef.current);
+    if (durationMs <= 0) {
+      exitingRef.current = false;
+      onExitCompleteRef.current?.();
+      return;
+    }
+    exitTimerRef.current = window.setTimeout(
+      () => {
+        exitTimerRef.current = null;
+        if (!openRef.current && exitingRef.current) {
+          exitingRef.current = false;
+          onExitCompleteRef.current?.();
+        }
+      },
+      Math.max(durationMs + 60, 320),
+    );
+  }, [open]);
+
   return (
     <DialogPrimitive.Root
       open={open}
@@ -1521,9 +1716,70 @@ export function Dialog({
         <DialogPrimitive.Overlay className="ui-overlay" />
         <DialogPrimitive.Content
           ref={contentRef}
+          data-sf-component="dialog"
           {...(!description ? { "aria-describedby": undefined } : {})}
           data-placement={size === "sheet" ? undefined : placement}
+          data-sheet-side={size === "sheet" ? sheetSide : undefined}
+          data-width={size === "dialog" && width !== "default" ? width : undefined}
           className={cn("ui-dialog", size === "sheet" && "ui-sheet", className)}
+          onAnimationEnd={(event) => {
+            if (
+              !openRef.current &&
+              exitingRef.current &&
+              event.target === contentRef.current
+            ) {
+              if (exitTimerRef.current !== null) {
+                window.clearTimeout(exitTimerRef.current);
+                exitTimerRef.current = null;
+              }
+              exitingRef.current = false;
+              onExitCompleteRef.current?.();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event);
+            if (
+              !effectiveCloseOnEscape ||
+              busy ||
+              document.querySelector(
+                ".ui-date-popover, .ui-catalogue-options, .ui-search-select-menu, .ui-dynamic-tags-input-wrap",
+              )
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onPointerDownOutside={(event) => {
+            if (
+              !effectiveCloseOnOutsidePointer ||
+              busy ||
+              (event.target instanceof Element &&
+                event.target.closest(
+                  '.ui-date-popover, .ui-catalogue-popover, .ui-search-select-menu, .ui-rich-editor-bubble, .ui-suggestion-menu, [data-sf-floating="true"], [data-sf-devtools="true"]',
+                ))
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onInteractOutside={(event) => {
+            if (
+              !effectiveCloseOnOutsidePointer ||
+              busy ||
+              (event.target instanceof Element &&
+                event.target.closest(
+                  '.ui-date-popover, .ui-catalogue-popover, .ui-search-select-menu, .ui-rich-editor-bubble, .ui-suggestion-menu, [data-sf-floating="true"], [data-sf-devtools="true"]',
+                ))
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onFocusOutside={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest('[data-sf-devtools="true"]')
+            ) {
+              event.preventDefault();
+            }
+          }}
           onOpenAutoFocus={(event) => {
             returnFocus.current = dialogReturnTarget();
             event.preventDefault();
@@ -1549,25 +1805,33 @@ export function Dialog({
           }}
         >
           <div className="ui-dialog-heading">
-            <div>
-              <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
+            <div className="ui-dialog-heading-main">
+              <div className="ui-dialog-title-row">
+                <DialogPrimitive.Title>{title}</DialogPrimitive.Title>
+                {titleExtra}
+              </div>
               {description && (
                 <DialogPrimitive.Description>
                   {description}
                 </DialogPrimitive.Description>
               )}
             </div>
-            {dismissible && (
-              <DialogPrimitive.Close asChild>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  disabled={busy}
-                  aria-label="关闭面板"
-                >
-                  <X />
-                </Button>
-              </DialogPrimitive.Close>
+            {(headerActions || dismissible) && (
+              <div className="ui-dialog-heading-actions">
+                {headerActions}
+                {dismissible && (
+                  <DialogPrimitive.Close asChild>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={busy}
+                      aria-label="关闭面板"
+                    >
+                      <X />
+                    </Button>
+                  </DialogPrimitive.Close>
+                )}
+              </div>
             )}
           </div>
           <ScrollArea className="ui-dialog-body" tabIndex={-1}>
@@ -1612,7 +1876,11 @@ export function ConfirmDialog({
       <AlertPrimitive.Portal>
         <AlertPrimitive.Overlay className="ui-overlay" />
         <AlertPrimitive.Content
+          data-sf-component="confirm-dialog"
           className="ui-dialog ui-confirm"
+          onEscapeKeyDown={(event) => {
+            if (busy || event.repeat) event.preventDefault();
+          }}
           onOpenAutoFocus={() => {
             returnFocus.current = dialogReturnTarget();
           }}
@@ -1624,18 +1892,22 @@ export function ConfirmDialog({
           }}
         >
           <ScrollArea className="ui-confirm-body" tabIndex={-1}>
-            <div className={cn("ui-confirm-mark", !danger && "info")}>
-              <AlertCircle />
+            <div className="ui-confirm-head">
+              <div className={cn("ui-confirm-mark", !danger && "info")} aria-hidden="true">
+                <AlertCircle size={18} />
+              </div>
+              <div className="ui-confirm-copy">
+                <AlertPrimitive.Title>{title}</AlertPrimitive.Title>
+                <AlertPrimitive.Description className="ui-confirm-description">
+                  {description}
+                </AlertPrimitive.Description>
+                {error && (
+                  <p className="ui-field-error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
             </div>
-            <AlertPrimitive.Title>{title}</AlertPrimitive.Title>
-            <AlertPrimitive.Description className="ui-confirm-description">
-              {description}
-            </AlertPrimitive.Description>
-            {error && (
-              <p className="ui-field-error" role="alert">
-                {error}
-              </p>
-            )}
           </ScrollArea>
           <div className="ui-confirm-actions">
             <AlertPrimitive.Cancel asChild>
@@ -2031,7 +2303,11 @@ export function Tabs({
     </TabsPrimitive.List>
   );
   return (
-    <TabsPrimitive.Root value={value} onValueChange={onValueChange}>
+    <TabsPrimitive.Root
+      value={value}
+      onValueChange={onValueChange}
+      data-sf-component="tabs"
+    >
       <div
         className={hasActions ? "ui-tabs-bar" : "ui-tabs-plain"}
         data-size={size}
@@ -2052,15 +2328,20 @@ export function Tabs({
 
 export function KeyValue({
   items,
-  size = "default",
+  size,
   className,
 }: {
   items: { label: string; value: ReactNode }[];
   size?: ControlSize;
   className?: string;
 }) {
+  const resolvedSize = useControlSize(size);
   return (
-    <dl className={cn("ui-key-values", className)} data-size={size}>
+    <dl
+      className={cn("ui-key-values", className)}
+      data-sf-component="key-value"
+      data-size={resolvedSize}
+    >
       {items.map((item) => (
         <div key={item.label}>
           <dt>{item.label}</dt>
@@ -2253,6 +2534,11 @@ export {
   useCollapseMotion,
   type CollapseMotionResult,
 } from "./collapse-motion";
+export {
+  usePresence,
+  type PresenceResult,
+  type PresenceState,
+} from "./presence";
 export { useSlidingHighlight, type SlidingBox } from "./sliding-highlight";
 export { NavGroup, type NavGroupProps } from "./nav-group";
 export {
@@ -2271,7 +2557,107 @@ export {
 
 export { Disclosure, type DisclosureProps } from "./disclosure";
 
-export { downloadResource } from "./browser-download";
+export { downloadResource, downloadBlob, copyImageBlob } from "./browser-download";
+export { applyAccentPalette, resetAccentPalette } from "./accent-theme";
+export {
+  LongPressTrigger,
+  type LongPressTriggerProps,
+} from "./long-press-trigger";
+export { DropTrashZone, type DropTrashZoneProps } from "./drop-trash-zone";
+export {
+  DanmakuStage,
+  type DanmakuPlayState,
+  type DanmakuStageHandle,
+  type DanmakuStageProps,
+} from "./danmaku-stage";
+export {
+  ImageCropperDialog,
+  type ImageCropperDialogProps,
+} from "./image-cropper-dialog";
+export {
+  ThemeSceneToggle,
+  type ThemeSceneToggleProps,
+} from "./theme-scene-toggle";
+export {
+  AccentSwatchPicker,
+  type AccentSwatchOption,
+  type AccentSwatchPickerProps,
+} from "./accent-swatch-picker";
+export {
+  ImagePreviewProvider,
+  imagePreview,
+  useImagePreview,
+  type ImagePreviewController,
+  type ImagePreviewItem,
+  type ImagePreviewOpenOptions,
+} from "./image-preview-provider";
+export {
+  MasonryGrid,
+  type MasonryGridProps,
+} from "./masonry-grid";
+export {
+  ContentCard,
+  type ContentCardDragState,
+  type ContentCardProps,
+} from "./content-card";
+export {
+  RichEditorShell,
+  type RichEditorShellProps,
+} from "./rich-editor-shell";
+export {
+  MediaFrame,
+  type MediaFrameHandle,
+  type MediaFrameProps,
+} from "./media-frame";
+export {
+  ColorPalettePopover,
+  type ColorPalettePopoverProps,
+} from "./color-palette-popover";
+export {
+  CanvasItem,
+  CanvasStage,
+  type CanvasGuide,
+  type CanvasItemProps,
+  type CanvasRect,
+  type CanvasResizeHandle,
+  type CanvasStageProps,
+} from "./canvas-stage";
+export {
+  DynamicTags,
+  type DynamicTagsProps,
+} from "./dynamic-tags";
+export {
+  SearchSelect,
+  type SearchSelectOption,
+  type SearchSelectProps,
+  type SearchSelectRenderOptionState,
+  type SearchSelectRenderTagActions,
+} from "./search-select";
+
+export {
+  Form,
+  FormRow,
+  Stack,
+  Inline,
+  ControlSizeContext,
+  FormLayoutContext,
+  useControlSize,
+  useFormLayout,
+  type FormProps,
+  type FormRowProps,
+  type StackProps,
+  type InlineProps,
+  type FormLayout,
+  type FormLabelAlign,
+  type FormLayoutContextValue,
+} from "./control-context";
+export {
+  Presence,
+  CollapseTransition,
+  type PresenceMotion,
+  type PresenceProps,
+  type CollapseTransitionProps,
+} from "./presence-components";
 
 export * from "./catalogue-fields";
 export * from "./catalogue-files";

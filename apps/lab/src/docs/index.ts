@@ -7,6 +7,8 @@ import { coreHostControlDocs } from "./core-host-controls";
 import { coreActionDocs } from "./core-actions";
 import { coreControlDocs } from "./core-controls";
 import { coreDataDocs } from "./core-data";
+import { coreEffectDocs } from "./core-effects";
+import { coreLayoutMotionDocs } from "./core-layout-motion";
 import { coreNavigationDocs } from "./core-navigation";
 import { coreOverlayDocs } from "./core-overlays";
 import { componentDocEnhancements } from "./enhancements";
@@ -40,6 +42,8 @@ const baseDocs: ComponentDoc[] = [
   ...coreNavigationDocs,
   ...coreOverlayDocs,
   ...coreDataDocs,
+  ...coreEffectDocs,
+  ...coreLayoutMotionDocs,
   ...applicationDocs,
   ...chatDocs,
   ...authDocs,

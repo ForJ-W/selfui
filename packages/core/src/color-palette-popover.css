@@ -1,0 +1,75 @@
+.ui-color-palette-popover {
+  padding: 0.65rem;
+  min-width: 224px;
+}
+
+.ui-color-palette-trigger-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ui-color-palette-trigger-wrap:has(.ui-color-palette-indicator) svg {
+  transform: translateY(-1px);
+}
+
+.ui-color-palette-indicator {
+  position: absolute;
+  bottom: 2px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.ui-color-palette-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ui-color-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 22px);
+  gap: 0.3rem;
+}
+
+.ui-color-palette-swatch {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  padding: 0;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease);
+}
+
+.ui-color-palette-swatch:hover {
+  transform: scale(1.1);
+}
+
+.ui-color-palette-swatch[data-active="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ui-color-palette-custom {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ui-color-palette-custom > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ui-color-palette-clear {
+  width: 100%;
+  justify-content: center;
+}

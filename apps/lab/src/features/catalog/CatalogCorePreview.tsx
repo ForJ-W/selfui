@@ -1,10 +1,13 @@
 import { useState } from "react";
 import {
+  AccentSwatchPicker,
   ActionMenu,
   Avatar,
   Badge,
   Breadcrumbs,
   Button,
+  CanvasItem,
+  CanvasStage,
   Card,
   CapabilityStatusList,
   Carousel,
@@ -12,27 +15,46 @@ import {
   CheckboxField,
   CheckboxGroup,
   CodeBlock,
+  CollapseTransition,
+  ColorPalettePopover,
   ConfirmDialog,
+  ContentCard,
   CopyValue,
+  DanmakuStage,
   DateField,
   Dialog,
+  DropTrashZone,
+  DynamicTags,
   EmptyState,
   ErrorNotice,
   Field,
+  Form,
+  FormRow,
+  imagePreview,
+  ImageCropperDialog,
+  ImagePreviewProvider,
+  Inline,
   Input,
   KeyValue,
   LoadingRows,
+  LongPressTrigger,
+  MasonryGrid,
+  MediaFrame,
   Meter,
   NavGroup,
   PageHeader,
   PageTransition,
   Pagination,
+  Presence,
   Progress,
   ResourceList,
+  RichEditorShell,
   ScrollArea,
   SearchField,
+  SearchSelect,
   SegmentedControl,
   Select,
+  Stack,
   Statistic,
   Switch,
   Table,
@@ -44,6 +66,7 @@ import {
   Tabs,
   Tag,
   Textarea,
+  ThemeSceneToggle,
   Timeline,
   Toolbar,
   cn,
@@ -61,6 +84,8 @@ export function CatalogCorePreview({ id }: { id: string }) {
   const [selection, setSelection] = useState("balanced");
   const [day, setDay] = useState<Date | null>(new Date(2026, 9, 15));
   const [items, setItems] = useState(["email"]);
+  const [demoTags, setDemoTags] = useState(["设计", "前端"]);
+  const [searchPick, setSearchPick] = useState<string | string[] | null>("balanced");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [tab, setTab] = useState("overview");
@@ -636,6 +661,207 @@ export function CatalogCorePreview({ id }: { id: string }) {
       );
     case "avatar":
       return <Avatar name="Alex Chen" size="large" />;
+    case "long-press-trigger":
+      return (
+        <LongPressTrigger
+          duration={400}
+          onClick={() => setCount(count + 1)}
+          onLongPress={() => toast("已触发长按")}
+        >
+          <Button size="small">短按 ({count}) / 长按</Button>
+        </LongPressTrigger>
+      );
+    case "drop-trash-zone":
+      return (
+        <DropTrashZone
+          visible
+          active={open}
+          contained
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOpen(true);
+          }}
+          onDragLeave={() => setOpen(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOpen(false);
+            toast("已触发删除回调");
+          }}
+        />
+      );
+    case "danmaku-stage":
+      return (
+        <div style={{ width: "100%", height: 110 }}>
+          <DanmakuStage
+            items={["示例弹幕一", "示例弹幕二", "悬停暂停"]}
+            loop
+            renderItem={(item) => <Badge tone="neutral">{item}</Badge>}
+          />
+        </div>
+      );
+    case "image-cropper-dialog":
+      return (
+        <>
+          <Button onClick={() => setOpen(true)}>打开裁剪器</Button>
+          <ImageCropperDialog
+            open={open}
+            onOpenChange={setOpen}
+            file={null}
+            onConfirm={() => toast("裁剪完成")}
+          />
+        </>
+      );
+    case "theme-scene-toggle":
+      return <ThemeSceneToggle dark={checked} onToggle={() => setChecked(!checked)} />;
+    case "accent-swatch-picker":
+      return (
+        <AccentSwatchPicker
+          value={selection === "green" || selection === "orange" ? selection : "blue"}
+          onValueChange={setSelection}
+          options={[
+            { value: "blue", label: "青蓝", color: "#06b6d4" },
+            { value: "green", label: "翠绿", color: "#10b981" },
+            { value: "orange", label: "暖橙", color: "#f97316" },
+          ]}
+        />
+      );
+    case "image-preview-provider":
+      return (
+        <ImagePreviewProvider>
+          <Button
+            size="small"
+            onClick={() =>
+              imagePreview.open({
+                items: [{ src: "/favicon.svg", alt: "预览图" }],
+              })
+            }
+          >
+            预览图片
+          </Button>
+        </ImagePreviewProvider>
+      );
+    case "masonry-grid":
+      return (
+        <MasonryGrid columns={2} gap="compact">
+          <ContentCard tintIndex={0}>卡片 A</ContentCard>
+          <ContentCard tintIndex={1}>卡片 B</ContentCard>
+        </MasonryGrid>
+      );
+    case "content-card":
+      return (
+        <ContentCard
+          tintIndex={2}
+          pinned={checked}
+          onPinToggle={() => setChecked(!checked)}
+          header={<strong>示例卡片</strong>}
+        >
+          卡片正文内容
+        </ContentCard>
+      );
+    case "rich-editor-shell":
+      return (
+        <RichEditorShell minHeight={72} compact>
+          <div className="ProseMirror"><p>编辑器外壳预览</p></div>
+        </RichEditorShell>
+      );
+    case "media-frame":
+      return (
+        <MediaFrame width={180} height={84} resizable selected>
+          <div style={{ width: "100%", height: "100%", background: "var(--accent-soft)", display: "grid", placeItems: "center" }}>
+            媒体
+          </div>
+        </MediaFrame>
+      );
+    case "color-palette-popover":
+      return (
+        <ColorPalettePopover
+          trigger={<Button size="small">取色</Button>}
+          onSelect={(color) => toast(color ?? "已清除")}
+        />
+      );
+    case "canvas-stage":
+    case "canvas-item":
+      return (
+        <CanvasStage width={220} height={110} showGrid>
+          <CanvasItem x={16} y={16} width={110} height={54} selected resizable>
+            节点
+          </CanvasItem>
+        </CanvasStage>
+      );
+    case "form":
+      return (
+        <Form size="small" layout="horizontal" labelWidth={64} onSubmit={(e) => e.preventDefault()}>
+          <Field label="名称"><Input defaultValue="工作区" /></Field>
+        </Form>
+      );
+    case "form-row":
+      return (
+        <FormRow columns={2}>
+          <Input aria-label="列一" defaultValue="A" />
+          <Input aria-label="列二" defaultValue="B" />
+        </FormRow>
+      );
+    case "stack":
+      return (
+        <Stack gap="xs">
+          <Badge tone="neutral">项 1</Badge>
+          <Badge tone="info">项 2</Badge>
+        </Stack>
+      );
+    case "inline":
+      return (
+        <Inline gap="xs">
+          <Badge tone="neutral">A</Badge>
+          <Badge tone="success">B</Badge>
+        </Inline>
+      );
+    case "presence":
+      return (
+        <Stack gap="xs">
+          <Button size="small" onClick={() => setOpen(!open)}>
+            {open ? "隐藏" : "显示"}
+          </Button>
+          <Presence open={open} motion="fade">
+            <Badge tone="info">已显现</Badge>
+          </Presence>
+        </Stack>
+      );
+    case "collapse-transition":
+      return (
+        <Stack gap="xs">
+          <Button size="small" onClick={() => setOpen(!open)}>
+            {open ? "收起" : "展开"}
+          </Button>
+          <CollapseTransition open={open}>
+            <Badge tone="success">已展开</Badge>
+          </CollapseTransition>
+        </Stack>
+      );
+    case "dynamic-tags":
+      return (
+        <DynamicTags
+          size="small"
+          value={demoTags}
+          onValueChange={setDemoTags}
+          showAddText
+        />
+      );
+    case "search-select":
+      return (
+        <SearchSelect
+          size="small"
+          ariaLabel="筛选选项"
+          options={[
+            { value: "balanced", label: "均衡模式" },
+            { value: "fast", label: "快速模式" },
+            { value: "eco", label: "节能模式" },
+          ]}
+          value={searchPick}
+          onValueChange={setSearchPick}
+          searchable
+          clearable
+        />
+      );
     case "toast":
       return (
         <Button onClick={() => toast("操作成功，这是一条轻量提示")}>

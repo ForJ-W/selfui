@@ -1,0 +1,71 @@
+.ui-image-cropper {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  min-height: 336px;
+}
+
+.ui-image-cropper-tips {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.ui-image-cropper-shell {
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ui-image-cropper-viewport {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-strong);
+  cursor: move;
+  touch-action: none;
+  border-radius: 14px;
+}
+
+.ui-image-cropper-viewport[data-shape="circle"] {
+  border-radius: 50%;
+}
+
+.ui-image-cropper-image {
+  position: absolute;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  max-width: none;
+}
+
+.ui-image-cropper-mask {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 90%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+  pointer-events: none;
+  border-radius: 14px;
+}
+
+.ui-image-cropper-viewport[data-shape="circle"] .ui-image-cropper-mask {
+  border-radius: 50%;
+}
+
+.ui-image-cropper-controls {
+  display: grid;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.ui-image-cropper-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}

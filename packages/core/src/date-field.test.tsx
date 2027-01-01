@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DateField, parseDay, type DateFieldProps } from "./date-field";
+import { Dialog } from "./index";
 
 function Harness(props: DateFieldProps) {
   const [value, setValue] = useState<Date | null>(props.defaultValue ?? null);
@@ -159,5 +160,45 @@ describe("DateField", () => {
     expect(
       container.querySelector<HTMLInputElement>('input[type="hidden"]'),
     ).toHaveValue("");
+  });
+
+  it("closes only the calendar on Escape and selects dates when rendered inside Dialog", async () => {
+    const user = userEvent.setup();
+    function DialogHarness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Dialog open={open} onOpenChange={setOpen} title="编辑日程">
+          <Harness defaultValue={new Date(2026, 9, 15)} />
+        </Dialog>
+      );
+    }
+    render(<DialogHarness />);
+
+    await user.click(screen.getByRole("button", { name: "选择日期" }));
+    expect(screen.getByRole("dialog", { name: "选择日期" })).toBeVisible();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "选择日期" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "编辑日程" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "选择日期" }));
+    await user.click(screen.getByRole("button", { name: "2026-10-03" }));
+    expect(screen.getByRole("dialog", { name: "编辑日程" })).toBeVisible();
+    expect(screen.getByLabelText("当前值")).toHaveTextContent("2026-10-03");
+  });
+
+  it("commits a pending typed draft synchronously before opening the calendar", async () => {
+    const user = userEvent.setup();
+    render(<Harness defaultValue={new Date(2026, 9, 15)} />);
+    const input = screen.getByRole("combobox", { name: "开始日期" });
+
+    await user.clear(input);
+    await user.type(input, "2027-05-12");
+    await user.click(screen.getByRole("button", { name: "选择日期" }));
+
+    expect(
+      screen.getByRole("button", { name: "2027-05-12" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("当前值")).toHaveTextContent("2027-05-12");
   });
 });

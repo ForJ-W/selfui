@@ -1,0 +1,166 @@
+.ui-canvas-viewport-scroll,
+.ui-canvas-viewport-scroll.ui-scroll-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 360px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.ui-canvas-viewport,
+.ui-canvas-viewport.ui-scroll-area-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 360px;
+  overflow: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  padding: 1.5rem;
+}
+
+.ui-canvas-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-canvas-viewport-scroll > .ui-canvas-viewport {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ui-canvas-viewport[data-panning="true"] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.ui-canvas-viewport[data-readonly="true"] {
+  min-height: 0;
+  height: var(--ui-canvas-scaled-height, auto);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: hidden;
+  display: block;
+}
+
+.ui-canvas-artboard {
+  position: relative;
+  transform-origin: top left;
+  background: var(--ui-canvas-bg, var(--surface));
+  border-width: var(--ui-canvas-border-width, 1px);
+  border-style: var(--ui-canvas-border-style, solid);
+  border-color: var(--ui-canvas-border-color, var(--line));
+  border-radius: var(--ui-canvas-border-radius, 8px);
+  box-shadow: var(--shadow);
+  z-index: var(--ui-canvas-z-index, auto);
+}
+
+.ui-canvas-artboard[data-readonly="true"] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-shadow: none;
+  border-width: var(--ui-canvas-border-width, 0);
+  border-style: var(--ui-canvas-border-style, none);
+  border-color: var(--ui-canvas-border-color, transparent);
+  background: var(--ui-canvas-bg, transparent);
+}
+
+.ui-canvas-artboard[data-show-border="false"] {
+  border: 0;
+  box-shadow: none;
+}
+
+.ui-canvas-artboard[data-grid="true"] {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--line-strong) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line-strong) 45%, transparent) 1px, transparent 1px);
+  background-size: var(--ui-canvas-grid-size, 20px) var(--ui-canvas-grid-size, 20px);
+}
+
+.ui-canvas-item {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: var(--ui-canvas-item-z-index, auto);
+  background: var(--ui-canvas-item-bg, transparent);
+  border-width: var(--ui-canvas-item-border-width, 0);
+  border-style: var(--ui-canvas-item-border-style, solid);
+  border-color: var(--ui-canvas-item-border-color, transparent);
+  border-radius: var(--ui-canvas-item-border-radius, 6px);
+}
+
+.ui-canvas-item[data-show-border="false"] {
+  border: 0;
+  box-shadow: none;
+}
+
+.ui-canvas-item:not([data-readonly="true"]):not([data-locked="true"]) {
+  cursor: move;
+}
+
+.ui-canvas-item[data-readonly="true"] {
+  cursor: default;
+}
+
+.ui-canvas-item[data-selected="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ui-canvas-item[data-locked="true"] {
+  cursor: not-allowed;
+}
+
+.ui-canvas-guide {
+  position: absolute;
+  pointer-events: none;
+  background: var(--accent);
+  z-index: 900;
+}
+
+.ui-canvas-guide[data-axis="x"] {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.ui-canvas-guide[data-axis="y"] {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.ui-canvas-marquee {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  z-index: 950;
+}
+
+.ui-canvas-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1.5px solid var(--surface);
+  border-radius: 999px;
+  background: var(--accent);
+  z-index: 20;
+  touch-action: none;
+}
+
+.ui-canvas-handle[data-handle="nw"] { top: -5px; left: -5px; cursor: nwse-resize; }
+.ui-canvas-handle[data-handle="n"] { top: -5px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.ui-canvas-handle[data-handle="ne"] { top: -5px; right: -5px; cursor: nesw-resize; }
+.ui-canvas-handle[data-handle="e"] { top: 50%; right: -5px; transform: translateY(-50%); cursor: ew-resize; }
+.ui-canvas-handle[data-handle="se"] { bottom: -5px; right: -5px; cursor: nwse-resize; }
+.ui-canvas-handle[data-handle="s"] { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.ui-canvas-handle[data-handle="sw"] { bottom: -5px; left: -5px; cursor: nesw-resize; }
+.ui-canvas-handle[data-handle="w"] { top: 50%; left: -5px; transform: translateY(-50%); cursor: ew-resize; }

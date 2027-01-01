@@ -7,12 +7,16 @@ using SelfUI.WinUI.Generated;
 namespace SelfUI.WinUI;
 
 // ComboBox can recycle item containers; reset both enabled and disabled cases.
-public sealed class SelfUIOptionComboBox : ComboBox
+public sealed partial class SelfUIOptionComboBox : ComboBox
 {
     protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
     {
         base.PrepareContainerForItemOverride(element, item);
-        if (element is ComboBoxItem container && item is SelfUISelectOption option) container.IsEnabled = !option.Disabled;
+        if (element is ComboBoxItem container)
+        {
+            var option = container.Tag as SelfUISelectOption ?? item as SelfUISelectOption;
+            if (option is not null) container.IsEnabled = !option.Disabled;
+        }
     }
 }
 
@@ -66,6 +70,8 @@ public sealed partial class SelfUISelect : UserControl
 
     private bool isSynchronizingSelection;
     private bool? lastThemeIsDark;
+    private IList<SelfUISelectOption>? lastOptionsRef;
+    private List<(string Value, string Label, bool Disabled)>? lastOptionsSnapshot;
 
     private static void OnSelectedValueChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs args)
     {
@@ -139,19 +145,70 @@ public sealed partial class SelfUISelect : UserControl
     {
         if (isSynchronizingSelection) return;
 
-        if (InputSelect.SelectedItem is SelfUISelectOption { Disabled: true }) { SynchronizeSelection(); return; }
-        var next = (InputSelect.SelectedItem as SelfUISelectOption)?.Value ?? string.Empty;
+        var selectedOption = (InputSelect.SelectedItem as ComboBoxItem)?.Tag as SelfUISelectOption
+            ?? InputSelect.SelectedItem as SelfUISelectOption;
+        if (selectedOption is { Disabled: true }) { SynchronizeSelection(); return; }
+        var next = selectedOption?.Value ?? string.Empty;
         if (SelectedValue == next) return;
 
         SetValue(SelectedValueProperty, next);
         ValueChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private void SyncItems()
+    {
+        var current = Options;
+        var count = current?.Count ?? 0;
+        if (ReferenceEquals(lastOptionsRef, current) && lastOptionsSnapshot is not null && lastOptionsSnapshot.Count == count)
+        {
+            var unchanged = true;
+            for (var i = 0; i < count; i++)
+            {
+                var opt = current![i];
+                var prev = lastOptionsSnapshot[i];
+                if (prev.Value != opt.Value || prev.Label != opt.Label || prev.Disabled != opt.Disabled)
+                {
+                    unchanged = false;
+                    break;
+                }
+            }
+            if (unchanged) return;
+        }
+
+        var snapshot = new List<(string Value, string Label, bool Disabled)>(count);
+        isSynchronizingSelection = true;
+        InputSelect.Items.Clear();
+        if (current is not null)
+        {
+            foreach (var option in current)
+            {
+                snapshot.Add((option.Value, option.Label, option.Disabled));
+                InputSelect.Items.Add(new ComboBoxItem
+                {
+                    Content = option.Label,
+                    Tag = option,
+                    IsEnabled = !option.Disabled,
+                });
+            }
+        }
+        lastOptionsRef = current;
+        lastOptionsSnapshot = snapshot;
+        isSynchronizingSelection = false;
+    }
+
     private void SynchronizeSelection()
     {
         if (InputSelect is null || isSynchronizingSelection) return;
 
-        var match = Options?.FirstOrDefault(option => option.Value == SelectedValue);
+        ComboBoxItem? match = null;
+        foreach (var item in InputSelect.Items)
+        {
+            if (item is ComboBoxItem ci && ci.Tag is SelfUISelectOption opt && opt.Value == SelectedValue)
+            {
+                match = ci;
+                break;
+            }
+        }
         if (ReferenceEquals(InputSelect.SelectedItem, match)) return;
 
         isSynchronizingSelection = true;
@@ -176,12 +233,7 @@ public sealed partial class SelfUISelect : UserControl
             _ => (SelfUITokens.SizeControlDefault, SelfUITokens.FontUi, 12d, 8d),
         };
 
-        if (!ReferenceEquals(InputSelect.ItemsSource, Options))
-        {
-            isSynchronizingSelection = true;
-            InputSelect.ItemsSource = Options;
-            isSynchronizingSelection = false;
-        }
+        SyncItems();
 
         LabelText.Text = Label;
         LabelText.Visibility = string.IsNullOrWhiteSpace(Label) ? Visibility.Collapsed : Visibility.Visible;

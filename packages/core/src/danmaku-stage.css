@@ -1,0 +1,58 @@
+.ui-danmaku-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ui-danmaku-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease);
+}
+
+.ui-danmaku-layer[data-visible="true"] {
+  opacity: 1;
+}
+
+.ui-danmaku-item {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  transform: translateX(var(--dm-start-x, 100vw));
+  animation: ui-danmaku-scroll var(--dm-duration, 10s) linear forwards;
+  animation-play-state: running;
+  pointer-events: auto;
+}
+
+.ui-danmaku-layer[data-paused="true"] .ui-danmaku-item,
+.ui-danmaku-item[data-hovered="true"],
+.ui-danmaku-item:hover {
+  animation-play-state: paused;
+}
+
+.ui-danmaku-item[data-hovered="true"],
+.ui-danmaku-item:hover {
+  z-index: 10;
+}
+
+@keyframes ui-danmaku-scroll {
+  from {
+    transform: translateX(var(--dm-start-x, 100vw));
+  }
+  to {
+    transform: translateX(var(--dm-end-x, calc(-100% - 40px)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-danmaku-item {
+    animation-duration: 30s;
+  }
+}

@@ -98,7 +98,72 @@ const catalogueControlIds = [
 ] as const;
 export const previewControls: Record<string, PreviewControl[]> = {
   ...Object.fromEntries(chatDocs.map((doc) => [doc.id, [text("label", "示例文案", doc.name)]])),
+  "chat-floating-dock": [
+    text("label", "标题", "检查桌面状态"),
+    select("mode", "形态", "expanded", [
+      ["pill", "胶囊收起 (pill)"],
+      ["peek", "预览条 (peek)"],
+      ["expanded", "向上展开 (expanded)"],
+    ]),
+    select("status", "状态", "running", [
+      ["idle", "空闲"],
+      ["running", "执行中"],
+      ["complete", "已完成"],
+      ["error", "异常"],
+    ]),
+  ],
   textarea: [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用"), toggle("readOnly", "只读")],
+  form: [
+    select("size", "尺寸", "default", sizeOptions),
+    select("layout", "布局", "horizontal", [
+      ["vertical", "垂直"],
+      ["horizontal", "水平"],
+    ]),
+    select("labelAlign", "标签对齐", "left", [
+      ["left", "左对齐"],
+      ["right", "右对齐"],
+    ]),
+  ],
+  "form-row": [number("columns", "列数", 2, 2, 4)],
+  stack: [
+    select("gap", "间距", "md", [
+      ["xs", "xs"],
+      ["sm", "sm"],
+      ["md", "md"],
+      ["lg", "lg"],
+    ]),
+  ],
+  inline: [
+    select("gap", "间距", "sm", [
+      ["xs", "xs"],
+      ["sm", "sm"],
+      ["md", "md"],
+      ["lg", "lg"],
+    ]),
+    toggle("wrap", "允许换行", true),
+  ],
+  presence: [
+    select("motion", "过渡动画", "slide-up", [
+      ["fade", "fade"],
+      ["scale", "scale"],
+      ["slide-up", "slide-up"],
+      ["slide-down", "slide-down"],
+      ["slide-left", "slide-left"],
+      ["slide-right", "slide-right"],
+      ["none", "none"],
+    ]),
+  ],
+  "collapse-transition": [toggle("open", "默认展开", false)],
+  "dynamic-tags": [
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("showAddText", "显示添加文案", true),
+    toggle("allowDuplicates", "允许重复", false),
+  ],
+  "search-select": [
+    select("size", "尺寸", "default", sizeOptions),
+    toggle("searchable", "可搜索", true),
+    toggle("clearable", "可清空", true),
+  ],
   "segmented-control": [select("size", "尺寸", "default", sizeOptions), toggle("disabled", "禁用")],
   breadcrumbs: [text("label", "当前位置", "当前目录")],
   table: [toggle("caption", "显示说明", true)],
@@ -463,6 +528,39 @@ export const previewControls: Record<string, PreviewControl[]> = {
     toggle("ssoEnabled", "启用 SSO", true),
     toggle("passwordRecovery", "允许密码恢复", true),
   ],
+  "long-press-trigger": [number("duration", "长按阈值 (ms)", 500, 100, 2000, 50)],
+  "drop-trash-zone": [
+    toggle("visible", "显示放置区", true),
+    toggle("active", "激活删除态"),
+  ],
+  "danmaku-stage": [toggle("paused", "暂停弹幕")],
+  "image-cropper-dialog": [
+    select("shape", "裁剪形状", "circle", [
+      ["circle", "圆形"],
+      ["square", "方形"],
+    ]),
+  ],
+  "theme-scene-toggle": [
+    toggle("dark", "深色模式"),
+    select("size", "尺寸", "default", sizeOptions),
+  ],
+  "accent-swatch-picker": [
+    select("size", "尺寸", "default", sizeOptions),
+  ],
+  "image-preview-provider": [toggle("touched", "触发本地示例")],
+  "masonry-grid": [number("columns", "列数", 2, 1, 4)],
+  "content-card": [
+    number("tintIndex", "色调索引", 1, 0, 5),
+    toggle("pinned", "固定图钉"),
+  ],
+  "rich-editor-shell": [
+    toggle("compact", "紧凑模式"),
+    toggle("readonly", "只读模式"),
+  ],
+  "media-frame": [toggle("uploading", "模拟上传中")],
+  "color-palette-popover": [toggle("touched", "触发本地示例")],
+  "canvas-stage": [toggle("touched", "触发本地示例")],
+  "canvas-item": [toggle("touched", "触发本地示例")],
   "account-settings": [
     text("name", "姓名", "Example User"),
     text("email", "邮箱", "user@example.test"),

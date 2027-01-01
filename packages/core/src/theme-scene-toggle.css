@@ -1,0 +1,287 @@
+.ui-theme-scene-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  perspective: 1000px;
+  border-radius: 50%;
+}
+
+.ui-theme-scene-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.ui-theme-scene {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #87ceeb 0%, #e0f6ff 50%, #ffd89b 100%);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.15),
+    inset 0 1px 3px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 3px rgba(0, 0, 0, 0.1);
+  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ui-theme-scene-btn[data-size="small"] .ui-theme-scene {
+  width: 32px;
+  height: 32px;
+}
+
+.ui-theme-scene-btn[data-size="large"] .ui-theme-scene {
+  width: 48px;
+  height: 48px;
+}
+
+.ui-theme-scene[data-dark="true"] {
+  background: linear-gradient(180deg, #0a1128 0%, #1c2951 50%, #2d3561 100%);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.4),
+    inset 0 1px 3px rgba(255, 255, 255, 0.05),
+    inset 0 -1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.ui-theme-scene-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.ui-theme-scene-clouds {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.ui-theme-scene[data-dark="true"] .ui-theme-scene-clouds {
+  opacity: 0;
+}
+
+.ui-theme-scene-cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  animation: ui-theme-scene-float 3s ease-in-out infinite;
+}
+
+.ui-theme-scene-cloud::before,
+.ui-theme-scene-cloud::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+}
+
+.ui-theme-scene-cloud-1 {
+  width: 10px;
+  height: 4px;
+  top: 8px;
+  left: 5px;
+}
+.ui-theme-scene-cloud-1::before {
+  width: 6px;
+  height: 3px;
+  top: -2px;
+  left: 2px;
+}
+.ui-theme-scene-cloud-1::after {
+  width: 5px;
+  height: 3px;
+  top: -1px;
+  right: 1px;
+}
+
+.ui-theme-scene-cloud-2 {
+  width: 8px;
+  height: 3px;
+  top: 15px;
+  right: 6px;
+  animation-delay: 1s;
+}
+.ui-theme-scene-cloud-2::before {
+  width: 5px;
+  height: 3px;
+  top: -1px;
+  left: 2px;
+}
+
+.ui-theme-scene-cloud-3 {
+  width: 7px;
+  height: 3px;
+  bottom: 12px;
+  left: 7px;
+  animation-delay: 2s;
+}
+.ui-theme-scene-cloud-3::before {
+  width: 4px;
+  height: 2px;
+  top: -1px;
+  left: 2px;
+}
+
+.ui-theme-scene-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.ui-theme-scene[data-dark="true"] .ui-theme-scene-stars {
+  opacity: 1;
+}
+
+.ui-theme-scene-star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+  animation: ui-theme-scene-twinkle 2s ease-in-out infinite;
+}
+
+.ui-theme-scene-star-1 { top: 8px; left: 9px; animation-delay: 0s; }
+.ui-theme-scene-star-2 { top: 13px; right: 8px; animation-delay: 0.4s; }
+.ui-theme-scene-star-3 { top: 22px; left: 13px; animation-delay: 0.8s; }
+.ui-theme-scene-star-4 { top: 9px; right: 13px; animation-delay: 1.2s; }
+.ui-theme-scene-star-5 { top: 18px; left: 6px; animation-delay: 1.6s; }
+
+.ui-theme-scene-celestial {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+}
+
+.ui-theme-scene-btn .ui-theme-scene-celestial svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ui-theme-scene-btn[data-size="small"] .ui-theme-scene-celestial {
+  width: 16px;
+  height: 16px;
+}
+
+.ui-theme-scene-btn[data-size="small"] .ui-theme-scene-celestial svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ui-theme-scene-btn[data-size="large"] .ui-theme-scene-celestial {
+  width: 24px;
+  height: 24px;
+}
+
+.ui-theme-scene-btn[data-size="large"] .ui-theme-scene-celestial svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ui-theme-scene-sun,
+.ui-theme-scene-moon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ui-theme-scene-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+  color: #ffd700;
+  filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.6));
+}
+
+.ui-theme-scene[data-dark="true"] .ui-theme-scene-sun {
+  opacity: 0;
+  transform: rotate(180deg) scale(0.5);
+}
+
+.ui-theme-scene-moon {
+  opacity: 0;
+  transform: rotate(-180deg) scale(0.5);
+  color: #f0f0f0;
+  filter: drop-shadow(0 0 8px rgba(240, 240, 240, 0.6));
+}
+
+.ui-theme-scene[data-dark="true"] .ui-theme-scene-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.ui-theme-scene-moon-glow {
+  position: absolute;
+  width: 120%;
+  height: 120%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 240, 240, 0.3) 0%, transparent 70%);
+  animation: ui-theme-scene-pulse 3s ease-in-out infinite;
+}
+
+.ui-theme-scene-horizon {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 30%;
+  background: linear-gradient(to top, rgba(255, 193, 7, 0.3), transparent);
+  z-index: 1;
+  transition: all 0.6s ease;
+}
+
+.ui-theme-scene[data-dark="true"] .ui-theme-scene-horizon {
+  background: linear-gradient(to top, rgba(13, 27, 62, 0.6), transparent);
+}
+
+.ui-theme-scene-btn:hover .ui-theme-scene {
+  transform: scale(1.05);
+}
+
+.ui-theme-scene-btn:active .ui-theme-scene {
+  transform: scale(0.95);
+}
+
+@keyframes ui-theme-scene-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes ui-theme-scene-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(0.8); }
+}
+
+@keyframes ui-theme-scene-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.2); opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-theme-scene,
+  .ui-theme-scene-clouds,
+  .ui-theme-scene-stars,
+  .ui-theme-scene-sun,
+  .ui-theme-scene-moon,
+  .ui-theme-scene-horizon {
+    transition: none;
+  }
+  .ui-theme-scene-cloud,
+  .ui-theme-scene-star,
+  .ui-theme-scene-moon-glow {
+    animation: none;
+  }
+}

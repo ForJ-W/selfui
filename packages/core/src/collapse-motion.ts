@@ -22,6 +22,31 @@ export function prefersReducedMotion(): boolean {
   );
 }
 
+export function parseMaxCssDurationMs(raw: string): number {
+  if (!raw) return 0;
+  return raw.split(",").reduce((max, part) => {
+    const trimmed = part.trim();
+    const numeric = Number.parseFloat(trimmed);
+    if (!Number.isFinite(numeric)) return max;
+    const ms = trimmed.endsWith("ms") ? numeric : numeric * 1000;
+    return Math.max(max, ms);
+  }, 0);
+}
+
+export function getMaxMotionDurationMs(element: HTMLElement | null): number {
+  if (!element || typeof window === "undefined") return 0;
+  if (prefersReducedMotion()) return 0;
+  const style = window.getComputedStyle(element);
+  return Math.max(
+    parseMaxCssDurationMs(style.animationDuration),
+    parseMaxCssDurationMs(style.transitionDuration),
+  );
+}
+
+export function isZeroMotionDuration(element: HTMLElement | null): boolean {
+  return getMaxMotionDurationMs(element) <= 0;
+}
+
 export function isZeroTransitionDuration(element: HTMLElement | null): boolean {
   if (!element || typeof window === "undefined") return true;
   if (prefersReducedMotion()) return true;

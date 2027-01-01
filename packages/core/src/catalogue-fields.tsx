@@ -3,11 +3,15 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { Check, Moon, Sun, X } from "lucide-react";
+import { Check, Moon, Sun } from "lucide-react";
 import { cn } from "./cn";
+import { useControlSize } from "./control-context";
 import { Button, Field, Input, Tag, type InputProps } from "./index";
+import { usePresence } from "./presence";
+import type { ControlSize } from "./types";
 
 export type TextFieldProps = InputProps & {
   label: string;
@@ -20,10 +24,12 @@ export function TextField({
   description,
   error,
   id,
+  size,
   "aria-describedby": describedBy,
   "aria-invalid": invalid,
   ...input
 }: TextFieldProps) {
+  const resolvedSize = useControlSize(size);
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const descriptionIds = [
@@ -33,10 +39,18 @@ export function TextField({
     .filter(Boolean)
     .join(" ");
   return (
-    <Field label={label} htmlFor={inputId} hint={description} error={error}>
+    <Field
+      label={label}
+      htmlFor={inputId}
+      hint={description}
+      error={error}
+      size={resolvedSize}
+    >
       <Input
+        data-sf-component="text-field"
         {...input}
         id={inputId}
+        size={resolvedSize}
         aria-describedby={descriptionIds || undefined}
         aria-invalid={error ? true : invalid}
       />
@@ -58,13 +72,16 @@ export function NumberField({
   value,
   onValueChange,
   onBlur,
+  size,
   ...input
 }: NumberFieldProps) {
+  const resolvedSize = useControlSize(size);
   // Keep an incomplete or out-of-range edit visible until blur. Only share
   // committed values with the host; it must validate again at submission.
   const [draft, setDraft] = useState<string | null>(null);
   const props: InputProps = {
     ...input,
+    size: resolvedSize,
     type: "number",
     step: input.step ?? "any",
     value: draft ?? value ?? "",
@@ -83,10 +100,15 @@ export function NumberField({
     },
   };
   return label ? (
-    <TextField {...props} label={label} />
+    <TextField
+      {...props}
+      data-sf-component="number-field"
+      label={label}
+    />
   ) : (
     <Input
       {...props}
+      data-sf-component="number-field"
       aria-label={
         props["aria-label"] ?? (props["aria-labelledby"] ? undefined : "数值")
       }
@@ -118,11 +140,13 @@ export function Autocomplete({
   onValueChange,
   onOptionSelected,
   disabled,
+  size,
   onFocus,
   onBlur,
   onKeyDown,
   ...input
 }: AutocompleteProps) {
+  const resolvedSize = useControlSize(size);
   const listId = useId();
   const activeOption = useRef<HTMLLIElement>(null);
   const [open, setOpen] = useState(false);
@@ -135,6 +159,7 @@ export function Autocomplete({
   );
   const enabled = filtered.filter((option) => !option.disabled);
   const showing = !disabled && open && filtered.length > 0;
+  const presence = usePresence(showing);
   const activeIndex = showing
     ? filtered.findIndex(
         (option) => !option.disabled && option.value === highlighted,
@@ -152,6 +177,7 @@ export function Autocomplete({
   };
   const field: InputProps = {
     ...input,
+    size: resolvedSize,
     disabled,
     type: "text",
     value,
@@ -207,7 +233,11 @@ export function Autocomplete({
     },
   };
   return (
-    <div className="ui-catalogue-anchor">
+    <div
+      className="ui-catalogue-anchor"
+      data-sf-component="autocomplete"
+      data-size={resolvedSize}
+    >
       {label ? (
         <TextField {...field} label={label} />
       ) : (
@@ -219,12 +249,15 @@ export function Autocomplete({
           }
         />
       )}
-      {showing && (
+      {presence.mounted && (
         <ul
+          ref={presence.ref}
           className="ui-catalogue-options"
           id={listId}
           role="listbox"
           aria-label={label ?? "搜索选项"}
+          data-state={presence.state}
+          onAnimationEnd={presence.onAnimationEnd}
         >
           {filtered.map((option, index) => (
             <li
@@ -426,6 +459,9 @@ export type TagInputProps = {
   max?: number;
   disabled?: boolean;
   placeholder?: string;
+  size?: ControlSize;
+  hideLabel?: boolean;
+  inline?: boolean;
   className?: string;
 };
 export function TagInput({
@@ -435,8 +471,12 @@ export function TagInput({
   max,
   disabled,
   placeholder,
+  size = "default",
+  hideLabel = false,
+  inline = false,
   className,
 }: TagInputProps) {
+  const inputId = useId();
   const [draft, setDraft] = useState("");
   const full = max !== undefined && value.length >= max;
   const add = () => {
@@ -446,51 +486,102 @@ export function TagInput({
     if (!value.includes(next)) onValueChange([...value, next]);
     setDraft("");
   };
+  const tagList = value.length > 0 && (
+    <ul className="ui-catalogue-tag-list" aria-label={label}>
+      {value.map((tag, index) => (
+        <li key={`${index}:${tag}`}>
+          <Tag
+            size={size === "small" ? "small" : "default"}
+            disabled={disabled}
+            removeLabel={`移除 ${tag}`}
+            onRemove={() =>
+              onValueChange(value.filter((_, item) => index !== item))
+            }
+          >
+            {tag}
+          </Tag>
+        </li>
+      ))}
+    </ul>
+  );
+  const handleDraftKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (
+      event.key === "Enter" &&
+      !event.nativeEvent.isComposing &&
+      draft.trim()
+    ) {
+      event.preventDefault();
+      add();
+    }
+  };
+  if (inline) {
+    return (
+      <div
+        className={cn("ui-catalogue-tag-input", className)}
+        data-inline="true"
+      >
+        {!hideLabel && <label htmlFor={inputId}>{label}</label>}
+        <div className="ui-catalogue-tag-inline-row">
+          {tagList}
+          {!full && !disabled && (
+            <div className="ui-catalogue-tag-inline-editor">
+              <Input
+                id={inputId}
+                size={size}
+                aria-label={label}
+                value={draft}
+                placeholder={placeholder}
+                onChange={(event) => setDraft(event.currentTarget.value)}
+                onKeyDown={handleDraftKeyDown}
+              />
+              <Button
+                size={size}
+                variant="secondary"
+                disabled={!draft.trim()}
+                onClick={add}
+              >
+                添加
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={cn("ui-catalogue-tag-input", className)}>
       <div className="ui-catalogue-tag-editor">
-        <TextField
-          label={label}
-          value={draft}
-          disabled={disabled || full}
-          placeholder={placeholder}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              !event.nativeEvent.isComposing &&
-              draft.trim()
-            ) {
-              event.preventDefault();
-              add();
-            }
-          }}
-        />
-        <Button disabled={disabled || full || !draft.trim()} onClick={add}>
+        {hideLabel ? (
+          <Input
+            id={inputId}
+            size={size}
+            aria-label={label}
+            value={draft}
+            disabled={disabled || full}
+            placeholder={placeholder}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={handleDraftKeyDown}
+          />
+        ) : (
+          <TextField
+            label={label}
+            size={size}
+            value={draft}
+            disabled={disabled || full}
+            placeholder={placeholder}
+            onChange={(event) => setDraft(event.currentTarget.value)}
+            onKeyDown={handleDraftKeyDown}
+          />
+        )}
+        <Button
+          size={size}
+          disabled={disabled || full || !draft.trim()}
+          onClick={add}
+        >
           添加
         </Button>
       </div>
-      {value.length > 0 && (
-        <ul className="ui-catalogue-tag-list" aria-label={label}>
-          {value.map((tag, index) => (
-            <li key={`${index}:${tag}`}>
-              <Tag>
-                {tag}
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-label={`移除 ${tag}`}
-                  onClick={() =>
-                    onValueChange(value.filter((_, item) => index !== item))
-                  }
-                >
-                  <X size={13} aria-hidden="true" />
-                </button>
-              </Tag>
-            </li>
-          ))}
-        </ul>
-      )}
+      {tagList}
     </div>
   );
 }

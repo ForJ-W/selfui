@@ -8,9 +8,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { InlineAlert, type FeedbackTone } from "./catalogue-display";
 import { Button, Dialog } from "./index";
+import { usePresence } from "./presence";
 
 export type FeedbackHandle = { destroy: () => void };
 export type NotificationOptions = {
@@ -33,7 +35,7 @@ export type FeedbackController = {
   notify: (notice: NotificationOptions) => FeedbackHandle;
   confirm: (dialog: FeedbackDialogOptions) => FeedbackHandle;
 };
-type Notice = NotificationOptions & { id: number };
+type Notice = NotificationOptions & { id: number; closing?: boolean };
 type Request = FeedbackDialogOptions & { id: number };
 
 // An imperative host can opt into the currently mounted provider, while
@@ -48,13 +50,30 @@ export function useFeedback() {
   if (!api) throw new Error("useFeedback requires FeedbackProvider");
   return api;
 }
-const message = (content: ReactNode, tone: FeedbackTone) =>
-  active()?.notify({ content, tone, duration: 3500 }) ?? inactive();
+export type FeedbackMessageOptions = {
+  duration?: number;
+  closable?: boolean;
+};
+const message = (
+  content: ReactNode,
+  tone: FeedbackTone,
+  options?: FeedbackMessageOptions,
+) =>
+  active()?.notify({
+    content,
+    tone,
+    duration: options?.duration ?? 3500,
+    closable: options?.closable ?? false,
+  }) ?? inactive();
 export const feedbackMessage = {
-  info: (content: ReactNode) => message(content, "info"),
-  success: (content: ReactNode) => message(content, "success"),
-  warning: (content: ReactNode) => message(content, "warning"),
-  error: (content: ReactNode) => message(content, "danger"),
+  info: (content: ReactNode, options?: FeedbackMessageOptions) =>
+    message(content, "info", options),
+  success: (content: ReactNode, options?: FeedbackMessageOptions) =>
+    message(content, "success", options),
+  warning: (content: ReactNode, options?: FeedbackMessageOptions) =>
+    message(content, "warning", options),
+  error: (content: ReactNode, options?: FeedbackMessageOptions) =>
+    message(content, "danger", options),
 };
 export const feedbackNotification = {
   create: (options: NotificationOptions) =>
@@ -67,22 +86,34 @@ export const feedbackDialog = {
 
 function NoticeView({
   notice,
-  dismiss,
+  onRemove,
 }: {
   notice: Notice;
-  dismiss: (id: number) => void;
+  onRemove: (id: number) => void;
 }) {
+  const [closing, setClosing] = useState(false);
+  const isOpen = !closing && !notice.closing;
+  const presence = usePresence(isOpen);
   const duration = notice.duration ?? 6000;
   useEffect(() => {
-    if (!Number.isFinite(duration) || duration <= 0) return;
+    if (!isOpen || !Number.isFinite(duration) || duration <= 0) return;
     const timer = window.setTimeout(
-      () => dismiss(notice.id),
+      () => setClosing(true),
       Math.min(duration, 2 ** 31 - 1),
     );
     return () => window.clearTimeout(timer);
-  }, [dismiss, duration, notice.id]);
+  }, [duration, isOpen]);
+  useEffect(() => {
+    if (!presence.mounted) onRemove(notice.id);
+  }, [notice.id, onRemove, presence.mounted]);
+  if (!presence.mounted) return null;
   return (
-    <li>
+    <li
+      ref={presence.ref}
+      data-state={presence.state}
+      onAnimationEnd={presence.onAnimationEnd}
+      onTransitionEnd={presence.onTransitionEnd}
+    >
       <InlineAlert
         title={notice.title}
         tone={notice.tone}
@@ -92,10 +123,11 @@ function NoticeView({
             <Button
               variant="ghost"
               size="icon"
+              className="ui-catalogue-notice-close"
               aria-label="关闭通知"
-              onClick={() => dismiss(notice.id)}
+              onClick={() => setClosing(true)}
             >
-              <X aria-hidden="true" />
+              <X aria-hidden="true" size={14} />
             </Button>
           )
         }
@@ -116,6 +148,7 @@ function RequestView({
   const confirming = useRef(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(true);
   async function choose(ok: boolean) {
     if (confirming.current) return;
     confirming.current = true;
@@ -123,7 +156,7 @@ function RequestView({
     setFailed(false);
     try {
       await (ok ? request.onConfirm?.() : request.onCancel?.());
-      dismiss(request.id);
+      setDialogOpen(false);
     } catch {
       // The host retains its own detailed errors. Keep this request at the
       // front of the queue and let the user retry or cancel.
@@ -135,11 +168,12 @@ function RequestView({
   }
   return (
     <Dialog
-      open
+      open={dialogOpen}
       busy={busy}
       onOpenChange={(open) => {
         if (!open) void choose(false);
       }}
+      onExitComplete={() => dismiss(request.id)}
       title={request.title}
       footer={
         <div className="ui-catalogue-confirm-actions">
@@ -167,7 +201,14 @@ export function FeedbackProvider({ children }: FeedbackProviderProps) {
   const nextId = useRef(0);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [requests, setRequests] = useState<Request[]>([]);
-  const dismissNotice = useCallback(
+  const markNoticeClosing = useCallback(
+    (id: number) =>
+      setNotices((all) =>
+        all.map((item) => (item.id === id ? { ...item, closing: true } : item)),
+      ),
+    [],
+  );
+  const removeNotice = useCallback(
     (id: number) => setNotices((all) => all.filter((item) => item.id !== id)),
     [],
   );
@@ -180,7 +221,7 @@ export function FeedbackProvider({ children }: FeedbackProviderProps) {
       notify(notice) {
         const id = ++nextId.current;
         setNotices((all) => [...all, { ...notice, id }]);
-        return { destroy: () => dismissNotice(id) };
+        return { destroy: () => markNoticeClosing(id) };
       },
       confirm(request) {
         const id = ++nextId.current;
@@ -188,7 +229,7 @@ export function FeedbackProvider({ children }: FeedbackProviderProps) {
         return { destroy: () => dismissRequest(id) };
       },
     }),
-    [dismissNotice, dismissRequest],
+    [markNoticeClosing, dismissRequest],
   );
   useEffect(() => {
     registered.push(controller);
@@ -198,20 +239,25 @@ export function FeedbackProvider({ children }: FeedbackProviderProps) {
     };
   }, [controller]);
   const request = requests[0];
+  const noticeList =
+    notices.length > 0 ? (
+      <ul className="ui-catalogue-notices" aria-label="通知">
+        {notices.map((notice) => (
+          <NoticeView
+            key={notice.id}
+            notice={notice}
+            onRemove={removeNotice}
+          />
+        ))}
+      </ul>
+    ) : null;
   return (
     <context.Provider value={controller}>
       {children}
-      {notices.length > 0 && (
-        <ul className="ui-catalogue-notices" aria-label="通知">
-          {notices.map((notice) => (
-            <NoticeView
-              key={notice.id}
-              notice={notice}
-              dismiss={dismissNotice}
-            />
-          ))}
-        </ul>
-      )}
+      {noticeList &&
+        (typeof document !== "undefined"
+          ? createPortal(noticeList, document.body)
+          : noticeList)}
       {request && (
         <RequestView
           key={request.id}

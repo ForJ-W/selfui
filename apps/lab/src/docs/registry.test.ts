@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { componentDocs, docCategories, docById } from ".";
 
 it("documents every public capability with import, usage and API metadata", () => {
-  expect(componentDocs).toHaveLength(173);
+  expect(componentDocs).toHaveLength(196);
   expect(
     Object.fromEntries(
       docCategories.map((category) => [
@@ -11,9 +11,9 @@ it("documents every public capability with import, usage and API metadata", () =
       ]),
     ),
   ).toEqual({
-    core: 74,
+    core: 96,
     application: 16,
-    chat: 68,
+    chat: 69,
     auth: 7,
     account: 4,
     utils: 4,

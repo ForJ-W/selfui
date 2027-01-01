@@ -29,8 +29,17 @@ const appleCases = source(appleFixtureView)
     }),
   );
 
+const webSurface = JSON.parse(source("native/contracts/web-surface.json")) as Record<
+  string,
+  { pending?: string[] }
+>;
+const pendingComponentIds = new Set(
+  Object.values(webSurface)
+    .flatMap((entry) => entry.pending ?? [])
+    .map((name) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()),
+);
 const components = componentDocs
-  .filter((doc) => doc.kind === "component")
+  .filter((doc) => doc.kind === "component" && !pendingComponentIds.has(doc.id))
   .map(({ id }): NativePreviewTarget => `component/${id}`);
 const features = applications.flatMap(({ id, features }) =>
   features.map(

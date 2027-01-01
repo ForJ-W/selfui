@@ -78,6 +78,32 @@ describe("shared UI ownership guard", () => {
       ),
     ).toEqual([]);
   });
+  it("allows centralized project stylesheets under src/styles/ imported from src/styles.css and registers their classes", () => {
+    const root = fixture(
+      '<div className="app-auth-stage" />',
+      '@import "@selfui/core/styles.css";\n@import "./styles/auth.css";',
+    );
+    mkdirSync(path.join(root, "src", "styles"), { recursive: true });
+    writeFileSync(
+      path.join(root, "src", "styles", "auth.css"),
+      ".app-auth-stage { display: flex; background: var(--canvas); }",
+    );
+    expect(audit(root)).toEqual([]);
+  });
+  it("rejects external or competing UI library @import inside src/styles/", () => {
+    const root = fixture(
+      '<div className="app-box" />',
+      '@import "@selfui/core/styles.css";\n@import "./styles/bad.css";',
+    );
+    mkdirSync(path.join(root, "src", "styles"), { recursive: true });
+    writeFileSync(
+      path.join(root, "src", "styles", "bad.css"),
+      '@import "https://cdn.example.com/theme.css";\n@import "naive-ui/es/styles.css";\n.app-box { display: block; }',
+    );
+    expect(
+      audit(root).filter((e) => e.rule === "private-stylesheet"),
+    ).toHaveLength(2);
+  });
   it.each([
     "button",
     "input",
@@ -150,6 +176,135 @@ describe("shared UI ownership guard", () => {
     );
     expect(audit(root)).toEqual([
       expect.objectContaining({ rule: "private-ui-behavior" }),
+    ]);
+  });
+});
+
+describe("consumer src/layout.css boundary", () => {
+  function layoutFixture(
+    source: string,
+    layoutCss: string,
+    stylesCss = '@import "@selfui/core/styles.css";\n@import "./layout.css";',
+  ) {
+    const root = fixture(source, stylesCss);
+    writeFileSync(path.join(root, "src", "layout.css"), layoutCss);
+    return root;
+  }
+
+  it("allows valid src/layout.css imported by src/styles.css and permits declared .page-* / .layout-* classes in TSX", () => {
+    const root = layoutFixture(
+      '<div className="page-reader layout-shell"><div className="page-input-row" /></div>',
+      [
+        ".page-reader {",
+        "  --layout-gap: 1rem;",
+        "  display: grid;",
+        "  gap: var(--layout-gap);",
+        "}",
+        ".layout-shell { max-width: 72rem; margin-inline: auto; }",
+        ".page-input-row { display: flex; align-items: center; }",
+      ].join("\n"),
+    );
+    expect(audit(root)).toEqual([]);
+  });
+
+  it("allows nested @media, @container, and @supports blocks in src/layout.css", () => {
+    const root = layoutFixture(
+      '<div className="layout-split" />',
+      [
+        "@media (max-width: 768px) {",
+        "  .layout-split { grid-template-columns: 1fr; }",
+        "}",
+        "@container (min-width: 480px) {",
+        "  @supports (display: grid) {",
+        "    .layout-split { display: grid; }",
+        "  }",
+        "}",
+      ].join("\n"),
+    );
+    expect(audit(root)).toEqual([]);
+  });
+
+  it("allows @import \"@selfui/core/devtools.css\"; in src/styles.css", () => {
+    const root = fixture(
+      "<div />",
+      '@import "@selfui/core/styles.css";\n@import "@selfui/core/devtools.css";',
+    );
+    expect(audit(root)).toEqual([]);
+  });
+
+  it("still rejects secondary CSS files and raw CSS in src/styles.css", () => {
+    const root = fixture("<div />", ":root { --accent: red; }");
+    writeFileSync(
+      path.join(root, "src", "features", "skin.css"),
+      ".page-skin { display: block; }",
+    );
+    expect(
+      audit(root).filter((e) => e.rule === "private-stylesheet"),
+    ).toHaveLength(2);
+  });
+
+  it.each([
+    ".ui-button { display: flex; }",
+    ".sf-chat { display: grid; }",
+    "html { height: 100%; }",
+    ":root { --layout-gap: 1rem; }",
+    "button { padding: 4px; }",
+    ".page-form input { width: 100%; }",
+    "* { box-sizing: border-box; }",
+  ])("rejects forbidden selector in src/layout.css: %s", (css) => {
+    const root = layoutFixture("<div />", css);
+    expect(audit(root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rule: "layout-css-forbidden-selector" }),
+      ]),
+    );
+  });
+
+  it.each([
+    "background: red;",
+    "color: inherit;",
+    "border: 1px solid currentColor;",
+    "box-shadow: none;",
+    "font-size: 14px;",
+    "transition: width 150ms;",
+  ])("rejects forbidden property in src/layout.css: %s", (decl) => {
+    const root = layoutFixture("<div />", `.page-card { ${decl} }`);
+    expect(audit(root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rule: "layout-css-forbidden-property" }),
+      ]),
+    );
+  });
+
+  it("rejects !important in src/layout.css", () => {
+    const root = layoutFixture(
+      "<div />",
+      ".page-card { display: flex !important; }",
+    );
+    expect(audit(root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rule: "layout-css-important" }),
+      ]),
+    );
+  });
+
+  it.each([
+    '@import "./other.css";',
+    "@keyframes spin { from { display: block; } to { display: flex; } }",
+    '@font-face { font-family: "Demo"; }',
+  ])("rejects forbidden at-rule in src/layout.css: %s", (css) => {
+    const root = layoutFixture("<div />", css);
+    expect(audit(root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ rule: "layout-css-forbidden-at-rule" }),
+      ]),
+    );
+  });
+
+  it("rejects hardcoded color literals in --layout-* variables", () => {
+    const root = layoutFixture("<div />", ".page-card { --layout-x: #fff; }");
+    expect(audit(root)).toEqual([
+      expect.objectContaining({ rule: "layout-css-hardcoded-color" }),
     ]);
   });
 });

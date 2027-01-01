@@ -1,6 +1,6 @@
 # SelfUI
 
-> Product-neutral, accessible, multi-renderer UI design system (v1.1.49) for Web (React DOM) and native platforms (Android Jetpack Compose, Apple SwiftUI, Windows WinUI 3).
+> Product-neutral, accessible, multi-renderer UI design system (v1.2.0) for Web (React DOM) and native platforms (Android Jetpack Compose, Apple SwiftUI, Windows WinUI 3).
 
 - Website: https://selfui.shenmo.club/
 - Full documentation (single file): https://selfui.shenmo.club/llms-full.txt
@@ -16,9 +16,9 @@
 
 ## Packages & Capabilities
 
-- [Core Components & Hooks (`@selfui/core`)](https://selfui.shenmo.club/llms/packages-core.md): 74 primitives, forms, overlays, data display, feedback, navigation, and hooks.
+- [Core Components & Hooks (`@selfui/core`)](https://selfui.shenmo.club/llms/packages-core.md): 96 primitives, forms, overlays, data display, feedback, navigation, and hooks.
 - [Application Shell & Workspaces (`@selfui/application`)](https://selfui.shenmo.club/llms/packages-application.md): 16 layout, structured dialog, load-state, record, and resource-browser capabilities.
-- [Chat & Agent UI (`@selfui/application`)](https://selfui.shenmo.club/llms/packages-chat.md): 68 agent conversation, tool call, diff review, approval, voice, and composer capabilities.
+- [Chat & Agent UI (`@selfui/application`)](https://selfui.shenmo.club/llms/packages-chat.md): 69 agent conversation, tool call, diff review, approval, voice, and composer capabilities.
 - [Authentication UI (`@selfui/auth`)](https://selfui.shenmo.club/llms/packages-auth.md): 7 presentational sign-in, OIDC settings, and build-time boot helpers (no auth runtime).
 - [Account UI (`@selfui/account`)](https://selfui.shenmo.club/llms/packages-account.md): 4 presentational account profile, password, OAuth dialogs, and label helpers.
 - [Utilities & Policy Tooling (`@selfui/utils`)](https://selfui.shenmo.club/llms/packages-utils.md): 4 framework-neutral formatting/validation utilities plus Node-only `ui-policy` auditing.
@@ -30,4 +30,4 @@
 
 ## Optional
 
-- [Full Documentation (Single File)](https://selfui.shenmo.club/llms-full.txt): All SelfUI guides, 173 capability API references, application recipes, and native contracts combined in one Markdown file.
+- [Full Documentation (Single File)](https://selfui.shenmo.club/llms-full.txt): All SelfUI guides, 196 capability API references, application recipes, and native contracts combined in one Markdown file.
