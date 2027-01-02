@@ -45,8 +45,7 @@ selfui/
 │  ├─ windows/        # WinUI 3 原生渲染器
 │  └─ web/            # Web 渲染器边界说明
 ├─ docs/
-├─ scripts/           # 版本与包边界检查
-└─ .onedev-buildspec.yml
+└─ scripts/           # 版本与包边界检查
 ```
 
 ## 本地开发

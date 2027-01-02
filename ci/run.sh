@@ -3,8 +3,7 @@ set -eu
 exec </dev/null
 case "${1:-}" in
     ci)
-        case "${SELFUI_CI_PROVIDER:-onedev}" in
-            onedev) node ci/check-worker.mjs ;;
+        case "${SELFUI_CI_PROVIDER:-forgejo}" in
             forgejo) ;;
             *) echo "未知的 SelfUI CI 提供方" >&2; exit 2 ;;
         esac

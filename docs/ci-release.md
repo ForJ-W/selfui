@@ -6,7 +6,7 @@
 
 ## 模块与薄接入点
 
-- 分支工作流 `.forgejo/workflows/ci.yml` 声明 `main` 构建，发布工作流 `.forgejo/workflows/release.yml` 声明 tag 发布与本机部署；`.onedev-buildspec.yml` 只保留作历史参考。
+- 分支工作流 `.forgejo/workflows/ci.yml` 声明 `main` 构建，发布工作流 `.forgejo/workflows/release.yml` 声明 tag 发布与本机部署。
 - `ci/lib.mjs` 维护版本、路径、摘要、已发布内容及幂等发布的单一校验归属。
 - `ci/artifacts.mjs` 生成包含源提交、精确版本、五个 tarball 和站点逐文件摘要的不可变清单。实际 tarball 内记录 `gitHead`，不是仅给 registry 旁挂来源声明。
 - `ci/publish.mjs` 只消费通过 CI 的产物；`deploy.mjs` 只消费正式发布成功的产物和回执。

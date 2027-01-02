@@ -1,6 +1,6 @@
 # SelfUI release
 
-The [branch and tag policy](../BRANCH_TAG_POLICY.md) defines the release version. Only Forgejo Actions are active; `.onedev-buildspec.yml` is kept for reference.
+The [branch and tag policy](../BRANCH_TAG_POLICY.md) defines the release version. Only Forgejo Actions are active.
 
 1. A push to `main` runs the `ci` job in [CI](../.forgejo/workflows/ci.yml) on `p60-termux`. It creates `npm`, a checked artifact containing the five npm tarballs, site archive and manifest.
 2. Before pushing an immutable `X.Y.Z` tag, verify it matches the committed version, its exact `main` commit has successful `ci` on `main`, and the registry version is not occupied by different bytes. Confirm the npm publishing credential (`REGISTRY_ACCESS_TOKEN`) is configured before tagging.

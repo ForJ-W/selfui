@@ -1,6 +1,6 @@
 # 基础组件 (`@selfui/core`)
 
-> Package: `@selfui/core@1.2.1` · Capabilities: 96 (93 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`, `@selfui/core/devtools`, `@selfui/core/devtools.css`
+> Package: `@selfui/core@1.2.2` · Capabilities: 96 (93 components, 3 hooks/utilities) · Exports: `@selfui/core`, `@selfui/core/styles.css`, `@selfui/core/embedded-scroll-area`, `@selfui/core/devtools`, `@selfui/core/devtools.css`
 
 交互原语、表单、反馈与弹层。
 
